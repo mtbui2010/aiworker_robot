@@ -1,0 +1,45 @@
+"""The parts built apart fit together: Makefile + profile + sim scripts + Isaac make file (dry runs, no docker)."""
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def make_dry(*args: str) -> subprocess.CompletedProcess:
+    """`make -n <args>` with DOCKER=echo, so every docker call is only printed."""
+    return subprocess.run(["make", "-n", "DOCKER=echo", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+class MujocoRun(unittest.TestCase):
+    def test_default_robot_has_a_real_profile(self):
+        result = make_dry("run", "ROS_DISTRO=humble")          # ROBOT=ffw_bg2 must exist in profile/
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_robot_without_a_profile_is_refused(self):
+        result = make_dry("run", "ROS_DISTRO=humble", "ROBOT=ffw_nope")
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_run_calls_a_script_that_exists(self):
+        out = make_dry("run", "ROS_DISTRO=jazzy").stdout
+        self.assertIn("scripts/run_scene.sh", out)
+        self.assertTrue((ROOT / "sim" / "scripts" / "run_scene.sh").is_file())
+
+    def test_every_scene_the_make_file_may_run_exists(self):
+        for scene in ("workbench_pick_place", "shelf_to_cart_box", "bin_sorting"):
+            self.assertTrue((ROOT / "sim" / "scenes" / f"{scene}.xml").is_file(), scene)
+
+    def test_robot_profile_names_a_model_the_sim_knows(self):
+        models = (ROOT / "sim" / "models.yaml").read_text()
+        self.assertIn("ffw_bg2", models)
+
+
+class IsaacRun(unittest.TestCase):
+    def test_isaac_commands_name_the_container_of_the_ros_release(self):
+        out = make_dry("run", "SIM=issac", "ROS_DISTRO=jazzy", "ISSAC_SPEC=placeholder", "ISSAC_URDF=/sim/x.urdf").stdout
+        self.assertIn("aiworker_sim_jazzy", out, "the Isaac commands have no container name")
+        self.assertNotIn("exec  ", out, "an empty container name leaves two spaces after exec")
+
+
+if __name__ == "__main__":
+    unittest.main()

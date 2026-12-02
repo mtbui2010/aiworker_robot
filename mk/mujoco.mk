@@ -5,6 +5,8 @@
 IMAGE      ?= aiworker-sim:$(ROS_DISTRO)
 BASE_IMAGE ?= aiworker-base:$(ROS_DISTRO)
 AIWORKER_SIM_CONTAINER ?= aiworker_sim_$(ROS_DISTRO)
+# the name mk/issac.mk uses for the same container (both sims run in the one container of the release)
+SIM_CONTAINER ?= $(AIWORKER_SIM_CONTAINER)
 COMPOSE_PROJECT ?= aiworker_sim_$(ROS_DISTRO)
 # REBUILD=1 rebuilds images that already exist
 REBUILD ?= 0
