@@ -22,6 +22,7 @@ PIDFILE=$OUT/scene_$SCENE_PORT.pid                      # one pid file per port,
 LOG=$OUT/scene_$SCENE_PORT.log
 API_PIDFILE=$OUT/api_$PORT.pid
 API_LOG=$OUT/api_$PORT.log
+LEGACY_PIDFILE=$OUT/scene_$PORT.pid                     # the first version ran the scene server on PORT itself (no API); its server may still be up
 HOST=${API_HOST:-0.0.0.0}; PROBE_HOST=${HOST/0.0.0.0/127.0.0.1}   # where this script connects to probe
 
 alive() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }   # the pid file $1 names a live process
@@ -66,6 +67,7 @@ start() {
         echo "API environment missing ($API_PY): run 'bash scripts/setup_api.sh setup' in the container (make run does it by itself); API=0 starts the scene server alone" >&2
         return 1
     fi
+    stop_legacy_scene   # an old scene server on the API port would block the API from binding it
     start_scene || return 1
     [ "$WITH_API" = 1 ] || return 0
     start_api || { stop_one "$PIDFILE" scene; return 1; }   # no half-started pair: the scene stops too
@@ -81,10 +83,17 @@ stop_one() {
     rm -f "$1"; echo "stopped $2"
 }
 
+# With the API, PORT belongs to the API. A scene server left on PORT by the first version (pid file scene_<PORT>.pid) is stopped.
+stop_legacy_scene() {
+    [ "$WITH_API" = 1 ] && [ "$LEGACY_PIDFILE" != "$PIDFILE" ] && stop_one "$LEGACY_PIDFILE" "old scene server on :$PORT"
+    return 0
+}
+
 stop() {
-    is_running || api_running || echo "not running"
+    is_running || api_running || alive "$LEGACY_PIDFILE" || echo "not running"
     stop_one "$API_PIDFILE" API                          # the API first: it talks to the scene server
     stop_one "$PIDFILE" scene
+    stop_legacy_scene
     return 0
 }
 

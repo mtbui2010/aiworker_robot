@@ -119,6 +119,36 @@ class RunSceneTest(unittest.TestCase):
         self.assertFalse(port_open(self.scene_port) or port_open(self.api_port))
         self.assertFalse(list(out.glob('*.pid')))
 
+    def leave_an_old_scene_server_on_the_api_port(self):
+        """What the first version did: a scene server on PORT, its pid file named scene_<PORT>.pid (the API did not exist yet)."""
+        out = self.sim / 'out'
+        out.mkdir(exist_ok=True)
+        proc = subprocess.Popen([sys.executable, str(self.fake), '--port', str(self.api_port)])
+        self.addCleanup(proc.kill)
+        (out / ('scene_%d.pid' % self.api_port)).write_text(str(proc.pid))
+        for _ in range(40):  # wait until it listens
+            if port_open(self.api_port):
+                break
+            time.sleep(0.1)
+        self.assertTrue(port_open(self.api_port))
+        return proc
+
+    def test_stop_ends_a_scene_server_left_on_the_api_port_by_the_old_version(self):
+        self.make_venv()
+        self.leave_an_old_scene_server_on_the_api_port()
+        run('run_scene.sh', 'stop', env=self.env)
+        time.sleep(0.5)
+        self.assertFalse(port_open(self.api_port), 'the old scene server still holds the port the API needs')
+        self.assertFalse((self.sim / 'out' / ('scene_%d.pid' % self.api_port)).exists())
+
+    def test_start_after_an_upgrade_frees_the_api_port_and_starts_both(self):
+        self.make_venv()
+        old = self.leave_an_old_scene_server_on_the_api_port()
+        result = run('run_scene.sh', 'start', env=self.env)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(port_open(self.scene_port) and port_open(self.api_port))
+        self.assertIsNotNone(old.poll(), 'the old scene server must be gone: the new API process owns the port now')
+
     def test_start_without_the_api_venv_refuses_and_starts_nothing(self):
         result = run('run_scene.sh', 'start', env=self.env)
         self.assertNotEqual(result.returncode, 0)
