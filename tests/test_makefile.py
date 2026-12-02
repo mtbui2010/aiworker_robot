@@ -1,0 +1,99 @@
+"""The Makefile picks the sim, ROS release and robot correctly and fails clearly (dry runs with DOCKER=echo: no docker)."""
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def make(*args: str, profile_dir: str = "") -> subprocess.CompletedProcess:
+    """Run make in the repo with DOCKER=echo; PROFILE_DIR points at a folder that holds ffw_bg2.yaml."""
+    cmd = ["make", "--no-print-directory", "DOCKER=echo", f"PROFILE_DIR={profile_dir or PROFILES}", *args]
+    # drop the variables of an outer `make test`, so the inner make starts as a top-level make
+    env = {k: v for k, v in os.environ.items() if k not in ("MAKELEVEL", "MAKEFLAGS", "MFLAGS")}
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env=env)
+
+
+class MakefileCase(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # a made-up profile folder: the real profile/ belongs to another part of the repo
+        cls._tmp = tempfile.TemporaryDirectory()
+        global PROFILES
+        PROFILES = cls._tmp.name
+        (Path(PROFILES) / "ffw_bg2.yaml").write_text("name: ffw_bg2\n")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def test_help_lists_the_main_targets(self):
+        out = make("help").stdout
+        for target in ("install", "run", "terminate", "status", "logs", "build-mujoco", "test"):
+            self.assertIn(target, out)
+
+    def test_help_works_even_with_wrong_values(self):
+        self.assertEqual(make("help", "SIM=x", "ROS_DISTRO=foo").returncode, 0)
+
+    def test_default_run_is_humble_mujoco(self):
+        out = make("-n", "run").stdout
+        self.assertIn("aiworker_sim_humble", out)
+        self.assertIn("PORT=8011", out)
+        self.assertIn("SCENE=workbench_pick_place", out)
+
+    def test_jazzy_gives_its_container_and_port(self):
+        out = make("-n", "run", "ROS_DISTRO=jazzy").stdout
+        self.assertIn("aiworker_sim_jazzy", out)
+        self.assertIn("PORT=8012", out)
+        self.assertIn("ROS_DOMAIN_ID=52", out)
+        self.assertNotIn("aiworker_sim_humble", out)
+
+    def test_ros_distro_on_command_line_implies_mujoco(self):
+        self.assertIn("SIM=mujoco (implied by ROS_DISTRO=jazzy", make("-n", "run", "ROS_DISTRO=jazzy").stdout)
+        self.assertNotIn("implied", make("-n", "run").stdout)
+
+    def test_run_terminates_first(self):
+        out = make("-n", "run").stdout
+        self.assertIn("run_scene.sh stop", out)
+        self.assertLess(out.index("run_scene.sh stop"), out.index("run_scene.sh start"))
+
+    def test_build_uses_the_release_file(self):
+        out = make("-n", "build-mujoco", "ROS_DISTRO=jazzy").stdout
+        self.assertIn("aiworker-sim:jazzy", out)
+        self.assertIn("PIP_EXTRA_FLAGS=--break-system-packages", out)
+        self.assertIn("compose -p aiworker_sim_jazzy", out)
+
+    def test_unknown_ros_distro_is_reported(self):
+        result = make("-n", "run", "ROS_DISTRO=foo")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unknown ROS_DISTRO=foo", result.stderr)
+        self.assertIn("humble", result.stderr)
+
+    def test_unknown_sim_is_reported(self):
+        result = make("-n", "run", "SIM=x")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unknown SIM=x", result.stderr)
+
+    def test_unknown_robot_is_reported(self):
+        result = make("-n", "run", "ROBOT=nobody")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unknown ROBOT=nobody", result.stderr)
+
+    def test_issac_without_its_file_says_not_available(self):
+        result = make("run", "SIM=issac", "ISSAC_MK=mk/does_not_exist.mk")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("SIM=issac not available", result.stdout + result.stderr)
+
+    def test_misspelled_isaac_hints_the_right_name(self):
+        self.assertIn("issac", make("-n", "run", "SIM=isaac").stderr)
+
+    def test_install_makes_its_own_venv(self):
+        self.assertIn("-m venv .venv", make("-n", "install").stdout)
+
+
+PROFILES = ""
+
+if __name__ == "__main__":
+    unittest.main()
