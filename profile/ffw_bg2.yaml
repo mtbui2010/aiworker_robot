@@ -1,0 +1,156 @@
+# Robot profile. Every value is a fact: {value, source, ref}.
+#   source: sourced = taken from the ref; assumed = our guess or unknown (ref says why).
+#   value: null = unknown; features that need it stay off (never guessed).
+# Hardware reference: https://ai.robotis.com/ai_worker/hardware_ai_worker.html
+
+variant:
+  value: ffw_bg2
+  source: sourced
+  ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html
+
+arms:
+  count:
+    value: 2
+    source: sourced
+    ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html (two arms)
+  joints_per_arm:
+    value: 7
+    source: sourced
+    ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html (7 DOF per arm)
+  joint_names:
+    value: null
+    source: assumed
+    ref: real ROS joint names are not in our documents; fill from the robot's URDF
+  payload_kg_per_arm:
+    value: 3
+    source: sourced
+    ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html (rated load)
+
+grippers:
+  count:
+    value: 2
+    source: assumed
+    ref: one gripper per arm
+  model:
+    value: RH-P12-RN
+    source: sourced
+    ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html
+  dof:
+    value: 1
+    source: sourced
+    ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html
+  opening_mm:
+    value: [0, 107.6]
+    source: sourced
+    ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html (open range)
+
+lift:
+  dof:
+    value: 1
+    source: sourced
+    ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html
+  range_mm:
+    value: [0, 500]
+    source: sourced
+    ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html
+  joint_name:
+    value: null
+    source: assumed
+    ref: real ROS joint name is not in our documents
+
+base:
+  type:
+    value: none
+    source: sourced
+    ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html (FFW-BG2 has no mobile base)
+
+cameras:
+  head:
+    model:
+      value: Stereolabs ZED Mini
+      source: sourced
+      ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html
+    resolution:
+      value: null
+      source: assumed
+      ref: not in our documents
+    topic:
+      value: null
+      source: assumed
+      ref: real ROS topic is not in our documents
+  wrist_left:
+    model:
+      value: Intel RealSense D405
+      source: sourced
+      ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html
+    resolution:
+      value: null
+      source: assumed
+      ref: not in our documents
+    topic:
+      value: null
+      source: assumed
+      ref: real ROS topic is not in our documents
+  wrist_right:
+    model:
+      value: Intel RealSense D405
+      source: sourced
+      ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html
+    resolution:
+      value: null
+      source: assumed
+      ref: not in our documents
+    topic:
+      value: null
+      source: assumed
+      ref: real ROS topic is not in our documents
+
+action:
+  dim:
+    value: 17
+    source: assumed
+    ref: derived 2 arms x 7 joints + 2 grippers + 1 lift; the policy's real layout is not confirmed
+  names:
+    value: null
+    source: assumed
+    ref: depends on the real joint names and the policy layout
+  units:
+    value: null
+    source: assumed
+    ref: not in our documents
+
+state:
+  dim:
+    value: 17
+    source: assumed
+    ref: same layout as the action; not confirmed
+  names:
+    value: null
+    source: assumed
+    ref: depends on the real joint names
+  units:
+    value: null
+    source: assumed
+    ref: not in our documents
+
+capabilities:
+  value: [arms_bimanual, lift, gripper_parallel, head_camera, wrist_cameras]
+  source: assumed
+  ref: derived from the hardware above; base_motion is absent because there is no base
+
+limits:
+  payload_kg_both_arms:
+    value: 6
+    source: sourced
+    ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html (rated load, two arms)
+
+fps:
+  value: null
+  source: assumed
+  ref: control and camera rates are not in our documents
+
+sim:
+  model:
+    value: ffw_bg2
+    source: assumed
+    ref: expected key in sim/models.yaml (owned by the scenes stream); check when merged
