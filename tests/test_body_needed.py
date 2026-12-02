@@ -33,7 +33,7 @@ class BodyNeeded(unittest.TestCase):
         self.assertIn("ROBOT_BODY_DIR", result.failures[0][1])
 
     def test_a_folder_without_the_fragment_is_not_robot_body(self):
-        self.assertIsNone(body_needed.body_folder({"ROBOT_BODY_DIR": str(body_needed.ROOT)}))  # this repo has no mk/sim_guard.mk
+        self.assertIsNone(body_needed.body_folder({"ROBOT_BODY_DIR": str(body_needed.ROOT)}))  # this repo has no mk/robot.mk
 
     def test_present_body_changes_nothing(self):
         folder = body_needed.body_folder()

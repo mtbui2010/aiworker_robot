@@ -11,7 +11,7 @@ from body_needed import needs_body  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "tests" / "data" / "run_sim_dryrun.txt"  # `make -n run SIM=...` recorded before the split
-NO_LAUNCHER = "real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=mujoco or make sim"
+NO_LAUNCHER = "real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=<modes> or make sim"  # wording of robot_body mk/robot.mk
 SIM_CASES = [["run", "SIM=mujoco"], ["run", "SIM=mujoco", "ROS_DISTRO=jazzy"], ["run", "SIM=issac"], ["run", "SIM=issac", "ROS_DISTRO=jazzy"]]
 
 
@@ -21,6 +21,7 @@ def make(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["make", "--no-print-directory", "-n", "DOCKER=echo", *args], cwd=ROOT, capture_output=True, text=True, env=env)
 
 
+@needs_body  # the refusal text comes from robot_body's mk/robot.mk
 class RealRobotRefusal(unittest.TestCase):
     """No SIM: stop with the message before any recipe (so before docker or a port) and exit non-zero."""
 
@@ -63,6 +64,11 @@ class SimUnchanged(unittest.TestCase):
 
     def test_make_sim_takes_a_release(self):
         self.assertEqual(make("sim", "ROS_DISTRO=jazzy").stdout, make("run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout)
+
+    def test_bad_sim_lists_the_valid_modes(self):
+        result = make("run", "SIM=x")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unknown SIM=x: valid: mujoco issac", result.stderr)  # wording of robot_body mk/robot.mk
 
     def test_make_sim_can_still_name_issac(self):
         self.assertEqual(make("sim", "SIM=issac").stdout, make("run", "SIM=issac").stdout)

@@ -14,8 +14,9 @@ Run `make help` for the list. Nothing here needs sudo. Docker and ROS steps are 
 | `SCENE_PORT` | from the release file | the MuJoCo scene server behind the API: humble 9011, jazzy 9012 |
 | `DOCKER` | `docker` | tests set `DOCKER=echo` so no container is touched |
 
-`make run`, `terminate`, `status` and `logs` WITHOUT `SIM` mean the real robot. This repo has no real-robot launcher yet, so they stop with "real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=mujoco or make sim" and a non-zero exit, before any docker call or port. The simulator runs only with `SIM=mujoco|issac` or `make sim`, `make sim-terminate`, `make sim-status`, `make sim-logs` (= the same with `SIM=mujoco`; `SIM=issac` can still be added). `ROS_DISTRO` no longer implies `SIM=mujoco` (it used to when named together with run/terminate/status/logs): name the SIM.
-A wrong `SIM`, `ROS_DISTRO` or `ROBOT` stops with a message that lists the valid values.
+`make run`, `terminate`, `status` and `logs` WITHOUT `SIM` mean the real robot. This repo has no real-robot launcher yet, so they stop with "real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=<modes> or make sim" and a non-zero exit, before any docker call or port. The simulator runs only with `SIM=mujoco|issac` or `make sim`, `make sim-terminate`, `make sim-status`, `make sim-logs` (= the same with `SIM=mujoco`; `SIM=issac` can still be added). `ROS_DISTRO` no longer implies `SIM=mujoco` (it used to when named together with run/terminate/status/logs): name the SIM.
+A wrong `SIM`, `ROS_DISTRO` or `ROBOT` stops with a message that lists the valid values (`unknown SIM=x: valid: mujoco issac`).
+The dispatch is thin: the `Makefile` sets `SIM_DEFAULT=mujoco` and `SIM_OWN_MODES=mujoco issac` (their `run-<mode>` targets stay in `mk/mujoco.mk`, `mk/issac.mk`; `mk/common.mk` has `ROBOT`, `SIM_MODES`) and includes robot_body's `mk/robot.mk` (robot_body `docs/makefile.md`). `REAL_RUN` etc. stay unset until a real launcher exists.
 
 ## Targets
 
@@ -25,7 +26,7 @@ A wrong `SIM`, `ROS_DISTRO` or `ROBOT` stops with a message that lists the valid
 - `setup-api`: makes or completes the API venv `/sim/.aiworker_venv` in the container (`sim/scripts/setup_api.sh setup`): pip installs what robot_agent needs and links `robot_agent`, `embodiplan` and `aiworker_robot` from `/aiworker_parent` with a `.pth` file (no `pip install -e`, nothing is written into the repos).
 - `terminate`: stops only the scene server and the API that `make run` started (`run_scene.sh stop`, by their own pid files `out/scene_<port>.pid` and `out/api_<port>.pid`); the container stays, and no process is killed by name.
 - `status`, `logs`: ask the scene script in the container.
-- Shared guard (needs `ROBOT_BODY_DIR` until robot_body is merged; the tests that need it skip with a note, `make ci` fails): `terminate`, `status` and `logs` (MuJoCo) call robot_body's `mk/sim_guard.mk` (`SIM_GUARDED`: run the action only when the container runs). `ROBOT_BODY_DIR` (a HOST path) names the folder that holds the package `robot_body`; if unset it is found through `PYTHONPATH`/an install, else `../robot_body`. Their `make -n` output is unchanged: `tests/data/sim_ctl_dryrun.txt` is the output recorded before the move, `tests/test_sim_ctl_shared.py` diffs it (0 differences).
+- Shared part (robot_body `mk/robot.mk`, which includes `mk/sim_guard.mk`; needs `ROBOT_BODY_DIR` until robot_body is merged; `make help`, `install` and `test` work without it; the tests that need it skip with a note, `make ci` fails): `terminate`, `status` and `logs` (MuJoCo) call robot_body's `mk/sim_guard.mk` (`SIM_GUARDED`: run the action only when the container runs). `ROBOT_BODY_DIR` (a HOST path) names the folder that holds the package `robot_body`; if unset it is found through `PYTHONPATH`/an install, else `../robot_body`. Their `make -n` output is unchanged: `tests/data/sim_ctl_dryrun.txt` is the output recorded before the move, `tests/test_sim_ctl_shared.py` diffs it (0 differences).
 - `test`, `ci`: unit tests (no docker, no ROS). `ci` is `test`.
 
 ## Check without docker

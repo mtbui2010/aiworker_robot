@@ -1,6 +1,6 @@
 """Tests that need the shared repo robot_body: skip with one clear message, or fail when REQUIRE_ROBOT_BODY=1.
 
-Without robot_body the Makefile cannot include its guard fragment (mk/sim_guard.mk), so every test that runs
+Without robot_body the Makefile cannot include its shared mk/robot.mk, so every test that runs
 `make -n run|terminate|status|logs` would fail for the same reason. They say so once and skip instead; `make ci`
 sets REQUIRE_ROBOT_BODY=1, so a missing robot_body is a failure there, never a silent skip.
 """
@@ -21,7 +21,7 @@ def body_folder(env=None):
     else:
         spec = importlib.util.find_spec("robot_body")  # PYTHONPATH or an install
         folder = Path(spec.origin).parents[1] if spec and spec.origin else ROOT.parent / "robot_body"
-    return folder if (folder / "mk" / "sim_guard.mk").is_file() and (folder / "robot_body").is_dir() else None
+    return folder if (folder / "mk" / "robot.mk").is_file() and (folder / "robot_body").is_dir() else None
 
 
 def needs_body(target, env=None):
