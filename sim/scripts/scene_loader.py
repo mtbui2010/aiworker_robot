@@ -96,6 +96,30 @@ def render(model, data, camera="overview", width=960, height=720):
         renderer.close()
 
 
+class CachedRenderer:
+    """Like render(), but keeps one mujoco.Renderer per frame size: creating one takes ~200 ms, a frame ~1 ms (measured, EGL).
+
+    Call it from ONE thread only: the GL context belongs to the thread that created it. Same pixels as render()."""
+
+    def __init__(self, model):
+        self.model = model
+        self._renderers = {}  # (width, height) -> mujoco.Renderer
+
+    def render(self, data, camera="overview", width=960, height=720):
+        """One RGB frame (uint8 array) of `camera`."""
+        key = (width, height)
+        if key not in self._renderers:
+            self._renderers[key] = mujoco.Renderer(self.model, height=height, width=width)
+        renderer = self._renderers[key]
+        renderer.update_scene(data, camera=camera)
+        return renderer.render()
+
+    def close(self):
+        for renderer in self._renderers.values():
+            renderer.close()
+        self._renderers = {}
+
+
 def default_gl():
     """Pick the GL backend: keep the caller's MUJOCO_GL, else egl."""
     return os.environ.setdefault("MUJOCO_GL", "egl")

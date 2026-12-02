@@ -71,6 +71,20 @@ class SceneRenderTest(unittest.TestCase):
                 self.assertEqual(rgb.shape, (240, 320, 3))
                 self.assertGreater(len({tuple(px) for px in rgb.reshape(-1, 3)[::37]}), 20, "image is one colour")
 
+    def test_cached_renderer_gives_the_same_pixels_as_render_for_every_camera(self):
+        model, data = scene_loader.load_scene("workbench_pick_place")
+        cached = scene_loader.CachedRenderer(model)
+        try:
+            for camera in scene_loader.camera_names(model):
+                with self.subTest(camera=camera):
+                    try:
+                        once = scene_loader.render(model, data, camera, 160, 120)
+                    except Exception as err:                  # no GL backend in this environment
+                        self.skipTest(f"no offscreen GL: {err}")
+                    self.assertTrue((once == cached.render(data, camera, 160, 120)).all())
+        finally:
+            cached.close()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,23 @@
+# The ROS 2 image topics the MuJoCo scene server publishes for the simulated cameras (read by aiworker_robot/camera_topics.py).
+# Every value carries its source and ref, like profile/ffw_bg2.yaml. None of these names is taken from a real AI Worker.
+camera_topics:
+  namespace:
+    value: /aiworker
+    source: assumed
+    ref: our own sim namespace; the real robot's camera topics are not in our documents (profile/ffw_bg2.yaml cameras[].topic is null)
+  pattern:
+    value: '{namespace}/{camera}/image_raw'
+    source: assumed
+    ref: the usual ROS image_raw naming; {camera} is the scene camera name (head_cam, wrist_l_cam, wrist_r_cam, overview)
+  frame_id_pattern:
+    value: '{camera}_optical_frame'
+    source: assumed
+    ref: no tf tree is published by the scene server; the name only labels the image header
+  encoding:
+    value: rgb8
+    source: sourced
+    ref: sim/scripts/scene_server.py (the door hands out H*W*3 uint8 RGB, robot_body RgbFrame.encoding)
+  rate_hz:
+    value: 10
+    source: assumed
+    ref: a modest rate for a dashboard view; each frame costs one EGL render under the physics lock; AIWORKER_CAMERA_HZ overrides it

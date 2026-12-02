@@ -2,6 +2,8 @@
 
 Status: DONE (round 3). `sim/scripts/scene_server.py` loads the scene, steps the physics and serves through robot_body's `HttpDoor` (robot_body docs/http_door.md); routes, URLs and JSON are unchanged. Set `ROBOT_BODY_DIR=<robot_body checkout>` (or PYTHONPATH) so it can import robot_body. The only difference: the per-request log line on stderr is no longer written.
 
+Later addition: the scene server also publishes the four cameras as ROS 2 image topics (docs/api.md); the HTTP routes and the parity recordings are unchanged.
+
 Parity evidence: `tests/data/http_door_real_replies.json` (real scene, container run on port 9111, domain 61, by `sim/scripts/record_replies.py`) and `tests/data/http_door_replies.json` (stub scene) were recorded BEFORE the change; the same recorder against the door-based server gave 14 identical replies (sim_time ignored; images by magic bytes and PNG size 640x480). `python -m unittest tests.test_http_door_parity` replays both against `scene_server.build_door()`.
 
 ## Why

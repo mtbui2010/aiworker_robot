@@ -245,3 +245,61 @@ class RunSceneFindsRobotBodyTest(unittest.TestCase):
 
     def test_an_explicit_robot_body_dir_wins(self):
         self.assertEqual(self._scene_server_env({'ROBOT_BODY_DIR': '/elsewhere'}), '/elsewhere')
+
+
+class RunSceneRosEnvTest(unittest.TestCase):
+    """Both servers get the ROS environment: the release's setup.bash sourced, the sim's domain and RMW (not kcare's)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self.sim = root / 'sim'
+        (self.sim / 'scripts').mkdir(parents=True)
+        (self.sim / 'scenes').mkdir()
+        (self.sim / 'scenes' / 'x.xml').write_text('<mujoco/>')
+        model = self.sim / 'third_party' / 'robotis_mujoco_menagerie' / 'robotis_ffw'
+        model.mkdir(parents=True)
+        (model / 'ffw_bg2.xml').write_text('<mujoco/>')
+        release = self.sim / 'docker' / 'ros'  # the release file the script reads the domain and RMW from
+        release.mkdir(parents=True)
+        (release / 'humble.env').write_text('RUN_DOMAIN_ID=77\nRMW_IMPLEMENTATION=rmw_fake\n')
+        self.setup_bash = root / 'ros_setup.bash'  # stands for /opt/ros/humble/setup.bash
+        self.setup_bash.write_text('export FAKE_ROS_SOURCED=yes\n')
+        self.note = root / 'note'
+        dump = 'import os, pathlib\npathlib.Path(os.environ["OUT_NOTE"] + ".scene").write_text(" ".join(os.environ.get(k, "-") for k in %r))\n'
+        self.keys = ('FAKE_ROS_SOURCED', 'ROS_DOMAIN_ID', 'RMW_IMPLEMENTATION')
+        (self.sim / 'scripts' / 'scene_server.py').write_text(dump % (self.keys,) + FAKE_SERVER)
+        fake = self.sim / 'fake_server.py'
+        fake.write_text(FAKE_SERVER)
+        venv_python = self.sim / '.aiworker_venv' / 'bin' / 'python'  # writes its env, then acts as the API server
+        venv_python.parent.mkdir(parents=True)
+        venv_python.write_text('#!/bin/sh\necho "$FAKE_ROS_SOURCED $ROS_DOMAIN_ID $RMW_IMPLEMENTATION" > "$OUT_NOTE.api"\n'
+                               'exec %s %s "$@"\n' % (sys.executable, fake))
+        venv_python.chmod(0o755)
+        self.env = {'SIM_ROOT': str(self.sim), 'SCENE': 'x', 'PYTHON': sys.executable, 'API_HOST': '127.0.0.1',
+                    'PORT': str(free_port()), 'SCENE_PORT': str(free_port()), 'OUT_NOTE': str(self.note),
+                    'ROS_DISTRO': 'humble', 'ROS_SETUP': str(self.setup_bash), 'ROS_DOMAIN_ID': '', 'RMW_IMPLEMENTATION': '',
+                    'FAKE_ROS_SOURCED': ''}
+        self.addCleanup(run, 'run_scene.sh', 'stop', env=self.env)
+
+    def start_and_read(self, **extra):
+        env = dict(self.env, **extra)
+        result = run('run_scene.sh', 'start', env=env)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return {who: Path('%s.%s' % (self.note, who)).read_text().split() for who in ('scene', 'api')}
+
+    def test_both_servers_get_the_sourced_ros_and_the_domain_and_rmw_of_the_release_file(self):
+        seen = self.start_and_read()
+        self.assertEqual(seen['api'], ['yes', '77', 'rmw_fake'])
+        self.assertEqual(seen['scene'], ['yes', '77', 'rmw_fake'])
+
+    def test_an_explicit_domain_wins_over_the_release_file(self):
+        seen = self.start_and_read(ROS_DOMAIN_ID='88')
+        self.assertEqual(seen['api'][1], '88')
+        self.assertEqual(seen['scene'][1], '88')
+
+    def test_without_a_ros_install_both_still_start(self):
+        seen = self.start_and_read(ROS_SETUP=str(self.setup_bash) + '.missing')
+        self.assertNotEqual(seen['api'][0], 'yes')  # nothing sourced: HTTP only, as before
+        self.assertTrue(port_open(int(self.env['SCENE_PORT'])) and port_open(int(self.env['PORT'])))

@@ -8,7 +8,8 @@
 
 The routes are served by robot_body's HttpDoor (docs/http_door.md); this file loads the scene, steps the physics
 and adapts the scene to the door. robot_body must be importable: ROBOT_BODY_DIR=<a robot_body checkout> or PYTHONPATH.
-Background scene only: there is NO ROS bridge yet (no joint states, no commands). Usage:
+Background scene only: no joint states, no commands. Besides HTTP it publishes every camera as a ROS 2 sensor_msgs/Image topic
+(camera_publisher.py, about 10 Hz) when rclpy is importable; without rclpy it serves HTTP only and logs one line. Usage:
   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=9011 python scene_server.py
 """
 import os
@@ -74,10 +75,26 @@ def build_door(host=HOST, port=PORT):
     return HttpDoor(SceneBackend(), SceneInfo(), lock=lock, host=host, port=port)
 
 
+def ros_camera_frame_source():
+    """Frames for the ROS camera topics: same size and pixels as SceneBackend.camera_frame, but one long-lived renderer.
+
+    A new renderer per frame costs ~200 ms, which at 4 cameras x 10 Hz would stall the physics; only the ROS thread calls this."""
+    renderer = scene_loader.CachedRenderer(model)
+
+    def frame(name):
+        rgb = renderer.render(data, name, FRAME_WIDTH, FRAME_HEIGHT)
+        return RgbFrame(rgb.tobytes(), FRAME_WIDTH, FRAME_HEIGHT)
+    return frame
+
+
 def main():
     threading.Thread(target=physics_loop, daemon=True).start()
     door = build_door()
-    print(f"scene server ready: scene={SCENE} robot={ROBOT} port={door.port} (no ROS bridge)", flush=True)
+    import camera_publisher  # lazy: the HTTP door must not depend on the ROS side
+    backend = SceneBackend()
+    camera_publisher.start_ros_cameras(ros_camera_frame_source(), lock, SceneInfo().camera_names(),
+                                       log=lambda line: print(line, flush=True), sim_time=backend.sim_time)
+    print(f"scene server ready: scene={SCENE} robot={ROBOT} port={door.port}", flush=True)
     door.serve_forever()
 
 

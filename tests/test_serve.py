@@ -31,6 +31,37 @@ def get(url):
         return json.loads(response.read())
 
 
+class CameraKindTest(unittest.TestCase):
+    """Live ROS topics need rclpy in the API process; without it the cameras fall back to http, said in one log line."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT))
+        from aiworker_robot import serve
+        self.serve = serve
+
+    def test_auto_is_ros_topic_when_rclpy_imports_else_http(self):
+        self.assertEqual(self.serve.choose_camera_kind('auto', True), 'ros_topic')
+        self.assertEqual(self.serve.choose_camera_kind('auto', False), 'http')
+
+    def test_http_is_always_http(self):
+        self.assertEqual(self.serve.choose_camera_kind('http', True), 'http')
+
+    def test_ros_topic_without_rclpy_is_an_error_not_a_silent_fallback(self):
+        with self.assertRaises(SystemExit):
+            self.serve.choose_camera_kind('ros_topic', False)
+
+    def test_ros_topic_turns_the_agent_ros_on_and_http_leaves_it_off(self):
+        env = {}
+        self.serve.set_agent_ros('ros_topic', env)
+        self.assertEqual(env['ROBOT_AGENT_ROS'], 'on')
+        env = {}
+        self.serve.set_agent_ros('http', env)
+        self.assertEqual(env['ROBOT_AGENT_ROS'], 'off')
+
+    def test_the_default_option_is_auto(self):
+        self.assertEqual(self.serve.parse_args([]).camera_kind, 'auto')
+
+
 @unittest.skipUnless(READY, 'needs robot_agent, fastapi and uvicorn (python of env sym)')
 class ServeTest(unittest.TestCase):
     @classmethod
@@ -60,7 +91,7 @@ class ServeTest(unittest.TestCase):
     def test_skills_lists_the_two_skills(self):
         self.assertEqual({s['name'] for s in get(self.base + '/skills')}, {'scene_info', 'look'})
 
-    def test_connects_lists_the_three_cameras(self):
+    def test_connects_lists_the_four_cameras(self):
         names = {c['name'] for c in get(self.base + '/connects')}
         self.assertEqual(names, {'overview', 'head_cam', 'wrist_l_cam', 'wrist_r_cam'})
 

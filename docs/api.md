@@ -6,7 +6,8 @@ renders the cameras and answers `/scene`.
 
 ```
 dashboard --> API :8011 (python -m aiworker_robot.serve)  --skills scene_info, look--> scene server :9011
-dashboard <-- /ws/camera  <-- API  --POST /camera/<name> (connection type http)-->     scene server :9011
+dashboard <-- /ws/camera  <-- API <-- ROS 2 topics /aiworker/<camera>/image_raw (10 Hz) <-- scene server :9011
+                                      (fallback without rclpy: API --POST /camera/<name> (connection type http)--> scene server)
 ```
 
 ## Connect the dashboard
@@ -15,10 +16,24 @@ In robotapp add the robot `http://localhost:8011` (humble) or `http://localhost:
 
 - 2 skills (`GET /skills`): `scene_info` (reads the scene: name, cameras, graspable items) and `look` (renders one camera,
   parameter `camera`, default `head_cam`, and reports the image size).
-- 4 cameras (`GET /connects`): `head_cam`, `wrist_l_cam`, `wrist_r_cam`, `overview` (the robot seen from outside). They are `http` connections with `is_camera: true`
-  that POST to `http://127.0.0.1:<SCENE_PORT>/camera/<name>` and read `rgb` (base64 JPEG) from the answer. The dashboard shows
-  them as cameras only with a robot_agent that honours `is_camera` for http connections (branch `http-camera` of robot_agent;
-  before it, `/connects` lists them with `is_camera: false`).
+- 4 cameras (`GET /connects`): `head_cam`, `wrist_l_cam`, `wrist_r_cam`, `overview` (the robot seen from outside). They are
+  `ros_topic` connections with `is_camera: true` (the same shape as kcare's): robot_agent subscribes to
+  `/aiworker/<camera>/image_raw` (`sensor_msgs/msg/Image`, rgb8, 640x480) and the dashboard shows live streams (`/ws/camera/<id>`
+  sends frames without a capture request). The scene server publishes them at 10 Hz from its own render thread
+  (`sim/scripts/camera_publisher.py`); the names, encoding and rate are data in `aiworker_robot/configs/camera_topics.yaml`
+  (every value has `source` and `ref`; all names are `assumed`: the real robot's topics are not in our documents).
+  `AIWORKER_CAMERA_HZ` changes the rate, `AIWORKER_ROS_CAMERAS=off` keeps the scene server HTTP only.
+- Both sides need ROS: the scene server and the API run with `/opt/ros/<ROS_DISTRO>/setup.bash` sourced and the release's
+  `ROS_DOMAIN_ID` (humble 51) and `RMW_IMPLEMENTATION` from `sim/docker/ros/<ROS_DISTRO>.env`; `run_scene.sh` does that for both
+  (`ROS_SETUP` names another setup file; the caller's `ROS_DOMAIN_ID` wins). Without rclpy the scene server starts as before
+  (HTTP routes only, one log line `ROS camera topics: off ...`) and the API falls back to the old `http` cameras
+  (`--camera-kind auto`, the default; `ros_topic` without rclpy is an error; `http` forces the old shape: one POST to
+  `http://127.0.0.1:<SCENE_PORT>/camera/<name>` per capture, `rgb` base64 JPEG in the answer, needs the `http-camera` branch of
+  robot_agent for `is_camera`).
+- Known limit: a frame is 921 KB; a RELIABLE subscriber (robot_agent's) gets all 10 Hz, a BEST_EFFORT one (`ros2 topic hz` in
+  Humble) gets only about 1-3 Hz of them (measured, see CHANGELOG). The camera node renders with one long-lived renderer
+  (`scene_loader.CachedRenderer`, about 1 ms a frame instead of 200 ms for a new renderer per frame); the HTTP routes still make
+  a renderer per request, exactly as before.
 
 ## Where things are
 
@@ -27,7 +42,9 @@ In robotapp add the robot `http://localhost:8011` (humble) or `http://localhost:
 | skill table, manifest, adapter | `aiworker_robot/configs/` (`manifest.yaml` follows `profile/ffw_bg2.yaml`; `tests/test_robot_pack.py` keeps them equal) |
 | the two skills | `aiworker_robot/skills/scene.py` (stdlib only; the scene server address is `AIWORKER_SCENE_URL`, default `http://127.0.0.1:9011`) |
 | site folder (active location, camera connections) | `aiworker_robot/site.py` |
-| launcher | `python -m aiworker_robot.serve [--port 8011] [--scene-port 9011] [--run-dir DIR | --config-dir DIR]`; sets `ROBOT_AGENT_ROS=off` itself, no ROS needed |
+| camera topic names, rate | `aiworker_robot/configs/camera_topics.yaml`, read by `aiworker_robot/camera_topics.py` |
+| ROS camera publisher (scene server side) | `sim/scripts/camera_publisher.py` |
+| launcher | `python -m aiworker_robot.serve [--port 8011] [--scene-port 9011] [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]`; sets `ROBOT_AGENT_ROS` itself (on for ros_topic cameras, off for http) |
 | API environment in the container | `sim/scripts/setup_api.sh` (`make setup-api`) |
 
 ## Run without docker (what was tested)

@@ -5,10 +5,13 @@
 #   bash scripts/run_scene.sh stop | status | logs
 #
 # start runs TWO servers:
-#   scripts/scene_server.py on $SCENE_PORT (default 9011): HTTP /health, /scene, /snapshot.png, POST /camera/<name>; no ROS bridge yet
+#   scripts/scene_server.py on $SCENE_PORT (default 9011): HTTP /health, /scene, /snapshot.png, POST /camera/<name>, and the four
+#     cameras as ROS 2 image topics /aiworker/<camera>/image_raw (when rclpy imports; else HTTP only, one log line)
 #   the robot_agent API (python -m aiworker_robot.serve) on $PORT (default 8011): the port the dashboard connects to
 # It needs the API venv (bash scripts/setup_api.sh setup; make run SIM=mujoco does it). API=0 starts the scene server alone, on $PORT.
 # PYTHON overrides the scene server's interpreter (default python3); API_HOST the bind address (default 0.0.0.0).
+# ROS: both servers run with the release sourced (ROS_SETUP, default /opt/ros/$ROS_DISTRO/setup.bash; a missing file = no ROS, HTTP
+# only) and with ROS_DOMAIN_ID / RMW_IMPLEMENTATION from the caller, else from sim/docker/ros/$ROS_DISTRO.env (humble: domain 51).
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # /sim in the container
 SCENE=${SCENE:-workbench_pick_place}
 ROBOT=${ROBOT:-ffw_bg2}
@@ -26,6 +29,23 @@ LEGACY_PIDFILE=$OUT/scene_$PORT.pid                     # the first version ran 
 # robot_body is read from the parent folder of the checkout (mounted read-only at /aiworker_parent), unless ROBOT_BODY_DIR says otherwise
 export ROBOT_BODY_DIR=${ROBOT_BODY_DIR:-${AIWORKER_CODE:-/aiworker_parent}/robot_body}
 HOST=${API_HOST:-0.0.0.0}; PROBE_HOST=${HOST/0.0.0.0/127.0.0.1}   # where this script connects to probe
+
+# ROS environment for both servers (they inherit it): source the release, then fill the domain and RMW from the release file
+ROS_DISTRO=${ROS_DISTRO:-humble}
+ROS_SETUP=${ROS_SETUP:-/opt/ros/$ROS_DISTRO/setup.bash}
+RELEASE_ENV=$SIM/docker/ros/$ROS_DISTRO.env
+# print KEY=value of the release file (single-token lines, see humble.env) without sourcing it into this shell
+release_value() { [ -f "$RELEASE_ENV" ] && sed -n "s/^$1=//p" "$RELEASE_ENV" | head -n 1; return 0; }
+setup_ros_env() {
+    # shellcheck disable=SC1090
+    [ -f "$ROS_SETUP" ] && . "$ROS_SETUP"                # puts rclpy on PYTHONPATH and its libraries on LD_LIBRARY_PATH
+    [ -n "${ROS_DOMAIN_ID:-}" ] || ROS_DOMAIN_ID=$(release_value RUN_DOMAIN_ID)
+    [ -n "${RMW_IMPLEMENTATION:-}" ] || RMW_IMPLEMENTATION=$(release_value RMW_IMPLEMENTATION)
+    [ -z "$ROS_DOMAIN_ID" ] || export ROS_DOMAIN_ID
+    [ -z "$RMW_IMPLEMENTATION" ] || export RMW_IMPLEMENTATION
+    return 0
+}
+setup_ros_env
 
 alive() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }   # the pid file $1 names a live process
 is_running() { alive "$PIDFILE"; }
