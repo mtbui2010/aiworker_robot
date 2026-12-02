@@ -1,54 +1,30 @@
 ### run SIM=mujoco
-if [ "$(echo container inspect -f '{{.State.Status}}' aiworker_sim_humble 2>/dev/null)" = running ]; then echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_sim_humble bash scripts/run_scene.sh stop; else echo "container aiworker_sim_humble is not running: nothing to stop"; fi
-echo image inspect aiworker-base:humble >/dev/null 2>&1 && [ "0" != 1 ] \
-  && echo "base image aiworker-base:humble: exists, kept (REBUILD=1 rebuilds)" \
-  || echo build -t aiworker-base:humble -f sim/docker/Dockerfile.base --build-arg ROS_DISTRO=humble --build-arg UID1000_USER= sim/docker
-echo image inspect aiworker-sim:humble >/dev/null 2>&1 && [ "0" != 1 ] \
-  && echo "image aiworker-sim:humble: exists, kept (REBUILD=1 rebuilds)" \
-  || echo build -t aiworker-sim:humble -f sim/docker/Dockerfile.sim --build-arg ROS_DISTRO=humble --build-arg BASE_IMAGE=aiworker-base:humble --build-arg NUMPY_PIN=1.26.4 --build-arg SCIPY_PIN=1.15 --build-arg SETUPTOOLS_PIN=80 --build-arg "PIP_EXTRA_FLAGS=" sim/docker
-mkdir -p "/media/cwroh-b/ws/workdir/aiworker_data/hf_cache" && echo "data folder: /media/cwroh-b/ws/workdir/aiworker_data"
-echo container inspect aiworker_sim_humble >/dev/null 2>&1 \
-  && echo "container aiworker_sim_humble: exists, kept" \
-  || AIWORKER_SIM_CONTAINER=aiworker_sim_humble ROS_DISTRO=humble ROS_DOMAIN_ID=51 RMW_IMPLEMENTATION=rmw_fastrtps_cpp AIWORKER_DATA_ROOT=/media/cwroh-b/ws/workdir/aiworker_data AIWORKER_PARENT=/media/cwroh-b/ws/workdir echo compose -p aiworker_sim_humble -f sim/docker-compose.local.yml up -d
+if [ "$(echo container inspect -f '{{.State.Status}}' aiworker_humble 2>/dev/null)" = running ]; then echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_humble bash scripts/run_scene.sh stop; else echo "container aiworker_humble is not running: nothing to stop"; fi
 bash sim/scripts/fetch_models.sh
-[ "$(echo container inspect -f '{{.State.Status}}' aiworker_sim_humble 2>/dev/null)" = running ] || echo start aiworker_sim_humble >/dev/null
-echo exec aiworker_sim_humble test -x /sim/.aiworker_venv/bin/python >/dev/null 2>&1 \
-  || { echo "[ensure-mujoco] API venv missing in aiworker_sim_humble: setup_api.sh (pip, network)"; echo exec -w /sim aiworker_sim_humble bash scripts/setup_api.sh setup; }
-echo "[ensure-mujoco] ready: image aiworker-sim:humble, container aiworker_sim_humble"
-[ "$(echo container inspect -f '{{.State.Status}}' aiworker_sim_humble 2>/dev/null)" = running ] || { echo container inspect aiworker_sim_humble >/dev/null 2>&1 \
-  && echo start aiworker_sim_humble \
-  || { echo "no container aiworker_sim_humble: run make build-mujoco ROS_DISTRO=humble first, or AUTO_INSTALL=1 (the default) builds it"; exit 1; }; }
-echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_sim_humble bash scripts/run_scene.sh start
+DOCKER="echo" ROS_DISTRO="humble" AIWORKER_SIM_CONTAINER="aiworker_humble" IMAGE="aiworker:humble" COMPOSE_PROJECT="aiworker_humble" RUN_DOMAIN_ID="51" RMW_IMPLEMENTATION="rmw_fastrtps_cpp" AIWORKER_PARENT="/media/cwroh-b/ws/workdir" AIWORKER_DATA_ROOT="/media/cwroh-b/ws/workdir/aiworker_data" VENV_ROOT="/venv" AIWORKER_GPU="auto" REBUILD="0" RECREATE="0" UID1000_USER="" bash sim/scripts/aiworker_container.sh ensure-mujoco
+echo "[ensure-mujoco] ready: image aiworker:humble, container aiworker_humble"
+[ "$(echo container inspect -f '{{.State.Status}}' aiworker_humble 2>/dev/null)" = running ] || { echo container inspect aiworker_humble >/dev/null 2>&1 \
+  && echo start aiworker_humble \
+  || { echo "no container aiworker_humble: run make install SIM=mujoco ROS_DISTRO=humble first, or AUTO_INSTALL=1 (the default) makes it"; exit 1; }; }
+echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_humble bash scripts/run_scene.sh start
 ### run SIM=mujoco ROS_DISTRO=jazzy
-if [ "$(echo container inspect -f '{{.State.Status}}' aiworker_sim_jazzy 2>/dev/null)" = running ]; then echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 aiworker_sim_jazzy bash scripts/run_scene.sh stop; else echo "container aiworker_sim_jazzy is not running: nothing to stop"; fi
-echo image inspect aiworker-base:jazzy >/dev/null 2>&1 && [ "0" != 1 ] \
-  && echo "base image aiworker-base:jazzy: exists, kept (REBUILD=1 rebuilds)" \
-  || echo build -t aiworker-base:jazzy -f sim/docker/Dockerfile.base --build-arg ROS_DISTRO=jazzy --build-arg UID1000_USER=ubuntu sim/docker
-echo image inspect aiworker-sim:jazzy >/dev/null 2>&1 && [ "0" != 1 ] \
-  && echo "image aiworker-sim:jazzy: exists, kept (REBUILD=1 rebuilds)" \
-  || echo build -t aiworker-sim:jazzy -f sim/docker/Dockerfile.sim --build-arg ROS_DISTRO=jazzy --build-arg BASE_IMAGE=aiworker-base:jazzy --build-arg NUMPY_PIN=1.26.4 --build-arg SCIPY_PIN=1.15 --build-arg SETUPTOOLS_PIN=80 --build-arg "PIP_EXTRA_FLAGS=--break-system-packages" sim/docker
-mkdir -p "/media/cwroh-b/ws/workdir/aiworker_data/hf_cache" && echo "data folder: /media/cwroh-b/ws/workdir/aiworker_data"
-echo container inspect aiworker_sim_jazzy >/dev/null 2>&1 \
-  && echo "container aiworker_sim_jazzy: exists, kept" \
-  || AIWORKER_SIM_CONTAINER=aiworker_sim_jazzy ROS_DISTRO=jazzy ROS_DOMAIN_ID=52 RMW_IMPLEMENTATION=rmw_fastrtps_cpp AIWORKER_DATA_ROOT=/media/cwroh-b/ws/workdir/aiworker_data AIWORKER_PARENT=/media/cwroh-b/ws/workdir echo compose -p aiworker_sim_jazzy -f sim/docker-compose.local.yml up -d
+if [ "$(echo container inspect -f '{{.State.Status}}' aiworker_jazzy 2>/dev/null)" = running ]; then echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 aiworker_jazzy bash scripts/run_scene.sh stop; else echo "container aiworker_jazzy is not running: nothing to stop"; fi
 bash sim/scripts/fetch_models.sh
-[ "$(echo container inspect -f '{{.State.Status}}' aiworker_sim_jazzy 2>/dev/null)" = running ] || echo start aiworker_sim_jazzy >/dev/null
-echo exec aiworker_sim_jazzy test -x /sim/.aiworker_venv/bin/python >/dev/null 2>&1 \
-  || { echo "[ensure-mujoco] API venv missing in aiworker_sim_jazzy: setup_api.sh (pip, network)"; echo exec -w /sim aiworker_sim_jazzy bash scripts/setup_api.sh setup; }
-echo "[ensure-mujoco] ready: image aiworker-sim:jazzy, container aiworker_sim_jazzy"
-[ "$(echo container inspect -f '{{.State.Status}}' aiworker_sim_jazzy 2>/dev/null)" = running ] || { echo container inspect aiworker_sim_jazzy >/dev/null 2>&1 \
-  && echo start aiworker_sim_jazzy \
-  || { echo "no container aiworker_sim_jazzy: run make build-mujoco ROS_DISTRO=jazzy first, or AUTO_INSTALL=1 (the default) builds it"; exit 1; }; }
-echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 aiworker_sim_jazzy bash scripts/run_scene.sh start
+DOCKER="echo" ROS_DISTRO="jazzy" AIWORKER_SIM_CONTAINER="aiworker_jazzy" IMAGE="aiworker:jazzy" COMPOSE_PROJECT="aiworker_jazzy" RUN_DOMAIN_ID="52" RMW_IMPLEMENTATION="rmw_fastrtps_cpp" AIWORKER_PARENT="/media/cwroh-b/ws/workdir" AIWORKER_DATA_ROOT="/media/cwroh-b/ws/workdir/aiworker_data" VENV_ROOT="/venv" AIWORKER_GPU="auto" REBUILD="0" RECREATE="0" UID1000_USER="ubuntu" bash sim/scripts/aiworker_container.sh ensure-mujoco
+echo "[ensure-mujoco] ready: image aiworker:jazzy, container aiworker_jazzy"
+[ "$(echo container inspect -f '{{.State.Status}}' aiworker_jazzy 2>/dev/null)" = running ] || { echo container inspect aiworker_jazzy >/dev/null 2>&1 \
+  && echo start aiworker_jazzy \
+  || { echo "no container aiworker_jazzy: run make install SIM=mujoco ROS_DISTRO=jazzy first, or AUTO_INSTALL=1 (the default) makes it"; exit 1; }; }
+echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 aiworker_jazzy bash scripts/run_scene.sh start
 ### run SIM=issac
-echo exec aiworker_sim_humble bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
-[ -n "" ] || { echo "run-issac: ISSAC_SPEC is not set (the exact Isaac Lab pip spec, never guessed): make build-issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
-echo exec aiworker_sim_humble bash /sim/isaac/setup_issac.sh check
-echo exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=8212 aiworker_sim_humble bash -c 'mkdir -p /sim/out/issac && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup /sim/.issac_venv/bin/python isaac/issac_view.py --out /sim/out/issac/view.json   > /sim/out/issac/view.log 2>&1 < /dev/null & echo $! > /sim/out/issac/view.pid'
-echo "started issac_view.py in aiworker_sim_humble; result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"
+echo exec aiworker_humble bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
+[ -n "" ] || { echo "run-issac: ISSAC_SPEC is not set (the exact Isaac Lab pip spec, never guessed): make install SIM=issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
+echo exec aiworker_humble bash /sim/isaac/setup_issac.sh check
+echo exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=8212 aiworker_humble bash -c 'mkdir -p /sim/out/issac && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup /venv/issac_venv/bin/python isaac/issac_view.py --out /sim/out/issac/view.json   > /sim/out/issac/view.log 2>&1 < /dev/null & echo $! > /sim/out/issac/view.pid'
+echo "started issac_view.py in aiworker_humble; result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"
 ### run SIM=issac ROS_DISTRO=jazzy
-echo exec aiworker_sim_jazzy bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
-[ -n "" ] || { echo "run-issac: ISSAC_SPEC is not set (the exact Isaac Lab pip spec, never guessed): make build-issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
-echo exec aiworker_sim_jazzy bash /sim/isaac/setup_issac.sh check
-echo exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=8212 aiworker_sim_jazzy bash -c 'mkdir -p /sim/out/issac && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup /sim/.issac_venv/bin/python isaac/issac_view.py --out /sim/out/issac/view.json   > /sim/out/issac/view.log 2>&1 < /dev/null & echo $! > /sim/out/issac/view.pid'
-echo "started issac_view.py in aiworker_sim_jazzy; result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"
+echo exec aiworker_jazzy bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
+[ -n "" ] || { echo "run-issac: ISSAC_SPEC is not set (the exact Isaac Lab pip spec, never guessed): make install SIM=issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
+echo exec aiworker_jazzy bash /sim/isaac/setup_issac.sh check
+echo exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=8212 aiworker_jazzy bash -c 'mkdir -p /sim/out/issac && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup /venv/issac_venv/bin/python isaac/issac_view.py --out /sim/out/issac/view.json   > /sim/out/issac/view.log 2>&1 < /dev/null & echo $! > /sim/out/issac/view.pid'
+echo "started issac_view.py in aiworker_jazzy; result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"

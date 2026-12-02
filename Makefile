@@ -6,6 +6,8 @@ SHELL := /bin/bash
 # per-machine settings (kept out of git)
 -include env.local.mk
 include mk/common.mk
+# the container family aiworker_<distro> (image, compose, venvs under /venv; docs/containers.md); needs the variables of common.mk
+include mk/container.mk
 # the shared robot commands (run|terminate|status|logs, SIM, sim*, refusals) are robot_body's mk/robot.mk.
 # ROBOT_BODY_DIR = the folder that holds the package: the env value, else where `import robot_body` finds it
 # (PYTHONPATH or an install), else ../robot_body next to this checkout
@@ -49,7 +51,7 @@ help: ## show this list
 	@echo "API port (PORT): real 8210, SIM=mujoco 8211, SIM=issac 8212 (same for humble and jazzy); scene port 9011 humble / 9012 jazzy"
 	@grep -h -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/^([a-zA-Z_-]+):.*## (.*)$$/  \1\t\2/'
 
-# install target: by default its own .venv; USE_CURRENT=1 / PYTHON= install into a python you already have
+# install target: by default the container aiworker_<distro> with aiworker_venv in it (mk/container.mk); USE_CURRENT=1 / PYTHON= install into a python you already have
 # (the same words as kcare_robot). USE_CURRENT never creates anything; the conda base env and the system python
 # are refused unless FORCE=1, because forgetting `conda activate` is how packages land there.
 USE_CURRENT ?= 0
@@ -66,7 +68,7 @@ else
   INSTALL_PY := $(VENV)/bin/python
 endif
 
-install: ## install into .venv (default), or into the current python: USE_CURRENT=1 | PYTHON=<path> (FORCE=1 for conda base / system python)
+install: ## container aiworker_<distro> + aiworker_venv in it (SIM=mujoco|issac: that sim's venv too); USE_CURRENT=1 | PYTHON=<path> = the current python, no container (FORCE=1 for conda base / system python)
 ifeq ($(USE_CURRENT),1)
 	@if [ -z "$(INSTALL_PY)" ] || [ ! -x "$(INSTALL_PY)" ]; then \
 		echo "[aiworker_robot] USE_CURRENT=1 but no usable python found ($(if $(PYTHON),PYTHON=$(PYTHON),python3 not on PATH))"; exit 1; fi
@@ -78,11 +80,10 @@ ifeq ($(USE_CURRENT),1)
 	if [ -n "$$risky" ] && [ "$(FORCE)" != "1" ]; then \
 		echo "  ! $(INSTALL_PY) is $$risky: installing there is hard to undo. If you mean it: make install USE_CURRENT=1 FORCE=1"; \
 		echo "    Otherwise activate the env you want first (conda activate <env>, or source .venv/bin/activate)."; exit 1; fi
-else
-	$(PY) -m venv $(VENV)
-	$(INSTALL_PY) -m pip install -q --upgrade pip
-endif
 	@if [ -f pyproject.toml ]; then $(INSTALL_PY) -m pip install -q -e .; else echo "nothing to install yet: no pyproject.toml"; fi
+else
+	@$(INSTALL_CALL)
+endif
 
 test: ## unit tests (no docker, no ROS)
 	@[ -f $(ROBOT_BODY_MK) ] || echo "NOTE: robot_body not found at $(ROBOT_BODY_DIR): the tests that run make or the door are SKIPPED. Set ROBOT_BODY_DIR=<folder that holds the package robot_body>."

@@ -1,0 +1,9 @@
+# The optional GPU overlay of sim/docker-compose.yml: make adds it only when the host has the nvidia docker runtime (or AIWORKER_GPU=1);
+# AIWORKER_GPU=0 never adds it. Without it the container has no GPU (a host without nvidia works; MuJoCo falls back to OSMesa).
+#   docker compose -p aiworker_<distro> -f sim/docker-compose.yml -f sim/docker-compose.gpu.yml up -d
+services:
+  aiworker:
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all

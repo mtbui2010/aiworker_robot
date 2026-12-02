@@ -12,8 +12,8 @@ MK = ROOT / "mk" / "issac.mk"
 VIEW = ROOT / "sim" / "isaac" / "issac_view.py"
 SETUP = ROOT / "sim" / "isaac" / "setup_issac.sh"
 TARGETS = ("build-issac", "run-issac", "terminate-issac", "status-issac", "logs-issac")
-# the variables the root Makefile provides, and the stub of its container target
-STUB = f"DOCKER ?= echo\nSIM_CONTAINER ?= test_container\n.PHONY: mujoco-container\nmujoco-container:\n\t@echo STUB-CONTAINER\n-include {MK}\n"
+# the variables the root Makefile provides, and the stub of its venv target (container first, then issac_venv)
+STUB = f"DOCKER ?= echo\nSIM_CONTAINER ?= test_container\n.PHONY: venv-issac\nvenv-issac:\n\t@echo STUB-VENV\n-include {MK}\n"
 
 
 def make(*args):
@@ -32,7 +32,7 @@ class Targets(unittest.TestCase):
     def test_dry_run_commands(self):
         out = make("-n", "run-issac", "ISSAC_SPEC=pkg==X", "ISSAC_URDF=/sim/m.urdf").stdout
         self.assertIn("echo exec test_container bash /sim/isaac/setup_issac.sh check", out.replace('"', ""))
-        self.assertIn("/sim/.issac_venv/bin/python isaac/issac_view.py", out)
+        self.assertIn("/venv/issac_venv/bin/python isaac/issac_view.py", out)
         self.assertIn("--urdf /sim/m.urdf", out)
 
     def test_other_targets_use_docker_variable(self):
@@ -40,10 +40,9 @@ class Targets(unittest.TestCase):
             out = make("-n", t).stdout
             self.assertIn("echo exec test_container", out, t)
 
-    def test_build_runs_spec_check_then_container_then_setup(self):
+    def test_build_runs_spec_check_then_the_container_venv_step(self):
         out = make("-n", "build-issac", "ISSAC_SPEC=pkg==X").stdout
-        self.assertLess(out.index("ISSAC_SPEC=pkg==X"), out.index("STUB-CONTAINER"))
-        self.assertLess(out.index("STUB-CONTAINER"), out.index("setup_issac.sh setup"))
+        self.assertLess(out.index("ISSAC_SPEC=pkg==X"), out.index("STUB-VENV"))
 
 
 class SpecRefusal(unittest.TestCase):
@@ -57,7 +56,7 @@ class SpecRefusal(unittest.TestCase):
         r = make("build-issac")
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("set ISSAC_SPEC", r.stdout)
-        self.assertNotIn("STUB-CONTAINER", r.stdout)
+        self.assertNotIn("STUB-VENV", r.stdout)
 
 
 class Files(unittest.TestCase):
@@ -75,6 +74,13 @@ class Files(unittest.TestCase):
     def test_setup_script_syntax(self):
         bash = shutil.which("bash")
         self.assertEqual(subprocess.run([bash, "-n", str(SETUP)]).returncode, 0)
+
+    def test_issac_venv_lives_under_the_venv_root_and_pip_comes_from_install_pkgs(self):
+        text = SETUP.read_text()
+        self.assertIn("${VENV_ROOT:-/venv}/issac_venv", text)
+        self.assertNotIn("/sim/.issac_venv", text)
+        self.assertIn("install_pkgs.sh", text)  # the one list of pip packages
+        self.assertNotIn("pypi.nvidia.com", text)
 
     def test_no_invented_isaac_version(self):
         pattern = re.compile(r"(isaac\w*|issac\w*)\W{0,12}v?\d+\.\d+", re.I)

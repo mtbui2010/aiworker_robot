@@ -8,8 +8,9 @@
 #   scripts/scene_server.py on $SCENE_PORT (default 9011): HTTP /health, /scene, /snapshot.png, POST /camera/<name>, and the four
 #     cameras as ROS 2 image topics /aiworker/<camera>/image_raw (when rclpy imports; else HTTP only, one log line)
 #   the robot_agent API (python -m aiworker_robot.serve) on $PORT (required, no default): the port the dashboard connects to
-# It needs the API venv (bash scripts/setup_api.sh setup; make run SIM=mujoco does it). API=0 starts the scene server alone, on $PORT.
-# PYTHON overrides the scene server's interpreter (default python3); API_HOST the bind address (default 0.0.0.0).
+# It needs mujoco_venv (scene server) and aiworker_venv (API) under $VENV_ROOT (default /venv): make install SIM=mujoco makes them, make run SIM=mujoco
+# too. API=0 starts the scene server alone, on $PORT.
+# PYTHON overrides the scene server's interpreter (default $VENV_ROOT/mujoco_venv/bin/python); API_HOST the bind address (default 0.0.0.0).
 # ROS: both servers run with the release sourced (ROS_SETUP, default /opt/ros/$ROS_DISTRO/setup.bash; a missing file = no ROS, HTTP
 # only) and with ROS_DOMAIN_ID / RMW_IMPLEMENTATION from the caller, else from sim/docker/ros/$ROS_DISTRO.env (humble: domain 51).
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # /sim in the container
@@ -18,8 +19,9 @@ ROBOT=${ROBOT:-ffw_bg2}
 PORT=${PORT:?PORT is not set: the API port comes from the Makefile (robot_body ports: mujoco 8211, issac 8212)}
 WITH_API=${API:-1}
 if [ "$WITH_API" = 1 ]; then SCENE_PORT=${SCENE_PORT:-9011}; else SCENE_PORT=$PORT; fi   # without the API the scene server keeps PORT
-PY=${PYTHON:-python3}
-API_PY=$SIM/.aiworker_venv/bin/python                   # the venv made by setup_api.sh
+VENV_ROOT=${VENV_ROOT:-/venv}                         # the venvs live in the container's own filesystem
+PY=${PYTHON:-$VENV_ROOT/mujoco_venv/bin/python}       # the scene server: mujoco_venv (made by make install SIM=mujoco)
+API_PY=$VENV_ROOT/aiworker_venv/bin/python               # the API: aiworker_venv (made by setup_api.sh)
 OUT=$SIM/out; mkdir -p "$OUT"
 PIDFILE=$OUT/scene_$SCENE_PORT.pid                      # one pid file per port, so two scenes can run side by side
 LOG=$OUT/scene_$SCENE_PORT.log
@@ -67,7 +69,10 @@ port_busy() { (exec 3<>"/dev/tcp/$PROBE_HOST/$1") 2>/dev/null; }
 start_scene() {
     is_running && { echo "scene already running (pid $(cat "$PIDFILE"), port $SCENE_PORT)"; return 0; }
     port_busy "$SCENE_PORT" && { echo "port $SCENE_PORT is held by another process: scene not started (that process is left alone)" >&2; return 1; }
+    # PYTHONPATH: the scene server's camera publisher imports aiworker_robot (camera topics); mujoco_venv does not hold the repos, so the
+    # repo folder of the read-only parent mount goes on the path (nothing is installed or written there)
     MUJOCO_GL=${MUJOCO_GL:-egl} SCENE=$SCENE ROBOT=$ROBOT PORT=$SCENE_PORT API_HOST=$HOST \
+        PYTHONPATH="${AIWORKER_CODE:-/aiworker_parent}/aiworker_robot${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 \
         nohup "$PY" "$SIM/scripts/scene_server.py" > "$LOG" 2>&1 &
     echo $! > "$PIDFILE"
     wait_for "$PROBE_HOST:$SCENE_PORT/health" "$PIDFILE" && { echo "scene $SCENE on :$SCENE_PORT (pid $(cat "$PIDFILE"))"; return 0; }
@@ -90,8 +95,12 @@ start() {
     [ -f "$SIM/scenes/$SCENE.xml" ] || { echo "no scene $SCENE in $SIM/scenes" >&2; return 1; }
     [ -f "$SIM/third_party/robotis_mujoco_menagerie/robotis_ffw/$ROBOT.xml" ] \
         || { echo "robot model missing: run 'make fetch-models' on the host (make run SIM=mujoco does it by itself unless FETCH_MODELS=0)" >&2; return 1; }
+    if [ ! -x "$PY" ] && ! command -v "$PY" >/dev/null 2>&1; then   # refuse before anything starts
+        echo "scene server environment missing ($PY): run 'make install SIM=mujoco' on the host (make run SIM=mujoco does it by itself)" >&2
+        return 1
+    fi
     if [ "$WITH_API" = 1 ] && [ ! -x "$API_PY" ]; then   # refuse before anything starts
-        echo "API environment missing ($API_PY): run 'bash scripts/setup_api.sh setup' in the container (make run SIM=mujoco does it by itself); API=0 starts the scene server alone" >&2
+        echo "API environment missing ($API_PY): run 'bash scripts/setup_api.sh setup' in the container (make install SIM=mujoco does it; make run SIM=mujoco too); API=0 starts the scene server alone" >&2
         return 1
     fi
     stop_legacy_scene   # an old scene server on the API port would block the API from binding it

@@ -39,7 +39,7 @@ class RealRobotRefusal(unittest.TestCase):
         result = make("run", "ROS_DISTRO=jazzy")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(NO_LAUNCHER, result.stderr)
-        self.assertNotIn("aiworker_sim_jazzy", result.stdout + result.stderr)
+        self.assertNotIn("aiworker_jazzy", result.stdout + result.stderr)
         self.assertNotIn("implied", result.stdout + result.stderr)
 
     def test_help_and_test_goals_do_not_need_sim(self):

@@ -1,0 +1,40 @@
+# The ONE compose of the container family aiworker_<ROS_DISTRO> (docs/containers.md): the same container serves the robot software and the
+# simulators (MuJoCo, Isaac). Pattern of kcare_robot/sim/docker-compose.yml, own names.
+#   docker compose -p aiworker_<distro> -f sim/docker-compose.yml [-f sim/docker-compose.gpu.yml] up -d      (make does it: mk/container.mk)
+# The GPU is NOT here: docker-compose.gpu.yml is added only when the host has the nvidia runtime (or AIWORKER_GPU=1). No /dev passthrough:
+# the real robot is reached over ROS (host network).
+# One container per ROS 2 release, side by side: each has its own ROS domain (sim/docker/ros/<distro>.env, given by make as RUN_DOMAIN_ID);
+# there is NO default, a missing value must fail.
+# Mounts: the checkout's sim/ at /sim; the PARENT folder of the checkout read-only at /aiworker_parent (robot_agent, aiworker_robot, embodiplan,
+# robot_body are read from it, nothing writes there); the data folder at /nas and /hf_cache. NO venv mount: the venvs (aiworker_venv,
+# mujoco_venv, issac_venv) live in the container's own filesystem under VENV_ROOT (/venv), so recreating the container means `make install` again.
+services:
+  aiworker:
+    image: aiworker:${ROS_DISTRO:-humble}
+    # AIWORKER_SIM_CONTAINER: the container name every script uses (default aiworker_<ROS_DISTRO>)
+    container_name: ${AIWORKER_SIM_CONTAINER:-aiworker_${ROS_DISTRO:-humble}}
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - MUJOCO_GL=egl
+      - ROS_DISTRO=${ROS_DISTRO:-humble}
+      - ROS_DOMAIN_ID=${RUN_DOMAIN_ID:?RUN_DOMAIN_ID is required (RUN_DOMAIN_ID in sim/docker/ros/<distro>.env)}
+      - RMW_IMPLEMENTATION=${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}
+      - VENV_ROOT=${VENV_ROOT:-/venv}
+      - AIWORKER_DATA=/nas/datasets
+      - AIWORKER_CKPT=/nas/checkpoints
+      - HF_LEROBOT_HOME=/nas/datasets
+      - HF_HUB_CACHE=/hf_cache
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - .:/sim
+      # the PARENT folder of the checkout (AIWORKER_PARENT, default ../.. = next to the checkout), read-only: nothing in the container
+      # writes into the repos. The data folder is made by make first, or docker creates it owned by root.
+      - ${AIWORKER_PARENT:-../..}:/aiworker_parent:ro
+      - ${AIWORKER_DATA_ROOT:-../../aiworker_data}:/nas
+      - ${AIWORKER_DATA_ROOT:-../../aiworker_data}/hf_cache:/hf_cache
+    stdin_open: true
+    tty: true
+    working_dir: /sim
+    command: bash -c "/bin/bash"

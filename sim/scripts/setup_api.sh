@@ -1,13 +1,14 @@
 #!/bin/bash
-# sim/scripts/setup_api.sh [setup|check]   inside the sim container: make (setup) or only check (check) the Python
-# environment of the robot_agent API: /sim/.aiworker_venv (the scene server needs none of it, it uses the image's python).
+# sim/scripts/setup_api.sh [setup|check]   inside the container: make (setup) or only check (check) aiworker_venv, the Python
+# environment of the robot software (robot_agent, aiworker_robot, embodiplan): the sim API runs in it (the scene server uses mujoco_venv).
+# It lives in the container's own filesystem: $VENV_ROOT/aiworker_venv (VENV_ROOT, default /venv), never in a mounted folder.
 #
-# setup: create the venv (with the image's packages visible: numpy, mujoco), pip install what robot_agent needs, and link the
-#        three code folders found in $AIWORKER_CODE (default /aiworker_parent: the parent of the checkout, mounted read-only)
-#        into the venv with one .pth file. Nothing is written into the repos (pip install -e would put egg-info there).
+# setup: create the venv (with the system packages visible: rclpy), pip install the robot packages with install_pkgs.sh robot (the ONE
+#        list of pip packages; it also links the three code folders found in $AIWORKER_CODE, default /aiworker_parent, the parent of the
+#        checkout mounted read-only, into the venv with one .pth file: nothing is written into the repos).
 # check: exit 0 when the venv exists, imports what the API needs and links the code; else 1 with the command that fixes it.
 # Needs the network for pip only (API_PIP="" skips pip). Idempotent: what exists is kept.
-# Env: SIM_ROOT (/sim), AIWORKER_CODE (/aiworker_parent), PYTHON (python3), API_PIP (the pip packages), API_IMPORTS (names to import).
+# Env: SIM_ROOT (/sim), VENV_ROOT (/venv), AIWORKER_CODE (/aiworker_parent), PYTHON (python3), API_PIP (set empty: no pip), API_IMPORTS (names to import).
 set -eo pipefail
 
 MODE=${1:-setup}
@@ -15,10 +16,12 @@ case "$MODE" in setup|check) ;; *) echo "usage: $0 [setup|check]"; exit 2 ;; esa
 SIM=${SIM_ROOT:-/sim}
 CODE=${AIWORKER_CODE:-/aiworker_parent}
 PY=${PYTHON:-python3}
-VENV=$SIM/.aiworker_venv
+VENV=${VENV_ROOT:-/venv}/aiworker_venv
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+INSTALL_PKGS=$HERE/install_pkgs.sh                       # the one source of the pip lists (kind robot)
 VENV_PY=$VENV/bin/python
 REPOS=(robot_agent embodiplan aiworker_robot)            # the repo folders; each holds the package of the same name
-PIP_PKGS=${API_PIP-fastapi "uvicorn[standard]" pydantic numpy msgpack pyyaml Pillow requests}   # empty value = no pip
+PIP_ON=1; [ -z "${API_PIP-unset}" ] && PIP_ON=0          # API_PIP set to an empty value = no pip (tests, offline)
 IMPORTS=${API_IMPORTS:-fastapi uvicorn pydantic msgpack yaml PIL}
 MISS=()
 
@@ -42,7 +45,7 @@ step_venv() {
 }
 
 step_pip() {
-    [ -x "$VENV_PY" ] && [ -n "$PIP_PKGS" ] || return 0
+    [ -x "$VENV_PY" ] && [ "$PIP_ON" = 1 ] || return 0
     local bad
     bad=$("$VENV_PY" - $IMPORTS <<'PY'
 import importlib.util, sys
@@ -51,9 +54,8 @@ PY
 ) || bad="(its python does not run)"
     [ -z "$bad" ] && return 0                            # everything importable: nothing to install
     if [ "$MODE" != setup ]; then miss "venv lacks: $bad: bash scripts/setup_api.sh setup (pip, network)"; return 0; fi
-    # shellcheck disable=SC2086
-    if "$VENV_PY" -m pip install $PIP_PKGS; then echo "[setup_api] pip installed: $PIP_PKGS"
-    else miss "pip install failed (network?): $PIP_PKGS"; fi
+    if AIWORKER_CODE="$CODE" ROS_DISTRO="${ROS_DISTRO:-humble}" bash "$INSTALL_PKGS" robot "$VENV_PY"; then echo "[setup_api] pip installed (install_pkgs.sh robot)"
+    else miss "install_pkgs.sh robot failed (network?)"; fi
 }
 
 step_code() {

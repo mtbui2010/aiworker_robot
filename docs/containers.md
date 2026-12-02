@@ -1,0 +1,48 @@
+# The container family `aiworker_<ROS_DISTRO>`
+
+One image, one container and three venvs per ROS 2 release. Same pattern as `kcare_robot` (`docs/sim/containers.md` there), with own
+names: robot `aiworker`, slot 1, parent mount `/aiworker_parent`.
+
+| what | name |
+|---|---|
+| image | `aiworker:<distro>` (`sim/docker/Dockerfile`: `ros:<distro>-ros-base` + the apt libs of `sim/docker/ros/*.apt`; NO mujoco, trimesh, coacd, torch or Isaac) |
+| container | `aiworker_<distro>` (override: `AIWORKER_SIM_CONTAINER`), compose project the same |
+| compose | `sim/docker-compose.yml` (+ `sim/docker-compose.gpu.yml`, added only when the host has the nvidia runtime or `AIWORKER_GPU=1`; `AIWORKER_GPU=0` never) |
+| venvs | `/venv/aiworker_venv`, `/venv/mujoco_venv`, `/venv/issac_venv` INSIDE the container (`VENV_ROOT`, default `/venv`); no bind mount |
+
+`distro` = `humble` or `jazzy` (`ROS_DISTRO`, default humble). They replace `aiworker_sim_<distro>`, `aiworker-base:<distro>` and
+`aiworker-sim:<distro>` (the old container is only named in a note when it exists; it is never touched: retire it yourself).
+
+## The venvs
+
+| venv | holds | made by | used by |
+|---|---|---|---|
+| `aiworker_venv` | robot software: fastapi, uvicorn, msgpack, ... and `robot_agent`, `aiworker_robot`, `embodiplan` linked with `aiworker_code.pth` | `make install` (`sim/scripts/setup_api.sh`) | the sim API; the real robot (no launcher yet) |
+| `mujoco_venv` | mujoco, trimesh, coacd, numpy pin of `sim/docker/ros/<distro>.env`, ... | `make install SIM=mujoco` (`sim/scripts/setup_mujoco.sh`) | the MuJoCo scene server |
+| `issac_venv` | Isaac Lab (`ISSAC_SPEC`, never guessed) | `make install SIM=issac ISSAC_SPEC=...` (`sim/isaac/setup_issac.sh`) | `make run SIM=issac` |
+
+The pip lists are NOT in these scripts: `sim/scripts/install_pkgs.sh <robot|mujoco|issac> <python>` is the one source (the host install
+`make install USE_CURRENT=1 [SIM=...]` calls the same script). `aiworker_venv` and `mujoco_venv` are made with `--system-site-packages`
+(rclpy of the image is visible); `issac_venv` is isolated (Isaac's own rule). The real robot never gets `mujoco_venv` or `issac_venv`.
+
+Because the venvs are in the container's own filesystem, **recreating the container means running `make install` again** (`RECREATE=1`
+recreates a container made before a mount existed; `/sim` and the data folder are bind mounts and stay).
+
+## Commands
+
+```
+make install [ROS_DISTRO=jazzy]                   container (made if missing) -> aiworker_venv
+make install SIM=mujoco                           container first -> mujoco_venv (+ aiworker_venv when absent); SIM=issac: issac_venv
+make install [SIM=...] USE_CURRENT=1 [FORCE=1]    NO container: into the python active now (also PYTHON=<path>)
+make run SIM=mujoco                               scene server (mujoco_venv, SCENE_PORT) + API (aiworker_venv, PORT) in the container
+make run                                          refused: aiworker has no real-robot launcher yet (its API port will be 8210)
+```
+
+`mk/container.mk` holds the names and one-line targets (`container-image`, `container-up`, `venv-aiworker`, `venv-mujoco`, `venv-issac`);
+the mechanics are `sim/scripts/aiworker_container.sh` (testable with a fake docker: `tests/test_container.py`). Ports and ROS domains are
+unchanged: API 8210 real / 8211 mujoco / 8212 issac; scene port 9011 humble / 9012 jazzy; domain 51 / 52.
+
+## Mounts
+
+`sim/` -> `/sim`; the parent folder of the checkout, read-only -> `/aiworker_parent` (`robot_agent`, `aiworker_robot`, `embodiplan`,
+`robot_body`); `AIWORKER_DATA_ROOT` -> `/nas` and `/hf_cache`. No hardware devices (the real robot is reached over ROS, host network).

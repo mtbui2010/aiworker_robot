@@ -56,7 +56,7 @@ class SetupApiTest(unittest.TestCase):
         self.sim.mkdir()
         for repo in ('robot_agent', 'embodiplan', 'aiworker_robot'):
             (self.code / repo).mkdir(parents=True)
-        self.env = {'SIM_ROOT': str(self.sim), 'AIWORKER_CODE': str(self.code), 'API_PIP': ''}  # '' = no pip, no network
+        self.env = {'SIM_ROOT': str(self.sim), 'VENV_ROOT': str(self.sim / 'venv'), 'AIWORKER_CODE': str(self.code), 'API_PIP': ''}  # '' = no pip, no network
 
     def test_check_reports_a_missing_venv(self):
         result = run('setup_api.sh', 'check', env=self.env)
@@ -67,7 +67,7 @@ class SetupApiTest(unittest.TestCase):
     def test_setup_links_the_three_repos_with_a_pth_file_and_writes_nothing_into_them(self):
         result = run('setup_api.sh', 'setup', env=self.env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        pth = list((self.sim / '.aiworker_venv').glob('lib/python*/site-packages/aiworker_code.pth'))
+        pth = list((self.sim / 'venv' / 'aiworker_venv').glob('lib/python*/site-packages/aiworker_code.pth'))
         self.assertEqual(len(pth), 1)
         lines = pth[0].read_text().split()
         self.assertEqual(sorted(Path(l).name for l in lines), ['aiworker_robot', 'embodiplan', 'robot_agent'])
@@ -86,6 +86,35 @@ class SetupApiTest(unittest.TestCase):
         self.assertIn('embodiplan', result.stdout + result.stderr)
 
 
+class SetupMujocoTest(unittest.TestCase):
+    """mujoco_venv: made by setup_mujoco.sh under VENV_ROOT; the pip list is install_pkgs.sh's (called, not copied)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.env = {'VENV_ROOT': self.tmp.name, 'ROS_DISTRO': 'jazzy', 'MUJOCO_IMPORTS': 'json'}  # json: always importable, no pip needed
+
+    def test_check_reports_a_missing_venv_with_the_fix(self):
+        result = run('setup_mujoco.sh', 'check', env=self.env)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('setup_mujoco.sh setup', result.stdout)
+
+    @unittest.skipUnless(_can_make_venv(), 'host python3 has no ensurepip (apt install python3-venv)')  # environment, not code
+    def test_setup_makes_the_venv_with_system_packages_visible_and_is_idempotent(self):
+        result = run('setup_mujoco.sh', 'setup', env=self.env)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        cfg = (Path(self.tmp.name) / 'mujoco_venv' / 'pyvenv.cfg').read_text()
+        self.assertIn('include-system-site-packages = true', cfg)  # rclpy of the image is seen
+        self.assertEqual(run('setup_mujoco.sh', 'setup', env=self.env).returncode, 0)
+        self.assertEqual(run('setup_mujoco.sh', 'check', env=self.env).returncode, 0)
+
+    def test_the_pip_list_is_not_in_the_script(self):
+        text = (SCRIPTS / 'setup_mujoco.sh').read_text()
+        self.assertIn('install_pkgs.sh', text)
+        self.assertNotIn('-m pip', text)  # no pip call of its own
+        self.assertNotIn('trimesh>=', text)
+
+
 class RunSceneTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -101,13 +130,13 @@ class RunSceneTest(unittest.TestCase):
         self.fake = self.sim / 'fake_server.py'
         self.fake.write_text(FAKE_SERVER)
         self.scene_port, self.api_port = free_port(), free_port()
-        self.env = {'SIM_ROOT': str(self.sim), 'SCENE': 'x', 'PORT': str(self.api_port), 'SCENE_PORT': str(self.scene_port),
+        self.env = {'SIM_ROOT': str(self.sim), 'VENV_ROOT': str(self.sim / 'venv'), 'SCENE': 'x', 'PORT': str(self.api_port), 'SCENE_PORT': str(self.scene_port),
                     'PYTHON': sys.executable, 'API_HOST': '127.0.0.1'}
         self.addCleanup(run, 'run_scene.sh', 'stop', env=self.env)
 
     def make_venv(self):
         """A fake API venv: its python runs the fake server on --port whatever else is on the command line."""
-        venv_python = self.sim / '.aiworker_venv' / 'bin' / 'python'
+        venv_python = self.sim / 'venv' / 'aiworker_venv' / 'bin' / 'python'
         venv_python.parent.mkdir(parents=True)
         venv_python.write_text('#!/bin/sh\nexec %s %s "$@"\n' % (sys.executable, self.fake))
         venv_python.chmod(0o755)
@@ -161,6 +190,31 @@ class RunSceneTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('setup_api.sh', result.stderr)
         self.assertFalse(port_open(self.scene_port))
+
+    def test_the_scene_server_finds_the_aiworker_robot_package_for_its_cameras(self):
+        """mujoco_venv holds no repo: the camera publisher imports aiworker_robot through PYTHONPATH (the parent mount's repo folder)."""
+        self.make_venv()
+        note = self.sim / 'pythonpath.txt'
+        dump = 'import os, pathlib\npathlib.Path(%r).write_text(os.environ.get("PYTHONPATH", ""))\n' % str(note)
+        (self.sim / 'scripts' / 'scene_server.py').write_text(dump + FAKE_SERVER)
+        result = run('run_scene.sh', 'start', env=dict(self.env, AIWORKER_CODE='/some/parent'))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('/some/parent/aiworker_robot', note.read_text().split(':'))
+
+    def test_the_scene_server_runs_with_mujoco_venv_and_refuses_without_it(self):
+        self.make_venv()
+        env = {k: v for k, v in self.env.items() if k != 'PYTHON'}  # no override: the default interpreter is mujoco_venv's
+        refused = run('run_scene.sh', 'start', env=env)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn('make install SIM=mujoco', refused.stderr)
+        self.assertFalse(port_open(self.scene_port) or port_open(self.api_port), 'nothing starts when a venv is missing')
+        mujoco_python = self.sim / 'venv' / 'mujoco_venv' / 'bin' / 'python'
+        mujoco_python.parent.mkdir(parents=True)
+        mujoco_python.write_text('#!/bin/sh\nexec %s "$@"\n' % sys.executable)  # stands for the venv python
+        mujoco_python.chmod(0o755)
+        started = run('run_scene.sh', 'start', env=env)
+        self.assertEqual(started.returncode, 0, started.stdout + started.stderr)
+        self.assertTrue(port_open(self.scene_port) and port_open(self.api_port))
 
     def hold_port(self, port):
         """A foreign process (not ours: no pid file) that listens on port and answers GET, like a live service."""
@@ -280,12 +334,12 @@ class RunSceneRosEnvTest(unittest.TestCase):
         (self.sim / 'scripts' / 'scene_server.py').write_text(dump % (self.keys,) + FAKE_SERVER)
         fake = self.sim / 'fake_server.py'
         fake.write_text(FAKE_SERVER)
-        venv_python = self.sim / '.aiworker_venv' / 'bin' / 'python'  # writes its env, then acts as the API server
+        venv_python = self.sim / 'venv' / 'aiworker_venv' / 'bin' / 'python'  # writes its env, then acts as the API server
         venv_python.parent.mkdir(parents=True)
         venv_python.write_text('#!/bin/sh\necho "$FAKE_ROS_SOURCED $ROS_DOMAIN_ID $RMW_IMPLEMENTATION" > "$OUT_NOTE.api"\n'
                                'exec %s %s "$@"\n' % (sys.executable, fake))
         venv_python.chmod(0o755)
-        self.env = {'SIM_ROOT': str(self.sim), 'SCENE': 'x', 'PYTHON': sys.executable, 'API_HOST': '127.0.0.1',
+        self.env = {'SIM_ROOT': str(self.sim), 'VENV_ROOT': str(self.sim / 'venv'), 'SCENE': 'x', 'PYTHON': sys.executable, 'API_HOST': '127.0.0.1',
                     'PORT': str(free_port()), 'SCENE_PORT': str(free_port()), 'OUT_NOTE': str(self.note),
                     'ROS_DISTRO': 'humble', 'ROS_SETUP': str(self.setup_bash), 'ROS_DOMAIN_ID': '', 'RMW_IMPLEMENTATION': '',
                     'FAKE_ROS_SOURCED': ''}

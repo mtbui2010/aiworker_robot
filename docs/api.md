@@ -45,7 +45,7 @@ In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy).
 | camera topic names, rate | `aiworker_robot/configs/camera_topics.yaml`, read by `aiworker_robot/camera_topics.py` |
 | ROS camera publisher (scene server side) | `sim/scripts/camera_publisher.py` |
 | launcher | `python -m aiworker_robot.serve [--port 8211] [--scene-port 9011] [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]`; sets `ROBOT_AGENT_ROS` itself (on for ros_topic cameras, off for http) |
-| API environment in the container | `sim/scripts/setup_api.sh` (`make setup-api`) |
+| API environment in the container | `sim/scripts/setup_api.sh` (`make install`): `/venv/aiworker_venv` |
 
 ## Run without docker (what was tested)
 
@@ -56,5 +56,5 @@ curl 127.0.0.1:18011/skills ; curl 127.0.0.1:18011/connects
 curl -X POST -H 'Content-Type: application/json' -d '{"camera":"head_cam"}' 127.0.0.1:18011/skill/look
 ```
 
-In the container this is `make run SIM=mujoco` (after `make build-mujoco`); not run here: docker and the container pip install need
+In the container this is `make run SIM=mujoco` (it runs `make install SIM=mujoco` steps first when something is missing; docs/containers.md); the scene server uses `mujoco_venv`, the API `aiworker_venv`. Needs
 a machine with docker.

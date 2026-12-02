@@ -1,4 +1,4 @@
-"""`make install`: its own .venv by default; USE_CURRENT=1 / PYTHON= install into a python you already have.
+"""`make install`: the container aiworker_<distro> with aiworker_venv by default; USE_CURRENT=1 / PYTHON= install into a python you already have.
 
 Same words as kcare_robot (USE_CURRENT, PYTHON, FORCE). Dry runs (`make -n`) plus the refusals, which exit before any pip.
 """
@@ -20,10 +20,11 @@ def make(*args, dry=True):
 
 
 class InstallEnv(unittest.TestCase):
-    def test_default_makes_its_own_venv(self):
+    def test_default_is_the_container_with_its_venv_not_a_host_venv(self):
         out = make().stdout
-        self.assertIn('-m venv .venv', out)  # nothing asked: the old behaviour, unchanged
-        self.assertIn('.venv/bin/python -m pip install', out)
+        self.assertIn('aiworker_container.sh venv-aiworker', out)  # nothing asked: container first, then aiworker_venv in it
+        self.assertNotIn('-m venv', out)
+        self.assertNotIn('.venv/bin/python', out)
 
     def test_use_current_creates_nothing_and_installs_into_the_python_on_path(self):
         out = make('USE_CURRENT=1', 'FORCE=1').stdout

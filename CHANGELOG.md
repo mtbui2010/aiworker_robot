@@ -1,5 +1,22 @@
 # Changelog
 
+## aiworker-container branch: one container family `aiworker_<distro>`, venvs inside it (not merged)
+
+- ONE image `aiworker:<distro>` (`sim/docker/Dockerfile`, from the old `Dockerfile.base` + the EGL/venv libs in `ros/common.apt`; NO mujoco,
+  trimesh or coacd in the image: `Dockerfile.sim` is gone), container `aiworker_<distro>`, compose `sim/docker-compose.yml` + optional
+  `sim/docker-compose.gpu.yml` (added only with the nvidia runtime or `AIWORKER_GPU=1`). Replaces `aiworker-base`, `aiworker-sim`,
+  `aiworker_sim_<distro>` and `docker-compose.local.yml`.
+- Venvs INSIDE the container at `/venv` (`VENV_ROOT`), no bind mount: `aiworker_venv` (was `/sim/.aiworker_venv`), `mujoco_venv`, `issac_venv`
+  (was `/sim/.issac_venv`). Pip lists come only from `sim/scripts/install_pkgs.sh` (copied unchanged from the aiworker-install-current branch).
+- `make install` = container (made if missing), then `aiworker_venv`; `make install SIM=mujoco|issac` = container first, then that venv
+  (+ `aiworker_venv` when absent). `USE_CURRENT`/`PYTHON` still install into the current python without any container. `make run SIM=mujoco`:
+  scene server with `mujoco_venv`, API with `aiworker_venv`. `make run` without SIM still refuses (port 8210). `build-mujoco` / `build-issac`
+  stay as aliases of the install; `setup-api` and `data-dir` are gone (the script makes the data folder).
+- New: `mk/container.mk`, `sim/scripts/aiworker_container.sh`, `sim/scripts/setup_mujoco.sh`, `docs/containers.md`; tests `tests/test_container.py`
+  (fake docker). Goldens changed on purpose: `run_sim_dryrun.txt` (the mujoco blocks: names, and the image/container/venv steps become one
+  `aiworker_container.sh ensure-mujoco` line; the issac blocks: container name and `/venv/issac_venv`), `sim_ctl_dryrun.txt` (the six blocks: container name only).
+  `tests/test_install_env.py::test_default_...` now expects the container call instead of `.venv`.
+
 ## install-env branch: `make install` into the current python (not merged)
 
 - `make install USE_CURRENT=1` and `PYTHON=<path>` install into an existing python instead of making `.venv`, as in kcare_robot;

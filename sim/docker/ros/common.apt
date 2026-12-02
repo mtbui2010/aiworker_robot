@@ -4,7 +4,8 @@
 #   moveit_msgs: ffw_moveit_config (arm planning and teleop)
 #   cv_bridge and python3-opencv: camera images (head ZED Mini, wrist RealSense D405) to and from numpy
 #   python3-scipy: kinematics helpers; colcon, a C++ compiler and make: building the sim's own messages
-#   pip: Dockerfile.sim; vcstool, git: fetching sources; curl, sudo: the shell the user works in
+#   python3-venv, pip: the venvs of `make install` (aiworker_venv, mujoco_venv, issac_venv); vcstool, git: fetching sources; curl, sudo: the shell the user works in
+#   libegl1, libgl1, libosmesa6, libglfw3: MuJoCo renders cameras headless (EGL/OSMesa); the python packages themselves are in mujoco_venv, not here
 # Not here on purpose: nav2_msgs (only the swerve variant FFW-SG2 navigates; add it with that variant).
 ros-@ROS_DISTRO@-control-msgs
 ros-@ROS_DISTRO@-controller-manager-msgs
@@ -16,6 +17,11 @@ python3-colcon-common-extensions
 build-essential
 python3-pip
 python3-vcstool
+python3-venv
+libegl1
+libgl1
+libosmesa6
+libglfw3
 git
 curl
 sudo

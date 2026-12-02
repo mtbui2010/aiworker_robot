@@ -1,7 +1,7 @@
 #!/bin/bash
 # sim/isaac/setup_issac.sh [setup|check]  inside the sim container: make (setup) or only check (check) the Isaac Lab venv
 # that `make run SIM=issac` uses (docs/isaac.md). UNVERIFIED: written without Isaac Lab, a GPU or docker at hand.
-# The venv /sim/.issac_venv is made with the container's python3 and WITHOUT system site packages, so ROS and the MuJoCo
+# The venv $VENV_ROOT/issac_venv (VENV_ROOT, default /venv, inside the container) is made with the container's python3 and WITHOUT system site packages, so ROS and the MuJoCo
 # tools of the image are not seen or changed by Isaac Lab (nor the other way round).
 # Required: python3 (+venv), glibc >= 2.35, `import isaaclab` working in the venv. Only reported: GPU, Vulkan, EGL.
 # pip (network, several GB) runs only in setup, only when `import isaaclab` fails, with the exact ISSAC_SPEC (never guessed).
@@ -12,9 +12,8 @@ set -eo pipefail
 MODE=${1:-setup}
 case "$MODE" in setup|check) ;; *) echo "usage: $0 [setup|check]"; exit 2 ;; esac
 SIM=${SIM_ROOT:-/sim}
-VENV=$SIM/.issac_venv
+VENV=${VENV_ROOT:-/venv}/issac_venv         # in the container's own filesystem, never in a mounted folder
 VPY=$VENV/bin/python
-NV_INDEX=https://pypi.nvidia.com
 GLIBC_MIN=2.35
 # the image may put ROS on these paths; the venv must not see them
 unset PYTHONPATH PYTHONHOME LD_LIBRARY_PATH
@@ -73,19 +72,19 @@ lab_version() {
 }
 
 step_venv() {
-  local v hint="make build-issac ISSAC_SPEC=<exact pip spec> on the host"
-  if [ -x "$VPY" ] && v=$(lab_version); then skip "venv .issac_venv: Isaac Lab $v (pip not run)"; return; fi
-  can_make || { miss "venv .issac_venv with Isaac Lab ($([ -x "$VPY" ] && echo "import isaaclab fails" || echo "no venv")): $hint"; return; }
+  local v hint="make install SIM=issac ISSAC_SPEC=<exact pip spec> on the host"
+  if [ -x "$VPY" ] && v=$(lab_version); then skip "venv issac_venv: Isaac Lab $v (pip not run)"; return; fi
+  can_make || { miss "venv issac_venv with Isaac Lab ($([ -x "$VPY" ] && echo "import isaaclab fails" || echo "no venv")): $hint"; return; }
   [ -n "${ISSAC_SPEC:-}" ] || { miss "Isaac Lab: ISSAC_SPEC not set (never guessed): $hint"; return; }
   [ "$CAN_INSTALL" = 1 ] || { miss "Isaac Lab not installed: the MISSING items above come first"; return; }
   if [ ! -x "$VPY" ]; then
     python3 -m venv "$VENV" || { miss "python3 -m venv $VENV failed (python3-venv in the image?)"; return; }
-    done_ "venv .issac_venv (no system site packages)"
+    done_ "venv issac_venv (no system site packages)"
   fi
-  echo "[setup_issac] pip install $ISSAC_SPEC --extra-index-url $NV_INDEX (several GB) ..."
-  "$VPY" -m pip install --upgrade pip && "$VPY" -m pip install "$ISSAC_SPEC" --extra-index-url "$NV_INDEX" \
+  echo "[setup_issac] pip install $ISSAC_SPEC (install_pkgs.sh issac, several GB) ..."
+  "$VPY" -m pip install --upgrade pip && bash "$(dirname "$0")/../scripts/install_pkgs.sh" issac "$VPY" \
     || { miss "pip install $ISSAC_SPEC failed (see above)"; return; }
-  if v=$(lab_version); then done_ "Isaac Lab $v installed into .issac_venv"
+  if v=$(lab_version); then done_ "Isaac Lab $v installed into issac_venv"
   else miss "pip finished but import isaaclab fails in the venv"; fi
 }
 

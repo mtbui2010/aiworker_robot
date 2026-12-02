@@ -48,16 +48,16 @@ class MakefileCase(unittest.TestCase):
 
     def test_default_run_is_humble_mujoco(self):
         out = make("-n", "run", "SIM=mujoco").stdout
-        self.assertIn("aiworker_sim_humble", out)
+        self.assertIn("aiworker_humble", out)
         self.assertIn("PORT=8211", out)  # mujoco sim API port (slot 1)
         self.assertIn("SCENE=workbench_pick_place", out)
 
     def test_jazzy_gives_its_container_and_port(self):
         out = make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout
-        self.assertIn("aiworker_sim_jazzy", out)
+        self.assertIn("aiworker_jazzy", out)
         self.assertIn("PORT=8211", out)  # the sim API port follows the mode: jazzy shares it
         self.assertIn("ROS_DOMAIN_ID=52", out)
-        self.assertNotIn("aiworker_sim_humble", out)
+        self.assertNotIn("aiworker_humble", out)
 
     def test_ros_distro_never_implies_a_sim(self):  # the implication was removed: SIM must be named (see test_run_split.py)
         self.assertNotIn("implied", make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout)
@@ -67,15 +67,14 @@ class MakefileCase(unittest.TestCase):
         self.assertIn("run_scene.sh stop", out)
         self.assertLess(out.index("run_scene.sh stop"), out.index("run_scene.sh start"))
 
-    def test_run_builds_what_is_missing_first_like_kcare_sim(self):
+    def test_run_makes_the_container_and_venvs_first(self):
         out = make("-n", "run", "SIM=mujoco").stdout
-        self.assertIn("Dockerfile.sim", out, "make run must build the missing image itself")
-        self.assertIn("compose -p aiworker_sim_humble", out, "make run must create the missing container itself")
-        self.assertLess(out.index("Dockerfile.sim"), out.index("run_scene.sh start"))
+        self.assertIn("aiworker_container.sh ensure-mujoco", out, "make run must make the missing container and venvs itself")
+        self.assertLess(out.index("aiworker_container.sh ensure-mujoco"), out.index("run_scene.sh start"))
 
-    def test_auto_install_zero_skips_the_build(self):
+    def test_auto_install_zero_skips_the_container_step(self):
         out = make("-n", "run", "SIM=mujoco", "AUTO_INSTALL=0").stdout
-        self.assertNotIn("Dockerfile.sim", out)
+        self.assertNotIn("aiworker_container.sh", out)
         self.assertIn("run_scene.sh start", out)
 
     def test_run_fetches_the_robot_model_when_missing(self):
@@ -99,11 +98,12 @@ class MakefileCase(unittest.TestCase):
         out = make("-n", "run", "SIM=mujoco", "AUTO_INSTALL=0").stdout
         self.assertIn("AUTO_INSTALL=1", out)  # the refusal tells how to get the automatic build back
 
-    def test_build_uses_the_release_file(self):
-        out = make("-n", "build-mujoco", "ROS_DISTRO=jazzy").stdout
-        self.assertIn("aiworker-sim:jazzy", out)
-        self.assertIn("PIP_EXTRA_FLAGS=--break-system-packages", out)
-        self.assertIn("compose -p aiworker_sim_jazzy", out)
+    def test_install_uses_the_release_file(self):
+        out = make("-n", "install", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout
+        self.assertIn('IMAGE="aiworker:jazzy"', out)
+        self.assertIn('UID1000_USER="ubuntu"', out)  # the jazzy image renames the user that owns uid 1000
+        self.assertIn('COMPOSE_PROJECT="aiworker_jazzy"', out)
+        self.assertIn('RUN_DOMAIN_ID="52"', out)
 
     def test_unknown_ros_distro_is_reported(self):
         result = make("-n", "run", "SIM=mujoco", "ROS_DISTRO=foo")
@@ -146,20 +146,38 @@ class MakefileCase(unittest.TestCase):
             self.assertIn("8210", result.stderr, goal)
         self.assertIn("8210", make("help").stdout)  # help also says where the real robot will be
 
-    def test_ensure_mujoco_sets_up_the_api_venv_when_missing(self):
-        out = make("-n", "ensure-mujoco").stdout
-        self.assertIn("setup_api.sh setup", out)
-        self.assertIn(".aiworker_venv/bin/python", out)  # the probe that decides whether to run it
-        self.assertLess(out.index("compose -p aiworker_sim_humble"), out.index("setup_api.sh setup"))
+    def test_plain_install_is_the_container_with_the_robot_venv_and_never_names_a_sim(self):
+        out = make("-n", "install").stdout
+        self.assertIn("aiworker_container.sh venv-aiworker", out)
+        self.assertIn('AIWORKER_SIM_CONTAINER="aiworker_humble"', out)
+        for word in ("mujoco", "issac", "isaac"):
+            self.assertNotIn(word, out.lower(), "plain install must not mention the sims")
+        self.assertNotIn("-m venv", out)  # no host venv any more
 
-    def test_setup_api_is_its_own_target(self):
-        self.assertIn("setup_api.sh setup", make("-n", "setup-api").stdout)
+    def test_install_sim_mujoco_makes_only_the_mujoco_venv_step(self):
+        out = make("-n", "install", "SIM=mujoco").stdout
+        self.assertIn("aiworker_container.sh venv-mujoco", out)
+        self.assertNotIn("venv-issac", out)
+        self.assertNotIn("/venv/", out)  # no venv path or mount is spelled in the make line: the script owns it, inside the container
 
-    def test_auto_install_zero_skips_the_api_setup(self):
-        self.assertNotIn("setup_api.sh", make("-n", "run", "SIM=mujoco", "AUTO_INSTALL=0").stdout)
+    def test_install_sim_issac_passes_the_spec_and_refuses_an_unknown_sim(self):
+        out = make("-n", "install", "SIM=issac", "ISSAC_SPEC=pkg==1").stdout
+        self.assertIn('ISSAC_SPEC="pkg==1"', out)
+        self.assertIn("venv-issac", out)
+        bad = make("-n", "install", "SIM=x")
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("valid: mujoco issac", bad.stderr)
 
-    def test_install_makes_its_own_venv(self):
-        self.assertIn("-m venv .venv", make("-n", "install").stdout)
+    def test_install_ports_and_scene_ports_are_unchanged(self):
+        self.assertIn("PORT=8211", make("-n", "run", "SIM=mujoco").stdout)
+        self.assertIn("PORT=8212", make("-n", "run", "SIM=issac", "ISSAC_SPEC=x").stdout)
+        self.assertIn("SCENE_PORT=9012", make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout)
+
+    def test_the_old_container_family_is_gone_from_the_make_files(self):
+        out = make("-n", "run", "SIM=mujoco").stdout + make("-n", "install", "SIM=mujoco").stdout
+        self.assertNotIn("aiworker_sim_", out)
+        self.assertNotIn("aiworker-sim", out)
+        self.assertNotIn("Dockerfile.sim", out)
 
 
 PROFILES = ""

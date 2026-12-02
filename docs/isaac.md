@@ -8,7 +8,7 @@ Our names are spelled `issac`; NVIDIA's package, module and products keep their 
 ## Commands
 
 ```bash
-make build-issac ISSAC_SPEC='<exact pip spec>' [ISSAC_PYTHON=<x.y>]   # once: venv + Isaac Lab in the sim container
+make install SIM=issac ISSAC_SPEC='<exact pip spec>' [ISSAC_PYTHON=<x.y>]   # once: container (if missing), then issac_venv + Isaac Lab in it; make build-issac is the same
 make run SIM=issac ISSAC_SPEC='<exact pip spec>' ISSAC_URDF=/sim/<model>.urdf   # headless; result sim/out/issac/view.json
 make status SIM=issac | make logs SIM=issac | make terminate SIM=issac
 ```
@@ -22,7 +22,7 @@ release in NVIDIA's installation guide and check the container python (`docker e
 | file | what |
 |---|---|
 | `mk/issac.mk` | targets `build-issac`, `run-issac`, `terminate-issac`, `status-issac`, `logs-issac`; variables the root Makefile must set are listed at its top (`DOCKER`, `SIM_CONTAINER`) |
-| `sim/isaac/setup_issac.sh` | in the container: checks python, glibc >= 2.35, GPU, Vulkan/EGL; creates `/sim/.issac_venv` and runs pip only when `import isaaclab` fails |
+| `sim/isaac/setup_issac.sh` | in the container: checks python, glibc >= 2.35, GPU, Vulkan/EGL; creates `/venv/issac_venv` (inside the container, not a mount) and runs pip (`install_pkgs.sh issac`) only when `import isaaclab` fails |
 | `sim/isaac/issac_view.py` | loads the robot URDF on a ground plane, steps headless, writes `sim/out/issac/view.json`; Isaac is imported inside `main()` only |
 
 The venv is separate (no system site packages), so ROS and the MuJoCo tools are not affected. Isaac Lab shares the GPU with
