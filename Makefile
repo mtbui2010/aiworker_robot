@@ -34,6 +34,6 @@ status: status-$(SIM) ## is the scene running
 logs: logs-$(SIM) ## tail the scene log
 
 test: ## unit tests (no docker, no ROS)
-	python3 -B -m unittest discover -s tests
+	env -u AUTO_INSTALL python3 -B -m unittest discover -s tests # AUTO_INSTALL=0 on this command line must not leak into the tests that run make
 
 ci: test ## what runs before a commit
