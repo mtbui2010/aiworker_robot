@@ -12,7 +12,9 @@ from body_needed import needs_body  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "tests" / "data" / "run_sim_dryrun.txt"  # `make -n run SIM=...` recorded before the split
 NO_LAUNCHER = "real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=<mujoco|issac> or make sim"  # wording of robot_body mk/robot.mk
-SIM_CASES = [["run", "SIM=mujoco"], ["run", "SIM=mujoco", "ROS_DISTRO=jazzy"], ["run", "SIM=issac"], ["run", "SIM=issac", "ROS_DISTRO=jazzy"]]
+RECORDED_PARENT = "/media/cwroh-b/ws/workdir"  # checkout parent on the machine where the golden was recorded
+PARENT_TOKEN = "<PARENT>"  # placeholder compared on both sides, so the test passes in any location
+SIM_CASES =[["run", "SIM=mujoco"], ["run", "SIM=mujoco", "ROS_DISTRO=jazzy"], ["run", "SIM=issac"], ["run", "SIM=issac", "ROS_DISTRO=jazzy"]]
 
 
 def make(*args: str) -> subprocess.CompletedProcess:
@@ -52,7 +54,9 @@ class SimUnchanged(unittest.TestCase):
         for args in SIM_CASES:
             r = make(*args)
             blocks.append(f"### {' '.join(args)}\n{r.stdout}{r.stderr}")
-        self.assertEqual("".join(blocks), GOLDEN.read_text())
+        actual = "".join(blocks).replace(str(ROOT.parent), PARENT_TOKEN)  # normalise this checkout's parent
+        recorded = GOLDEN.read_text().replace(RECORDED_PARENT, PARENT_TOKEN)  # normalise the recorded parent
+        self.assertEqual(actual, recorded)
 
     def test_make_sim_equals_run_with_sim_mujoco(self):
         for sim_goal, goal in (("sim", "run"), ("sim-terminate", "terminate"), ("sim-status", "status"), ("sim-logs", "logs")):

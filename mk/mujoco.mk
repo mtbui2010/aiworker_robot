@@ -53,7 +53,7 @@ mujoco-container: ## create the container (kept when it exists)
 	  || $(COMPOSE_UP)
 
 # Only what is missing is built (every build step skips what exists), as kcare_sim's ensure-mujoco does.
-# AUTO_INSTALL=0: `make run` skips it and only checks that the container exists.
+# AUTO_INSTALL=0: `make run SIM=mujoco` skips it and only checks that the container exists.
 AUTO_INSTALL ?= 1
 # The robot model is a download (about 85 MB, Apache-2.0, into the git-ignored sim/third_party); the script clones it only when it is missing.
 # FETCH_MODELS=0: ensure-mujoco does not download it (then the scene refuses to start without it).

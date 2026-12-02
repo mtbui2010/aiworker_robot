@@ -7,7 +7,7 @@
 # start runs TWO servers:
 #   scripts/scene_server.py on $SCENE_PORT (default 9011): HTTP /health, /scene, /snapshot.png, POST /camera/<name>; no ROS bridge yet
 #   the robot_agent API (python -m aiworker_robot.serve) on $PORT (default 8011): the port the dashboard connects to
-# It needs the API venv (bash scripts/setup_api.sh setup; make run does it). API=0 starts the scene server alone, on $PORT.
+# It needs the API venv (bash scripts/setup_api.sh setup; make run SIM=mujoco does it). API=0 starts the scene server alone, on $PORT.
 # PYTHON overrides the scene server's interpreter (default python3); API_HOST the bind address (default 0.0.0.0).
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # /sim in the container
 SCENE=${SCENE:-workbench_pick_place}
@@ -66,9 +66,9 @@ start_api() {
 start() {
     [ -f "$SIM/scenes/$SCENE.xml" ] || { echo "no scene $SCENE in $SIM/scenes" >&2; return 1; }
     [ -f "$SIM/third_party/robotis_mujoco_menagerie/robotis_ffw/$ROBOT.xml" ] \
-        || { echo "robot model missing: run 'make fetch-models' on the host (make run does it by itself unless FETCH_MODELS=0)" >&2; return 1; }
+        || { echo "robot model missing: run 'make fetch-models' on the host (make run SIM=mujoco does it by itself unless FETCH_MODELS=0)" >&2; return 1; }
     if [ "$WITH_API" = 1 ] && [ ! -x "$API_PY" ]; then   # refuse before anything starts
-        echo "API environment missing ($API_PY): run 'bash scripts/setup_api.sh setup' in the container (make run does it by itself); API=0 starts the scene server alone" >&2
+        echo "API environment missing ($API_PY): run 'bash scripts/setup_api.sh setup' in the container (make run SIM=mujoco does it by itself); API=0 starts the scene server alone" >&2
         return 1
     fi
     start_scene || return 1
