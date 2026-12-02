@@ -1,25 +1,11 @@
-# Shared variables and checks of the Makefile: which sim, which ROS 2 release, which robot (docs/commands.md).
-# Pattern taken from kcare_sim/Makefile (own names; nothing here is shared with that repo).
+# Shared variables and checks of the Makefile: which ROS 2 release, which robot (docs/commands.md).
+# The run/terminate/status/logs dispatch (SIM, the sim* goals, the no-launcher refusal, the SIM and ROS_DISTRO checks)
+# is robot_body's mk/robot.mk, included by the Makefile. Pattern taken from kcare_sim/Makefile.
 
-# the sims this Makefile can drive; mk/<name>.mk holds the targets of each
+# the sims this Makefile can drive (robot.mk reads it); mk/<name>.mk holds the targets of each
 SIM_MODES := mujoco issac
 # goals other than help need valid settings; `make help` always works, even with a wrong value
 CHECK_GOALS := $(filter-out help,$(MAKECMDGOALS))
-
-# SIM defaults to mujoco; naming ROS_DISTRO on the command line for a run-type goal implies it (said once, like kcare_sim)
-ifeq ($(origin SIM),undefined)
-  SIM := mujoco
-  ifneq ($(and $(filter run terminate status logs,$(MAKECMDGOALS)),$(filter command line,$(origin ROS_DISTRO))),)
-    ifeq ($(MAKELEVEL),0)
-      $(info SIM=mujoco (implied by ROS_DISTRO=$(ROS_DISTRO); SIM=issac selects the Isaac sim))
-    endif
-  endif
-endif
-ifneq ($(CHECK_GOALS),)
-  ifeq ($(filter $(SIM),$(SIM_MODES)),)
-    $(error unknown SIM=$(SIM): use one of: $(SIM_MODES)$(if $(filter isaac isaaclab,$(SIM)), (spelled issac here)))
-  endif
-endif
 
 # ROS 2 release: one file sim/docker/ros/<ROS_DISTRO>.env, read into ROSENV_<KEY> variables below
 ROS_DISTRO ?= humble

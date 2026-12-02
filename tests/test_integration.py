@@ -3,6 +3,11 @@ import subprocess
 import unittest
 from pathlib import Path
 
+
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).parent))  # the helper next to the tests, also under `-m unittest tests.<module>`
+from body_needed import needs_body  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -11,22 +16,23 @@ def make_dry(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["make", "-n", "DOCKER=echo", *args], cwd=ROOT, capture_output=True, text=True)
 
 
+@needs_body  # the Makefile / door needs robot_body: one clear skip, a failure under REQUIRE_ROBOT_BODY=1
 class MujocoRun(unittest.TestCase):
     def test_default_robot_has_a_real_profile(self):
-        result = make_dry("run", "ROS_DISTRO=humble")          # ROBOT=ffw_bg2 must exist in profile/
+        result = make_dry("run", "SIM=mujoco", "ROS_DISTRO=humble")          # ROBOT=ffw_bg2 must exist in profile/
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_robot_without_a_profile_is_refused(self):
-        result = make_dry("run", "ROS_DISTRO=humble", "ROBOT=ffw_nope")
+        result = make_dry("run", "SIM=mujoco", "ROS_DISTRO=humble", "ROBOT=ffw_nope")
         self.assertNotEqual(result.returncode, 0)
 
     def test_run_calls_a_script_that_exists(self):
-        out = make_dry("run", "ROS_DISTRO=jazzy").stdout
+        out = make_dry("run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout
         self.assertIn("scripts/run_scene.sh", out)
         self.assertTrue((ROOT / "sim" / "scripts" / "run_scene.sh").is_file())
 
     def test_make_run_names_scripts_and_a_launcher_that_exist(self):
-        out = make_dry("ensure-mujoco", "run", "ROS_DISTRO=humble").stdout
+        out = make_dry("ensure-mujoco", "run", "SIM=mujoco", "ROS_DISTRO=humble").stdout
         self.assertIn("scripts/setup_api.sh", out)
         self.assertTrue((ROOT / "sim" / "scripts" / "setup_api.sh").is_file())
         self.assertTrue((ROOT / "aiworker_robot" / "serve.py").is_file())  # run_scene.sh starts python -m aiworker_robot.serve
@@ -34,7 +40,7 @@ class MujocoRun(unittest.TestCase):
 
     def test_api_and_scene_ports_differ_in_every_release(self):
         for distro, api, scene in (("humble", "8011", "9011"), ("jazzy", "8012", "9012")):
-            out = make_dry("run", f"ROS_DISTRO={distro}").stdout
+            out = make_dry("run", "SIM=mujoco", f"ROS_DISTRO={distro}").stdout
             self.assertIn(f"PORT={api}", out)
             self.assertIn(f"SCENE_PORT={scene}", out)
 
@@ -47,6 +53,7 @@ class MujocoRun(unittest.TestCase):
         self.assertIn("ffw_bg2", models)
 
 
+@needs_body  # the Makefile / door needs robot_body: one clear skip, a failure under REQUIRE_ROBOT_BODY=1
 class IsaacRun(unittest.TestCase):
     def test_isaac_commands_name_the_container_of_the_ros_release(self):
         out = make_dry("run", "SIM=issac", "ROS_DISTRO=jazzy", "ISSAC_SPEC=placeholder", "ISSAC_URDF=/sim/x.urdf").stdout

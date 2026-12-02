@@ -28,8 +28,7 @@ SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(AIWORKER_SIM_CONTAINER) bash 
 COMPOSE_UP = AIWORKER_SIM_CONTAINER=$(AIWORKER_SIM_CONTAINER) ROS_DISTRO=$(ROS_DISTRO) ROS_DOMAIN_ID=$(ROS_ID) \
              RMW_IMPLEMENTATION=$(ROSENV_RMW_IMPLEMENTATION) AIWORKER_DATA_ROOT=$(AIWORKER_DATA_ROOT) AIWORKER_PARENT=$(AIWORKER_PARENT) \
              $(DOCKER) compose -p $(COMPOSE_PROJECT) -f sim/docker-compose.local.yml up -d
-# shell test: the container is running (exit 0) or not
-IS_RUNNING = [ "$$($(DOCKER) container inspect -f '{{.State.Status}}' $(AIWORKER_SIM_CONTAINER) 2>/dev/null)" = running ]
+# IS_RUNNING (the container is running: exit 0) and SIM_GUARDED come from robot_body's mk/sim_guard.mk (included by the Makefile)
 
 .PHONY: build-mujoco mujoco-base mujoco-image mujoco-container data-dir run-mujoco terminate-mujoco status-mujoco logs-mujoco
 
@@ -54,7 +53,7 @@ mujoco-container: ## create the container (kept when it exists)
 	  || $(COMPOSE_UP)
 
 # Only what is missing is built (every build step skips what exists), as kcare_sim's ensure-mujoco does.
-# AUTO_INSTALL=0: `make run` skips it and only checks that the container exists.
+# AUTO_INSTALL=0: `make run SIM=mujoco` skips it and only checks that the container exists.
 AUTO_INSTALL ?= 1
 # The robot model is a download (about 85 MB, Apache-2.0, into the git-ignored sim/third_party); the script clones it only when it is missing.
 # FETCH_MODELS=0: ensure-mujoco does not download it (then the scene refuses to start without it).
@@ -87,10 +86,10 @@ run-mujoco: terminate-mujoco $(if $(filter 0,$(AUTO_INSTALL)),,ensure-mujoco)
 
 # stop only the scene this Makefile started (the script's pid file inside the container); the container is left alone
 terminate-mujoco:
-	@if $(IS_RUNNING); then $(SCENE_CALL) stop; else echo "container $(AIWORKER_SIM_CONTAINER) is not running: nothing to stop"; fi
+	@$(call SIM_GUARDED,stop,container $(AIWORKER_SIM_CONTAINER) is not running: nothing to stop)
 
 status-mujoco:
-	@if $(IS_RUNNING); then $(SCENE_CALL) status; else echo "container $(AIWORKER_SIM_CONTAINER) is not running"; fi
+	@$(call SIM_GUARDED,status,container $(AIWORKER_SIM_CONTAINER) is not running)
 
 logs-mujoco:
-	@if $(IS_RUNNING); then $(SCENE_CALL) logs; else echo "container $(AIWORKER_SIM_CONTAINER) is not running"; fi
+	@$(call SIM_GUARDED,logs,container $(AIWORKER_SIM_CONTAINER) is not running)

@@ -14,6 +14,7 @@ REQUIRED = (  # dotted paths of facts every profile must have (the value may be 
     'lift.dof', 'base.type', 'action.dim', 'action.names', 'action.units', 'state.dim',
     'state.names', 'state.units', 'capabilities', 'limits.payload_kg_both_arms', 'fps',
     'sim.model')
+FACTS_KEY = 'hardware_facts'  # a file may keep the fact tree under this key, next to another schema
 _NAME_RE = re.compile(r'^[a-z0-9_]+$')  # profile names are plain file stems
 
 
@@ -47,6 +48,7 @@ def _resolve(name, directory, chain):
     data = yaml.safe_load(path.read_text(encoding='utf-8'))
     if not isinstance(data, dict):
         raise ProfileError('%s: top level must be a mapping' % path)
+    data = data.get(FACTS_KEY, data)  # a mixed file: only its fact tree is this loader's data
     base_name = data.pop('extends', None)  # `extends` = parent profile (`base` is the robot's base)
     if base_name is None:
         return data

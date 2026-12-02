@@ -5,6 +5,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).parent))  # the helper next to the tests, also under `-m unittest tests.<module>`
+from body_needed import needs_body  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -16,6 +21,7 @@ def make(*args: str, profile_dir: str = "") -> subprocess.CompletedProcess:
     return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env=env)
 
 
+@needs_body  # the Makefile / door needs robot_body: one clear skip, a failure under REQUIRE_ROBOT_BODY=1
 class MakefileCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -35,48 +41,50 @@ class MakefileCase(unittest.TestCase):
             self.assertIn(target, out)
 
     def test_help_works_even_with_wrong_values(self):
-        self.assertEqual(make("help", "SIM=x", "ROS_DISTRO=foo").returncode, 0)
+        self.assertEqual(make("help", "ROS_DISTRO=foo").returncode, 0)  # a wrong release never blocks help
+        wrong_sim = make("help", "SIM=x")  # robot_body mk/robot.mk: a wrong SIM stops any goal and lists the valid ones
+        self.assertNotEqual(wrong_sim.returncode, 0)
+        self.assertIn("valid: mujoco issac", wrong_sim.stderr)
 
     def test_default_run_is_humble_mujoco(self):
-        out = make("-n", "run").stdout
+        out = make("-n", "run", "SIM=mujoco").stdout
         self.assertIn("aiworker_sim_humble", out)
         self.assertIn("PORT=8011", out)
         self.assertIn("SCENE=workbench_pick_place", out)
 
     def test_jazzy_gives_its_container_and_port(self):
-        out = make("-n", "run", "ROS_DISTRO=jazzy").stdout
+        out = make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout
         self.assertIn("aiworker_sim_jazzy", out)
         self.assertIn("PORT=8012", out)
         self.assertIn("ROS_DOMAIN_ID=52", out)
         self.assertNotIn("aiworker_sim_humble", out)
 
-    def test_ros_distro_on_command_line_implies_mujoco(self):
-        self.assertIn("SIM=mujoco (implied by ROS_DISTRO=jazzy", make("-n", "run", "ROS_DISTRO=jazzy").stdout)
-        self.assertNotIn("implied", make("-n", "run").stdout)
+    def test_ros_distro_never_implies_a_sim(self):  # the implication was removed: SIM must be named (see test_run_split.py)
+        self.assertNotIn("implied", make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout)
 
     def test_run_terminates_first(self):
-        out = make("-n", "run").stdout
+        out = make("-n", "run", "SIM=mujoco").stdout
         self.assertIn("run_scene.sh stop", out)
         self.assertLess(out.index("run_scene.sh stop"), out.index("run_scene.sh start"))
 
     def test_run_builds_what_is_missing_first_like_kcare_sim(self):
-        out = make("-n", "run").stdout
+        out = make("-n", "run", "SIM=mujoco").stdout
         self.assertIn("Dockerfile.sim", out, "make run must build the missing image itself")
         self.assertIn("compose -p aiworker_sim_humble", out, "make run must create the missing container itself")
         self.assertLess(out.index("Dockerfile.sim"), out.index("run_scene.sh start"))
 
     def test_auto_install_zero_skips_the_build(self):
-        out = make("-n", "run", "AUTO_INSTALL=0").stdout
+        out = make("-n", "run", "SIM=mujoco", "AUTO_INSTALL=0").stdout
         self.assertNotIn("Dockerfile.sim", out)
         self.assertIn("run_scene.sh start", out)
 
     def test_run_fetches_the_robot_model_when_missing(self):
-        out = make("-n", "run").stdout
+        out = make("-n", "run", "SIM=mujoco").stdout
         self.assertIn("fetch_models.sh", out, "make run must download the missing robot model itself")
         self.assertLess(out.index("fetch_models.sh"), out.index("run_scene.sh start"))
 
     def test_fetch_models_zero_skips_the_download(self):
-        out = make("-n", "run", "FETCH_MODELS=0").stdout
+        out = make("-n", "run", "SIM=mujoco", "FETCH_MODELS=0").stdout
         self.assertNotIn("fetch_models.sh", out)
         self.assertIn("run_scene.sh start", out)
 
@@ -88,7 +96,7 @@ class MakefileCase(unittest.TestCase):
         self.assertIn("make fetch-models", script)  # the container has no git/network use: the host command is the one to run
 
     def test_missing_container_message_names_the_switch(self):
-        out = make("-n", "run", "AUTO_INSTALL=0").stdout
+        out = make("-n", "run", "SIM=mujoco", "AUTO_INSTALL=0").stdout
         self.assertIn("AUTO_INSTALL=1", out)  # the refusal tells how to get the automatic build back
 
     def test_build_uses_the_release_file(self):
@@ -98,7 +106,7 @@ class MakefileCase(unittest.TestCase):
         self.assertIn("compose -p aiworker_sim_jazzy", out)
 
     def test_unknown_ros_distro_is_reported(self):
-        result = make("-n", "run", "ROS_DISTRO=foo")
+        result = make("-n", "run", "SIM=mujoco", "ROS_DISTRO=foo")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("unknown ROS_DISTRO=foo", result.stderr)
         self.assertIn("humble", result.stderr)
@@ -109,7 +117,7 @@ class MakefileCase(unittest.TestCase):
         self.assertIn("unknown SIM=x", result.stderr)
 
     def test_unknown_robot_is_reported(self):
-        result = make("-n", "run", "ROBOT=nobody")
+        result = make("-n", "run", "SIM=mujoco", "ROBOT=nobody")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("unknown ROBOT=nobody", result.stderr)
 
@@ -122,8 +130,8 @@ class MakefileCase(unittest.TestCase):
         self.assertIn("issac", make("-n", "run", "SIM=isaac").stderr)
 
     def test_run_gives_the_scene_server_its_own_port(self):
-        self.assertIn("SCENE_PORT=9011", make("-n", "run").stdout)
-        self.assertIn("SCENE_PORT=9012", make("-n", "run", "ROS_DISTRO=jazzy").stdout)
+        self.assertIn("SCENE_PORT=9011", make("-n", "run", "SIM=mujoco").stdout)
+        self.assertIn("SCENE_PORT=9012", make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout)
 
     def test_ensure_mujoco_sets_up_the_api_venv_when_missing(self):
         out = make("-n", "ensure-mujoco").stdout
@@ -135,7 +143,7 @@ class MakefileCase(unittest.TestCase):
         self.assertIn("setup_api.sh setup", make("-n", "setup-api").stdout)
 
     def test_auto_install_zero_skips_the_api_setup(self):
-        self.assertNotIn("setup_api.sh", make("-n", "run", "AUTO_INSTALL=0").stdout)
+        self.assertNotIn("setup_api.sh", make("-n", "run", "SIM=mujoco", "AUTO_INSTALL=0").stdout)
 
     def test_install_makes_its_own_venv(self):
         self.assertIn("-m venv .venv", make("-n", "install").stdout)

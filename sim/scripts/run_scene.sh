@@ -7,7 +7,7 @@
 # start runs TWO servers:
 #   scripts/scene_server.py on $SCENE_PORT (default 9011): HTTP /health, /scene, /snapshot.png, POST /camera/<name>; no ROS bridge yet
 #   the robot_agent API (python -m aiworker_robot.serve) on $PORT (default 8011): the port the dashboard connects to
-# It needs the API venv (bash scripts/setup_api.sh setup; make run does it). API=0 starts the scene server alone, on $PORT.
+# It needs the API venv (bash scripts/setup_api.sh setup; make run SIM=mujoco does it). API=0 starts the scene server alone, on $PORT.
 # PYTHON overrides the scene server's interpreter (default python3); API_HOST the bind address (default 0.0.0.0).
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # /sim in the container
 SCENE=${SCENE:-workbench_pick_place}
@@ -39,8 +39,12 @@ wait_for() {
     return 1
 }
 
+# something (not ours: our pid files are checked before) already listens on port $1: starting there would answer from the stranger
+port_busy() { (exec 3<>"/dev/tcp/$PROBE_HOST/$1") 2>/dev/null; }
+
 start_scene() {
     is_running && { echo "scene already running (pid $(cat "$PIDFILE"), port $SCENE_PORT)"; return 0; }
+    port_busy "$SCENE_PORT" && { echo "port $SCENE_PORT is held by another process: scene not started (that process is left alone)" >&2; return 1; }
     MUJOCO_GL=${MUJOCO_GL:-egl} SCENE=$SCENE ROBOT=$ROBOT PORT=$SCENE_PORT API_HOST=$HOST \
         nohup "$PY" "$SIM/scripts/scene_server.py" > "$LOG" 2>&1 &
     echo $! > "$PIDFILE"
@@ -50,6 +54,7 @@ start_scene() {
 
 start_api() {
     api_running && { echo "API already running (pid $(cat "$API_PIDFILE"), port $PORT)"; return 0; }
+    port_busy "$PORT" && { echo "port $PORT is held by another process: API not started (that process is left alone)" >&2; return 1; }
     # PYTHONDONTWRITEBYTECODE: the code folders are mounted read-only; AIWORKER_SCENE_URL: where the skills find the scene server
     PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL=http://$PROBE_HOST:$SCENE_PORT \
         nohup "$API_PY" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --scene-port "$SCENE_PORT" \
@@ -62,9 +67,9 @@ start_api() {
 start() {
     [ -f "$SIM/scenes/$SCENE.xml" ] || { echo "no scene $SCENE in $SIM/scenes" >&2; return 1; }
     [ -f "$SIM/third_party/robotis_mujoco_menagerie/robotis_ffw/$ROBOT.xml" ] \
-        || { echo "robot model missing: run 'make fetch-models' on the host (make run does it by itself unless FETCH_MODELS=0)" >&2; return 1; }
+        || { echo "robot model missing: run 'make fetch-models' on the host (make run SIM=mujoco does it by itself unless FETCH_MODELS=0)" >&2; return 1; }
     if [ "$WITH_API" = 1 ] && [ ! -x "$API_PY" ]; then   # refuse before anything starts
-        echo "API environment missing ($API_PY): run 'bash scripts/setup_api.sh setup' in the container (make run does it by itself); API=0 starts the scene server alone" >&2
+        echo "API environment missing ($API_PY): run 'bash scripts/setup_api.sh setup' in the container (make run SIM=mujoco does it by itself); API=0 starts the scene server alone" >&2
         return 1
     fi
     stop_legacy_scene   # an old scene server on the API port would block the API from binding it

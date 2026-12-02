@@ -1,0 +1,148 @@
+[
+ {
+  "method": "GET",
+  "path": "/health",
+  "reply": {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"ok\": true, \"scene\": \"workbench_pick_place\", \"sim_time\": 51.46}"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/scene",
+  "reply": {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"scene\": \"workbench_pick_place\", \"robot\": \"ffw_bg2\", \"cameras\": [\"overview\", \"head_cam\", \"wrist_l_cam\", \"wrist_r_cam\"], \"items\": {\"pick_cube\": {\"mass_kg\": 0.08, \"pos\": [0.68, 0.22, 0.74]}, \"pick_cylinder\": {\"mass_kg\": 0.25, \"pos\": [0.75, 0.08, 0.76]}, \"pick_block\": {\"mass_kg\": 0.6, \"pos\": [0.82, 0.3, 0.77]}}, \"ros_bridge\": false}"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/snapshot.png",
+  "reply": {
+   "status": 200,
+   "content_type": "image/png",
+   "body_magic": "89504e470d0a1a0a",
+   "png_size_wh": [
+    640,
+    480
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/snapshot.png?camera=overview",
+  "reply": {
+   "status": 200,
+   "content_type": "image/png",
+   "body_magic": "89504e470d0a1a0a",
+   "png_size_wh": [
+    640,
+    480
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/snapshot.png?camera=head_cam",
+  "reply": {
+   "status": 200,
+   "content_type": "image/png",
+   "body_magic": "89504e470d0a1a0a",
+   "png_size_wh": [
+    640,
+    480
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/snapshot.png?camera=wrist_l_cam",
+  "reply": {
+   "status": 200,
+   "content_type": "image/png",
+   "body_magic": "89504e470d0a1a0a",
+   "png_size_wh": [
+    640,
+    480
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/snapshot.png?camera=wrist_r_cam",
+  "reply": {
+   "status": 200,
+   "content_type": "image/png",
+   "body_magic": "89504e470d0a1a0a",
+   "png_size_wh": [
+    640,
+    480
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/snapshot.png?camera=nope",
+  "reply": {
+   "status": 404,
+   "content_type": "application/json",
+   "body": "{\"error\": \"unknown camera 'nope'\"}"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/nothing",
+  "reply": {
+   "status": 404,
+   "content_type": "application/json",
+   "body": "{\"error\": \"not found\"}"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/camera/head_cam",
+  "reply": {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"rgb\": \"jpeg:ffd8ff\", \"width\": 640, \"height\": 480}"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/camera/wrist_l_cam",
+  "reply": {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"rgb\": \"jpeg:ffd8ff\", \"width\": 640, \"height\": 480}"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/camera/overview",
+  "reply": {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"rgb\": \"jpeg:ffd8ff\", \"width\": 640, \"height\": 480}"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/camera/nope",
+  "reply": {
+   "status": 404,
+   "content_type": "application/json",
+   "body": "{\"error\": \"unknown camera 'nope'\"}"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/scene",
+  "reply": {
+   "status": 404,
+   "content_type": "application/json",
+   "body": "{\"error\": \"not found\"}"
+  }
+ }
+]

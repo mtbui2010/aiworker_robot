@@ -12,6 +12,12 @@ import unittest
 import urllib.request
 from pathlib import Path
 
+def _can_make_venv():
+    """True when `python3 -m venv` works here (Debian needs the python3-venv package)."""
+    probe = subprocess.run(['python3', '-c', 'import ensurepip'], capture_output=True)  # same python the script uses
+    return probe.returncode == 0
+
+
 SCRIPTS = Path(__file__).resolve().parents[1] / 'sim' / 'scripts'
 FAKE_SERVER = '''import http.server, sys
 port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else int(__import__("os").environ["PORT"])
@@ -57,6 +63,7 @@ class SetupApiTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn('setup_api.sh setup', result.stdout)
 
+    @unittest.skipUnless(_can_make_venv(), 'host python3 has no ensurepip (apt install python3-venv)')  # environment, not code
     def test_setup_links_the_three_repos_with_a_pth_file_and_writes_nothing_into_them(self):
         result = run('setup_api.sh', 'setup', env=self.env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -154,6 +161,39 @@ class RunSceneTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('setup_api.sh', result.stderr)
         self.assertFalse(port_open(self.scene_port))
+
+    def hold_port(self, port):
+        """A foreign process (not ours: no pid file) that listens on port and answers GET, like a live service."""
+        holder = subprocess.Popen([sys.executable, str(self.fake)], env=dict(os.environ, PORT=str(port)))
+        self.addCleanup(holder.wait)
+        self.addCleanup(holder.terminate)
+        for _ in range(50):  # wait until it listens
+            if port_open(port):
+                break
+            time.sleep(0.1)
+        return holder
+
+    def test_start_refuses_when_a_foreign_process_holds_the_scene_port(self):
+        self.make_venv()
+        holder = self.hold_port(self.scene_port)
+        result = run('run_scene.sh', 'start', env=self.env)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)  # its own server cannot bind: not "started"
+        self.assertIn(str(self.scene_port), result.stderr)
+        self.assertIsNone(holder.poll())  # the foreign process is left alive
+        run('run_scene.sh', 'stop', env=self.env)
+        self.assertIsNone(holder.poll())  # stop does not kill it either (only pid files)
+        self.assertFalse(list((self.sim / 'out').glob('*.pid')))
+
+    def test_start_refuses_when_a_foreign_process_holds_the_api_port_and_leaves_no_half_start(self):
+        self.make_venv()
+        holder = self.hold_port(self.api_port)
+        result = run('run_scene.sh', 'start', env=self.env)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(str(self.api_port), result.stderr)
+        self.assertIsNone(holder.poll())
+        time.sleep(0.5)
+        self.assertFalse(port_open(self.scene_port))  # the scene server it had started is stopped again
+        self.assertFalse(list((self.sim / 'out').glob('*.pid')))
 
     def test_api_zero_runs_the_scene_server_alone_on_port(self):
         env = dict(self.env, API='0')
