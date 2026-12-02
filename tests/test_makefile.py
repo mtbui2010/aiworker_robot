@@ -121,6 +121,22 @@ class MakefileCase(unittest.TestCase):
     def test_misspelled_isaac_hints_the_right_name(self):
         self.assertIn("issac", make("-n", "run", "SIM=isaac").stderr)
 
+    def test_run_gives_the_scene_server_its_own_port(self):
+        self.assertIn("SCENE_PORT=9011", make("-n", "run").stdout)
+        self.assertIn("SCENE_PORT=9012", make("-n", "run", "ROS_DISTRO=jazzy").stdout)
+
+    def test_ensure_mujoco_sets_up_the_api_venv_when_missing(self):
+        out = make("-n", "ensure-mujoco").stdout
+        self.assertIn("setup_api.sh setup", out)
+        self.assertIn(".aiworker_venv/bin/python", out)  # the probe that decides whether to run it
+        self.assertLess(out.index("compose -p aiworker_sim_humble"), out.index("setup_api.sh setup"))
+
+    def test_setup_api_is_its_own_target(self):
+        self.assertIn("setup_api.sh setup", make("-n", "setup-api").stdout)
+
+    def test_auto_install_zero_skips_the_api_setup(self):
+        self.assertNotIn("setup_api.sh", make("-n", "run", "AUTO_INSTALL=0").stdout)
+
     def test_install_makes_its_own_venv(self):
         self.assertIn("-m venv .venv", make("-n", "install").stdout)
 

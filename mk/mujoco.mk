@@ -20,7 +20,8 @@ SIM_ARGS  := --build-arg ROS_DISTRO=$(ROS_DISTRO) --build-arg BASE_IMAGE=$(BASE_
              --build-arg SCIPY_PIN=$(ROSENV_SCIPY_PIN) --build-arg SETUPTOOLS_PIN=$(ROSENV_SETUPTOOLS_PIN) \
              --build-arg "PIP_EXTRA_FLAGS=$(ROSENV_PIP_EXTRA_FLAGS)"
 # environment handed to the scene script inside the container
-SCENE_ENV := -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)
+SCENE_PORT ?= $(ROSENV_SCENE_PORT)
+SCENE_ENV := -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)
 # one call of the scene script inside the container (cwd /sim = the sim/ folder)
 SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(AIWORKER_SIM_CONTAINER) bash scripts/run_scene.sh
 # the compose call that creates the container (its variables in one place)
@@ -58,13 +59,24 @@ AUTO_INSTALL ?= 1
 # The robot model is a download (about 85 MB, Apache-2.0, into the git-ignored sim/third_party); the script clones it only when it is missing.
 # FETCH_MODELS=0: ensure-mujoco does not download it (then the scene refuses to start without it).
 FETCH_MODELS ?= 1
-.PHONY: ensure-mujoco fetch-models
+.PHONY: ensure-mujoco fetch-models setup-api
 
 fetch-models: ## download the ROBOTIS MuJoCo robot models once (needs git and the network)
 	bash sim/scripts/fetch_models.sh
 
+# One call of the API environment script in the container (it needs the network for pip, once)
+API_SETUP_CALL = $(DOCKER) exec -w /sim $(AIWORKER_SIM_CONTAINER) bash scripts/setup_api.sh
+API_PYTHON = /sim/.aiworker_venv/bin/python
+
 ensure-mujoco: build-mujoco $(if $(filter 0,$(FETCH_MODELS)),,fetch-models)
+	@$(IS_RUNNING) || $(DOCKER) start $(AIWORKER_SIM_CONTAINER) >/dev/null
+	@$(DOCKER) exec $(AIWORKER_SIM_CONTAINER) test -x $(API_PYTHON) >/dev/null 2>&1 \
+	  || { echo "[ensure-mujoco] API venv missing in $(AIWORKER_SIM_CONTAINER): setup_api.sh (pip, network)"; $(API_SETUP_CALL) setup; }
 	@echo "[ensure-mujoco] ready: image $(IMAGE), container $(AIWORKER_SIM_CONTAINER)"
+
+setup-api: ## make (or complete) the API venv in the container: pip install + link robot_agent, embodiplan, aiworker_robot
+	@$(IS_RUNNING) || $(DOCKER) start $(AIWORKER_SIM_CONTAINER) >/dev/null
+	$(API_SETUP_CALL) setup
 
 # start (or restart) the scene in the container; the missing image/container is built first (AUTO_INSTALL=0 skips that); a stopped container is started
 run-mujoco: terminate-mujoco $(if $(filter 0,$(AUTO_INSTALL)),,ensure-mujoco)

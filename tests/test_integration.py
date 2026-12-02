@@ -25,6 +25,19 @@ class MujocoRun(unittest.TestCase):
         self.assertIn("scripts/run_scene.sh", out)
         self.assertTrue((ROOT / "sim" / "scripts" / "run_scene.sh").is_file())
 
+    def test_make_run_names_scripts_and_a_launcher_that_exist(self):
+        out = make_dry("ensure-mujoco", "run", "ROS_DISTRO=humble").stdout
+        self.assertIn("scripts/setup_api.sh", out)
+        self.assertTrue((ROOT / "sim" / "scripts" / "setup_api.sh").is_file())
+        self.assertTrue((ROOT / "aiworker_robot" / "serve.py").is_file())  # run_scene.sh starts python -m aiworker_robot.serve
+        self.assertIn("aiworker_robot.serve", (ROOT / "sim" / "scripts" / "run_scene.sh").read_text())
+
+    def test_api_and_scene_ports_differ_in_every_release(self):
+        for distro, api, scene in (("humble", "8011", "9011"), ("jazzy", "8012", "9012")):
+            out = make_dry("run", f"ROS_DISTRO={distro}").stdout
+            self.assertIn(f"PORT={api}", out)
+            self.assertIn(f"SCENE_PORT={scene}", out)
+
     def test_every_scene_the_make_file_may_run_exists(self):
         for scene in ("workbench_pick_place", "shelf_to_cart_box", "bin_sorting"):
             self.assertTrue((ROOT / "sim" / "scenes" / f"{scene}.xml").is_file(), scene)
