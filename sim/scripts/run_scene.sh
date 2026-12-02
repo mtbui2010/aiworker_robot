@@ -23,6 +23,8 @@ LOG=$OUT/scene_$SCENE_PORT.log
 API_PIDFILE=$OUT/api_$PORT.pid
 API_LOG=$OUT/api_$PORT.log
 LEGACY_PIDFILE=$OUT/scene_$PORT.pid                     # the first version ran the scene server on PORT itself (no API); its server may still be up
+# robot_body is read from the parent folder of the checkout (mounted read-only at /aiworker_parent), unless ROBOT_BODY_DIR says otherwise
+export ROBOT_BODY_DIR=${ROBOT_BODY_DIR:-${AIWORKER_CODE:-/aiworker_parent}/robot_body}
 HOST=${API_HOST:-0.0.0.0}; PROBE_HOST=${HOST/0.0.0.0/127.0.0.1}   # where this script connects to probe
 
 alive() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }   # the pid file $1 names a live process

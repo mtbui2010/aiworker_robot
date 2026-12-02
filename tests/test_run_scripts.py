@@ -213,3 +213,35 @@ class RunSceneTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RunSceneFindsRobotBodyTest(unittest.TestCase):
+    """The scene server runs in the container, where robot_body is only the read-only parent folder: run_scene.sh must say where."""
+
+    def _scene_server_env(self, extra):
+        with tempfile.TemporaryDirectory() as tmp:
+            sim = Path(tmp) / 'sim'
+            (sim / 'scripts').mkdir(parents=True)
+            (sim / 'scenes').mkdir()
+            (sim / 'scenes' / 'x.xml').write_text('<mujoco/>')
+            model = sim / 'third_party' / 'robotis_mujoco_menagerie' / 'robotis_ffw'
+            model.mkdir(parents=True)
+            (model / 'ffw_bg2.xml').write_text('<mujoco/>')
+            # a stand-in scene server that writes the ROBOT_BODY_DIR it was started with, then serves /health
+            (sim / 'scripts' / 'scene_server.py').write_text(
+                'import os, pathlib\npathlib.Path(os.environ["OUT_NOTE"]).write_text(os.environ.get("ROBOT_BODY_DIR", ""))\n'
+                + FAKE_SERVER)
+            note = Path(tmp) / 'note.txt'
+            env = {'SIM_ROOT': str(sim), 'SCENE': 'x', 'PYTHON': sys.executable, 'API': '0', 'API_HOST': '127.0.0.1',
+                   'PORT': str(free_port()), 'OUT_NOTE': str(note), 'AIWORKER_CODE': '/parent', **extra}
+            try:
+                run('run_scene.sh', 'start', env=env)
+                return note.read_text() if note.exists() else None
+            finally:
+                run('run_scene.sh', 'stop', env=env)
+
+    def test_robot_body_defaults_to_the_parent_folder_mount(self):
+        self.assertEqual(self._scene_server_env({}), '/parent/robot_body')
+
+    def test_an_explicit_robot_body_dir_wins(self):
+        self.assertEqual(self._scene_server_env({'ROBOT_BODY_DIR': '/elsewhere'}), '/elsewhere')

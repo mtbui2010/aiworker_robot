@@ -8,3 +8,6 @@ env.local.mk
 .env
 .dev/
 .claude/settings.local.json
+
+# the API virtualenv that make run SIM=mujoco builds inside the container
+sim/.aiworker_venv/
