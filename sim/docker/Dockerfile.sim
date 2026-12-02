@@ -1,0 +1,32 @@
+# aiworker-sim:<ROS_DISTRO> - the base image (Dockerfile.base = aiworker-base:<ROS_DISTRO>) + the Python tooling that turns the robot's
+# model into a MuJoCo scene and renders it headless. Build: make build-mujoco (builds the base first when it is absent).
+# BASE_IMAGE=<image> uses another base instead (it needs what Dockerfile.base lists, a user `admin`, ROS 2 of the same release in /opt/ros/<ROS_DISTRO>).
+# The pins and pip flags are per release: sim/docker/ros/<ROS_DISTRO>.env, passed as build args by the Makefile.
+# Pattern taken from kcare_sim/sim/docker/Dockerfile.sim.
+ARG ROS_DISTRO=humble
+ARG BASE_IMAGE=aiworker-base:${ROS_DISTRO}
+FROM ${BASE_IMAGE}
+ARG ROS_DISTRO
+ARG NUMPY_PIN=1.26.4
+ARG SCIPY_PIN=1.15
+ARG SETUPTOOLS_PIN=80
+ARG PIP_EXTRA_FLAGS=
+
+USER root
+# EGL/OSMesa so MuJoCo can render cameras headless (MUJOCO_GL=egl).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libegl1 libgl1 libosmesa6 libglfw3 python3-vcstool python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+# numpy is pinned in the same resolve so pip picks mujoco/trimesh builds that keep the numpy of the ROS python bindings.
+# setuptools: >=80 is rejected by colcon-core 0.21 (breaks ament_python builds).
+# PIP_EXTRA_FLAGS: Ubuntu 24.04 refuses a system-level pip install without --break-system-packages (PEP 668).
+RUN pip install --no-cache-dir ${PIP_EXTRA_FLAGS} \
+        "setuptools<${SETUPTOOLS_PIN}" "numpy==${NUMPY_PIN}" "mujoco>=3.3,<4" "trimesh>=4.5" coacd \
+        "scipy<${SCIPY_PIN}" lxml pyyaml imageio imageio-ffmpeg rtree
+# Every shell in the container gets ROS 2 and, when it exists, the sim's own workspace ($SIM_ROOT/ws_sim, default /sim).
+RUN for h in /root /home/admin; do touch $h/.bashrc; sed -i '/\.entrypoint\.sh/d' $h/.bashrc && printf '%s\n' \
+        "source /opt/ros/${ROS_DISTRO}/setup.bash" \
+        '[ -f "${SIM_ROOT:-/sim}/ws_sim/install/setup.bash" ] && source "${SIM_ROOT:-/sim}/ws_sim/install/setup.bash"' >> $h/.bashrc; done
+
+ENV MUJOCO_GL=egl
+USER admin

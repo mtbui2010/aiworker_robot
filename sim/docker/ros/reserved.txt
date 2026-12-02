@@ -1,0 +1,5 @@
+# Ports and ROS domain ids that the OTHER sim on this machine (kcare_sim) uses. Read from kcare_sim/sim/docker/ros/*.env and
+# matrix.limits on 2026-12-02; tests/test_sim_docker.py fails when an aiworker release uses one of them, so both sims run at once.
+# kcare run: domain 31 (humble) 32 (jazzy), port 8001 8002;  kcare matrix proof: domain 41 42, port 8101 8102;  kcare compose default domain: 77
+RESERVED_DOMAINS=31,32,41,42,77
+RESERVED_PORTS=8001,8002,8101,8102

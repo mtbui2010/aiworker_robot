@@ -1,0 +1,21 @@
+# apt packages of the base image for every ROS 2 release, one per line; @ROS_DISTRO@ is replaced by the release name.
+# What needs them (EXPECTED from the ROBOTIS ai_worker packages, to be confirmed by the first build; add what the build log shows missing):
+#   control_msgs, controller_manager_msgs: ros2_control interfaces the arms and the gripper are commanded through
+#   moveit_msgs: ffw_moveit_config (arm planning and teleop)
+#   cv_bridge and python3-opencv: camera images (head ZED Mini, wrist RealSense D405) to and from numpy
+#   python3-scipy: kinematics helpers; colcon, a C++ compiler and make: building the sim's own messages
+#   pip: Dockerfile.sim; vcstool, git: fetching sources; curl, sudo: the shell the user works in
+# Not here on purpose: nav2_msgs (only the swerve variant FFW-SG2 navigates; add it with that variant).
+ros-@ROS_DISTRO@-control-msgs
+ros-@ROS_DISTRO@-controller-manager-msgs
+ros-@ROS_DISTRO@-moveit-msgs
+ros-@ROS_DISTRO@-cv-bridge
+python3-opencv
+python3-scipy
+python3-colcon-common-extensions
+build-essential
+python3-pip
+python3-vcstool
+git
+curl
+sudo

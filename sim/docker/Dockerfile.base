@@ -1,0 +1,39 @@
+# aiworker-base:<ROS_DISTRO> - our own base image for the sim container: the public ROS 2 image of that release plus what this sim
+# needs from its base and nothing else (no robot maker's files, no entrypoint script). Build: make build-mujoco (when the image is absent).
+# Dockerfile.sim is built on top of it. BASE_IMAGE=<image> points the sim image at another base instead.
+# One release = sim/docker/ros/<ROS_DISTRO>.env (passed as build args) + common.apt / <ROS_DISTRO>.apt.
+# Pattern taken from kcare_sim/sim/docker/Dockerfile.base (own names, so both sims can live on one machine).
+ARG ROS_DISTRO=humble
+FROM ros:${ROS_DISTRO}-ros-base
+ARG ROS_DISTRO
+# the user that already owns uid 1000 in the public image (Ubuntu 24.04 has `ubuntu`; 22.04 has none): renamed to admin below
+ARG UID1000_USER=
+
+# retry-friendly: a flaky mirror is retried, and no question is asked
+ENV DEBIAN_FRONTEND=noninteractive
+RUN printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' > /etc/apt/apt.conf.d/80-retries
+
+# The packages: ros/common.apt (+ <ROS_DISTRO>.apt), @ROS_DISTRO@ replaced; the reasons are listed in common.apt.
+COPY ros/common.apt ros/${ROS_DISTRO}.apt /tmp/ros-apt/
+RUN apt-get update \
+    && sed "s/@ROS_DISTRO@/${ROS_DISTRO}/g" /tmp/ros-apt/common.apt /tmp/ros-apt/${ROS_DISTRO}.apt | grep -v '^#' \
+       | xargs -r apt-get install -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* /tmp/ros-apt
+
+# the user the sim image and the compose file run as: admin, uid/gid 1000, home, passwordless sudo.
+# UID1000_USER set: that user (and its group) is renamed, home moved; else admin is created.
+ARG USERNAME=admin
+ARG USER_UID=1000
+ARG USER_GID=1000
+RUN if [ -n "$UID1000_USER" ]; then \
+        usermod --login "$USERNAME" --home "/home/$USERNAME" --move-home "$UID1000_USER" \
+        && groupmod --new-name "$USERNAME" "$(getent group "$USER_GID" | cut -d: -f1)"; \
+    else \
+        groupadd --gid "$USER_GID" "$USERNAME" \
+        && useradd --uid "$USER_UID" --gid "$USER_GID" --create-home --shell /bin/bash "$USERNAME"; \
+    fi \
+    && echo "$USERNAME ALL=(ALL) NOPASSWD:ALL" > "/etc/sudoers.d/$USERNAME" \
+    && chmod 0440 "/etc/sudoers.d/$USERNAME"
+
+USER $USERNAME
+WORKDIR /home/$USERNAME
