@@ -4,10 +4,12 @@
   GET /health         -> {"ok": true, "scene": ..., "sim_time": ...}
   GET /scene          -> scene name, robot, camera names, graspable items with positions and masses
   GET /snapshot.png   -> PNG of a camera (?camera=overview|head_cam|wrist_l_cam|wrist_r_cam)
+  POST /camera/<name> -> {"rgb": base64 JPEG, "width", "height"} (robot_agent's http camera connection); unknown name -> 404
 
 Background scene only: there is NO ROS bridge yet (no joint states, no commands). Usage:
-  SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=8011 python scene_server.py
+  SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=9011 python scene_server.py
 """
+import base64
 import io
 import json
 import os
@@ -25,7 +27,7 @@ import scene_loader  # noqa: E402
 
 SCENE = os.environ.get("SCENE", "workbench_pick_place")
 ROBOT = os.environ.get("ROBOT", "ffw_bg2")
-PORT = int(os.environ.get("PORT", "8011"))
+PORT = int(os.environ.get("PORT", "9011"))
 HOST = os.environ.get("API_HOST", "0.0.0.0")
 
 model, data = scene_loader.load_scene(SCENE)               # the one simulation shared by all requests
@@ -56,6 +58,15 @@ def snapshot_png(camera):
     return buf.getvalue()
 
 
+def camera_frame(camera, width=640, height=480):
+    """Render a camera and return the JSON body robot_agent's camera API reads: a base64 JPEG in `rgb`."""
+    from PIL import Image
+    rgb = scene_loader.render(model, data, camera, width, height)
+    buf = io.BytesIO()
+    Image.fromarray(rgb).save(buf, format="JPEG", quality=85)
+    return {"rgb": base64.b64encode(buf.getvalue()).decode("ascii"), "width": width, "height": height}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code, body, ctype):
         self.send_response(code)
@@ -82,6 +93,22 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(200, snapshot_png(camera), "image/png")
             else:
                 self._json({"error": "not found"}, 404)
+
+    def do_POST(self):
+        url = urlparse(self.path)
+        length = int(self.headers.get("Content-Length") or 0)
+        if length:
+            self.rfile.read(length)                         # the body is ignored, but must be read off the socket
+        prefix = "/camera/"
+        if not url.path.startswith(prefix):
+            self._json({"error": "not found"}, 404)
+            return
+        camera = url.path[len(prefix):]
+        with lock:                                          # same lock as GET: one render at a time
+            if camera not in scene_loader.camera_names(model):
+                self._json({"error": f"unknown camera {camera!r}"}, 404)
+            else:
+                self._json(camera_frame(camera))
 
     def log_message(self, fmt, *args):                      # one line per request on stderr (goes to the log file)
         sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
