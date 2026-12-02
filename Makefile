@@ -6,6 +6,18 @@ SHELL := /bin/bash
 # per-machine settings (kept out of git)
 -include env.local.mk
 include mk/common.mk
+# robot_body holds the shared guarded container call (mk/sim_guard.mk). ROBOT_BODY_DIR = the folder that holds the package:
+# the env value, else where `import robot_body` finds it (PYTHONPATH or an install), else ../robot_body next to this checkout
+FIND_BODY := import os, importlib.util as u; s = u.find_spec("robot_body"); print(os.path.dirname(os.path.dirname(s.origin)) if s else "")
+ROBOT_BODY_DIR ?= $(or $(shell $(PY) -c '$(FIND_BODY)'),$(abspath $(CURDIR)/../robot_body))
+ROBOT_BODY_MK ?= $(ROBOT_BODY_DIR)/mk/sim_guard.mk
+-include $(ROBOT_BODY_MK)
+# only the goals that use the fragment need it (`make help` works without robot_body)
+ifneq ($(filter run terminate status logs %-mujoco,$(MAKECMDGOALS)),)
+  ifeq ($(wildcard $(ROBOT_BODY_MK)),)
+    $(error mk/sim_guard.mk not found in ROBOT_BODY_DIR=$(ROBOT_BODY_DIR): set ROBOT_BODY_DIR=<folder that holds the package robot_body>)
+  endif
+endif
 include mk/mujoco.mk
 # the Isaac sim lives in its own file; ISSAC_MK is a variable so a test can point it at a missing file
 ISSAC_MK ?= mk/issac.mk
