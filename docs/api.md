@@ -1,6 +1,6 @@
 # The robot_agent API of the AI Worker sim
 
-`make run` starts two servers in the container: the MuJoCo **scene server** (`SCENE_PORT`, 9011 humble / 9012 jazzy) and the
+`make run SIM=mujoco` starts two servers in the container: the MuJoCo **scene server** (`SCENE_PORT`, 9011 humble / 9012 jazzy) and the
 **robot_agent API** (`PORT`, 8011 humble / 8012 jazzy). The API is what the dashboard (robotapp) talks to; the scene server
 renders the cameras and answers `/scene`.
 
@@ -39,5 +39,5 @@ curl 127.0.0.1:18011/skills ; curl 127.0.0.1:18011/connects
 curl -X POST -H 'Content-Type: application/json' -d '{"camera":"head_cam"}' 127.0.0.1:18011/skill/look
 ```
 
-In the container this is `make run` (after `make build-mujoco`); not run here: docker and the container pip install need
+In the container this is `make run SIM=mujoco` (after `make build-mujoco`); not run here: docker and the container pip install need
 a machine with docker.
