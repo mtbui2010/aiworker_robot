@@ -96,6 +96,41 @@ class ProfileShape(unittest.TestCase):
         self.assertNotIn('joints', legacy)  # the new schema keys are not mixed into the old tree
 
 
+class TwoSectionsAgree(unittest.TestCase):
+    """The robot_body keys and the older `hardware_facts` tree sit in one file and state some facts twice: they must agree."""
+
+    @classmethod
+    def setUpClass(cls):
+        data = yaml.safe_load(PROFILE.read_text())
+        cls.joints = data['joints']
+        cls.contract = data['contract']
+        cls.old = data['hardware_facts']
+
+    def old_value(self, dotted):
+        """The value of a fact of the old tree by dotted path (arms.count)."""
+        node = self.old
+        for key in dotted.split('.'):
+            node = node[key]
+        return node['value']
+
+    def test_policy_action_dim_equals_the_old_action_dim(self):
+        self.assertEqual(self.contract['policy_action_dim']['value'], self.old_value('action.dim'))
+
+    def test_the_old_layout_counts_add_up_to_the_policy_dim_and_the_joint_list(self):
+        policy = (self.old_value('arms.count') * self.old_value('arms.joints_per_arm')
+                  + self.old_value('grippers.count') * self.old_value('grippers.dof') + self.old_value('lift.dof'))
+        self.assertEqual(policy, self.old_value('action.dim'))  # 2 x 7 + 2 x 1 + 1
+        heads = [j for j in self.joints if j['name'].startswith('head_joint')]
+        self.assertEqual(len(self.joints), policy + len(heads))  # the MJCF adds the head joints: 17 + 2 = 19
+        self.assertEqual(self.contract['command_dim']['value'], len(self.joints))
+
+    def test_the_lift_range_is_the_same_span_in_both_units(self):
+        lift = next(j for j in self.joints if j['name'] == 'lift_joint')
+        span_m = lift['upper']['value'] - lift['lower']['value']  # joints: -0.5 .. 0 m
+        low_mm, high_mm = self.old_value('lift.range_mm')  # old tree: 0 .. 500 mm
+        self.assertAlmostEqual(span_m, (high_mm - low_mm) / 1000.0)
+
+
 @unittest.skipUnless(MJCF.is_file(), 'needs sim/third_party (make fetch-models)')
 class AgainstTheMjcf(unittest.TestCase):
     """Limits, gains and refs are checked against the model file they cite."""
