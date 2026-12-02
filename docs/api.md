@@ -15,7 +15,7 @@ In robotapp add the robot `http://localhost:8011` (humble) or `http://localhost:
 
 - 2 skills (`GET /skills`): `scene_info` (reads the scene: name, cameras, graspable items) and `look` (renders one camera,
   parameter `camera`, default `head_cam`, and reports the image size).
-- 3 cameras (`GET /connects`): `head_cam`, `wrist_l_cam`, `wrist_r_cam`. They are `http` connections with `is_camera: true`
+- 4 cameras (`GET /connects`): `head_cam`, `wrist_l_cam`, `wrist_r_cam`, `overview` (the robot seen from outside). They are `http` connections with `is_camera: true`
   that POST to `http://127.0.0.1:<SCENE_PORT>/camera/<name>` and read `rgb` (base64 JPEG) from the answer. The dashboard shows
   them as cameras only with a robot_agent that honours `is_camera` for http connections (branch `http-camera` of robot_agent;
   before it, `/connects` lists them with `is_camera: false`).

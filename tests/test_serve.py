@@ -1,4 +1,4 @@
-"""The launcher: python -m aiworker_robot.serve starts robot_agent's API with the two skills and three cameras."""
+"""The launcher: python -m aiworker_robot.serve starts robot_agent's API with the two skills and four cameras."""
 import json
 import os
 import socket
@@ -62,7 +62,7 @@ class ServeTest(unittest.TestCase):
 
     def test_connects_lists_the_three_cameras(self):
         names = {c['name'] for c in get(self.base + '/connects')}
-        self.assertEqual(names, {'head_cam', 'wrist_l_cam', 'wrist_r_cam'})
+        self.assertEqual(names, {'overview', 'head_cam', 'wrist_l_cam', 'wrist_r_cam'})
 
 
 if __name__ == '__main__':

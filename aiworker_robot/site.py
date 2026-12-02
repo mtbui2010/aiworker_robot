@@ -1,10 +1,10 @@
 """Write and read the site folder robot_agent needs: configs/common/active_location and
-configs/locations/<SITE>/connections.json (the three cameras served by the scene server)."""
+configs/locations/<SITE>/connections.json (the four cameras served by the scene server)."""
 import json
 from pathlib import Path
 
 SITE = 'aiworker_sim'  # name of the one site this package runs
-CAMERAS = ('head_cam', 'wrist_l_cam', 'wrist_r_cam')  # camera names of the MuJoCo scenes
+CAMERAS = ('head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview')  # camera names of the MuJoCo scenes (overview = seen from outside)
 DEFAULT_SCENE_PORT = 9011  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
 
 
