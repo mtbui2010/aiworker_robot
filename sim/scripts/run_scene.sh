@@ -22,7 +22,7 @@ start() {
     is_running && { echo "already running (pid $(cat "$PIDFILE"), port $PORT)"; return 0; }
     [ -f "$SIM/scenes/$SCENE.xml" ] || { echo "no scene $SCENE in $SIM/scenes" >&2; return 1; }
     [ -f "$SIM/third_party/robotis_mujoco_menagerie/robotis_ffw/$ROBOT.xml" ] \
-        || { echo "robot model missing: run bash scripts/fetch_models.sh first" >&2; return 1; }
+        || { echo "robot model missing: run 'make fetch-models' on the host (make run does it by itself unless FETCH_MODELS=0)" >&2; return 1; }
     MUJOCO_GL=${MUJOCO_GL:-egl} SCENE=$SCENE ROBOT=$ROBOT PORT=$PORT API_HOST=$HOST \
         nohup "$PY" "$SIM/scripts/scene_server.py" > "$LOG" 2>&1 &
     echo $! > "$PIDFILE"

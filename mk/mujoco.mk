@@ -55,8 +55,15 @@ mujoco-container: ## create the container (kept when it exists)
 # Only what is missing is built (every build step skips what exists), as kcare_sim's ensure-mujoco does.
 # AUTO_INSTALL=0: `make run` skips it and only checks that the container exists.
 AUTO_INSTALL ?= 1
-.PHONY: ensure-mujoco
-ensure-mujoco: build-mujoco
+# The robot model is a download (about 85 MB, Apache-2.0, into the git-ignored sim/third_party); the script clones it only when it is missing.
+# FETCH_MODELS=0: ensure-mujoco does not download it (then the scene refuses to start without it).
+FETCH_MODELS ?= 1
+.PHONY: ensure-mujoco fetch-models
+
+fetch-models: ## download the ROBOTIS MuJoCo robot models once (needs git and the network)
+	bash sim/scripts/fetch_models.sh
+
+ensure-mujoco: build-mujoco $(if $(filter 0,$(FETCH_MODELS)),,fetch-models)
 	@echo "[ensure-mujoco] ready: image $(IMAGE), container $(AIWORKER_SIM_CONTAINER)"
 
 # start (or restart) the scene in the container; the missing image/container is built first (AUTO_INSTALL=0 skips that); a stopped container is started

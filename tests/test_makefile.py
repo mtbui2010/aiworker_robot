@@ -70,6 +70,23 @@ class MakefileCase(unittest.TestCase):
         self.assertNotIn("Dockerfile.sim", out)
         self.assertIn("run_scene.sh start", out)
 
+    def test_run_fetches_the_robot_model_when_missing(self):
+        out = make("-n", "run").stdout
+        self.assertIn("fetch_models.sh", out, "make run must download the missing robot model itself")
+        self.assertLess(out.index("fetch_models.sh"), out.index("run_scene.sh start"))
+
+    def test_fetch_models_zero_skips_the_download(self):
+        out = make("-n", "run", "FETCH_MODELS=0").stdout
+        self.assertNotIn("fetch_models.sh", out)
+        self.assertIn("run_scene.sh start", out)
+
+    def test_fetch_models_is_its_own_target(self):
+        self.assertIn("fetch_models.sh", make("-n", "fetch-models").stdout)
+
+    def test_missing_model_message_names_the_host_command(self):
+        script = (ROOT / "sim" / "scripts" / "run_scene.sh").read_text()
+        self.assertIn("make fetch-models", script)  # the container has no git/network use: the host command is the one to run
+
     def test_missing_container_message_names_the_switch(self):
         out = make("-n", "run", "AUTO_INSTALL=0").stdout
         self.assertIn("AUTO_INSTALL=1", out)  # the refusal tells how to get the automatic build back
