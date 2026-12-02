@@ -4,7 +4,10 @@ import unittest
 from pathlib import Path
 
 
-from body_needed import needs_body
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).parent))  # the helper next to the tests, also under `-m unittest tests.<module>`
+from body_needed import needs_body  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 
 
