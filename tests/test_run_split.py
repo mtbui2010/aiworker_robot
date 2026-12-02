@@ -11,7 +11,7 @@ from body_needed import needs_body  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "tests" / "data" / "run_sim_dryrun.txt"  # `make -n run SIM=...` recorded before the split
-NO_LAUNCHER = "real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=<modes> or make sim"  # wording of robot_body mk/robot.mk
+NO_LAUNCHER = "real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=<mujoco|issac> or make sim"  # wording of robot_body mk/robot.mk
 SIM_CASES = [["run", "SIM=mujoco"], ["run", "SIM=mujoco", "ROS_DISTRO=jazzy"], ["run", "SIM=issac"], ["run", "SIM=issac", "ROS_DISTRO=jazzy"]]
 
 

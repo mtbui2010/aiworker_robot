@@ -41,7 +41,10 @@ class MakefileCase(unittest.TestCase):
             self.assertIn(target, out)
 
     def test_help_works_even_with_wrong_values(self):
-        self.assertEqual(make("help", "SIM=x", "ROS_DISTRO=foo").returncode, 0)
+        self.assertEqual(make("help", "ROS_DISTRO=foo").returncode, 0)  # a wrong release never blocks help
+        wrong_sim = make("help", "SIM=x")  # robot_body mk/robot.mk: a wrong SIM stops any goal and lists the valid ones
+        self.assertNotEqual(wrong_sim.returncode, 0)
+        self.assertIn("valid: mujoco issac", wrong_sim.stderr)
 
     def test_default_run_is_humble_mujoco(self):
         out = make("-n", "run", "SIM=mujoco").stdout
