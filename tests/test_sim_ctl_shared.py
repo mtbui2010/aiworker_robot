@@ -4,6 +4,8 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from body_needed import needs_body
+
 ROOT = Path(__file__).resolve().parents[1]
 RECORDED = ROOT / "tests" / "data" / "sim_ctl_dryrun.txt"  # `make -n` output recorded before the move to the shared fragment
 
@@ -21,6 +23,7 @@ def dry_run_text() -> str:
 
 
 class SharedSimCtl(unittest.TestCase):
+    @needs_body
     def test_dry_run_of_terminate_status_logs_is_unchanged(self):
         self.assertEqual(dry_run_text(), RECORDED.read_text())
 

@@ -3,6 +3,8 @@ import subprocess
 import unittest
 from pathlib import Path
 
+
+from body_needed import needs_body
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -11,6 +13,7 @@ def make_dry(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["make", "-n", "DOCKER=echo", *args], cwd=ROOT, capture_output=True, text=True)
 
 
+@needs_body  # the Makefile / door needs robot_body: one clear skip, a failure under REQUIRE_ROBOT_BODY=1
 class MujocoRun(unittest.TestCase):
     def test_default_robot_has_a_real_profile(self):
         result = make_dry("run", "ROS_DISTRO=humble")          # ROBOT=ffw_bg2 must exist in profile/
@@ -47,6 +50,7 @@ class MujocoRun(unittest.TestCase):
         self.assertIn("ffw_bg2", models)
 
 
+@needs_body  # the Makefile / door needs robot_body: one clear skip, a failure under REQUIRE_ROBOT_BODY=1
 class IsaacRun(unittest.TestCase):
     def test_isaac_commands_name_the_container_of_the_ros_release(self):
         out = make_dry("run", "SIM=issac", "ROS_DISTRO=jazzy", "ISSAC_SPEC=placeholder", "ISSAC_URDF=/sim/x.urdf").stdout

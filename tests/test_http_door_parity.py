@@ -19,6 +19,8 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
+
+from body_needed import needs_body
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = ROOT / 'sim' / 'scripts' / 'scene_server.py'
 RECORDED = ROOT / 'tests' / 'data' / 'http_door_replies.json'
@@ -138,6 +140,7 @@ class DoorServer:
             patch.stop()
 
 
+@needs_body  # the Makefile / door needs robot_body: one clear skip, a failure under REQUIRE_ROBOT_BODY=1
 class HttpDoorParity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -157,6 +160,7 @@ class HttpDoorParity(unittest.TestCase):
                 self.assertEqual(reply, case['reply'])
 
 
+@needs_body  # the Makefile / door needs robot_body: one clear skip, a failure under REQUIRE_ROBOT_BODY=1
 class RealRecordingParity(unittest.TestCase):
     """The recording of the real scene: the same requests give the same status, type, JSON and image format."""
 

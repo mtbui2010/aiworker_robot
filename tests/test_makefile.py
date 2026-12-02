@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+
+from body_needed import needs_body
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -16,6 +18,7 @@ def make(*args: str, profile_dir: str = "") -> subprocess.CompletedProcess:
     return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env=env)
 
 
+@needs_body  # the Makefile / door needs robot_body: one clear skip, a failure under REQUIRE_ROBOT_BODY=1
 class MakefileCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
