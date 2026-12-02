@@ -1,31 +1,39 @@
-# make install | make run (includes make terminate) | make terminate | make test
--include env.local.mk
-PY ?= python3
-RUN_CMD ?=
-RUN_ROOT ?= run
-PID_FILE := $(RUN_ROOT)/.app.pid
-.PHONY: install run terminate test help
+# aiworker_robot: install, simulate (MuJoCo in docker, or Isaac), test. `make help` lists the targets; docs/commands.md has the details.
+.DEFAULT_GOAL := help
 SHELL := /bin/bash
-.ONESHELL:
+.PHONY: help install run terminate status logs test ci
 
-help:
-	@sed -n '1p' Makefile
+# per-machine settings (kept out of git)
+-include env.local.mk
+include mk/common.mk
+include mk/mujoco.mk
+# the Isaac sim lives in its own file; ISSAC_MK is a variable so a test can point it at a missing file
+ISSAC_MK ?= mk/issac.mk
+-include $(ISSAC_MK)
+ifeq ($(wildcard $(ISSAC_MK)),)
+run-issac terminate-issac status-issac logs-issac build-issac:
+	@echo "SIM=issac not available: $(ISSAC_MK) is missing"; exit 1
+endif
 
-install:
-	$(PY) -m venv .venv
-	.venv/bin/python -m pip install -q --upgrade pip
-	@if [ -f pyproject.toml ]; then .venv/bin/python -m pip install -q -e .; else echo "nothing to install yet: add dependencies here"; fi
+help: ## show this list
+	@echo "make <target> [SIM=mujoco|issac] [ROS_DISTRO=humble|jazzy] [ROBOT=...] [SCENE=...] [PORT=...] [ROS_ID=...]"
+	@grep -h -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/^([a-zA-Z_-]+):.*## (.*)$$/  \1\t\2/'
 
-# run includes terminate: a second `make run` restarts what this Makefile started (set RUN_CMD, e.g. RUN_CMD='.venv/bin/python -m NAME')
-run: terminate
-	@[ -n "$(RUN_CMD)" ] || { echo "nothing to run yet: set RUN_CMD (env.local.mk or make run RUN_CMD=...)"; exit 0; }
-	mkdir -p $(RUN_ROOT)
-	setsid nohup $(RUN_CMD) > $(RUN_ROOT)/app.log 2>&1 & echo $$! > $(PID_FILE)
-	echo "started pid $$(cat $(PID_FILE)) (log: $(RUN_ROOT)/app.log)"
+install: ## create .venv (own virtual environment) and install this package into it
+	$(PY) -m venv $(VENV)
+	$(VENV)/bin/python -m pip install -q --upgrade pip
+	@if [ -f pyproject.toml ]; then $(VENV)/bin/python -m pip install -q -e .; else echo "nothing to install yet: no pyproject.toml"; fi
 
-terminate:
-	@if [ ! -f "$(PID_FILE)" ]; then echo "nothing started by this Makefile"; exit 0; fi
-	pid=$$(cat "$(PID_FILE)"); if kill -0 $$pid 2>/dev/null; then kill $$pid; echo "stopped pid $$pid"; fi; rm -f "$(PID_FILE)"
+# run includes terminate first, so a second `make run` restarts what the first one started
+run: terminate run-$(SIM) ## stop the previous scene, then start SCENE in the sim chosen by SIM
 
-test:
-	python3 -B -m unittest discover -s tests -v
+terminate: terminate-$(SIM) ## stop only what make run started (pid file / container name, never by process name)
+
+status: status-$(SIM) ## is the scene running
+
+logs: logs-$(SIM) ## tail the scene log
+
+test: ## unit tests (no docker, no ROS)
+	python3 -B -m unittest discover -s tests
+
+ci: test ## what runs before a commit
