@@ -10,7 +10,8 @@ Run `make help` for the list. Nothing here needs sudo. Docker and ROS steps are 
 | `ROS_DISTRO` | `humble` | `humble` or `jazzy`; read from `sim/docker/ros/<ROS_DISTRO>.env` (domain id, port, pins) |
 | `ROBOT` | `ffw_bg2` | must have `profile/<ROBOT>.yaml` |
 | `SCENE` | `workbench_pick_place` | scene started by `sim/scripts/run_scene.sh` |
-| `PORT`, `ROS_ID` | from the release file | humble: 8011 / 51, jazzy: 8012 / 52 |
+| `PORT`, `ROS_ID` | from the release file | humble: 8011 / 51, jazzy: 8012 / 52. `PORT` is the robot_agent API (the dashboard connects to it) |
+| `SCENE_PORT` | from the release file | the MuJoCo scene server behind the API: humble 9011, jazzy 9012 |
 | `DOCKER` | `docker` | tests set `DOCKER=echo` so no container is touched |
 
 Naming `ROS_DISTRO` on the command line with `run`, `terminate`, `status` or `logs` implies `SIM=mujoco`.
@@ -20,11 +21,12 @@ A wrong `SIM`, `ROS_DISTRO` or `ROBOT` stops with a message that lists the valid
 
 - `install`: creates `.venv` (own virtual environment) and installs the package into it.
 - `build-mujoco`: base image `aiworker-base:<distro>`, sim image `aiworker-sim:<distro>`, data folder, container `aiworker_sim_<distro>`. Existing parts are kept; `REBUILD=1` rebuilds images.
-- `run`: runs `terminate` first, then `ensure-mujoco` (builds only what is missing: the images and the container; the first run downloads the ROS image and installs packages, so it is slow and needs the network), then starts the scene inside the container (`bash scripts/run_scene.sh start`). It also downloads the ROBOTIS robot model once (`make fetch-models`: about 85 MB, git and the network needed, into the git-ignored `sim/third_party`); `FETCH_MODELS=0` skips that. `AUTO_INSTALL=0` skips the build step and only checks that the container exists. Same behaviour as `make run SIM=mujoco` in kcare_sim.
-- `terminate`: stops only the scene that `make run` started (`run_scene.sh stop`, by its own pid file); the container stays, and no process is killed by name.
+- `run`: runs `terminate` first, then `ensure-mujoco` (builds only what is missing: the images and the container; the first run downloads the ROS image and installs packages, so it is slow and needs the network), also sets up the API venv in the container if it is missing (`setup_api.sh`: pip, needs the network once), then starts the scene server (`SCENE_PORT`) and the API (`PORT`) inside the container (`bash scripts/run_scene.sh start`). It also downloads the ROBOTIS robot model once (`make fetch-models`: about 85 MB, git and the network needed, into the git-ignored `sim/third_party`); `FETCH_MODELS=0` skips that. `AUTO_INSTALL=0` skips the build step and only checks that the container exists. Same behaviour as `make run SIM=mujoco` in kcare_sim.
+- `setup-api`: makes or completes the API venv `/sim/.aiworker_venv` in the container (`sim/scripts/setup_api.sh setup`): pip installs what robot_agent needs and links `robot_agent`, `embodiplan` and `aiworker_robot` from `/aiworker_parent` with a `.pth` file (no `pip install -e`, nothing is written into the repos).
+- `terminate`: stops only the scene server and the API that `make run` started (`run_scene.sh stop`, by their own pid files `out/scene_<port>.pid` and `out/api_<port>.pid`); the container stays, and no process is killed by name.
 - `status`, `logs`: ask the scene script in the container.
 - `test`, `ci`: unit tests (no docker, no ROS). `ci` is `test`.
 
 ## Check without docker
 
-`make -n run ROS_DISTRO=jazzy DOCKER=echo` prints what would run: container `aiworker_sim_jazzy`, port 8012. `tests/test_makefile.py` does this.
+`make -n run ROS_DISTRO=jazzy DOCKER=echo` prints what would run: container `aiworker_sim_jazzy`, port 8012 and scene port 9012. `tests/test_makefile.py` does this. Not run: the real container build and `setup_api.sh` (they need docker and the network); `tests/test_run_scripts.py` runs both scripts against fake servers.

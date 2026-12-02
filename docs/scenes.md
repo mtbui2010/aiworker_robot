@@ -60,11 +60,12 @@ arm joints sag at most 0.03 rad (the model's position actuators are soft; the li
 ```
 bash sim/scripts/fetch_models.sh
 MUJOCO_GL=egl python sim/scripts/render_scene.py all        # sim/out/<scene>.png; retries with osmesa if EGL fails
-SCENE=bin_sorting PORT=18011 bash sim/scripts/run_scene.sh start   # inside the container: cwd /sim
+SCENE=bin_sorting PORT=18011 SCENE_PORT=19011 bash sim/scripts/run_scene.sh start   # inside the container: cwd /sim (API 18011, scene server 19011)
+API=0 SCENE=bin_sorting PORT=19011 bash sim/scripts/run_scene.sh start              # the scene server alone
 bash sim/scripts/run_scene.sh status | logs | stop
 ```
 
-`run_scene.sh` runs `scene_server.py`: HTTP `/health`, `/scene`, `/snapshot.png?camera=head_cam`. There is no ROS
+`run_scene.sh` runs `scene_server.py` (on `SCENE_PORT`): HTTP `/health`, `/scene`, `/snapshot.png?camera=head_cam` and `POST /camera/<name>` (JSON `{rgb: base64 JPEG, width, height}`; unknown camera: 404). It also runs the robot_agent API on `PORT` ([api.md](api.md)). There is no ROS
 bridge yet (no joint states, no commands). Tested outside the container on a temporary port; not run in the
 container.
 
