@@ -1,7 +1,7 @@
 # aiworker_robot: install, simulate (MuJoCo in docker, or Isaac), test. `make help` lists the targets; docs/commands.md has the details.
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
-.PHONY: help install run terminate status logs test ci
+.PHONY: help install run terminate status logs sim sim-terminate sim-status sim-logs test ci
 
 # per-machine settings (kept out of git)
 -include env.local.mk
@@ -13,7 +13,7 @@ ROBOT_BODY_DIR ?= $(or $(shell $(PY) -c '$(FIND_BODY)'),$(abspath $(CURDIR)/../r
 ROBOT_BODY_MK ?= $(ROBOT_BODY_DIR)/mk/sim_guard.mk
 -include $(ROBOT_BODY_MK)
 # only the goals that use the fragment need it (`make help` works without robot_body)
-ifneq ($(filter run terminate status logs %-mujoco,$(MAKECMDGOALS)),)
+ifneq ($(filter run terminate status logs $(SIM_GOALS) %-mujoco,$(MAKECMDGOALS)),)
   ifeq ($(wildcard $(ROBOT_BODY_MK)),)
     $(error mk/sim_guard.mk not found in ROBOT_BODY_DIR=$(ROBOT_BODY_DIR): set ROBOT_BODY_DIR=<folder that holds the package robot_body>)
   endif
@@ -28,6 +28,7 @@ run-issac terminate-issac status-issac logs-issac build-issac:
 endif
 
 help: ## show this list
+	@echo "make run|terminate|status|logs = the REAL robot (no launcher yet: refused); the simulator: SIM=mujoco|issac or make sim|sim-terminate|sim-status|sim-logs"
 	@echo "make <target> [SIM=mujoco|issac] [ROS_DISTRO=humble|jazzy] [ROBOT=...] [SCENE=...] [PORT=...] [ROS_ID=...]"
 	@grep -h -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/^([a-zA-Z_-]+):.*## (.*)$$/  \1\t\2/'
 
@@ -44,6 +45,15 @@ terminate: terminate-$(SIM) ## stop only what make run started (pid file / conta
 status: status-$(SIM) ## is the scene running
 
 logs: logs-$(SIM) ## tail the scene log
+
+# the sim goals: the same commands with SIM=mujoco (or the SIM you name); without SIM, run/terminate/status/logs stop in mk/common.mk
+sim: run ## start the sim (= make run SIM=mujoco)
+
+sim-terminate: terminate ## stop the sim (= make terminate SIM=mujoco)
+
+sim-status: status ## is the sim running
+
+sim-logs: logs ## tail the sim log
 
 test: ## unit tests (no docker, no ROS)
 	@[ -f $(ROBOT_BODY_MK) ] || echo "NOTE: robot_body not found at $(ROBOT_BODY_DIR): the tests that run make or the door are SKIPPED. Set ROBOT_BODY_DIR=<folder that holds the package robot_body>."

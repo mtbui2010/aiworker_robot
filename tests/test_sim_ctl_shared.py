@@ -37,7 +37,7 @@ class SharedSimCtl(unittest.TestCase):
 
     def test_missing_fragment_says_where_to_look(self):
         env = {k: v for k, v in os.environ.items() if k not in ("MAKELEVEL", "MAKEFLAGS", "MFLAGS")}
-        out = subprocess.run(["make", "--no-print-directory", "-n", "status", "DOCKER=echo", "ROBOT_BODY_DIR=/nonexistent"],
+        out = subprocess.run(["make", "--no-print-directory", "-n", "status", "SIM=mujoco", "DOCKER=echo", "ROBOT_BODY_DIR=/nonexistent"],
                              cwd=ROOT, capture_output=True, text=True, env=env)
         self.assertNotEqual(out.returncode, 0)
         self.assertIn("ROBOT_BODY_DIR", out.stderr)  # names the variable to set
