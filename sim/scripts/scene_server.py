@@ -6,32 +6,34 @@
   GET /snapshot.png   -> PNG of a camera (?camera=overview|head_cam|wrist_l_cam|wrist_r_cam)
   POST /camera/<name> -> {"rgb": base64 JPEG, "width", "height"} (robot_agent's http camera connection); unknown name -> 404
 
+The routes are served by robot_body's HttpDoor (docs/http_door.md); this file loads the scene, steps the physics
+and adapts the scene to the door. robot_body must be importable: ROBOT_BODY_DIR=<a robot_body checkout> or PYTHONPATH.
 Background scene only: there is NO ROS bridge yet (no joint states, no commands). Usage:
   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=9011 python scene_server.py
 """
-import base64
-import io
-import json
 import os
 import sys
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # import scene_loader from this folder
+if os.environ.get("ROBOT_BODY_DIR"):                       # a robot_body checkout that is not installed
+    sys.path.insert(1, os.environ["ROBOT_BODY_DIR"])
 os.environ.setdefault("MUJOCO_GL", "egl")                  # headless GL; set before mujoco is imported
 
 import scene_loader  # noqa: E402
+from robot_body.backend.mujoco import RgbFrame  # noqa: E402  (frame = width, height, rgb8 bytes)
+from robot_body.door import HttpDoor  # noqa: E402
 
 SCENE = os.environ.get("SCENE", "workbench_pick_place")
 ROBOT = os.environ.get("ROBOT", "ffw_bg2")
 PORT = int(os.environ.get("PORT", "9011"))
 HOST = os.environ.get("API_HOST", "0.0.0.0")
+FRAME_WIDTH, FRAME_HEIGHT = 640, 480                       # every snapshot and camera POST uses this size
 
 model, data = scene_loader.load_scene(SCENE)               # the one simulation shared by all requests
-lock = threading.Lock()                                    # the physics thread and the handlers both touch `data`
+lock = threading.Lock()                                    # the physics thread and the door both touch `data`
 
 
 def physics_loop():
@@ -42,82 +44,41 @@ def physics_loop():
         time.sleep(10 * model.opt.timestep)
 
 
-def scene_info():
-    items = {}
-    for name, mass in scene_loader.graspable_bodies(model).items():
-        items[name] = {"mass_kg": round(mass, 3), "pos": [round(float(v), 3) for v in data.body(name).xpos]}
-    return {"scene": SCENE, "robot": ROBOT, "cameras": scene_loader.camera_names(model), "items": items,
-            "ros_bridge": False}
+class SceneBackend:
+    """What the door reads from the simulation: its clock and rendered camera frames."""
+
+    def sim_time(self):
+        return float(data.time)
+
+    def camera_frame(self, name):
+        rgb = scene_loader.render(model, data, name, FRAME_WIDTH, FRAME_HEIGHT)
+        return RgbFrame(rgb.tobytes(), FRAME_WIDTH, FRAME_HEIGHT)   # H*W*3 uint8, as the door expects
 
 
-def snapshot_png(camera):
-    from PIL import Image
-    rgb = scene_loader.render(model, data, camera, 640, 480)
-    buf = io.BytesIO()
-    Image.fromarray(rgb).save(buf, format="PNG")
-    return buf.getvalue()
+class SceneInfo:
+    """The world content behind the door: name, robot, camera names and the graspable items."""
+
+    name = SCENE
+    robot = ROBOT
+
+    def camera_names(self):
+        return scene_loader.camera_names(model)
+
+    def items(self):
+        return {name: {"mass_kg": mass, "pos": data.body(name).xpos}
+                for name, mass in scene_loader.graspable_bodies(model).items()}
 
 
-def camera_frame(camera, width=640, height=480):
-    """Render a camera and return the JSON body robot_agent's camera API reads: a base64 JPEG in `rgb`."""
-    from PIL import Image
-    rgb = scene_loader.render(model, data, camera, width, height)
-    buf = io.BytesIO()
-    Image.fromarray(rgb).save(buf, format="JPEG", quality=85)
-    return {"rgb": base64.b64encode(buf.getvalue()).decode("ascii"), "width": width, "height": height}
-
-
-class Handler(BaseHTTPRequestHandler):
-    def _send(self, code, body, ctype):
-        self.send_response(code)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def _json(self, obj, code=200):
-        self._send(code, json.dumps(obj).encode(), "application/json")
-
-    def do_GET(self):
-        url = urlparse(self.path)
-        with lock:                                          # serialize with the physics thread (and GL use)
-            if url.path == "/health":
-                self._json({"ok": True, "scene": SCENE, "sim_time": round(float(data.time), 3)})
-            elif url.path == "/scene":
-                self._json(scene_info())
-            elif url.path == "/snapshot.png":
-                camera = parse_qs(url.query).get("camera", ["overview"])[0]
-                if camera not in scene_loader.camera_names(model):
-                    self._json({"error": f"unknown camera {camera!r}"}, 404)
-                else:
-                    self._send(200, snapshot_png(camera), "image/png")
-            else:
-                self._json({"error": "not found"}, 404)
-
-    def do_POST(self):
-        url = urlparse(self.path)
-        length = int(self.headers.get("Content-Length") or 0)
-        if length:
-            self.rfile.read(length)                         # the body is ignored, but must be read off the socket
-        prefix = "/camera/"
-        if not url.path.startswith(prefix):
-            self._json({"error": "not found"}, 404)
-            return
-        camera = url.path[len(prefix):]
-        with lock:                                          # same lock as GET: one render at a time
-            if camera not in scene_loader.camera_names(model):
-                self._json({"error": f"unknown camera {camera!r}"}, 404)
-            else:
-                self._json(camera_frame(camera))
-
-    def log_message(self, fmt, *args):                      # one line per request on stderr (goes to the log file)
-        sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
+def build_door(host=HOST, port=PORT):
+    """The HttpDoor over this scene; it takes the same lock as the physics thread."""
+    return HttpDoor(SceneBackend(), SceneInfo(), lock=lock, host=host, port=port)
 
 
 def main():
     threading.Thread(target=physics_loop, daemon=True).start()
-    print(f"scene server ready: scene={SCENE} robot={ROBOT} port={PORT} (no ROS bridge)", flush=True)
-    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+    door = build_door()
+    print(f"scene server ready: scene={SCENE} robot={ROBOT} port={door.port} (no ROS bridge)", flush=True)
+    door.serve_forever()
 
 
 if __name__ == "__main__":
