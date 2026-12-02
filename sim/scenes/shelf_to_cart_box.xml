@@ -1,0 +1,53 @@
+<!-- Shelf to cart: lift the tote (with its load) from the upper shelf board and put it on the cart.
+     Robot at the origin, facing +x. The base is fixed in this model, so the cart stands within arm reach.
+     Convention: a body named pick_* is a graspable item (free joint). -->
+<mujoco model="shelf_to_cart_box">
+  <include file="../third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml"/>
+  <compiler meshdir="../third_party/robotis_mujoco_menagerie/robotis_ffw/assets"/>  <!-- meshes of the robot model -->
+  <include file="_common.xml"/>
+
+  <worldbody>
+    <!-- Shelf, 0.40 m deep, 1.0 m wide; boards with top surfaces at z = 0.40 and 0.80 -->
+    <body name="shelf" pos="0.78 0.15 0">
+      <geom name="shelf_post_a" type="box" size="0.02 0.02 0.55" pos="0.18 0.5 0.55" material="steel"/>
+      <geom name="shelf_post_b" type="box" size="0.02 0.02 0.55" pos="0.18 -0.5 0.55" material="steel"/>
+      <geom name="shelf_post_c" type="box" size="0.02 0.02 0.55" pos="-0.18 0.5 0.55" material="steel"/>
+      <geom name="shelf_post_d" type="box" size="0.02 0.02 0.55" pos="-0.18 -0.5 0.55" material="steel"/>
+      <geom name="shelf_board_low" type="box" size="0.2 0.5 0.01" pos="0 0 0.39" material="wood"/>
+      <geom name="shelf_board_up" type="box" size="0.2 0.5 0.01" pos="0 0 0.79" material="wood"/>
+      <geom name="shelf_top" type="box" size="0.2 0.5 0.01" pos="0 0 1.09" material="wood"/>
+    </body>
+
+    <!-- Tote (outer 0.30 x 0.40 x 0.15, 0.6 kg) with a 1.0 kg load inside; rests on the upper board (top at 0.80) -->
+    <body name="pick_tote" pos="0.78 0.15 0.80">
+      <freejoint/>
+      <geom name="tote_floor" type="box" size="0.15 0.20 0.005" pos="0 0 0.005" mass="0.2" material="tote_blue"/>
+      <geom name="tote_wall_front" type="box" size="0.005 0.20 0.075" pos="0.145 0 0.075" mass="0.1" material="tote_blue"/>
+      <geom name="tote_wall_back" type="box" size="0.005 0.20 0.075" pos="-0.145 0 0.075" mass="0.1" material="tote_blue"/>
+      <geom name="tote_wall_left" type="box" size="0.15 0.005 0.075" pos="0 0.195 0.075" mass="0.1" material="tote_blue"/>
+      <geom name="tote_wall_right" type="box" size="0.15 0.005 0.075" pos="0 -0.195 0.075" mass="0.1" material="tote_blue"/>
+    </body>
+    <body name="pick_load" pos="0.78 0.15 0.86">
+      <freejoint/>
+      <geom type="box" size="0.08 0.10 0.05" mass="1.0" material="cardboard"/>
+    </body>
+
+    <!-- Cart: platform top at z = 0.55, with four wheels and a push handle -->
+    <body name="cart" pos="0.45 -0.55 0">
+      <geom name="cart_deck" type="box" size="0.24 0.24 0.015" pos="0 0 0.535" material="steel"/>
+      <geom name="cart_wheel_a" type="cylinder" size="0.05 0.015" pos="0.18 0.2 0.05" euler="90 0 0" material="steel"/>
+      <geom name="cart_wheel_b" type="cylinder" size="0.05 0.015" pos="0.18 -0.2 0.05" euler="90 0 0" material="steel"/>
+      <geom name="cart_wheel_c" type="cylinder" size="0.05 0.015" pos="-0.18 0.2 0.05" euler="90 0 0" material="steel"/>
+      <geom name="cart_wheel_d" type="cylinder" size="0.05 0.015" pos="-0.18 -0.2 0.05" euler="90 0 0" material="steel"/>
+      <geom name="cart_frame" type="box" size="0.02 0.02 0.24" pos="0.20 0.2 0.30" material="steel"/>
+      <geom name="cart_frame_b" type="box" size="0.02 0.02 0.24" pos="0.20 -0.2 0.30" material="steel"/>
+      <geom name="cart_frame_c" type="box" size="0.02 0.02 0.24" pos="-0.20 0.2 0.30" material="steel"/>
+      <geom name="cart_frame_d" type="box" size="0.02 0.02 0.24" pos="-0.20 -0.2 0.30" material="steel"/>
+      <geom name="cart_handle" type="box" size="0.015 0.22 0.015" pos="-0.24 0 0.85" material="steel"/>
+      <geom name="cart_handle_post_a" type="box" size="0.015 0.015 0.15" pos="-0.24 0.2 0.70" material="steel"/>
+      <geom name="cart_handle_post_b" type="box" size="0.015 0.015 0.15" pos="-0.24 -0.2 0.70" material="steel"/>
+    </body>
+
+    <camera name="overview" pos="2.2 -1.8 1.7" xyaxes="0.62 0.78 0 -0.25 0.2 0.95"/>
+  </worldbody>
+</mujoco>
