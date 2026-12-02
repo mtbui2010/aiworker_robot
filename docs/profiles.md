@@ -51,5 +51,5 @@ Note: the inheritance key is `extends`, not `base`, because `base` is the robot'
 - Two sections, one file, some facts twice (policy dim 17, lift range, joint counts): `tests/test_profile_body.py` `TwoSectionsAgree` fails when they drift.
   Why one file: `profile/ffw_bg2.yaml` must be the robot_body profile (its checker, the ports check) and `profile.load('ffw_bg2')` reads the old tree.
   To unify later: give robot_body's profile the fields it lacks (payload, gripper model, camera model), then read the old keys from it and drop `hardware_facts`.
-- Ports: `ports.slot: 1` gives API 8011/8012, scene 9011/9012, ROS domain 51/52, proof 8111/8112 and 61/62 (robot_body registry);
+- Ports: `ports.slot: 1` gives real API 8210, sim API 8211 (mujoco) / 8212 (issac) for both distros, scene 9011/9012, ROS domain 51/52, proof 8111/8112 and 61/62 (robot_body registry);
   the test compares them with `sim/docker/ros/*.env` and `reserved.txt`. The HTTP door of the scene server: docs/http_door.md.

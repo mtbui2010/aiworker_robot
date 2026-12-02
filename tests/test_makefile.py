@@ -29,7 +29,7 @@ class MakefileCase(unittest.TestCase):
         cls._tmp = tempfile.TemporaryDirectory()
         global PROFILES
         PROFILES = cls._tmp.name
-        (Path(PROFILES) / "ffw_bg2.yaml").write_text("name: ffw_bg2\n")
+        (Path(PROFILES) / "ffw_bg2.yaml").write_text("name: ffw_bg2\nports:\n  slot: 1\n")  # the Makefile reads the slot for the API port
 
     @classmethod
     def tearDownClass(cls):
@@ -49,13 +49,13 @@ class MakefileCase(unittest.TestCase):
     def test_default_run_is_humble_mujoco(self):
         out = make("-n", "run", "SIM=mujoco").stdout
         self.assertIn("aiworker_sim_humble", out)
-        self.assertIn("PORT=8011", out)
+        self.assertIn("PORT=8211", out)  # mujoco sim API port (slot 1)
         self.assertIn("SCENE=workbench_pick_place", out)
 
     def test_jazzy_gives_its_container_and_port(self):
         out = make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout
         self.assertIn("aiworker_sim_jazzy", out)
-        self.assertIn("PORT=8012", out)
+        self.assertIn("PORT=8211", out)  # the sim API port follows the mode: jazzy shares it
         self.assertIn("ROS_DOMAIN_ID=52", out)
         self.assertNotIn("aiworker_sim_humble", out)
 
@@ -132,6 +132,19 @@ class MakefileCase(unittest.TestCase):
     def test_run_gives_the_scene_server_its_own_port(self):
         self.assertIn("SCENE_PORT=9011", make("-n", "run", "SIM=mujoco").stdout)
         self.assertIn("SCENE_PORT=9012", make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout)
+
+    def test_sim_api_port_follows_the_mode_and_port_override_wins(self):
+        self.assertIn("PORT=8212", make("-n", "run", "SIM=issac", "ISSAC_SPEC=x").stdout)  # issac sim API port
+        self.assertIn("PORT=8212", make("-n", "run", "SIM=issac", "ISSAC_SPEC=x", "ROS_DISTRO=jazzy").stdout)
+        self.assertIn("PORT=9999", make("-n", "run", "SIM=mujoco", "PORT=9999").stdout)  # the command line wins
+        self.assertNotIn("PORT=8211", make("-n", "run", "SIM=mujoco", "PORT=9999").stdout)
+
+    def test_real_run_refusal_names_the_real_port_8210(self):
+        for goal in ("run", "terminate", "status", "logs"):
+            result = make(goal)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("8210", result.stderr, goal)
+        self.assertIn("8210", make("help").stdout)  # help also says where the real robot will be
 
     def test_ensure_mujoco_sets_up_the_api_venv_when_missing(self):
         out = make("-n", "ensure-mujoco").stdout

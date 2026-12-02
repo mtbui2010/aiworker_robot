@@ -39,7 +39,7 @@ class MujocoRun(unittest.TestCase):
         self.assertIn("aiworker_robot.serve", (ROOT / "sim" / "scripts" / "run_scene.sh").read_text())
 
     def test_api_and_scene_ports_differ_in_every_release(self):
-        for distro, api, scene in (("humble", "8011", "9011"), ("jazzy", "8012", "9012")):
+        for distro, api, scene in (("humble", "8211", "9011"), ("jazzy", "8211", "9012")):
             out = make_dry("run", "SIM=mujoco", f"ROS_DISTRO={distro}").stdout
             self.assertIn(f"PORT={api}", out)
             self.assertIn(f"SCENE_PORT={scene}", out)

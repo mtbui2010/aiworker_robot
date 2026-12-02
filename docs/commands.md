@@ -10,7 +10,7 @@ Run `make help` for the list. Nothing here needs sudo. Docker and ROS steps are 
 | `ROS_DISTRO` | `humble` | `humble` or `jazzy`; read from `sim/docker/ros/<ROS_DISTRO>.env` (domain id, port, pins) |
 | `ROBOT` | `ffw_bg2` | must have `profile/<ROBOT>.yaml` |
 | `SCENE` | `workbench_pick_place` | scene started by `sim/scripts/run_scene.sh` |
-| `PORT`, `ROS_ID` | from the release file | humble: 8011 / 51, jazzy: 8012 / 52. `PORT` is the robot_agent API (the dashboard connects to it) |
+| `PORT`, `ROS_ID` | from the release file | `PORT`: the robot_agent API, from robot_body's registry by the SIM mode (mujoco 8211, issac 8212, the same for humble and jazzy; real robot 8210, no launcher yet); `ROS_ID`: humble 51, jazzy 52. `PORT=` on the command line wins |
 | `SCENE_PORT` | from the release file | the MuJoCo scene server behind the API: humble 9011, jazzy 9012 |
 | `DOCKER` | `docker` | tests set `DOCKER=echo` so no container is touched |
 
@@ -32,4 +32,4 @@ The dispatch is thin: the `Makefile` sets `SIM_DEFAULT=mujoco` and `SIM_OWN_MODE
 
 ## Check without docker
 
-`make -n run SIM=mujoco ROS_DISTRO=jazzy DOCKER=echo` prints what would run: container `aiworker_sim_jazzy`, port 8012 and scene port 9012. `tests/test_makefile.py` does this. Not run: the real container build and `setup_api.sh` (they need docker and the network); `tests/test_run_scripts.py` runs both scripts against fake servers.
+`make -n run SIM=mujoco ROS_DISTRO=jazzy DOCKER=echo` prints what would run: container `aiworker_sim_jazzy`, API port 8211 (the mujoco port, shared with humble) and scene port 9012. `tests/test_makefile.py` does this. Not run: the real container build and `setup_api.sh` (they need docker and the network); `tests/test_run_scripts.py` runs both scripts against fake servers.

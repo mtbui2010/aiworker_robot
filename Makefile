@@ -23,6 +23,12 @@ endif
 SIM_DEFAULT = mujoco
 SIM_OWN_MODES = mujoco issac
 # no REAL_RUN / REAL_TERMINATE / REAL_STATUS / REAL_LOGS yet: run|terminate|status|logs without SIM are refused by robot.mk
+# (this warning goes first so the refusal also names where the real robot's API will be: port 8210 of slot 1)
+ifeq ($(strip $(SIM)),)
+  ifneq ($(filter run terminate status logs,$(MAKECMDGOALS)),)
+    $(warning the real robot's API port will be $(REAL_PORT) (robot_body ports, slot 1, every distro))
+  endif
+endif
 
 include mk/mujoco.mk
 # the Isaac sim lives in its own file; ISSAC_MK is a variable so a test can point it at a missing file
@@ -38,8 +44,9 @@ endif
 run-issac: terminate-issac
 
 help: ## show this list
-	@echo "make run|terminate|status|logs = the REAL robot (no launcher yet: refused); the simulator: SIM=mujoco|issac or make sim|sim-terminate|sim-status|sim-logs"
+	@echo "make run|terminate|status|logs = the REAL robot (no launcher yet: refused; its API port will be 8210); the simulator: SIM=mujoco|issac or make sim|sim-terminate|sim-status|sim-logs"
 	@echo "make <target> [SIM=mujoco|issac] [ROS_DISTRO=humble|jazzy] [ROBOT=...] [SCENE=...] [PORT=...] [ROS_ID=...]"
+	@echo "API port (PORT): real 8210, SIM=mujoco 8211, SIM=issac 8212 (same for humble and jazzy); scene port 9011 humble / 9012 jazzy"
 	@grep -h -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/^([a-zA-Z_-]+):.*## (.*)$$/  \1\t\2/'
 
 install: ## create .venv (own virtual environment) and install this package into it

@@ -30,9 +30,15 @@ ifneq ($(filter run terminate status logs,$(MAKECMDGOALS)),)
   endif
 endif
 
-# run settings: the scene, the API port and the ROS domain id (defaults come from the release file)
+# API ports: ONE source, robot_body's registry (docs/ports.md there) read through the robot's profile slot.
+# The sim API port follows the sim MODE (mujoco 8211, issac 8212), not the distro; the real robot has 8210.
+# Recursive on purpose: SIM is only final after robot.mk; ROBOT_BODY_DIR is set by the Makefile.
+PORTS_SHOW = $(or $(shell PYTHONPATH=$(ROBOT_BODY_DIR) $(PY) -m robot_body.ports show --profile $(PROFILE_DIR)/$(ROBOT).yaml --distro $(ROS_DISTRO) $(2) --field $(1) 2>/dev/null),$(error cannot read the $(1) port from robot_body ports (ROBOT_BODY_DIR=$(ROBOT_BODY_DIR), profile $(PROFILE_DIR)/$(ROBOT).yaml): set PORT=<n>))
+REAL_PORT = $(call PORTS_SHOW,real,)
+
+# run settings: the scene, the API port and the ROS domain id (the scene port and domain come from the release file)
 SCENE   ?= workbench_pick_place
-PORT    ?= $(ROSENV_RUN_PORT)
+PORT    ?= $(if $(SIM),$(call PORTS_SHOW,api,--mode $(SIM)),$(REAL_PORT))
 ROS_ID  ?= $(ROSENV_RUN_DOMAIN_ID)
 # the container tool; tests set DOCKER=echo so that `make -n` and real runs touch no container
 DOCKER  ?= docker

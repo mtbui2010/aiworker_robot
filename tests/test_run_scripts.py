@@ -203,6 +203,14 @@ class RunSceneTest(unittest.TestCase):
         self.assertTrue(port_open(self.api_port))  # PORT is then the scene server's port, as before
         self.assertFalse(list((self.sim / 'out').glob('api_*.pid')))
 
+    def test_start_without_port_is_refused_not_defaulted(self):
+        env = dict(self.env)
+        env.pop('PORT')  # the Makefile gives PORT (robot_body registry); the script holds no port number of its own
+        result = run('run_scene.sh', 'start', env=env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('PORT', result.stdout + result.stderr)
+        self.assertFalse(port_open(self.scene_port))  # nothing was started
+
     def test_logs_names_both_logs(self):
         self.make_venv()
         run('run_scene.sh', 'start', env=self.env)

@@ -21,7 +21,7 @@ SIM_ARGS  := --build-arg ROS_DISTRO=$(ROS_DISTRO) --build-arg BASE_IMAGE=$(BASE_
              --build-arg "PIP_EXTRA_FLAGS=$(ROSENV_PIP_EXTRA_FLAGS)"
 # environment handed to the scene script inside the container
 SCENE_PORT ?= $(ROSENV_SCENE_PORT)
-SCENE_ENV := -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)
+SCENE_ENV = -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)
 # one call of the scene script inside the container (cwd /sim = the sim/ folder)
 SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(AIWORKER_SIM_CONTAINER) bash scripts/run_scene.sh
 # the compose call that creates the container (its variables in one place)

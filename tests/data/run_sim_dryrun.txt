@@ -1,5 +1,5 @@
 ### run SIM=mujoco
-if [ "$(echo container inspect -f '{{.State.Status}}' aiworker_sim_humble 2>/dev/null)" = running ]; then echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8011 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_sim_humble bash scripts/run_scene.sh stop; else echo "container aiworker_sim_humble is not running: nothing to stop"; fi
+if [ "$(echo container inspect -f '{{.State.Status}}' aiworker_sim_humble 2>/dev/null)" = running ]; then echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_sim_humble bash scripts/run_scene.sh stop; else echo "container aiworker_sim_humble is not running: nothing to stop"; fi
 echo image inspect aiworker-base:humble >/dev/null 2>&1 && [ "0" != 1 ] \
   && echo "base image aiworker-base:humble: exists, kept (REBUILD=1 rebuilds)" \
   || echo build -t aiworker-base:humble -f sim/docker/Dockerfile.base --build-arg ROS_DISTRO=humble --build-arg UID1000_USER= sim/docker
@@ -18,9 +18,9 @@ echo "[ensure-mujoco] ready: image aiworker-sim:humble, container aiworker_sim_h
 [ "$(echo container inspect -f '{{.State.Status}}' aiworker_sim_humble 2>/dev/null)" = running ] || { echo container inspect aiworker_sim_humble >/dev/null 2>&1 \
   && echo start aiworker_sim_humble \
   || { echo "no container aiworker_sim_humble: run make build-mujoco ROS_DISTRO=humble first, or AUTO_INSTALL=1 (the default) builds it"; exit 1; }; }
-echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8011 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_sim_humble bash scripts/run_scene.sh start
+echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_sim_humble bash scripts/run_scene.sh start
 ### run SIM=mujoco ROS_DISTRO=jazzy
-if [ "$(echo container inspect -f '{{.State.Status}}' aiworker_sim_jazzy 2>/dev/null)" = running ]; then echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8012 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 aiworker_sim_jazzy bash scripts/run_scene.sh stop; else echo "container aiworker_sim_jazzy is not running: nothing to stop"; fi
+if [ "$(echo container inspect -f '{{.State.Status}}' aiworker_sim_jazzy 2>/dev/null)" = running ]; then echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 aiworker_sim_jazzy bash scripts/run_scene.sh stop; else echo "container aiworker_sim_jazzy is not running: nothing to stop"; fi
 echo image inspect aiworker-base:jazzy >/dev/null 2>&1 && [ "0" != 1 ] \
   && echo "base image aiworker-base:jazzy: exists, kept (REBUILD=1 rebuilds)" \
   || echo build -t aiworker-base:jazzy -f sim/docker/Dockerfile.base --build-arg ROS_DISTRO=jazzy --build-arg UID1000_USER=ubuntu sim/docker
@@ -39,16 +39,16 @@ echo "[ensure-mujoco] ready: image aiworker-sim:jazzy, container aiworker_sim_ja
 [ "$(echo container inspect -f '{{.State.Status}}' aiworker_sim_jazzy 2>/dev/null)" = running ] || { echo container inspect aiworker_sim_jazzy >/dev/null 2>&1 \
   && echo start aiworker_sim_jazzy \
   || { echo "no container aiworker_sim_jazzy: run make build-mujoco ROS_DISTRO=jazzy first, or AUTO_INSTALL=1 (the default) builds it"; exit 1; }; }
-echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8012 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 aiworker_sim_jazzy bash scripts/run_scene.sh start
+echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 aiworker_sim_jazzy bash scripts/run_scene.sh start
 ### run SIM=issac
 echo exec aiworker_sim_humble bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
 [ -n "" ] || { echo "run-issac: ISSAC_SPEC is not set (the exact Isaac Lab pip spec, never guessed): make build-issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
 echo exec aiworker_sim_humble bash /sim/isaac/setup_issac.sh check
-echo exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA aiworker_sim_humble bash -c 'mkdir -p /sim/out/issac && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup /sim/.issac_venv/bin/python isaac/issac_view.py --out /sim/out/issac/view.json   > /sim/out/issac/view.log 2>&1 < /dev/null & echo $! > /sim/out/issac/view.pid'
+echo exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=8212 aiworker_sim_humble bash -c 'mkdir -p /sim/out/issac && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup /sim/.issac_venv/bin/python isaac/issac_view.py --out /sim/out/issac/view.json   > /sim/out/issac/view.log 2>&1 < /dev/null & echo $! > /sim/out/issac/view.pid'
 echo "started issac_view.py in aiworker_sim_humble; result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"
 ### run SIM=issac ROS_DISTRO=jazzy
 echo exec aiworker_sim_jazzy bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
 [ -n "" ] || { echo "run-issac: ISSAC_SPEC is not set (the exact Isaac Lab pip spec, never guessed): make build-issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
 echo exec aiworker_sim_jazzy bash /sim/isaac/setup_issac.sh check
-echo exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA aiworker_sim_jazzy bash -c 'mkdir -p /sim/out/issac && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup /sim/.issac_venv/bin/python isaac/issac_view.py --out /sim/out/issac/view.json   > /sim/out/issac/view.log 2>&1 < /dev/null & echo $! > /sim/out/issac/view.pid'
+echo exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=8212 aiworker_sim_jazzy bash -c 'mkdir -p /sim/out/issac && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup /sim/.issac_venv/bin/python isaac/issac_view.py --out /sim/out/issac/view.json   > /sim/out/issac/view.log 2>&1 < /dev/null & echo $! > /sim/out/issac/view.pid'
 echo "started issac_view.py in aiworker_sim_jazzy; result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"

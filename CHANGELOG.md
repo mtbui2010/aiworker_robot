@@ -1,5 +1,18 @@
 # Changelog
 
+## aiworker-ports branch: new port scheme (slot 1; not merged)
+
+- The API port follows robot_body's registry (`python -m robot_body.ports show --profile profile/ffw_bg2.yaml`): the real robot 8210
+  (every distro; no launcher yet, `make run` without SIM still refuses, now naming 8210), the sim by MODE: `SIM=mujoco` 8211,
+  `SIM=issac` 8212 (symbolic 8213 reserved, unused). Humble and jazzy of one mode share the port. Old values 8011 / 8012 are gone.
+  Scene ports 9011 / 9012, proof ports 8111 / 8112 and ROS domains are unchanged.
+- `mk/common.mk`: `PORT` is read from robot_body (needs `ROBOT_BODY_DIR`; a failure to read it stops loudly); `PORT=` on the command line wins.
+  `RUN_PORT` is removed from `sim/docker/ros/<distro>.env` (one source). `SCENE_ENV` is now evaluated late so it sees the final SIM.
+- `run_scene.sh` no longer defaults PORT (it refuses without it); `aiworker_robot.serve` default `--port` 8211.
+  `SIM=issac` passes `-e PORT=8212` to `issac_view.py` (reserved; Isaac has no API server yet).
+- Goldens `tests/data/run_sim_dryrun.txt` (blocks humble/jazzy mujoco: PORT 8011/8012 -> 8211; both issac blocks: new `-e PORT=8212`)
+  and `sim_ctl_dryrun.txt` (the six terminate/status/logs blocks: PORT -> 8211) changed on purpose, nothing else.
+
 ## cam-overview branch: live ROS 2 camera streams (not merged)
 
 - The scene server publishes `head_cam`, `wrist_l_cam`, `wrist_r_cam`, `overview` as `sensor_msgs/Image` (rgb8, 640x480) on

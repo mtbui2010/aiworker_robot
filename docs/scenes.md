@@ -60,7 +60,7 @@ arm joints sag at most 0.03 rad (the model's position actuators are soft; the li
 ```
 bash sim/scripts/fetch_models.sh
 MUJOCO_GL=egl python sim/scripts/render_scene.py all        # sim/out/<scene>.png; retries with osmesa if EGL fails
-SCENE=bin_sorting PORT=18011 SCENE_PORT=19011 bash sim/scripts/run_scene.sh start   # inside the container: cwd /sim (API 18011, scene server 19011)
+SCENE=bin_sorting PORT=18211 SCENE_PORT=19011 bash sim/scripts/run_scene.sh start   # inside the container: cwd /sim (API 18011, scene server 19011)
 API=0 SCENE=bin_sorting PORT=19011 bash sim/scripts/run_scene.sh start              # the scene server alone
 bash sim/scripts/run_scene.sh status | logs | stop
 ```

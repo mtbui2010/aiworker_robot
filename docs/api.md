@@ -1,18 +1,18 @@
 # The robot_agent API of the AI Worker sim
 
 `make run SIM=mujoco` starts two servers in the container: the MuJoCo **scene server** (`SCENE_PORT`, 9011 humble / 9012 jazzy) and the
-**robot_agent API** (`PORT`, 8011 humble / 8012 jazzy). The API is what the dashboard (robotapp) talks to; the scene server
+**robot_agent API** (`PORT`, 8211 for SIM=mujoco, both distros; SIM=issac 8212; the real robot 8210). The API is what the dashboard (robotapp) talks to; the scene server
 renders the cameras and answers `/scene`.
 
 ```
-dashboard --> API :8011 (python -m aiworker_robot.serve)  --skills scene_info, look--> scene server :9011
+dashboard --> API :8211 (python -m aiworker_robot.serve)  --skills scene_info, look--> scene server :9011
 dashboard <-- /ws/camera  <-- API <-- ROS 2 topics /aiworker/<camera>/image_raw (10 Hz) <-- scene server :9011
                                       (fallback without rclpy: API --POST /camera/<name> (connection type http)--> scene server)
 ```
 
 ## Connect the dashboard
 
-In robotapp add the robot `http://localhost:8011` (humble) or `http://localhost:8012` (jazzy). It then shows:
+In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy). It then shows:
 
 - 2 skills (`GET /skills`): `scene_info` (reads the scene: name, cameras, graspable items) and `look` (renders one camera,
   parameter `camera`, default `head_cam`, and reports the image size).
@@ -44,7 +44,7 @@ In robotapp add the robot `http://localhost:8011` (humble) or `http://localhost:
 | site folder (active location, camera connections) | `aiworker_robot/site.py` |
 | camera topic names, rate | `aiworker_robot/configs/camera_topics.yaml`, read by `aiworker_robot/camera_topics.py` |
 | ROS camera publisher (scene server side) | `sim/scripts/camera_publisher.py` |
-| launcher | `python -m aiworker_robot.serve [--port 8011] [--scene-port 9011] [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]`; sets `ROBOT_AGENT_ROS` itself (on for ros_topic cameras, off for http) |
+| launcher | `python -m aiworker_robot.serve [--port 8211] [--scene-port 9011] [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]`; sets `ROBOT_AGENT_ROS` itself (on for ros_topic cameras, off for http) |
 | API environment in the container | `sim/scripts/setup_api.sh` (`make setup-api`) |
 
 ## Run without docker (what was tested)

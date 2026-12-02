@@ -1,13 +1,13 @@
 #!/bin/bash
 # Run a workshop scene inside the sim container (cwd = the sim/ folder, /sim in the container).
 #
-#   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=8011 SCENE_PORT=9011 ROS_DISTRO=humble bash scripts/run_scene.sh start
+#   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=8211 SCENE_PORT=9011 ROS_DISTRO=humble bash scripts/run_scene.sh start
 #   bash scripts/run_scene.sh stop | status | logs
 #
 # start runs TWO servers:
 #   scripts/scene_server.py on $SCENE_PORT (default 9011): HTTP /health, /scene, /snapshot.png, POST /camera/<name>, and the four
 #     cameras as ROS 2 image topics /aiworker/<camera>/image_raw (when rclpy imports; else HTTP only, one log line)
-#   the robot_agent API (python -m aiworker_robot.serve) on $PORT (default 8011): the port the dashboard connects to
+#   the robot_agent API (python -m aiworker_robot.serve) on $PORT (required, no default): the port the dashboard connects to
 # It needs the API venv (bash scripts/setup_api.sh setup; make run SIM=mujoco does it). API=0 starts the scene server alone, on $PORT.
 # PYTHON overrides the scene server's interpreter (default python3); API_HOST the bind address (default 0.0.0.0).
 # ROS: both servers run with the release sourced (ROS_SETUP, default /opt/ros/$ROS_DISTRO/setup.bash; a missing file = no ROS, HTTP
@@ -15,7 +15,7 @@
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # /sim in the container
 SCENE=${SCENE:-workbench_pick_place}
 ROBOT=${ROBOT:-ffw_bg2}
-PORT=${PORT:-8011}
+PORT=${PORT:?PORT is not set: the API port comes from the Makefile (robot_body ports: mujoco 8211, issac 8212)}
 WITH_API=${API:-1}
 if [ "$WITH_API" = 1 ]; then SCENE_PORT=${SCENE_PORT:-9011}; else SCENE_PORT=$PORT; fi   # without the API the scene server keeps PORT
 PY=${PYTHON:-python3}

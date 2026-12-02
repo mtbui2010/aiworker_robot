@@ -50,7 +50,7 @@ issac-setup:
 run-issac:
 	@[ -n "$(strip $(ISSAC_SPEC))" ] || { echo "run-issac: ISSAC_SPEC is not set (the exact Isaac Lab pip spec, never guessed): make build-issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
 	$(DOCKER) exec $(SIM_CONTAINER) bash /sim/isaac/setup_issac.sh check
-	$(DOCKER) exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
+	$(DOCKER) exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=$(PORT) $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
 	@echo "started issac_view.py in $(SIM_CONTAINER); result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"
 
 # the leading '-' (not shown by make -n): a stopped or missing container means nothing runs, which is not an error

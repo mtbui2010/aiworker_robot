@@ -1,6 +1,6 @@
 """Launcher: serve robot_agent's API for aiworker_robot.
 
-    python -m aiworker_robot.serve [--port 8011] [--host 127.0.0.1] [--scene-port 9011]
+    python -m aiworker_robot.serve [--port 8211] [--host 127.0.0.1] [--scene-port 9011]
                                    [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]
 
 The scene server (sim/scripts/scene_server.py) must run on --scene-port: the skills and the camera
@@ -17,10 +17,13 @@ from pathlib import Path
 from aiworker_robot import site  # plain package module, imports no robot_agent
 
 
+DEFAULT_API_PORT = 8211  # sim API port of slot 1, mode mujoco (robot_body ports; the Makefile passes the real value)
+
+
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--host', default='127.0.0.1')
-    ap.add_argument('--port', type=int, default=8011)  # RUN_PORT of the humble release
+    ap.add_argument('--port', type=int, default=DEFAULT_API_PORT)
     ap.add_argument('--scene-port', type=int, default=site.DEFAULT_SCENE_PORT)
     ap.add_argument('--run-dir', default=None, help='where the site folder is written (default: a temp folder)')
     ap.add_argument('--config-dir', default=None, help='use this existing config folder instead of writing one')
