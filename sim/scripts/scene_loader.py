@@ -1,0 +1,101 @@
+"""Load a workshop scene: compile the MJCF, add the cameras the robot model lacks, set a ready pose.
+
+Shared by render_scene.py, scene_server.py and tests/test_scenes.py. Needs only mujoco (no ROS).
+"""
+import os
+from pathlib import Path
+
+import mujoco
+
+SIM_DIR = Path(__file__).resolve().parents[1]      # the sim/ folder
+SCENE_DIR = SIM_DIR / "scenes"
+GRASPABLE_PREFIX = "pick_"                         # scene convention: bodies named pick_* can be lifted
+ROBOT_ROOT_BODY = "arm_base_link"                  # the robot model's torso body (lift joint is on it)
+
+# Cameras added to the robot bodies (the model has none). Poses are assumptions, not measured on a robot:
+# name -> (parent body, position in the parent frame, xyaxes of the camera in the parent frame).
+# A MuJoCo camera looks along its own -z axis.
+ROBOT_CAMERAS = {
+    "head_cam": ("head_link2", (0.06, 0.0, 0.03), (0, -1, 0, 0, 0, 1)),            # looks along the body +x
+    "wrist_l_cam": ("arm_l_link7", (0.11, 0.0, -0.07), (1, 0, 0, 0, 1, 0)),        # looks along the gripper (body -z)
+    "wrist_r_cam": ("arm_r_link7", (0.11, 0.0, -0.07), (1, 0, 0, 0, 1, 0)),
+}
+
+# Ready pose: arms folded forward at table height, head tilted down. Joint name -> radians (lift in metres).
+READY_POSE = {
+    "lift_joint": -0.30, "head_joint1": 0.45,
+    "arm_l_joint1": 0.0, "arm_l_joint2": 0.15, "arm_l_joint4": -1.3,
+    "arm_r_joint1": 0.0, "arm_r_joint2": -0.15, "arm_r_joint4": -1.3,
+}
+
+
+def list_scenes():
+    """Names of the scene files (without the .xml); files starting with _ are shared parts."""
+    return sorted(p.stem for p in SCENE_DIR.glob("*.xml") if not p.name.startswith("_"))
+
+
+def models_available():
+    """True when the downloaded robot model folder exists (sim/scripts/fetch_models.sh)."""
+    return (SIM_DIR / "third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml").is_file()
+
+
+def _add_robot_cameras(spec):
+    for name, (body, pos, xyaxes) in ROBOT_CAMERAS.items():
+        spec.body(body).add_camera(name=name, pos=list(pos), xyaxes=list(xyaxes), fovy=60)
+
+
+def _apply_pose(model, data, pose):
+    for joint, value in pose.items():
+        data.qpos[model.joint(joint).qposadr[0]] = value
+        act = [i for i in range(model.nu) if model.actuator_trnid[i, 0] == model.joint(joint).id]
+        for i in act:
+            data.ctrl[i] = value                    # position actuator holds the pose
+    mujoco.mj_forward(model, data)
+
+
+def load_scene(name, pose=READY_POSE):
+    """Return (model, data) for scene `name` with robot cameras added and the ready pose applied."""
+    path = SCENE_DIR / f"{name}.xml"
+    if not path.is_file():
+        raise FileNotFoundError(f"unknown scene {name!r}; have {list_scenes()}")
+    spec = mujoco.MjSpec.from_file(str(path))
+    _add_robot_cameras(spec)
+    model = spec.compile()
+    data = mujoco.MjData(model)
+    _apply_pose(model, data, pose)
+    return model, data
+
+
+def step(model, data, n=1):
+    """Advance the simulation n steps."""
+    for _ in range(n):
+        mujoco.mj_step(model, data)
+
+
+def graspable_bodies(model):
+    """Names of the bodies a robot may pick up (pick_* convention) with their masses in kg."""
+    out = {}
+    for i in range(model.nbody):
+        name = model.body(i).name
+        if name.startswith(GRASPABLE_PREFIX):
+            out[name] = float(model.body_subtreemass[i])
+    return out
+
+
+def camera_names(model):
+    return [model.camera(i).name for i in range(model.ncam)]
+
+
+def render(model, data, camera="overview", width=960, height=720):
+    """Render one RGB frame (uint8 array) headless; the caller sets MUJOCO_GL before importing mujoco."""
+    renderer = mujoco.Renderer(model, height=height, width=width)
+    try:
+        renderer.update_scene(data, camera=camera)
+        return renderer.render()
+    finally:
+        renderer.close()
+
+
+def default_gl():
+    """Pick the GL backend: keep the caller's MUJOCO_GL, else egl."""
+    return os.environ.setdefault("MUJOCO_GL", "egl")

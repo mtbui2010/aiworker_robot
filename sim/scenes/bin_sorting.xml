@@ -1,0 +1,42 @@
+<!-- Bin sorting: pick mixed parts from the middle tray; red cylinders go to the left bin, blue boxes to the right bin.
+     Robot at the origin, facing +x. Convention: a body named pick_* is a graspable item (free joint). -->
+<mujoco model="bin_sorting">
+  <include file="../third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml"/>
+  <compiler meshdir="../third_party/robotis_mujoco_menagerie/robotis_ffw/assets"/>  <!-- meshes of the robot model -->
+  <include file="_common.xml"/>
+
+  <worldbody>
+    <!-- Bench with its top at z = 0.72 -->
+    <body name="workbench" pos="0.80 0 0.70">
+      <geom name="bench_top" type="box" size="0.32 0.7 0.02" material="wood"/>
+      <geom name="bench_leg_a" type="box" size="0.03 0.03 0.34" pos="0.27 0.65 -0.36" material="steel"/>
+      <geom name="bench_leg_b" type="box" size="0.03 0.03 0.34" pos="0.27 -0.65 -0.36" material="steel"/>
+      <geom name="bench_leg_c" type="box" size="0.03 0.03 0.34" pos="-0.27 0.65 -0.36" material="steel"/>
+      <geom name="bench_leg_d" type="box" size="0.03 0.03 0.34" pos="-0.27 -0.65 -0.36" material="steel"/>
+    </body>
+
+    <!-- Two sorting bins (open boxes, inner 0.24 x 0.24, wall 0.12 high), red on +y, blue on -y -->
+    <body name="bin_red" pos="0.65 0.45 0.72">
+      <geom type="box" size="0.13 0.13 0.005" pos="0 0 0.005" material="red_item"/>
+      <geom type="box" size="0.005 0.13 0.06" pos="0.125 0 0.06" material="red_item"/>
+      <geom type="box" size="0.005 0.13 0.06" pos="-0.125 0 0.06" material="red_item"/>
+      <geom type="box" size="0.13 0.005 0.06" pos="0 0.125 0.06" material="red_item"/>
+      <geom type="box" size="0.13 0.005 0.06" pos="0 -0.125 0.06" material="red_item"/>
+    </body>
+    <body name="bin_blue" pos="0.65 -0.45 0.72">
+      <geom type="box" size="0.13 0.13 0.005" pos="0 0 0.005" material="blue_item"/>
+      <geom type="box" size="0.005 0.13 0.06" pos="0.125 0 0.06" material="blue_item"/>
+      <geom type="box" size="0.005 0.13 0.06" pos="-0.125 0 0.06" material="blue_item"/>
+      <geom type="box" size="0.13 0.005 0.06" pos="0 0.125 0.06" material="blue_item"/>
+      <geom type="box" size="0.13 0.005 0.06" pos="0 -0.125 0.06" material="blue_item"/>
+    </body>
+
+    <!-- Mixed parts on the bench between the bins (top at 0.72) -->
+    <body name="pick_red_cyl_1" pos="0.62 0.08 0.76"><freejoint/><geom type="cylinder" size="0.025 0.04" mass="0.15" material="red_item"/></body>
+    <body name="pick_red_cyl_2" pos="0.72 0.14 0.76"><freejoint/><geom type="cylinder" size="0.025 0.04" mass="0.15" material="red_item"/></body>
+    <body name="pick_blue_box_1" pos="0.68 -0.05 0.755"><freejoint/><geom type="box" size="0.03 0.03 0.035" mass="0.2" material="blue_item"/></body>
+    <body name="pick_blue_box_2" pos="0.80 -0.12 0.755"><freejoint/><geom type="box" size="0.03 0.03 0.035" mass="0.2" material="blue_item"/></body>
+
+    <camera name="overview" pos="2.1 -1.7 1.7" xyaxes="0.62 0.78 0 -0.25 0.2 0.95"/>
+  </worldbody>
+</mujoco>

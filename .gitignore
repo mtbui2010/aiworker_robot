@@ -2,6 +2,8 @@ __pycache__/
 *.pyc
 .venv/
 run/
+sim/third_party/
+sim/out/
 env.local.mk
 .env
 .dev/
