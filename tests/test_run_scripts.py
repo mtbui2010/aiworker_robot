@@ -12,6 +12,12 @@ import unittest
 import urllib.request
 from pathlib import Path
 
+def _can_make_venv():
+    """True when `python3 -m venv` works here (Debian needs the python3-venv package)."""
+    probe = subprocess.run(['python3', '-c', 'import ensurepip'], capture_output=True)  # same python the script uses
+    return probe.returncode == 0
+
+
 SCRIPTS = Path(__file__).resolve().parents[1] / 'sim' / 'scripts'
 FAKE_SERVER = '''import http.server, sys
 port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else int(__import__("os").environ["PORT"])
@@ -57,6 +63,7 @@ class SetupApiTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn('setup_api.sh setup', result.stdout)
 
+    @unittest.skipUnless(_can_make_venv(), 'host python3 has no ensurepip (apt install python3-venv)')  # environment, not code
     def test_setup_links_the_three_repos_with_a_pth_file_and_writes_nothing_into_them(self):
         result = run('setup_api.sh', 'setup', env=self.env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
