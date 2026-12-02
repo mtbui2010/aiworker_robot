@@ -53,8 +53,9 @@ run-issac:
 	$(DOCKER) exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
 	@echo "started issac_view.py in $(SIM_CONTAINER); result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"
 
+# the leading '-' (not shown by make -n): a stopped or missing container means nothing runs, which is not an error
 terminate-issac:
-	$(DOCKER) exec $(SIM_CONTAINER) bash -c 'f=$(ISSAC_PID); [ -f $$f ] || { echo "no pid file: nothing started"; exit 0; }; p=$$(cat $$f); kill $$p 2>/dev/null && echo "stopped pid $$p" || echo "pid $$p was not running"; rm -f $$f'
+	-$(DOCKER) exec $(SIM_CONTAINER) bash -c 'f=$(ISSAC_PID); [ -f $$f ] || { echo "no pid file: nothing started"; exit 0; }; p=$$(cat $$f); kill $$p 2>/dev/null && echo "stopped pid $$p" || echo "pid $$p was not running"; rm -f $$f'
 
 status-issac:
 	$(DOCKER) container inspect -f 'container $(SIM_CONTAINER): {{.State.Status}}' $(SIM_CONTAINER)

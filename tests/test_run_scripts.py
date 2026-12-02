@@ -132,6 +132,39 @@ class RunSceneTest(unittest.TestCase):
         self.assertIn('setup_api.sh', result.stderr)
         self.assertFalse(port_open(self.scene_port))
 
+    def hold_port(self, port):
+        """A foreign process (not ours: no pid file) that listens on port and answers GET, like a live service."""
+        holder = subprocess.Popen([sys.executable, str(self.fake)], env=dict(os.environ, PORT=str(port)))
+        self.addCleanup(holder.wait)
+        self.addCleanup(holder.terminate)
+        for _ in range(50):  # wait until it listens
+            if port_open(port):
+                break
+            time.sleep(0.1)
+        return holder
+
+    def test_start_refuses_when_a_foreign_process_holds_the_scene_port(self):
+        self.make_venv()
+        holder = self.hold_port(self.scene_port)
+        result = run('run_scene.sh', 'start', env=self.env)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)  # its own server cannot bind: not "started"
+        self.assertIn(str(self.scene_port), result.stderr)
+        self.assertIsNone(holder.poll())  # the foreign process is left alive
+        run('run_scene.sh', 'stop', env=self.env)
+        self.assertIsNone(holder.poll())  # stop does not kill it either (only pid files)
+        self.assertFalse(list((self.sim / 'out').glob('*.pid')))
+
+    def test_start_refuses_when_a_foreign_process_holds_the_api_port_and_leaves_no_half_start(self):
+        self.make_venv()
+        holder = self.hold_port(self.api_port)
+        result = run('run_scene.sh', 'start', env=self.env)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(str(self.api_port), result.stderr)
+        self.assertIsNone(holder.poll())
+        time.sleep(0.5)
+        self.assertFalse(port_open(self.scene_port))  # the scene server it had started is stopped again
+        self.assertFalse(list((self.sim / 'out').glob('*.pid')))
+
     def test_api_zero_runs_the_scene_server_alone_on_port(self):
         env = dict(self.env, API='0')
         env.pop('SCENE_PORT')

@@ -38,8 +38,12 @@ wait_for() {
     return 1
 }
 
+# something (not ours: our pid files are checked before) already listens on port $1: starting there would answer from the stranger
+port_busy() { (exec 3<>"/dev/tcp/$PROBE_HOST/$1") 2>/dev/null; }
+
 start_scene() {
     is_running && { echo "scene already running (pid $(cat "$PIDFILE"), port $SCENE_PORT)"; return 0; }
+    port_busy "$SCENE_PORT" && { echo "port $SCENE_PORT is held by another process: scene not started (that process is left alone)" >&2; return 1; }
     MUJOCO_GL=${MUJOCO_GL:-egl} SCENE=$SCENE ROBOT=$ROBOT PORT=$SCENE_PORT API_HOST=$HOST \
         nohup "$PY" "$SIM/scripts/scene_server.py" > "$LOG" 2>&1 &
     echo $! > "$PIDFILE"
@@ -49,6 +53,7 @@ start_scene() {
 
 start_api() {
     api_running && { echo "API already running (pid $(cat "$API_PIDFILE"), port $PORT)"; return 0; }
+    port_busy "$PORT" && { echo "port $PORT is held by another process: API not started (that process is left alone)" >&2; return 1; }
     # PYTHONDONTWRITEBYTECODE: the code folders are mounted read-only; AIWORKER_SCENE_URL: where the skills find the scene server
     PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL=http://$PROBE_HOST:$SCENE_PORT \
         nohup "$API_PY" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --scene-port "$SCENE_PORT" \
