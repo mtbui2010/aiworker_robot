@@ -68,6 +68,11 @@ else
   INSTALL_PY := $(VENV)/bin/python
 endif
 
+# USE_CURRENT installs the robot packages, plus those of the sim when SIM is given: no container, image or venv, no container tool.
+# the one script that lists the pip packages of each kind (robot, mujoco, issac); the Isaac spec is never guessed
+INSTALL_PKGS = sim/scripts/install_pkgs.sh
+INSTALL_ENV  = ROS_DISTRO=$(ROS_DISTRO) ISSAC_SPEC="$(ISSAC_SPEC)" ISSAC_PYTHON="$(ISSAC_PYTHON)"
+
 install: ## container aiworker_<distro> + aiworker_venv in it (SIM=mujoco|issac: that sim's venv too); USE_CURRENT=1 | PYTHON=<path> = the current python, no container (FORCE=1 for conda base / system python)
 ifeq ($(USE_CURRENT),1)
 	@if [ -z "$(INSTALL_PY)" ] || [ ! -x "$(INSTALL_PY)" ]; then \
@@ -80,6 +85,9 @@ ifeq ($(USE_CURRENT),1)
 	if [ -n "$$risky" ] && [ "$(FORCE)" != "1" ]; then \
 		echo "  ! $(INSTALL_PY) is $$risky: installing there is hard to undo. If you mean it: make install USE_CURRENT=1 FORCE=1"; \
 		echo "    Otherwise activate the env you want first (conda activate <env>, or source .venv/bin/activate)."; exit 1; fi
+	@$(if $(filter-out $(SIM_OWN_MODES),$(SIM)),echo "[aiworker_robot] unknown SIM=$(SIM) (known: $(SIM_OWN_MODES))"; exit 1)
+	bash $(INSTALL_PKGS) robot $(INSTALL_PY)
+	$(if $(SIM),$(INSTALL_ENV) bash $(INSTALL_PKGS) $(SIM) $(INSTALL_PY))
 	@if [ -f pyproject.toml ]; then $(INSTALL_PY) -m pip install -q -e .; else echo "nothing to install yet: no pyproject.toml"; fi
 else
 	@$(INSTALL_CALL)

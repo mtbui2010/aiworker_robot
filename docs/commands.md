@@ -24,6 +24,12 @@ The dispatch is thin: the `Makefile` sets `SIM_DEFAULT=mujoco` and `SIM_OWN_MODE
   To install into a python you already have (same words as kcare_robot): `make install USE_CURRENT=1` (the `python3` on PATH,
   nothing is created, no container, pip is not upgraded) or `make install PYTHON=/path/bin/python` (that interpreter; implies `USE_CURRENT=1`).
   The conda BASE env and the system python (`/usr/bin`, `/bin`) are refused unless `FORCE=1`; a missing interpreter is refused too.
+  With `SIM=mujoco|issac` (and `USE_CURRENT=1` or `PYTHON=`) the robot packages AND that sim's packages go into that python: no container,
+  image, venv or docker command. `sim/scripts/install_pkgs.sh <robot|mujoco|issac> <python>` holds the package lists (robot = the API packages
+  of `setup_api.sh` plus `aiworker_code.pth` linking `robot_agent`, `embodiplan`, `aiworker_robot` from the folder next to this checkout, or
+  `AIWORKER_CODE`; mujoco = the packages of `Dockerfile.sim`, pins from `sim/docker/ros/<ROS_DISTRO>.env`; `DRY_RUN=1` only prints the pip lines).
+  Isaac Lab goes into the current python only with `ISSAC_SPEC=<exact pip spec>` (never guessed), a python of the version `ISSAC_PYTHON`, and an
+  isolated venv (no system site packages); otherwise it is refused with the reason. Without SIM only the robot packages are installed.
 - `build-mujoco`, `build-issac`: the same as `make install SIM=mujoco` / `SIM=issac` (kept as the old names).
 - `run`: runs `terminate` first, then `ensure-mujoco` (the container and both venvs, made only when missing: the first run builds the image and runs pip, so it is slow and needs the network), then starts the scene server (`SCENE_PORT`, with `mujoco_venv`) and the API (`PORT`, with `aiworker_venv`) inside the container (`bash scripts/run_scene.sh start`). It also downloads the ROBOTIS robot model once (`make fetch-models`: about 85 MB, git and the network needed, into the git-ignored `sim/third_party`); `FETCH_MODELS=0` skips that. `AUTO_INSTALL=0` skips the container step and only checks that the container exists. Needs `SIM=mujoco` (or `make sim`).
 - `terminate`: stops only the scene server and the API that `make run SIM=mujoco` started (`run_scene.sh stop`, by their own pid files `out/scene_<port>.pid` and `out/api_<port>.pid`); the container stays, and no process is killed by name.

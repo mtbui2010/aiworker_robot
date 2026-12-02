@@ -17,6 +17,16 @@
   `aiworker_container.sh ensure-mujoco` line; the issac blocks: container name and `/venv/issac_venv`), `sim_ctl_dryrun.txt` (the six blocks: container name only).
   `tests/test_install_env.py::test_default_...` now expects the container call instead of `.venv`.
 
+## aiworker-install-current branch: sim installs into the current python (not merged)
+
+- `make install SIM=mujoco|issac USE_CURRENT=1 [FORCE=1]` (also `PYTHON=<path>`) installs the robot packages plus that sim's packages
+  into the python active now: no container, image, venv or docker command. Without SIM: the robot packages only. Same refusals as
+  before (conda base / system python without FORCE=1, missing interpreter); an unknown SIM is refused.
+- New `sim/scripts/install_pkgs.sh <robot|mujoco|issac> <python>`: the one list of pip packages per kind (robot = what `setup_api.sh`
+  installs, mujoco = what `Dockerfile.sim` installs with the pins of `sim/docker/ros/<ROS_DISTRO>.env`, issac = `ISSAC_SPEC` only).
+  The code folders are linked with `aiworker_code.pth` (no `pip install -e`). `DRY_RUN=1` prints the pip lines.
+  Tests: `tests/test_install_current_sim.py`.
+
 ## install-env branch: `make install` into the current python (not merged)
 
 - `make install USE_CURRENT=1` and `PYTHON=<path>` install into an existing python instead of making `.venv`, as in kcare_robot;
