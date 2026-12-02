@@ -1,0 +1,145 @@
+"""sim/scripts/setup_api.sh and run_scene.sh run the scene server AND the API, without docker, with fake servers.
+
+The scripts are run with SIM_ROOT / AIWORKER_CODE pointing at a temp folder, so nothing real is started or installed.
+"""
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.request
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[1] / 'sim' / 'scripts'
+FAKE_SERVER = '''import http.server, sys
+port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else int(__import__("os").environ["PORT"])
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = b'{"ok": true}'
+        self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+    def log_message(self, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+'''
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
+def port_open(port):
+    with socket.socket() as s:
+        s.settimeout(0.5)
+        return s.connect_ex(('127.0.0.1', port)) == 0
+
+
+def run(script, *args, env=None):
+    return subprocess.run(['bash', str(SCRIPTS / script), *args], capture_output=True, text=True,
+                          env=dict(os.environ, **(env or {})), timeout=120)
+
+
+class SetupApiTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.sim = Path(self.tmp.name) / 'sim'
+        self.code = Path(self.tmp.name) / 'parent'  # stands for /aiworker_parent
+        self.sim.mkdir()
+        for repo in ('robot_agent', 'embodiplan', 'aiworker_robot'):
+            (self.code / repo).mkdir(parents=True)
+        self.env = {'SIM_ROOT': str(self.sim), 'AIWORKER_CODE': str(self.code), 'API_PIP': ''}  # '' = no pip, no network
+
+    def test_check_reports_a_missing_venv(self):
+        result = run('setup_api.sh', 'check', env=self.env)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('setup_api.sh setup', result.stdout)
+
+    def test_setup_links_the_three_repos_with_a_pth_file_and_writes_nothing_into_them(self):
+        result = run('setup_api.sh', 'setup', env=self.env)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        pth = list((self.sim / '.aiworker_venv').glob('lib/python*/site-packages/aiworker_code.pth'))
+        self.assertEqual(len(pth), 1)
+        lines = pth[0].read_text().split()
+        self.assertEqual(sorted(Path(l).name for l in lines), ['aiworker_robot', 'embodiplan', 'robot_agent'])
+        for repo in self.code.iterdir():
+            self.assertEqual(list(repo.iterdir()), [], 'nothing may be written into the code folders (no pip -e)')
+
+    def test_setup_twice_is_idempotent_and_check_then_passes(self):
+        run('setup_api.sh', 'setup', env=self.env)
+        again = run('setup_api.sh', 'setup', env=self.env)
+        self.assertEqual(again.returncode, 0)
+        self.assertEqual(run('setup_api.sh', 'check', env=self.env).returncode, 0)
+
+    def test_a_missing_repo_is_named(self):
+        (self.code / 'embodiplan').rmdir()
+        result = run('setup_api.sh', 'setup', env=self.env)
+        self.assertIn('embodiplan', result.stdout + result.stderr)
+
+
+class RunSceneTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.sim = Path(self.tmp.name)
+        (self.sim / 'scenes').mkdir()
+        (self.sim / 'scenes' / 'x.xml').write_text('<mujoco/>')
+        model = self.sim / 'third_party' / 'robotis_mujoco_menagerie' / 'robotis_ffw'
+        model.mkdir(parents=True)
+        (model / 'ffw_bg2.xml').write_text('<mujoco/>')
+        (self.sim / 'scripts').mkdir()
+        (self.sim / 'scripts' / 'scene_server.py').write_text(FAKE_SERVER)  # a scene server that only answers GET
+        self.fake = self.sim / 'fake_server.py'
+        self.fake.write_text(FAKE_SERVER)
+        self.scene_port, self.api_port = free_port(), free_port()
+        self.env = {'SIM_ROOT': str(self.sim), 'SCENE': 'x', 'PORT': str(self.api_port), 'SCENE_PORT': str(self.scene_port),
+                    'PYTHON': sys.executable, 'API_HOST': '127.0.0.1'}
+        self.addCleanup(run, 'run_scene.sh', 'stop', env=self.env)
+
+    def make_venv(self):
+        """A fake API venv: its python runs the fake server on --port whatever else is on the command line."""
+        venv_python = self.sim / '.aiworker_venv' / 'bin' / 'python'
+        venv_python.parent.mkdir(parents=True)
+        venv_python.write_text('#!/bin/sh\nexec %s %s "$@"\n' % (sys.executable, self.fake))
+        venv_python.chmod(0o755)
+
+    def test_start_runs_scene_and_api_and_stop_ends_both(self):
+        self.make_venv()
+        result = run('run_scene.sh', 'start', env=self.env)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(port_open(self.scene_port) and port_open(self.api_port))
+        out = self.sim / 'out'
+        self.assertTrue((out / ('scene_%d.pid' % self.scene_port)).exists())  # pid files are per port
+        self.assertTrue((out / ('api_%d.pid' % self.api_port)).exists())
+        self.assertEqual(run('run_scene.sh', 'status', env=self.env).returncode, 0)
+        run('run_scene.sh', 'stop', env=self.env)
+        time.sleep(0.5)
+        self.assertFalse(port_open(self.scene_port) or port_open(self.api_port))
+        self.assertFalse(list(out.glob('*.pid')))
+
+    def test_start_without_the_api_venv_refuses_and_starts_nothing(self):
+        result = run('run_scene.sh', 'start', env=self.env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('setup_api.sh', result.stderr)
+        self.assertFalse(port_open(self.scene_port))
+
+    def test_api_zero_runs_the_scene_server_alone_on_port(self):
+        env = dict(self.env, API='0')
+        env.pop('SCENE_PORT')
+        result = run('run_scene.sh', 'start', env=env)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(port_open(self.api_port))  # PORT is then the scene server's port, as before
+        self.assertFalse(list((self.sim / 'out').glob('api_*.pid')))
+
+    def test_logs_names_both_logs(self):
+        self.make_venv()
+        run('run_scene.sh', 'start', env=self.env)
+        out = run('run_scene.sh', 'logs', env=self.env).stdout
+        self.assertIn('scene_%d.log' % self.scene_port, out)
+        self.assertIn('api_%d.log' % self.api_port, out)
+
+
+if __name__ == '__main__':
+    unittest.main()

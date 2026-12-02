@@ -1,58 +1,114 @@
 #!/bin/bash
 # Run a workshop scene inside the sim container (cwd = the sim/ folder, /sim in the container).
 #
-#   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=8011 ROS_DISTRO=humble bash scripts/run_scene.sh start
+#   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=8011 SCENE_PORT=9011 ROS_DISTRO=humble bash scripts/run_scene.sh start
 #   bash scripts/run_scene.sh stop | status | logs
 #
-# start runs scripts/scene_server.py: HTTP /health, /scene, /snapshot.png on $PORT. No ROS bridge yet.
-# PYTHON overrides the interpreter (default: python3); API_HOST the bind address (default 0.0.0.0).
+# start runs TWO servers:
+#   scripts/scene_server.py on $SCENE_PORT (default 9011): HTTP /health, /scene, /snapshot.png, POST /camera/<name>; no ROS bridge yet
+#   the robot_agent API (python -m aiworker_robot.serve) on $PORT (default 8011): the port the dashboard connects to
+# It needs the API venv (bash scripts/setup_api.sh setup; make run does it). API=0 starts the scene server alone, on $PORT.
+# PYTHON overrides the scene server's interpreter (default python3); API_HOST the bind address (default 0.0.0.0).
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # /sim in the container
 SCENE=${SCENE:-workbench_pick_place}
 ROBOT=${ROBOT:-ffw_bg2}
 PORT=${PORT:-8011}
+WITH_API=${API:-1}
+if [ "$WITH_API" = 1 ]; then SCENE_PORT=${SCENE_PORT:-9011}; else SCENE_PORT=$PORT; fi   # without the API the scene server keeps PORT
 PY=${PYTHON:-python3}
+API_PY=$SIM/.aiworker_venv/bin/python                   # the venv made by setup_api.sh
 OUT=$SIM/out; mkdir -p "$OUT"
-PIDFILE=$OUT/scene_$PORT.pid                            # one pid file per port, so two scenes can run side by side
-LOG=$OUT/scene_$PORT.log
+PIDFILE=$OUT/scene_$SCENE_PORT.pid                      # one pid file per port, so two scenes can run side by side
+LOG=$OUT/scene_$SCENE_PORT.log
+API_PIDFILE=$OUT/api_$PORT.pid
+API_LOG=$OUT/api_$PORT.log
 HOST=${API_HOST:-0.0.0.0}; PROBE_HOST=${HOST/0.0.0.0/127.0.0.1}   # where this script connects to probe
 
-is_running() { [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; }
+alive() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }   # the pid file $1 names a live process
+is_running() { alive "$PIDFILE"; }
+api_running() { alive "$API_PIDFILE"; }
 
-start() {
-    is_running && { echo "already running (pid $(cat "$PIDFILE"), port $PORT)"; return 0; }
-    [ -f "$SIM/scenes/$SCENE.xml" ] || { echo "no scene $SCENE in $SIM/scenes" >&2; return 1; }
-    [ -f "$SIM/third_party/robotis_mujoco_menagerie/robotis_ffw/$ROBOT.xml" ] \
-        || { echo "robot model missing: run 'make fetch-models' on the host (make run does it by itself unless FETCH_MODELS=0)" >&2; return 1; }
-    MUJOCO_GL=${MUJOCO_GL:-egl} SCENE=$SCENE ROBOT=$ROBOT PORT=$PORT API_HOST=$HOST \
-        nohup "$PY" "$SIM/scripts/scene_server.py" > "$LOG" 2>&1 &
-    echo $! > "$PIDFILE"
-    for _ in $(seq 30); do                               # wait up to 30 s for /health
-        curl -s -m 1 "$PROBE_HOST:$PORT/health" >/dev/null && { echo "scene $SCENE on :$PORT (pid $(cat "$PIDFILE"))"; return 0; }
-        is_running || break
+# wait up to 30 s until $1 (a URL) answers; give up early when the process of pid file $2 has died
+wait_for() {
+    for _ in $(seq 30); do
+        curl -s -m 1 "$1" >/dev/null && return 0
+        alive "$2" || return 1
         sleep 1
     done
+    return 1
+}
+
+start_scene() {
+    is_running && { echo "scene already running (pid $(cat "$PIDFILE"), port $SCENE_PORT)"; return 0; }
+    MUJOCO_GL=${MUJOCO_GL:-egl} SCENE=$SCENE ROBOT=$ROBOT PORT=$SCENE_PORT API_HOST=$HOST \
+        nohup "$PY" "$SIM/scripts/scene_server.py" > "$LOG" 2>&1 &
+    echo $! > "$PIDFILE"
+    wait_for "$PROBE_HOST:$SCENE_PORT/health" "$PIDFILE" && { echo "scene $SCENE on :$SCENE_PORT (pid $(cat "$PIDFILE"))"; return 0; }
     echo "scene server failed to start:" >&2; tail -20 "$LOG" >&2; rm -f "$PIDFILE"; return 1
 }
 
-stop() {
-    is_running || { echo "not running"; rm -f "$PIDFILE"; return 0; }
-    local pid; pid=$(cat "$PIDFILE")
-    kill "$pid"                                          # SIGTERM first
+start_api() {
+    api_running && { echo "API already running (pid $(cat "$API_PIDFILE"), port $PORT)"; return 0; }
+    # PYTHONDONTWRITEBYTECODE: the code folders are mounted read-only; AIWORKER_SCENE_URL: where the skills find the scene server
+    PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL=http://$PROBE_HOST:$SCENE_PORT \
+        nohup "$API_PY" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --scene-port "$SCENE_PORT" \
+        --run-dir "$OUT/api_$PORT" > "$API_LOG" 2>&1 &
+    echo $! > "$API_PIDFILE"
+    wait_for "$PROBE_HOST:$PORT/skills" "$API_PIDFILE" && { echo "API on :$PORT (pid $(cat "$API_PIDFILE"))"; return 0; }
+    echo "API failed to start:" >&2; tail -20 "$API_LOG" >&2; rm -f "$API_PIDFILE"; return 1
+}
+
+start() {
+    [ -f "$SIM/scenes/$SCENE.xml" ] || { echo "no scene $SCENE in $SIM/scenes" >&2; return 1; }
+    [ -f "$SIM/third_party/robotis_mujoco_menagerie/robotis_ffw/$ROBOT.xml" ] \
+        || { echo "robot model missing: run 'make fetch-models' on the host (make run does it by itself unless FETCH_MODELS=0)" >&2; return 1; }
+    if [ "$WITH_API" = 1 ] && [ ! -x "$API_PY" ]; then   # refuse before anything starts
+        echo "API environment missing ($API_PY): run 'bash scripts/setup_api.sh setup' in the container (make run does it by itself); API=0 starts the scene server alone" >&2
+        return 1
+    fi
+    start_scene || return 1
+    [ "$WITH_API" = 1 ] || return 0
+    start_api || { stop_one "$PIDFILE" scene; return 1; }   # no half-started pair: the scene stops too
+}
+
+# stop the process of pid file $1 (named $2 in the messages): SIGTERM, then SIGKILL after 10 s
+stop_one() {
+    alive "$1" || { rm -f "$1"; return 0; }
+    local pid; pid=$(cat "$1")
+    kill "$pid"
     for _ in $(seq 20); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
-    kill -9 "$pid" 2>/dev/null                           # still alive after 10 s: force
-    rm -f "$PIDFILE"; echo "stopped"
+    kill -9 "$pid" 2>/dev/null
+    rm -f "$1"; echo "stopped $2"
+}
+
+stop() {
+    is_running || api_running || echo "not running"
+    stop_one "$API_PIDFILE" API                          # the API first: it talks to the scene server
+    stop_one "$PIDFILE" scene
+    return 0
 }
 
 status() {
-    is_running || { echo "not running (port $PORT)"; return 1; }
-    curl -s -m 3 "$PROBE_HOST:$PORT/health" || { echo "pid $(cat "$PIDFILE") alive but /health gives no answer"; return 1; }
-    echo
+    local rc=0
+    if is_running; then curl -s -m 3 "$PROBE_HOST:$SCENE_PORT/health" || { echo "scene pid $(cat "$PIDFILE") alive but /health gives no answer"; rc=1; }; echo
+    else echo "scene not running (port $SCENE_PORT)"; rc=1; fi
+    if [ "$WITH_API" = 1 ]; then
+        if api_running; then curl -s -m 3 "$PROBE_HOST:$PORT/skills" >/dev/null && echo "API ok (port $PORT)" || { echo "API pid $(cat "$API_PIDFILE") alive but /skills gives no answer"; rc=1; }
+        else echo "API not running (port $PORT)"; rc=1; fi
+    fi
+    return $rc
+}
+
+logs() {
+    echo "== $LOG"; tail -n "${LINES:-50}" "$LOG" 2>/dev/null
+    [ "$WITH_API" = 1 ] && { echo "== $API_LOG"; tail -n "${LINES:-50}" "$API_LOG" 2>/dev/null; }
+    return 0
 }
 
 case "${1:-}" in
     start) start ;;
     stop) stop ;;
     status) status ;;
-    logs) tail -n "${LINES:-50}" "$LOG" ;;
+    logs) logs ;;
     *) echo "usage: $0 start|stop|status|logs" >&2; exit 2 ;;
 esac
