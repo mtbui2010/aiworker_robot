@@ -52,11 +52,18 @@ mujoco-container: ## create the container (kept when it exists)
 	  && echo "container $(AIWORKER_SIM_CONTAINER): exists, kept" \
 	  || $(COMPOSE_UP)
 
-# start (or restart) the scene in the container; a stopped container is started first
-run-mujoco: terminate-mujoco
+# Only what is missing is built (every build step skips what exists), as kcare_sim's ensure-mujoco does.
+# AUTO_INSTALL=0: `make run` skips it and only checks that the container exists.
+AUTO_INSTALL ?= 1
+.PHONY: ensure-mujoco
+ensure-mujoco: build-mujoco
+	@echo "[ensure-mujoco] ready: image $(IMAGE), container $(AIWORKER_SIM_CONTAINER)"
+
+# start (or restart) the scene in the container; the missing image/container is built first (AUTO_INSTALL=0 skips that); a stopped container is started
+run-mujoco: terminate-mujoco $(if $(filter 0,$(AUTO_INSTALL)),,ensure-mujoco)
 	@$(IS_RUNNING) || { $(DOCKER) container inspect $(AIWORKER_SIM_CONTAINER) >/dev/null 2>&1 \
 	  && $(DOCKER) start $(AIWORKER_SIM_CONTAINER) \
-	  || { echo "no container $(AIWORKER_SIM_CONTAINER): run make build-mujoco ROS_DISTRO=$(ROS_DISTRO) first"; exit 1; }; }
+	  || { echo "no container $(AIWORKER_SIM_CONTAINER): run make build-mujoco ROS_DISTRO=$(ROS_DISTRO) first, or AUTO_INSTALL=1 (the default) builds it"; exit 1; }; }
 	@$(SCENE_CALL) start
 
 # stop only the scene this Makefile started (the script's pid file inside the container); the container is left alone

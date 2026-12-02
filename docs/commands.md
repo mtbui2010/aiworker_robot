@@ -20,7 +20,7 @@ A wrong `SIM`, `ROS_DISTRO` or `ROBOT` stops with a message that lists the valid
 
 - `install`: creates `.venv` (own virtual environment) and installs the package into it.
 - `build-mujoco`: base image `aiworker-base:<distro>`, sim image `aiworker-sim:<distro>`, data folder, container `aiworker_sim_<distro>`. Existing parts are kept; `REBUILD=1` rebuilds images.
-- `run`: runs `terminate` first, then starts the scene inside the container (`bash scripts/run_scene.sh start`).
+- `run`: runs `terminate` first, then `ensure-mujoco` (builds only what is missing: the images and the container; the first run downloads the ROS image and installs packages, so it is slow and needs the network), then starts the scene inside the container (`bash scripts/run_scene.sh start`). `AUTO_INSTALL=0` skips the build step and only checks that the container exists. Same behaviour as `make run SIM=mujoco` in kcare_sim.
 - `terminate`: stops only the scene that `make run` started (`run_scene.sh stop`, by its own pid file); the container stays, and no process is killed by name.
 - `status`, `logs`: ask the scene script in the container.
 - `test`, `ci`: unit tests (no docker, no ROS). `ci` is `test`.

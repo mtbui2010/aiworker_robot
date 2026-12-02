@@ -59,6 +59,21 @@ class MakefileCase(unittest.TestCase):
         self.assertIn("run_scene.sh stop", out)
         self.assertLess(out.index("run_scene.sh stop"), out.index("run_scene.sh start"))
 
+    def test_run_builds_what_is_missing_first_like_kcare_sim(self):
+        out = make("-n", "run").stdout
+        self.assertIn("Dockerfile.sim", out, "make run must build the missing image itself")
+        self.assertIn("compose -p aiworker_sim_humble", out, "make run must create the missing container itself")
+        self.assertLess(out.index("Dockerfile.sim"), out.index("run_scene.sh start"))
+
+    def test_auto_install_zero_skips_the_build(self):
+        out = make("-n", "run", "AUTO_INSTALL=0").stdout
+        self.assertNotIn("Dockerfile.sim", out)
+        self.assertIn("run_scene.sh start", out)
+
+    def test_missing_container_message_names_the_switch(self):
+        out = make("-n", "run", "AUTO_INSTALL=0").stdout
+        self.assertIn("AUTO_INSTALL=1", out)  # the refusal tells how to get the automatic build back
+
     def test_build_uses_the_release_file(self):
         out = make("-n", "build-mujoco", "ROS_DISTRO=jazzy").stdout
         self.assertIn("aiworker-sim:jazzy", out)
