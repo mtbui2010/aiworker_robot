@@ -1,5 +1,11 @@
 # Changelog
 
+## install-env branch: `make install` into the current python (not merged)
+
+- `make install USE_CURRENT=1` and `PYTHON=<path>` install into an existing python instead of making `.venv`, as in kcare_robot;
+  `FORCE=1` is needed for the conda base env and the system python. Default (nothing set) is unchanged: own `.venv`.
+  Tests: `tests/test_install_env.py`.
+
 ## aiworker-ports branch: new port scheme (slot 1; not merged)
 
 - The API port follows robot_body's registry (`python -m robot_body.ports show --profile profile/ffw_bg2.yaml`): the real robot 8210

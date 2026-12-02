@@ -49,10 +49,40 @@ help: ## show this list
 	@echo "API port (PORT): real 8210, SIM=mujoco 8211, SIM=issac 8212 (same for humble and jazzy); scene port 9011 humble / 9012 jazzy"
 	@grep -h -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/^([a-zA-Z_-]+):.*## (.*)$$/  \1\t\2/'
 
-install: ## create .venv (own virtual environment) and install this package into it
+# install target: by default its own .venv; USE_CURRENT=1 / PYTHON= install into a python you already have
+# (the same words as kcare_robot). USE_CURRENT never creates anything; the conda base env and the system python
+# are refused unless FORCE=1, because forgetting `conda activate` is how packages land there.
+USE_CURRENT ?= 0
+PYTHON      ?=
+FORCE       ?= 0
+CONDA_BASE  ?= $(shell conda info --base 2>/dev/null)
+ifneq ($(PYTHON),)
+  # an explicit interpreter means "that one", not a new venv (no comment after the value: make keeps the blanks)
+  USE_CURRENT := 1
+endif
+ifeq ($(USE_CURRENT),1)
+  INSTALL_PY := $(or $(PYTHON),$(shell command -v python3 2>/dev/null))
+else
+  INSTALL_PY := $(VENV)/bin/python
+endif
+
+install: ## install into .venv (default), or into the current python: USE_CURRENT=1 | PYTHON=<path> (FORCE=1 for conda base / system python)
+ifeq ($(USE_CURRENT),1)
+	@if [ -z "$(INSTALL_PY)" ] || [ ! -x "$(INSTALL_PY)" ]; then \
+		echo "[aiworker_robot] USE_CURRENT=1 but no usable python found ($(if $(PYTHON),PYTHON=$(PYTHON),python3 not on PATH))"; exit 1; fi
+	@prefix=$$($(INSTALL_PY) -c 'import sys; print(sys.prefix)'); \
+	echo "[aiworker_robot] using current python: $(INSTALL_PY) (prefix $$prefix)"; \
+	risky=""; \
+	if [ -n "$(CONDA_BASE)" ] && [ "$$prefix" = "$(CONDA_BASE)" ]; then risky="the conda BASE env"; fi; \
+	case "$(INSTALL_PY)" in /usr/bin/*|/bin/*) risky="the SYSTEM python";; esac; \
+	if [ -n "$$risky" ] && [ "$(FORCE)" != "1" ]; then \
+		echo "  ! $(INSTALL_PY) is $$risky: installing there is hard to undo. If you mean it: make install USE_CURRENT=1 FORCE=1"; \
+		echo "    Otherwise activate the env you want first (conda activate <env>, or source .venv/bin/activate)."; exit 1; fi
+else
 	$(PY) -m venv $(VENV)
-	$(VENV)/bin/python -m pip install -q --upgrade pip
-	@if [ -f pyproject.toml ]; then $(VENV)/bin/python -m pip install -q -e .; else echo "nothing to install yet: no pyproject.toml"; fi
+	$(INSTALL_PY) -m pip install -q --upgrade pip
+endif
+	@if [ -f pyproject.toml ]; then $(INSTALL_PY) -m pip install -q -e .; else echo "nothing to install yet: no pyproject.toml"; fi
 
 test: ## unit tests (no docker, no ROS)
 	@[ -f $(ROBOT_BODY_MK) ] || echo "NOTE: robot_body not found at $(ROBOT_BODY_DIR): the tests that run make or the door are SKIPPED. Set ROBOT_BODY_DIR=<folder that holds the package robot_body>."

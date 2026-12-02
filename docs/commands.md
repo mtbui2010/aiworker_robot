@@ -21,6 +21,9 @@ The dispatch is thin: the `Makefile` sets `SIM_DEFAULT=mujoco` and `SIM_OWN_MODE
 ## Targets
 
 - `install`: creates `.venv` (own virtual environment) and installs the package into it.
+  To install into a python you already have (same words as kcare_robot): `make install USE_CURRENT=1` (the `python3` on PATH,
+  nothing is created, pip is not upgraded) or `make install PYTHON=/path/bin/python` (that interpreter; implies `USE_CURRENT=1`).
+  The conda BASE env and the system python (`/usr/bin`, `/bin`) are refused unless `FORCE=1`; a missing interpreter is refused too.
 - `build-mujoco`: base image `aiworker-base:<distro>`, sim image `aiworker-sim:<distro>`, data folder, container `aiworker_sim_<distro>`. Existing parts are kept; `REBUILD=1` rebuilds images.
 - `run`: runs `terminate` first, then `ensure-mujoco` (builds only what is missing: the images and the container; the first run downloads the ROS image and installs packages, so it is slow and needs the network), also sets up the API venv in the container if it is missing (`setup_api.sh`: pip, needs the network once), then starts the scene server (`SCENE_PORT`) and the API (`PORT`) inside the container (`bash scripts/run_scene.sh start`). It also downloads the ROBOTIS robot model once (`make fetch-models`: about 85 MB, git and the network needed, into the git-ignored `sim/third_party`); `FETCH_MODELS=0` skips that. `AUTO_INSTALL=0` skips the build step and only checks that the container exists. Needs `SIM=mujoco` (or `make sim`); same behaviour as `make run SIM=mujoco` in kcare_sim.
 - `setup-api`: makes or completes the API venv `/sim/.aiworker_venv` in the container (`sim/scripts/setup_api.sh setup`): pip installs what robot_agent needs and links `robot_agent`, `embodiplan` and `aiworker_robot` from `/aiworker_parent` with a `.pth` file (no `pip install -e`, nothing is written into the repos).
