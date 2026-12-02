@@ -1,0 +1,41 @@
+# What the core knows about the AI Worker FFW-BG2. The facts follow profile/ffw_bg2.yaml
+# (two arms, one lift, head + wrist cameras, no mobile base); tests/test_robot_pack.py keeps them equal.
+robot: aiworker_robot
+version: "1.0"
+language: en
+description: A bimanual robot on a lift column with a head camera and two wrist cameras; it has no mobile base.
+capabilities:
+  base: false
+  arms: 2
+  hands: [left, right]
+  lift: true
+  head: true
+  drawer: false
+skills:
+  - name: scene_info
+    action: Observe
+    description: Read the simulated scene (its name, cameras and graspable items).
+    params: {type: object, properties: {}, required: []}
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [hw_fault, software]
+    version: "1.0"
+
+  - name: look
+    action: Look
+    description: Render one camera of the simulated scene and report the image size.
+    params:
+      type: object
+      properties:
+        camera: {type: string, default: head_cam, description: "head_cam, wrist_l_cam or wrist_r_cam"}
+      required: []
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [absent, hw_fault, software]
+    version: "1.0"
