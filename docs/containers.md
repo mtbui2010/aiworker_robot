@@ -19,7 +19,7 @@ names: robot `aiworker`, slot 1, parent mount `/aiworker_parent`.
 |---|---|---|---|
 | `aiworker_venv` | robot software: fastapi, uvicorn, msgpack, ... and `robot_agent`, `aiworker_robot`, `embodiplan` linked with `aiworker_code.pth` | `make install` (`sim/scripts/setup_api.sh`) | the sim API; the real robot (no launcher yet) |
 | `mujoco_venv` | mujoco, trimesh, coacd, numpy pin of `sim/docker/ros/<distro>.env`, ... | `make install SIM=mujoco` (`sim/scripts/setup_mujoco.sh`) | the MuJoCo scene server |
-| `issac_venv` | Isaac Lab (`ISSAC_SPEC`, never guessed) | `make install SIM=issac ISSAC_SPEC=...` (`sim/isaac/setup_issac.sh`) | `make run SIM=issac` |
+| `issac_venv` | torch, Isaac Sim, Isaac Lab (pins: command line, else the recorded defaults of `jazzy.env`; docs/isaac.md) | `make install SIM=issac` or by itself in `make run SIM=issac` (`sim/isaac/setup_issac.sh`) | `make run SIM=issac` |
 
 The pip lists are NOT in these scripts: `sim/scripts/install_pkgs.sh <robot|mujoco|issac> <python>` is the one source (the host install
 `make install USE_CURRENT=1 [SIM=...]` calls the same script). `aiworker_venv` and `mujoco_venv` are made with `--system-site-packages`
@@ -35,6 +35,7 @@ make install [ROS_DISTRO=jazzy]                   container (made if missing) ->
 make install SIM=mujoco                           container first -> mujoco_venv (+ aiworker_venv when absent); SIM=issac: issac_venv
 make install [SIM=...] USE_CURRENT=1 [FORCE=1]    NO container: into the python active now (also PYTHON=<path>)
 make run SIM=mujoco                               scene server (mujoco_venv, SCENE_PORT) + API (aiworker_venv, PORT) in the container
+make run SIM=issac                                ensure-issac first (container, aiworker_venv, issac_venv: installed only when missing or import isaaclab fails; AUTO_INSTALL=0 only checks), then the view
 make run                                          refused: aiworker has no real-robot launcher yet (its API port will be 8210)
 ```
 

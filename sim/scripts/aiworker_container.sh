@@ -1,5 +1,5 @@
 #!/bin/bash
-# aiworker_container.sh <image|up|venv-aiworker|venv-mujoco|venv-issac|ensure-mujoco|check|old-note>
+# aiworker_container.sh <image|up|venv-aiworker|venv-mujoco|venv-issac|ensure-mujoco|ensure-issac|check|old-note>
 # The ONE container family aiworker_<ROS_DISTRO> (docs/containers.md). Called by mk/container.mk (make install, make run);
 # every value comes from the environment, so a dry run or a test can read them:
 #   DOCKER (docker)  ROS_DISTRO  AIWORKER_SIM_CONTAINER  IMAGE  COMPOSE_PROJECT  AIWORKER_PARENT  AIWORKER_DATA_ROOT  VENV_ROOT (/venv, in the container)
@@ -11,8 +11,10 @@
 #   up             image, the host folders, then the container: created when missing, started when stopped, kept when running
 #   venv-aiworker  up, then aiworker_venv inside the container (setup_api.sh: robot_agent, aiworker_robot, embodiplan; robot and sim API)
 #   venv-mujoco    up, aiworker_venv when absent, then mujoco_venv (setup_mujoco.sh: mujoco, trimesh, coacd). Never for the real robot.
-#   venv-issac     up, aiworker_venv when absent, then issac_venv (isaac/setup_issac.sh; ISSAC_SPEC is required, never guessed)
+#   venv-issac     up, aiworker_venv when absent, then issac_venv (isaac/setup_issac.sh; ISSAC_SPEC: given, else the default of sim/docker/ros/<distro>.env)
 #   ensure-mujoco  what `make run SIM=mujoco` needs: up, aiworker_venv and mujoco_venv made when missing
+#   ensure-issac   what `make run SIM=issac` needs: up, aiworker_venv, and issac_venv installed ONLY when missing or `import isaaclab` fails
+#                  (ISSAC_SPEC ISSAC_PYTHON ISSAC_TORCH_SPEC ISSAC_TORCH_INDEX ISSAC_LAB_SPEC: given, else read from the release file; jazzy only)
 #   check          exit 0 when the container runs and aiworker_venv exists, else says what is missing
 #   old-note       say (read-only) when the old container aiworker_sim_<distro> of the earlier layout exists
 # It only ever touches the container named $AIWORKER_SIM_CONTAINER and its compose project: never another container.
@@ -113,14 +115,34 @@ step_venv_mujoco() {
   "$DOCKER" exec -e VENV_ROOT="$VENV_ROOT" -e ROS_DISTRO="$ROS_DISTRO" -w /sim "$NAME" bash scripts/setup_mujoco.sh setup
 }
 
-# Isaac Lab is version-specific and its wheels are several GB: the spec is checked before any docker command and never guessed
+# value of KEY in the release file sim/docker/ros/<ROS_DISTRO>.env (empty when missing); only jazzy.env has the Isaac pins
+env_value() { grep -h -E "^$1=" "$SIM_DIR/docker/ros/$ROS_DISTRO.env" 2>/dev/null | head -n 1 | cut -d= -f2- || true; }
+
+# the Isaac pins: a value given (command line, environment) wins, else the recorded default of the release file, else empty
+load_issac_pins() {
+  local k
+  for k in ISSAC_SPEC ISSAC_PYTHON ISSAC_TORCH_SPEC ISSAC_TORCH_INDEX ISSAC_LAB_SPEC; do
+    [ -n "${!k:-}" ] || printf -v "$k" '%s' "$(env_value "$k")"
+  done
+}
+
+# Isaac Lab is version-specific and its wheels are several GB: the spec is checked before any docker command; it is never
+# guessed here (command line, or the recorded default of the release file with its source)
 need_issac_spec() {
-  [ -n "${ISSAC_SPEC:-}" ] || { say "ISSAC_SPEC is not set (the exact Isaac Lab pip spec, never guessed): make install SIM=issac ISSAC_SPEC='<spec>' (docs/isaac.md)"; return 1; }
+  load_issac_pins
+  [ -n "$ISSAC_SPEC" ] || { say "ISSAC_SPEC is not set and sim/docker/ros/$ROS_DISTRO.env has no default (Isaac Lab is jazzy only): make install SIM=issac ISSAC_SPEC='<spec>' (docs/isaac.md)"; return 1; }
 }
 
 step_venv_issac() {
   say "in $NAME: setup_issac.sh setup (pip, several GB, needs the network)"
-  "$DOCKER" exec -e VENV_ROOT="$VENV_ROOT" -e ISSAC_SPEC="$ISSAC_SPEC" -e ISSAC_PYTHON="${ISSAC_PYTHON:-}" "$NAME" bash /sim/isaac/setup_issac.sh setup
+  "$DOCKER" exec -e VENV_ROOT="$VENV_ROOT" -e ROS_DISTRO="$ROS_DISTRO" -e ISSAC_SPEC="$ISSAC_SPEC" -e ISSAC_PYTHON="${ISSAC_PYTHON:-}" \
+    -e ISSAC_TORCH_SPEC="${ISSAC_TORCH_SPEC:-}" -e ISSAC_TORCH_INDEX="${ISSAC_TORCH_INDEX:-}" -e ISSAC_LAB_SPEC="${ISSAC_LAB_SPEC:-}" \
+    -e OMNI_KIT_ACCEPT_EULA "$NAME" bash /sim/isaac/setup_issac.sh setup
+}
+
+# does `import isaaclab` work in issac_venv? (the python runs inside the container, without the ROS paths)
+issac_importable() {
+  "$DOCKER" exec "$NAME" env -u PYTHONPATH -u LD_LIBRARY_PATH "$VENV_ROOT/issac_venv/bin/python" -c "import isaaclab" >/dev/null 2>&1
 }
 
 # the sim venvs need the robot's venv too (the sim API runs in it): made when absent
@@ -142,6 +164,19 @@ step_ensure_mujoco() {
   say "ready: container $NAME, aiworker_venv and mujoco_venv in $VENV_ROOT"
 }
 
+# make run SIM=issac: container up, aiworker_venv there, issac_venv installed ONLY when it is missing or import isaaclab fails in it
+step_ensure_issac() {
+  step_up
+  ensure_aiworker_venv
+  if venv_there issac_venv && issac_importable; then
+    say "issac_venv: Isaac Lab imports, install skipped"
+  else
+    say "NOTICE: installing Isaac Lab into $VENV_ROOT/issac_venv: about 29 GB, takes long, needs the network and the NVIDIA GPU driver; skip this step with AUTO_INSTALL=0 (the pins: $ISSAC_SPEC, ${ISSAC_TORCH_SPEC:-no torch pin}, ${ISSAC_LAB_SPEC:-no lab pin})"
+    step_venv_issac
+  fi
+  say "ready: container $NAME, aiworker_venv and issac_venv in $VENV_ROOT"
+}
+
 # the container of the earlier layout (aiworker_sim_<distro>): only looked at (a read-only inspect), never stopped, removed or entered
 step_old_note() {
   local old=aiworker_sim_$ROS_DISTRO
@@ -158,6 +193,7 @@ case "$CMD" in
   venv-mujoco)   docker_ok; step_up; ensure_aiworker_venv; step_venv_mujoco ;;
   venv-issac)    need_issac_spec; docker_ok; step_up; ensure_aiworker_venv; step_venv_issac ;;
   ensure-mujoco) docker_ok; step_ensure_mujoco ;;
-  check)         docker_ok; step_check ;;
-  *) echo "usage: $0 image|up|venv-aiworker|venv-mujoco|venv-issac|ensure-mujoco|check|old-note"; exit 2 ;;
+  ensure-issac)  need_issac_spec; docker_ok; step_ensure_issac ;;
+  check)        docker_ok; step_check ;;
+  *) echo "usage: $0 image|up|venv-aiworker|venv-mujoco|venv-issac|ensure-mujoco|ensure-issac|check|old-note"; exit 2 ;;
 esac

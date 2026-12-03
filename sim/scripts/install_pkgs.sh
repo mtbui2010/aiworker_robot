@@ -2,7 +2,8 @@
 # sim/scripts/install_pkgs.sh <kind> <python>   install the pip packages of one kind into the given python (no venv, no docker here).
 #   kind = robot   the robot software: what setup_api.sh pip-installs for the API, plus the code folders linked with one .pth file
 #          mujoco  the MuJoCo sim tools: what sim/docker/Dockerfile.sim pip-installs (pins from sim/docker/ros/<ROS_DISTRO>.env)
-#          issac   Isaac Lab, by the rules of sim/isaac/setup_issac.sh: needs ISSAC_SPEC (never guessed); see the notes below
+#          issac   Isaac Lab (torch, Isaac Sim, Isaac Lab), by the rules of sim/isaac/setup_issac.sh: ISSAC_SPEC (+ ISSAC_TORCH_SPEC,
+#                  ISSAC_TORCH_INDEX, ISSAC_LAB_SPEC): given, else the recorded defaults of the release file (jazzy.env); see the notes below
 # The caller (make install, or the container steps) chooses the python and creates any venv; this script only installs into it.
 # This file is the ONE source of the package lists (the Makefile and the container venv steps call it).
 # Env: ROS_DISTRO (humble), DRY_RUN=1 (print the commands, run nothing, touch nothing), AIWORKER_CODE (folder that holds the
@@ -63,13 +64,30 @@ install_mujoco() {
         "scipy<$(env_value SCIPY_PIN)" lxml pyyaml imageio imageio-ffmpeg rtree
 }
 
+# the Isaac pins: a value given (command line, environment) wins, else the recorded default of the release file (jazzy.env, with its source)
+load_issac_pins() {
+    local k
+    for k in ISSAC_SPEC ISSAC_PYTHON ISSAC_TORCH_SPEC ISSAC_TORCH_INDEX ISSAC_LAB_SPEC; do
+        [ -n "${!k:-}" ] || printf -v "$k" '%s' "$(env_value "$k")"
+    done
+}
+
+# one pip line per package group, in the order Isaac Lab needs: torch (its own index), Isaac Sim, then Isaac Lab (both with the NVIDIA index)
+pip_issac_lines() {
+    if [ -n "$ISSAC_TORCH_SPEC" ] && [ -n "$ISSAC_TORCH_INDEX" ]; then pip_run "$ISSAC_TORCH_SPEC" --index-url "$ISSAC_TORCH_INDEX"
+    elif [ -n "$ISSAC_TORCH_SPEC" ]; then pip_run "$ISSAC_TORCH_SPEC"; fi
+    pip_run "$ISSAC_SPEC" --extra-index-url "$NV_INDEX"
+    if [ -n "$ISSAC_LAB_SPEC" ]; then pip_run "$ISSAC_LAB_SPEC" --extra-index-url "$NV_INDEX"; fi
+}
+
 install_issac() {
-    if [ -z "${ISSAC_SPEC:-}" ]; then
-        echo "[install_pkgs] issac: ISSAC_SPEC is not set (the exact Isaac Lab pip spec, never guessed): nothing installed"; exit 1
+    load_issac_pins
+    if [ -z "$ISSAC_SPEC" ]; then
+        echo "[install_pkgs] issac: ISSAC_SPEC is not set and $ENV_FILE has no default (Isaac Lab is jazzy only): nothing installed"; exit 1
     fi
     if [ "$DRY" = 1 ]; then
         echo "[install_pkgs] check: python is ${ISSAC_PYTHON:-any version} and does not see system site packages (else refused)"
-        pip_run "$ISSAC_SPEC" --extra-index-url "$NV_INDEX"; return 0
+        pip_issac_lines; return 0
     fi
     local have sys
     have=$("$PYBIN" -c 'import sys; print("%d.%d" % sys.version_info[:2])')
@@ -82,7 +100,7 @@ install_issac() {
         echo "[install_pkgs] issac: $PYBIN is not an isolated venv (system site packages visible, or not a venv): Isaac Lab must not share them"
         echo "                make one first: python$have -m venv <dir>, then PYTHON=<dir>/bin/python make install SIM=issac ISSAC_SPEC=..."; exit 1
     fi
-    pip_run "$ISSAC_SPEC" --extra-index-url "$NV_INDEX"
+    pip_issac_lines
 }
 
 "install_$KIND"

@@ -47,10 +47,16 @@ class Targets(unittest.TestCase):
 
 class SpecRefusal(unittest.TestCase):
     def test_run_refuses_without_spec(self):
-        r = make("run-issac")
+        r = make("run-issac", "AUTO_INSTALL=0")   # the check-only behaviour (the default AUTO_INSTALL=1 is in test_issac_auto.py)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("ISSAC_SPEC is not set", r.stdout + r.stderr)
         self.assertNotIn("exec", r.stdout.replace("set ISSAC_SPEC", ""))   # no docker command ran
+
+    def test_run_with_auto_install_also_refuses_without_spec_before_the_ensure_step(self):
+        r = make("run-issac")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("ISSAC_SPEC is not set", r.stdout + r.stderr)
+        self.assertNotIn("ensure-issac", r.stdout)
 
     def test_build_refuses_without_spec_before_docker(self):
         r = make("build-issac")

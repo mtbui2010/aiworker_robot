@@ -135,7 +135,7 @@ class Venvs(unittest.TestCase):
 
     def test_issac_needs_its_spec_and_runs_no_docker_without_it(self):
         fake = Fake(self)
-        result = fake.run("venv-issac")
+        result = fake.run("venv-issac", ROS_DISTRO="humble")   # humble.env has no Isaac default (jazzy.env has: tests/test_issac_auto.py)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("ISSAC_SPEC", result.stdout)
         self.assertEqual(fake.calls, [], "the spec is checked before any docker command")

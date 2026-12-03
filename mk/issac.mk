@@ -6,11 +6,17 @@
 #   DOCKER         the docker command (docker; tests use echo)
 #   SIM_CONTAINER  the container name (aiworker_<ROS_DISTRO>, mk/container.mk)
 # Target the including Makefile provides: venv-issac (mk/container.mk: container first, then issac_venv; build-issac is its alias after the spec check)
-# Variables set here (command line / env.local.mk): ISSAC_SPEC (exact pip spec, never guessed), ISSAC_PYTHON (optional x.y),
+# Variables set here (command line / env.local.mk wins): ISSAC_SPEC, ISSAC_TORCH_SPEC, ISSAC_TORCH_INDEX, ISSAC_LAB_SPEC, ISSAC_PYTHON (x.y):
+#   their defaults are DATA in sim/docker/ros/<ROS_DISTRO>.env (jazzy only, with the source of each value); empty = no default (humble)
+#   AUTO_INSTALL (1): `make run SIM=issac` makes what is missing first (container, aiworker_venv, issac_venv); AUTO_INSTALL=0 only checks
 #   ISSAC_URDF (robot model path inside the container, /sim/...), ISSAC_ARGS (extra args of sim/isaac/issac_view.py)
 
-ISSAC_SPEC   ?=
-ISSAC_PYTHON ?=
+ISSAC_SPEC        ?= $(ROSENV_ISSAC_SPEC)
+ISSAC_TORCH_SPEC  ?= $(ROSENV_ISSAC_TORCH_SPEC)
+ISSAC_TORCH_INDEX ?= $(ROSENV_ISSAC_TORCH_INDEX)
+ISSAC_LAB_SPEC    ?= $(ROSENV_ISSAC_LAB_SPEC)
+ISSAC_PYTHON      ?= $(ROSENV_ISSAC_PYTHON)
+AUTO_INSTALL      ?= 1
 ISSAC_URDF   ?=
 ISSAC_ARGS   ?=
 # issac_venv lives in the container's own filesystem (VENV_ROOT, default /venv), not in a mounted folder
@@ -28,23 +34,31 @@ ifneq ($(filter build-issac,$(MAKECMDGOALS)),)
 .NOTPARALLEL:
 endif
 
-.PHONY: build-issac issac-spec run-issac terminate-issac status-issac logs-issac
+.PHONY: build-issac issac-spec ensure-issac run-issac terminate-issac status-issac logs-issac
 
 # every recipe line is one self-contained shell command, so it works with or without .ONESHELL
 build-issac: issac-spec venv-issac ## the same as make install SIM=issac: container first, then issac_venv (needs ISSAC_SPEC)
 	@echo "[build-issac] ready: Isaac Lab in $(ISSAC_VENV) of the container $(SIM_CONTAINER); next: make run SIM=issac"
 
-# Isaac Lab is version-specific (python of the container) and its wheels are several GB: the spec is never guessed.
+# Isaac Lab is version-specific (python of the container) and its wheels are several GB: the spec is never guessed here; it comes
+# from the command line or from the recorded default of the release file (sim/docker/ros/jazzy.env, with its source).
 issac-spec:
 	@if [ -n "$(strip $(ISSAC_SPEC))" ]; then echo "[build-issac] ISSAC_SPEC=$(ISSAC_SPEC)"; exit 0; fi; \
-	echo "[build-issac] nothing done: set ISSAC_SPEC, the exact Isaac Lab pip spec (the version is not guessed), for example:"; \
+	echo "[build-issac] nothing done: ISSAC_SPEC is not set, and sim/docker/ros/$(ROS_DISTRO).env has no default (Isaac Lab is jazzy only, python 3.12); set ISSAC_SPEC, the exact Isaac Lab pip spec, for example:"; \
 	echo "        make install SIM=issac ISSAC_SPEC='<exact pip spec of the release you chose>' ISSAC_PYTHON=<x.y>"; \
 	echo "        the release must support the python of the container: $(DOCKER) exec $(SIM_CONTAINER) python3 -V"; \
 	echo "        guide of each release: $(ISSAC_GUIDE)   (more: docs/isaac.md)"; \
 	exit 1
 
-run-issac:
-	@[ -n "$(strip $(ISSAC_SPEC))" ] || { echo "run-issac: ISSAC_SPEC is not set (the exact Isaac Lab pip spec, never guessed): make install SIM=issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
+# what make run SIM=issac needs, made when missing: the spec is checked first (no docker command without it), then container,
+# aiworker_venv and issac_venv (installed only when issac_venv is missing or import isaaclab fails; a notice says it is long)
+ensure-issac: issac-spec
+	@$(ISSAC_ENV) $(CONTAINER_SH) ensure-issac
+	@echo "[ensure-issac] ready: container $(SIM_CONTAINER), aiworker_venv and issac_venv in $(VENV_ROOT)"
+
+# AUTO_INSTALL=0 keeps the old check-only behaviour (the setup_issac.sh check below)
+run-issac: $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac)
+	@[ -n "$(strip $(ISSAC_SPEC))" ] || { echo "run-issac: ISSAC_SPEC is not set (no default in sim/docker/ros/$(ROS_DISTRO).env): make install SIM=issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
 	$(DOCKER) exec $(SIM_CONTAINER) bash /sim/isaac/setup_issac.sh check
 	$(DOCKER) exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=$(PORT) $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
 	@echo "started issac_view.py in $(SIM_CONTAINER); result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"

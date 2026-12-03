@@ -1,5 +1,19 @@
 # Changelog
 
+## aiworker-issac-auto branch: `make run SIM=issac` installs what is missing (not merged)
+
+- `make run SIM=issac` = `ensure-issac` first (new `aiworker_container.sh ensure-issac`): container `aiworker_<distro>` (made if missing),
+  `aiworker_venv`, then `issac_venv`, installed only when it is missing or `import isaaclab` fails there (idempotent); one notice at the
+  start of the install (about 29 GB, long, network + GPU driver, `AUTO_INSTALL=0` skips). `AUTO_INSTALL=0` keeps the old check-only run.
+- The Isaac pins are DATA in `sim/docker/ros/jazzy.env` (`ISSAC_PYTHON`, `ISSAC_TORCH_SPEC`, `ISSAC_TORCH_INDEX`, `ISSAC_SPEC`, `ISSAC_LAB_SPEC`) with
+  their source (verified on kcare 2026-12-02, NOT yet verified for aiworker); the command line / environment wins. `mk/issac.mk` reads them as
+  `ISSAC_SPEC ?= $(ROSENV_ISSAC_SPEC)` etc.; `install_pkgs.sh issac` (now torch, then Isaac Sim, then Isaac Lab) and `setup_issac.sh` read the file
+  when the variable is unset, so `make install SIM=issac` needs no spec on jazzy. humble has no default: it is still refused without `ISSAC_SPEC`.
+- Tests: new `tests/test_issac_auto.py`. Changed on purpose: `test_isaac_files.py` (the old refusal test runs with `AUTO_INSTALL=0`, a new one covers the
+  default), `test_container.py` (the "no spec" case uses humble). Golden `run_sim_dryrun.txt`: only the two `run SIM=issac` blocks (the `issac-spec`
+  lines and the `aiworker_container.sh ensure-issac` + `[ensure-issac] ready` lines before the terminate line; the run-issac spec line; jazzy: the pins).
+- Not run for real: the containers were not touched (dry runs and a fake docker only).
+
 ## aiworker-container branch: one container family `aiworker_<distro>`, venvs inside it (not merged)
 
 - ONE image `aiworker:<distro>` (`sim/docker/Dockerfile`, from the old `Dockerfile.base` + the EGL/venv libs in `ros/common.apt`; NO mujoco,

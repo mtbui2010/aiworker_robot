@@ -8,14 +8,23 @@ Our names are spelled `issac`; NVIDIA's package, module and products keep their 
 ## Commands
 
 ```bash
-make install SIM=issac ISSAC_SPEC='<exact pip spec>' [ISSAC_PYTHON=<x.y>]   # once: container (if missing), then issac_venv + Isaac Lab in it; make build-issac is the same
-make run SIM=issac ISSAC_SPEC='<exact pip spec>' ISSAC_URDF=/sim/<model>.urdf   # headless; result sim/out/issac/view.json
+make run SIM=issac ROS_DISTRO=jazzy ISSAC_URDF=/sim/<model>.urdf   # installs what is missing, then runs headless; result sim/out/issac/view.json
+make run SIM=issac ... AUTO_INSTALL=0                              # only checks (setup_issac.sh check); installs nothing
+make install SIM=issac ROS_DISTRO=jazzy                            # the install alone: container (if missing), then issac_venv; make build-issac is the same
 make status SIM=issac | make logs SIM=issac | make terminate SIM=issac
 ```
 
-`ISSAC_SPEC` is never guessed: Isaac Lab releases are tied to one python version and their wheels are several GB. Pick the
-release in NVIDIA's installation guide and check the container python (`docker exec <container> python3 -V`).
-`run-issac` and `build-issac` stop with a message when it is not set.
+**`make run SIM=issac` installs by itself** (like `SIM=mujoco`), step `ensure-issac` (`aiworker_container.sh ensure-issac`): the container
+`aiworker_<distro>` (made when missing, as `make install` does), `aiworker_venv`, then `issac_venv`, installed ONLY when it is missing
+or `import isaaclab` fails in it (so a second run installs nothing). When the install starts it prints one notice: about 29 GB, long,
+needs the network and the NVIDIA GPU driver, skip with `AUTO_INSTALL=0`. The EULA is not accepted for you: `OMNI_KIT_ACCEPT_EULA` is passed
+through as before. Dry run: `make -n run SIM=issac ROS_DISTRO=jazzy` shows the step and runs no docker command.
+
+**Pins** (`ISSAC_TORCH_SPEC` + `ISSAC_TORCH_INDEX`, `ISSAC_SPEC`, `ISSAC_LAB_SPEC`, `ISSAC_PYTHON`): installed in that order (torch, Isaac
+Sim, Isaac Lab). The command line or environment wins; otherwise the recorded defaults in `sim/docker/ros/jazzy.env` apply (data, with the
+source written next to them: verified on kcare, NOT yet verified for aiworker). `humble.env` has none on purpose (python 3.10): on humble
+`ISSAC_SPEC` stays required and the run stops with a message before any docker command. The Makefile reads `KEY=value` lines into
+`ROSENV_<KEY>` (values with `=`, `[` and `]` survive: tested), `install_pkgs.sh` and `setup_issac.sh` read the same file when the variable is unset.
 
 ## Files
 

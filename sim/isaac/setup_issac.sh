@@ -4,8 +4,8 @@
 # The venv $VENV_ROOT/issac_venv (VENV_ROOT, default /venv, inside the container) is made with the container's python3 and WITHOUT system site packages, so ROS and the MuJoCo
 # tools of the image are not seen or changed by Isaac Lab (nor the other way round).
 # Required: python3 (+venv), glibc >= 2.35, `import isaaclab` working in the venv. Only reported: GPU, Vulkan, EGL.
-# pip (network, several GB) runs only in setup, only when `import isaaclab` fails, with the exact ISSAC_SPEC (never guessed).
-# ISSAC_PYTHON=<x.y> (optional): the python the chosen release needs; refused when the container python differs.
+# pip (network, several GB) runs only in setup, only when `import isaaclab` fails, with ISSAC_SPEC (given, else the default of
+# sim/docker/ros/<ROS_DISTRO>.env; none on humble). ISSAC_PYTHON=<x.y> (same rule): the python the release needs; refused when the container python differs.
 # Exit 0 = ready, 1 = something required is missing (named in the summary). check writes nothing.
 set -eo pipefail
 
@@ -15,6 +15,11 @@ SIM=${SIM_ROOT:-/sim}
 VENV=${VENV_ROOT:-/venv}/issac_venv         # in the container's own filesystem, never in a mounted folder
 VPY=$VENV/bin/python
 GLIBC_MIN=2.35
+# defaults of the pins: a value given wins, else the recorded one in sim/docker/ros/<ROS_DISTRO>.env (jazzy only; install_pkgs.sh reads the rest)
+ENV_FILE=$SIM/docker/ros/${ROS_DISTRO:-humble}.env
+for k in ISSAC_SPEC ISSAC_PYTHON; do
+  [ -n "${!k:-}" ] || printf -v "$k" '%s' "$(grep -h -E "^$k=" "$ENV_FILE" 2>/dev/null | head -n 1 | cut -d= -f2- || true)"
+done
 # the image may put ROS on these paths; the venv must not see them
 unset PYTHONPATH PYTHONHOME LD_LIBRARY_PATH
 DONE=(); SKIP=(); MISS=(); NOTE=(); CAN_INSTALL=1

@@ -20,7 +20,7 @@ The dispatch is thin: the `Makefile` sets `SIM_DEFAULT=mujoco` and `SIM_OWN_MODE
 
 ## Targets
 
-- `install`: ensures the container `aiworker_<distro>` (builds the image `aiworker:<distro>` and creates the container when missing), then makes `aiworker_venv` inside it (`/venv/aiworker_venv`: the robot software and the sim API). `make install SIM=mujoco` makes the container first, then `mujoco_venv` (and `aiworker_venv` when absent); `SIM=issac` the same with `issac_venv` (needs `ISSAC_SPEC`). The other sim's venv is never touched. Details: `docs/containers.md`.
+- `install`: ensures the container `aiworker_<distro>` (builds the image `aiworker:<distro>` and creates the container when missing), then makes `aiworker_venv` inside it (`/venv/aiworker_venv`: the robot software and the sim API). `make install SIM=mujoco` makes the container first, then `mujoco_venv` (and `aiworker_venv` when absent); `SIM=issac` the same with `issac_venv` (`ISSAC_SPEC` etc.: command line, else the defaults of `jazzy.env`; humble needs an explicit `ISSAC_SPEC`). The other sim's venv is never touched. Details: `docs/containers.md`.
   To install into a python you already have (same words as kcare_robot): `make install USE_CURRENT=1` (the `python3` on PATH,
   nothing is created, no container, pip is not upgraded) or `make install PYTHON=/path/bin/python` (that interpreter; implies `USE_CURRENT=1`).
   The conda BASE env and the system python (`/usr/bin`, `/bin`) are refused unless `FORCE=1`; a missing interpreter is refused too.

@@ -39,7 +39,10 @@ CONTAINER_SH = $(CONTAINER_ENV) bash sim/scripts/aiworker_container.sh
 # what `make install` (the root Makefile) calls without USE_CURRENT: the venv that SIM names (no SIM = the robot's own); recursive on
 # purpose, SIM is only final after robot_body's robot.mk
 INSTALL_VENV = $(if $(strip $(SIM)),$(or $(filter $(SIM),mujoco issac),$(error unknown SIM=$(SIM): valid: mujoco issac)),aiworker)
-INSTALL_CALL = $(if $(filter issac,$(INSTALL_VENV)),ISSAC_SPEC="$(ISSAC_SPEC)" ISSAC_PYTHON="$(ISSAC_PYTHON)" )$(CONTAINER_SH) venv-$(INSTALL_VENV)
+# the Isaac pins (mk/issac.mk: command line, else the release file) handed to the script; empty = the script reads the release file itself
+ISSAC_ENV = ISSAC_SPEC="$(ISSAC_SPEC)" ISSAC_PYTHON="$(ISSAC_PYTHON)" ISSAC_TORCH_SPEC="$(ISSAC_TORCH_SPEC)" \
+  ISSAC_TORCH_INDEX="$(ISSAC_TORCH_INDEX)" ISSAC_LAB_SPEC="$(ISSAC_LAB_SPEC)"
+INSTALL_CALL = $(if $(filter issac,$(INSTALL_VENV)),$(ISSAC_ENV) )$(CONTAINER_SH) venv-$(INSTALL_VENV)
 
 .PHONY: container-image container-up venv-aiworker venv-mujoco venv-issac container-check
 container-image: ## build the image aiworker:<distro> when it is missing
@@ -51,6 +54,6 @@ venv-aiworker: ## container first, then aiworker_venv inside it (what plain `mak
 venv-mujoco: ## container first, then mujoco_venv (+ aiworker_venv when absent): what `make install SIM=mujoco` does
 	@$(CONTAINER_SH) venv-mujoco
 venv-issac: ## container first, then issac_venv (+ aiworker_venv when absent): what `make install SIM=issac` does (needs ISSAC_SPEC)
-	@ISSAC_SPEC="$(ISSAC_SPEC)" ISSAC_PYTHON="$(ISSAC_PYTHON)" $(CONTAINER_SH) venv-issac
+	@$(ISSAC_ENV) $(CONTAINER_SH) venv-issac
 container-check:
 	@$(CONTAINER_SH) check

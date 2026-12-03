@@ -71,7 +71,7 @@ endif
 # USE_CURRENT installs the robot packages, plus those of the sim when SIM is given: no container, image or venv, no container tool.
 # the one script that lists the pip packages of each kind (robot, mujoco, issac); the Isaac spec is never guessed
 INSTALL_PKGS = sim/scripts/install_pkgs.sh
-INSTALL_ENV  = ROS_DISTRO=$(ROS_DISTRO) ISSAC_SPEC="$(ISSAC_SPEC)" ISSAC_PYTHON="$(ISSAC_PYTHON)"
+INSTALL_ENV  = ROS_DISTRO=$(ROS_DISTRO) $(ISSAC_ENV)
 
 install: ## container aiworker_<distro> + aiworker_venv in it (SIM=mujoco|issac: that sim's venv too); USE_CURRENT=1 | PYTHON=<path> = the current python, no container (FORCE=1 for conda base / system python)
 ifeq ($(USE_CURRENT),1)

@@ -17,14 +17,30 @@ echo "[ensure-mujoco] ready: image aiworker:jazzy, container aiworker_jazzy"
   || { echo "no container aiworker_jazzy: run make install SIM=mujoco ROS_DISTRO=jazzy first, or AUTO_INSTALL=1 (the default) makes it"; exit 1; }; }
 echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 aiworker_jazzy bash scripts/run_scene.sh start
 ### run SIM=issac
+if [ -n "" ]; then echo "[build-issac] ISSAC_SPEC="; exit 0; fi; \
+echo "[build-issac] nothing done: ISSAC_SPEC is not set, and sim/docker/ros/humble.env has no default (Isaac Lab is jazzy only, python 3.12); set ISSAC_SPEC, the exact Isaac Lab pip spec, for example:"; \
+echo "        make install SIM=issac ISSAC_SPEC='<exact pip spec of the release you chose>' ISSAC_PYTHON=<x.y>"; \
+echo "        the release must support the python of the container: echo exec aiworker_humble python3 -V"; \
+echo "        guide of each release: https://docs.nvidia.com/isaaclab/isaac-lab/installation   (more: docs/isaac.md)"; \
+exit 1
+ISSAC_SPEC="" ISSAC_PYTHON="" ISSAC_TORCH_SPEC="" ISSAC_TORCH_INDEX="" ISSAC_LAB_SPEC="" DOCKER="echo" ROS_DISTRO="humble" AIWORKER_SIM_CONTAINER="aiworker_humble" IMAGE="aiworker:humble" COMPOSE_PROJECT="aiworker_humble" RUN_DOMAIN_ID="51" RMW_IMPLEMENTATION="rmw_fastrtps_cpp" AIWORKER_PARENT="/media/cwroh-b/ws/workdir" AIWORKER_DATA_ROOT="/media/cwroh-b/ws/workdir/aiworker_data" VENV_ROOT="/venv" AIWORKER_GPU="auto" REBUILD="0" RECREATE="0" UID1000_USER="" bash sim/scripts/aiworker_container.sh ensure-issac
+echo "[ensure-issac] ready: container aiworker_humble, aiworker_venv and issac_venv in /venv"
 echo exec aiworker_humble bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
-[ -n "" ] || { echo "run-issac: ISSAC_SPEC is not set (the exact Isaac Lab pip spec, never guessed): make install SIM=issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
+[ -n "" ] || { echo "run-issac: ISSAC_SPEC is not set (no default in sim/docker/ros/humble.env): make install SIM=issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
 echo exec aiworker_humble bash /sim/isaac/setup_issac.sh check
 echo exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=8212 aiworker_humble bash -c 'mkdir -p /sim/out/issac && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup /venv/issac_venv/bin/python isaac/issac_view.py --out /sim/out/issac/view.json   > /sim/out/issac/view.log 2>&1 < /dev/null & echo $! > /sim/out/issac/view.pid'
 echo "started issac_view.py in aiworker_humble; result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"
 ### run SIM=issac ROS_DISTRO=jazzy
+if [ -n "isaacsim[all,extscache]==6.2.0.0" ]; then echo "[build-issac] ISSAC_SPEC=isaacsim[all,extscache]==6.2.0.0"; exit 0; fi; \
+echo "[build-issac] nothing done: ISSAC_SPEC is not set, and sim/docker/ros/jazzy.env has no default (Isaac Lab is jazzy only, python 3.12); set ISSAC_SPEC, the exact Isaac Lab pip spec, for example:"; \
+echo "        make install SIM=issac ISSAC_SPEC='<exact pip spec of the release you chose>' ISSAC_PYTHON=<x.y>"; \
+echo "        the release must support the python of the container: echo exec aiworker_jazzy python3 -V"; \
+echo "        guide of each release: https://docs.nvidia.com/isaaclab/isaac-lab/installation   (more: docs/isaac.md)"; \
+exit 1
+ISSAC_SPEC="isaacsim[all,extscache]==6.2.0.0" ISSAC_PYTHON="3.12" ISSAC_TORCH_SPEC="torch==2.11.0" ISSAC_TORCH_INDEX="https://download.pytorch.org/whl/cu128" ISSAC_LAB_SPEC="isaaclab==3.0.0" DOCKER="echo" ROS_DISTRO="jazzy" AIWORKER_SIM_CONTAINER="aiworker_jazzy" IMAGE="aiworker:jazzy" COMPOSE_PROJECT="aiworker_jazzy" RUN_DOMAIN_ID="52" RMW_IMPLEMENTATION="rmw_fastrtps_cpp" AIWORKER_PARENT="/media/cwroh-b/ws/workdir" AIWORKER_DATA_ROOT="/media/cwroh-b/ws/workdir/aiworker_data" VENV_ROOT="/venv" AIWORKER_GPU="auto" REBUILD="0" RECREATE="0" UID1000_USER="ubuntu" bash sim/scripts/aiworker_container.sh ensure-issac
+echo "[ensure-issac] ready: container aiworker_jazzy, aiworker_venv and issac_venv in /venv"
 echo exec aiworker_jazzy bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
-[ -n "" ] || { echo "run-issac: ISSAC_SPEC is not set (the exact Isaac Lab pip spec, never guessed): make install SIM=issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
+[ -n "isaacsim[all,extscache]==6.2.0.0" ] || { echo "run-issac: ISSAC_SPEC is not set (no default in sim/docker/ros/jazzy.env): make install SIM=issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
 echo exec aiworker_jazzy bash /sim/isaac/setup_issac.sh check
 echo exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=8212 aiworker_jazzy bash -c 'mkdir -p /sim/out/issac && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup /venv/issac_venv/bin/python isaac/issac_view.py --out /sim/out/issac/view.json   > /sim/out/issac/view.log 2>&1 < /dev/null & echo $! > /sim/out/issac/view.pid'
 echo "started issac_view.py in aiworker_jazzy; result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"
