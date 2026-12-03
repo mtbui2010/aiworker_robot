@@ -14,7 +14,7 @@ make run SIM=issac ROS_DISTRO=jazzy [SCENE=bin_sorting]            # installs wh
 make run SIM=issac ISSAC_URDF=/sim/<model>.urdf                     # a URDF instead of the scene (no scene, no name check)
 make run SIM=issac ... AUTO_INSTALL=0                              # only checks (setup_issac.sh check); installs nothing
 make install SIM=issac ROS_DISTRO=jazzy                            # the install alone: container (if missing), then issac_venv; make build-issac is the same
-make status SIM=issac | make logs SIM=issac | make terminate SIM=issac
+make status SIM=issac | make logs SIM=issac | make terminate-issac   (stops the headless view by its pid file; it has no listening port, so `make terminate 8212` does nothing)
 ```
 
 **`make run SIM=issac` installs by itself** (like `SIM=mujoco`), step `ensure-issac` (`aiworker_container.sh ensure-issac`): the container

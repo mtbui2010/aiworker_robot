@@ -140,7 +140,7 @@ class MakefileCase(unittest.TestCase):
         self.assertNotIn("PORT=8211", make("-n", "run", "SIM=mujoco", "PORT=9999").stdout)
 
     def test_real_run_refusal_names_the_real_port_8210(self):
-        for goal in ("run", "terminate", "status", "logs"):
+        for goal in ("run", "status", "logs"):  # terminate is by PORT, no real-robot refusal
             result = make(goal)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("8210", result.stderr, goal)

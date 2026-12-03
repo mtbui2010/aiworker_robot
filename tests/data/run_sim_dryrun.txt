@@ -6,6 +6,7 @@ echo "[ensure-mujoco] ready: image aiworker:humble, container aiworker_humble"
 [ "$(echo container inspect -f '{{.State.Status}}' aiworker_humble 2>/dev/null)" = running ] || { echo container inspect aiworker_humble >/dev/null 2>&1 \
   && echo start aiworker_humble \
   || { echo "no container aiworker_humble: run make install SIM=mujoco ROS_DISTRO=humble first, or AUTO_INSTALL=1 (the default) makes it"; exit 1; }; }
+for p in 9011 8211; do env PYTHONPATH=<ROBOT_BODY> python3 -m robot_body.ports.owner kill --ask --port $p || { echo "port $p is held by another process: the scene and the API not started (that process is left alone)" >&2; exit 1; }; done
 echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_humble bash scripts/run_scene.sh start
 ### run SIM=mujoco ROS_DISTRO=jazzy
 if [ "$(echo container inspect -f '{{.State.Status}}' aiworker_jazzy 2>/dev/null)" = running ]; then echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 aiworker_jazzy bash scripts/run_scene.sh stop; else echo "container aiworker_jazzy is not running: nothing to stop"; fi
@@ -15,6 +16,7 @@ echo "[ensure-mujoco] ready: image aiworker:jazzy, container aiworker_jazzy"
 [ "$(echo container inspect -f '{{.State.Status}}' aiworker_jazzy 2>/dev/null)" = running ] || { echo container inspect aiworker_jazzy >/dev/null 2>&1 \
   && echo start aiworker_jazzy \
   || { echo "no container aiworker_jazzy: run make install SIM=mujoco ROS_DISTRO=jazzy first, or AUTO_INSTALL=1 (the default) makes it"; exit 1; }; }
+for p in 9012 8211; do env PYTHONPATH=<ROBOT_BODY> python3 -m robot_body.ports.owner kill --ask --port $p || { echo "port $p is held by another process: the scene and the API not started (that process is left alone)" >&2; exit 1; }; done
 echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 aiworker_jazzy bash scripts/run_scene.sh start
 ### run SIM=issac
 if [ -n "" ]; then echo "[build-issac] ISSAC_SPEC="; exit 0; fi; \
@@ -28,8 +30,9 @@ echo "[ensure-issac] ready: container aiworker_humble, aiworker_venv and issac_v
 echo exec aiworker_humble bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
 [ -n "" ] || { echo "run-issac: ISSAC_SPEC is not set (no default in sim/docker/ros/humble.env): make install SIM=issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
 echo exec aiworker_humble bash /sim/isaac/setup_issac.sh check
+for p in 8212; do env PYTHONPATH=<ROBOT_BODY> python3 -m robot_body.ports.owner kill --ask --port $p || { echo "port $p is held by another process: issac_view.py not started (that process is left alone)" >&2; exit 1; }; done
 echo exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=8212 aiworker_humble bash -c 'mkdir -p /sim/out/issac && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup /venv/issac_venv/bin/python isaac/issac_view.py --out /sim/out/issac/view.json --scene shelf_to_cart_box  > /sim/out/issac/view.log 2>&1 < /dev/null & echo $! > /sim/out/issac/view.pid'
-echo "started issac_view.py in aiworker_humble; result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"
+echo "started issac_view.py in aiworker_humble; result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate-issac"
 ### run SIM=issac ROS_DISTRO=jazzy
 if [ -n "isaacsim[all,extscache]==6.2.0.0" ]; then echo "[build-issac] ISSAC_SPEC=isaacsim[all,extscache]==6.2.0.0"; exit 0; fi; \
 echo "[build-issac] nothing done: ISSAC_SPEC is not set, and sim/docker/ros/jazzy.env has no default (Isaac Lab is jazzy only, python 3.12); set ISSAC_SPEC, the exact Isaac Lab pip spec, for example:"; \
@@ -42,5 +45,6 @@ echo "[ensure-issac] ready: container aiworker_jazzy, aiworker_venv and issac_ve
 echo exec aiworker_jazzy bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
 [ -n "isaacsim[all,extscache]==6.2.0.0" ] || { echo "run-issac: ISSAC_SPEC is not set (no default in sim/docker/ros/jazzy.env): make install SIM=issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
 echo exec aiworker_jazzy bash /sim/isaac/setup_issac.sh check
+for p in 8212; do env PYTHONPATH=<ROBOT_BODY> python3 -m robot_body.ports.owner kill --ask --port $p || { echo "port $p is held by another process: issac_view.py not started (that process is left alone)" >&2; exit 1; }; done
 echo exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=8212 aiworker_jazzy bash -c 'mkdir -p /sim/out/issac && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup /venv/issac_venv/bin/python isaac/issac_view.py --out /sim/out/issac/view.json --scene shelf_to_cart_box  > /sim/out/issac/view.log 2>&1 < /dev/null & echo $! > /sim/out/issac/view.pid'
-echo "started issac_view.py in aiworker_jazzy; result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate SIM=issac"
+echo "started issac_view.py in aiworker_jazzy; result sim/out/issac/view.json; log: make logs SIM=issac; stop: make terminate-issac"

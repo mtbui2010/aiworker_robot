@@ -33,6 +33,7 @@ run-mujoco: terminate-mujoco $(if $(filter 0,$(AUTO_INSTALL)),,ensure-mujoco)
 	@$(IS_RUNNING) || { $(DOCKER) container inspect $(AIWORKER_SIM_CONTAINER) >/dev/null 2>&1 \
 	  && $(DOCKER) start $(AIWORKER_SIM_CONTAINER) \
 	  || { echo "no container $(AIWORKER_SIM_CONTAINER): run make install SIM=mujoco ROS_DISTRO=$(ROS_DISTRO) first, or AUTO_INSTALL=1 (the default) makes it"; exit 1; }; }
+	$(call PORT_GUARD,$(SCENE_PORT) $(PORT),the scene and the API)
 	@$(SCENE_CALL) start
 
 # stop only the scene this Makefile started (the script's pid file inside the container); the container is left alone
