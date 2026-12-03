@@ -58,7 +58,9 @@ class MotionClient:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return json.loads(response.read().decode('utf-8'))
         except urllib.error.HTTPError as exc:  # the server refused: pass on its words
-            raise MotionError('%s refused (%d): %s' % (path, exc.code, _error_text(exc))) from exc
+            # 404 = the server has no motion routes: say which switch adds them
+            hint = ' (is the scene server running with MOTION=1?)' if exc.code == 404 else ''
+            raise MotionError('%s refused (%d): %s%s' % (path, exc.code, _error_text(exc), hint)) from exc
         except socket.timeout as exc:  # sent, but no answer: the move is not known to be over
             raise MotionError('no reply from %s%s in %g s; the robot may still be moving'
                               % (self.url, path, timeout)) from exc
