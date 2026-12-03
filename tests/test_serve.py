@@ -89,7 +89,7 @@ class ServeTest(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_skills_lists_the_two_skills(self):
-        self.assertEqual({s['name'] for s in get(self.base + '/skills')}, {'scene_info', 'look'})
+        self.assertEqual({s['name'] for s in get(self.base + '/skills')}, {'scene_info', 'look', 'arm_joints', 'arm_pose', 'movej', 'movel', 'movet', 'grip', 'lift', 'dlift', 'moveh', 'init_arm', 'find', 'pick', 'place', 'grasp_succeed'})
 
     def test_connects_lists_the_four_cameras(self):
         names = {c['name'] for c in get(self.base + '/connects')}

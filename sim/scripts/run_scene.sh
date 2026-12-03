@@ -11,6 +11,7 @@
 # It needs mujoco_venv (scene server) and aiworker_venv (API) under $VENV_ROOT (default /venv): make install SIM=mujoco makes them, make run SIM=mujoco
 # too. API=0 starts the scene server alone, on $PORT.
 # PYTHON overrides the scene server's interpreter (default $VENV_ROOT/mujoco_venv/bin/python); API_HOST the bind address (default 0.0.0.0).
+# MOTION=1 serves joint states and moves: the scene server binds 127.0.0.1 and so does the API unless API_HOST is given.
 # ROS: both servers run with the release sourced (ROS_SETUP, default /opt/ros/$ROS_DISTRO/setup.bash; a missing file = no ROS, HTTP
 # only) and with ROS_DOMAIN_ID / RMW_IMPLEMENTATION from the caller, else from sim/docker/ros/$ROS_DISTRO.env (humble: domain 51).
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # /sim in the container
@@ -30,7 +31,11 @@ API_LOG=$OUT/api_$PORT.log
 LEGACY_PIDFILE=$OUT/scene_$PORT.pid                     # the first version ran the scene server on PORT itself (no API); its server may still be up
 # robot_body is read from the parent folder of the checkout (mounted read-only at /aiworker_parent), unless ROBOT_BODY_DIR says otherwise
 export ROBOT_BODY_DIR=${ROBOT_BODY_DIR:-${AIWORKER_CODE:-/aiworker_parent}/robot_body}
-HOST=${API_HOST:-0.0.0.0}; PROBE_HOST=${HOST/0.0.0.0/127.0.0.1}   # where this script connects to probe
+# MOTION=1 (joint states and moves, scene_server.py): both servers listen on loopback; API_HOST may open the API, never the scene server
+MOTION=${MOTION:-0}
+if [ "$MOTION" = 1 ]; then HOST=${API_HOST:-127.0.0.1}; SCENE_HOST=127.0.0.1; else HOST=${API_HOST:-0.0.0.0}; SCENE_HOST=$HOST; fi
+PROBE_HOST=${HOST/0.0.0.0/127.0.0.1}                   # where this script connects to probe the API
+SCENE_PROBE=${SCENE_HOST/0.0.0.0/127.0.0.1}            # and the scene server
 
 # ROS environment for both servers (they inherit it): source the release, then fill the domain and RMW from the release file
 ROS_DISTRO=${ROS_DISTRO:-humble}
@@ -64,18 +69,18 @@ wait_for() {
 }
 
 # something (not ours: our pid files are checked before) already listens on port $1: starting there would answer from the stranger
-port_busy() { (exec 3<>"/dev/tcp/$PROBE_HOST/$1") 2>/dev/null; }
+port_busy() { (exec 3<>"/dev/tcp/${2:-$PROBE_HOST}/$1") 2>/dev/null; }
 
 start_scene() {
     is_running && { echo "scene already running (pid $(cat "$PIDFILE"), port $SCENE_PORT)"; return 0; }
-    port_busy "$SCENE_PORT" && { echo "port $SCENE_PORT is held by another process: scene not started (that process is left alone)" >&2; return 1; }
+    port_busy "$SCENE_PORT" "$SCENE_PROBE" && { echo "port $SCENE_PORT is held by another process: scene not started (that process is left alone)" >&2; return 1; }
     # PYTHONPATH: the scene server's camera publisher imports aiworker_robot (camera topics); mujoco_venv does not hold the repos, so the
     # repo folder of the read-only parent mount goes on the path (nothing is installed or written there)
-    MUJOCO_GL=${MUJOCO_GL:-egl} SCENE=$SCENE ROBOT=$ROBOT PORT=$SCENE_PORT API_HOST=$HOST \
+    MUJOCO_GL=${MUJOCO_GL:-egl} SCENE=$SCENE ROBOT=$ROBOT PORT=$SCENE_PORT API_HOST=$SCENE_HOST MOTION=$MOTION \
         PYTHONPATH="${AIWORKER_CODE:-/aiworker_parent}/aiworker_robot${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 \
         nohup "$PY" "$SIM/scripts/scene_server.py" > "$LOG" 2>&1 &
     echo $! > "$PIDFILE"
-    wait_for "$PROBE_HOST:$SCENE_PORT/health" "$PIDFILE" && { echo "scene $SCENE on :$SCENE_PORT (pid $(cat "$PIDFILE"))"; return 0; }
+    wait_for "$SCENE_PROBE:$SCENE_PORT/health" "$PIDFILE" && { echo "scene $SCENE on :$SCENE_PORT (pid $(cat "$PIDFILE"))"; return 0; }
     echo "scene server failed to start:" >&2; tail -20 "$LOG" >&2; rm -f "$PIDFILE"; return 1
 }
 
@@ -83,7 +88,7 @@ start_api() {
     api_running && { echo "API already running (pid $(cat "$API_PIDFILE"), port $PORT)"; return 0; }
     port_busy "$PORT" && { echo "port $PORT is held by another process: API not started (that process is left alone)" >&2; return 1; }
     # PYTHONDONTWRITEBYTECODE: the code folders are mounted read-only; AIWORKER_SCENE_URL: where the skills find the scene server
-    PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL=http://$PROBE_HOST:$SCENE_PORT \
+    PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL=http://$SCENE_PROBE:$SCENE_PORT \
         nohup "$API_PY" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --scene-port "$SCENE_PORT" \
         --run-dir "$OUT/api_$PORT" > "$API_LOG" 2>&1 &
     echo $! > "$API_PIDFILE"
@@ -135,7 +140,7 @@ stop() {
 
 status() {
     local rc=0
-    if is_running; then curl -s -m 3 "$PROBE_HOST:$SCENE_PORT/health" || { echo "scene pid $(cat "$PIDFILE") alive but /health gives no answer"; rc=1; }; echo
+    if is_running; then curl -s -m 3 "$SCENE_PROBE:$SCENE_PORT/health" || { echo "scene pid $(cat "$PIDFILE") alive but /health gives no answer"; rc=1; }; echo
     else echo "scene not running (port $SCENE_PORT)"; rc=1; fi
     if [ "$WITH_API" = 1 ]; then
         if api_running; then curl -s -m 3 "$PROBE_HOST:$PORT/skills" >/dev/null && echo "API ok (port $PORT)" || { echo "API pid $(cat "$API_PIDFILE") alive but /skills gives no answer"; rc=1; }

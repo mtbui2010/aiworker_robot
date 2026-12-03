@@ -1,0 +1,26 @@
+{
+  "about": "Facts the pick / place skills need. width_m = size along the finger closing axis (base y); top_m / bottom_m = extent above / below the body origin. Items are assumed to rest as spawned (axis aligned, upright).",
+  "gripper_joint": {"value": {"left": "gripper_l_joint1", "right": "gripper_r_joint1"}, "source": "sourced", "ref": "profile/ffw_bg2.yaml joints"},
+  "gripper_open_rad": {"value": 0.0, "source": "sourced", "ref": "profile/ffw_bg2.yaml joint lower limit; that this end is OPEN is assumed"},
+  "gripper_closed_rad": {"value": 1.1, "source": "sourced", "ref": "profile/ffw_bg2.yaml joint upper limit; that this end is CLOSED is assumed"},
+  "gripper_margin_rad": {"value": 0.05, "source": "assumed", "ref": "how far from either end, and how far short of a close command, a resting reading must be to mean the fingers stopped on something; sim: an empty close stops 0.005 rad short"},
+  "gripper_max_width_m": {"value": 0.1076, "source": "sourced", "ref": "profile/ffw_bg2.yaml hardware_facts.grippers.opening_mm"},
+  "finger_depth_m": {"value": 0.035, "source": "assumed", "ref": "how far below an object's top the tool point may go; the nearest open linkage mesh is 41.5 mm behind the tool point in the sim model"},
+  "pad_offset_m": {"value": 0.012, "source": "assumed", "ref": "how far the middle of the finger pads sits behind the tool point along the tool axis; measured on the sim finger meshes as 11.3 mm at half closed (it varies with the opening)"},
+  "pitch_deg_candidates": {"value": [0, 30, 45, 60, 75], "source": "assumed", "ref": "top-down first, then tilted forward: top-down could not reach the scene items in an offline IK check of the sim model"},
+  "hold_check_s": {"value": 4.0, "source": "assumed", "ref": "wait after the lift before judging the grasp; measured in the sim: the 0.6 kg block slid out of the fingers about 2 s of sim time after the lift"},
+  "hang_max_error_m": {"value": 0.05, "source": "assumed", "ref": "place trusts the hang pick measured only this close to the aimed grasp; measured in the sim: a low box hung 25 mm below the aim"},
+  "clearance_m":{"value": 0.01, "source": "assumed", "ref": "gap left under a placed object when the gripper opens"},
+  "stance": {"value": {"lift_joint": "lift_joint", "pose": "pick_ready", "lift_travel_m": 0.0, "lift_pick_m": -0.5}, "source": "assumed", "ref": "where pick works from: pose of profile/ffw_bg2.yaml and the lift at the bottom, from an offline reach study of the sim model (the items are out of reach at higher lifts)"},
+  "objects": {
+    "pick_cube": {"width_m": 0.04, "top_m": 0.02, "bottom_m": 0.02, "source": "sourced", "ref": "sim/scenes/workbench_pick_place.xml"},
+    "pick_cylinder": {"width_m": 0.06, "top_m": 0.04, "bottom_m": 0.04, "source": "sourced", "ref": "sim/scenes/workbench_pick_place.xml"},
+    "pick_block": {"width_m": 0.06, "top_m": 0.05, "bottom_m": 0.05, "source": "sourced", "ref": "sim/scenes/workbench_pick_place.xml"},
+    "pick_red_cyl_1": {"width_m": 0.05, "top_m": 0.04, "bottom_m": 0.04, "source": "sourced", "ref": "sim/scenes/bin_sorting.xml"},
+    "pick_red_cyl_2": {"width_m": 0.05, "top_m": 0.04, "bottom_m": 0.04, "source": "sourced", "ref": "sim/scenes/bin_sorting.xml"},
+    "pick_blue_box_1": {"width_m": 0.06, "top_m": 0.035, "bottom_m": 0.035, "source": "sourced", "ref": "sim/scenes/bin_sorting.xml"},
+    "pick_blue_box_2": {"width_m": 0.06, "top_m": 0.035, "bottom_m": 0.035, "source": "sourced", "ref": "sim/scenes/bin_sorting.xml"},
+    "pick_tote": {"width_m": 0.4, "top_m": 0.15, "bottom_m": 0.0, "source": "sourced", "ref": "sim/scenes/shelf_to_cart_box.xml"},
+    "pick_load": {"width_m": 0.2, "top_m": 0.05, "bottom_m": 0.05, "source": "sourced", "ref": "sim/scenes/shelf_to_cart_box.xml"}
+  }
+}

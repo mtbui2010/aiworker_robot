@@ -1,0 +1,110 @@
+"""Grasp decisions as plain functions over the declared facts in configs/grasp.json (no motion here).
+
+The tool point is the point between the fingers; tool +z points out of the gripper. Top-down is rx=180, ry=0; a pitch
+tilts the gripper forward (ry=-pitch) about the base y axis, so the fingers still close along y.
+"""
+import json
+import math
+from pathlib import Path
+
+DATA_FILE = Path(__file__).resolve().parents[1] / 'configs' / 'grasp.json'
+ARMS = ('left', 'right')
+
+
+def facts():
+    """The declared grasp facts as {name: value}, plus 'objects' as {body: sizes}."""
+    raw = json.loads(DATA_FILE.read_text())
+    out = {name: fact['value'] for name, fact in raw.items() if name not in ('about', 'objects')}
+    out['objects'] = raw['objects']
+    return out
+
+
+def number(name, value, low=0.0, high=math.inf):
+    """`value` (may be a string from the command line) as a finite float inside [low, high]."""
+    out = float(value)
+    if not (math.isfinite(out) and low <= out <= high):
+        raise ValueError('%s=%s is outside %s..%s' % (name, value, low, high))
+    return out
+
+
+def side_of(position):
+    """The arm on the same side as the object (+y is the robot's left)."""
+    return 'left' if position[1] > 0 else 'right'
+
+
+def grasp_offset(obj, finger_depth):
+    """How far above the object's origin the tool point goes, so the fingers do not run into its top."""
+    return max(0.0, obj['top_m'] - finger_depth)
+
+
+def pitch_list(pitch, candidates):
+    """The tool pitches to try: all candidates for 'auto', else the one asked for."""
+    if str(pitch).strip().lower() == 'auto':
+        return [float(p) for p in candidates]
+    return [number('pitch', pitch, 0.0, 90.0)]
+
+
+def tool_down(pitch):
+    """Euler angles (degrees, R = Rz*Ry*Rx) of a gripper pointing down, tilted forward by `pitch`."""
+    return [180.0, 0.0 - pitch, 0.0]
+
+
+def over_pads(point, angles, pad_offset):
+    """Where the tool point must go so that the finger PADS are horizontally at `point`.
+
+    The pads sit `pad_offset` behind the tool point, so a tilted gripper must reach that much further along its own
+    horizontal direction; otherwise it pinches off centre and a heavy object swings. Straight down needs no shift.
+    """
+    rx, ry, rz = (math.radians(a) for a in angles)
+    # horizontal part of the tool z axis: the third column of Rz*Ry*Rx
+    axis_x = math.cos(rz) * math.sin(ry) * math.cos(rx) + math.sin(rz) * math.sin(rx)
+    axis_y = math.sin(rz) * math.sin(ry) * math.cos(rx) - math.cos(rz) * math.sin(rx)
+    return [point[0] + pad_offset * axis_x, point[1] + pad_offset * axis_y, point[2]]
+
+
+def between_ends(reading, data):
+    """True when the fingers are neither open nor closed. On its own this does not mean they hold anything."""
+    margin = data['gripper_margin_rad']
+    return data['gripper_open_rad'] + margin < reading < data['gripper_closed_rad'] - margin
+
+
+def holds(state, arm, data):
+    """True when something is between the fingers of `arm`: a close command stopped short on it.
+
+    `state` is {joint: position}; its `commands` ({joint: commanded target} of the joints at rest) say what the
+    gripper was told. A gripper with no entry is still moving and is not judged. A server that reports no commands
+    at all leaves only the angle, which cannot tell a parked half-open hand from a full one."""
+    joint = data['gripper_joint'][arm]
+    reading = float(state[joint])
+    if not between_ends(reading, data):
+        return False
+    commands = getattr(state, 'commands', None)
+    if commands is None:
+        return True
+    # closing raises the joint value: short of the command = the command is still further closed
+    return joint in commands and float(commands[joint]) - reading > data['gripper_margin_rad']
+
+
+def held_size(body, data):
+    """(bottom_m, grasp offset) of the held object; unknown body -> the largest graspable ones (releases higher)."""
+    objects = data['objects']
+    if body in objects:
+        known = [objects[body]]
+    else:
+        known = [o for o in objects.values() if o['width_m'] <= data['gripper_max_width_m']]
+    return (max(o['bottom_m'] for o in known), max(grasp_offset(o, data['finger_depth_m']) for o in known))
+
+
+def parse_place_inputs(inputs):
+    """'target' or 'obj>>target' -> (obj or None, target name or [x, y, z]); raises ValueError."""
+    text = str(inputs or '').strip()
+    obj, arrow, target = text.rpartition('>>')
+    obj, target = obj.strip() or None, target.strip()
+    if not target or (arrow and not obj):
+        raise ValueError('inputs must be "target" or "object>>target", got %r' % text)
+    if ',' not in target:
+        return obj, target
+    parts = target.split(',')
+    if len(parts) != 3:
+        raise ValueError('a point is "x,y,z", got %r' % target)
+    return obj, [number('target', p, -math.inf) for p in parts]

@@ -13,6 +13,22 @@
 - Real run in `aiworker_jazzy` (2026-12-03), shelf_to_cart_box: USD made, 24 articulation dofs + `lift_joint` as world joint (25 = 19 actuated + 6 passive),
   items `pick_tote`, `pick_load`, names `ok=True`, 200 steps, largest joint drift 0.018 rad. bin_sorting: names ok, 50 steps.
 
+## manipulation branch: motion, find, pick and place in the MuJoCo sim (not merged)
+
+- `MOTION=1` (default off): the scene server serves joint states, tool poses and moves (`sim/scripts/motion_provider.py` over
+  robot_body's kinematics and MotionManager), compensates the robot's gravity and binds 127.0.0.1; `run_scene.sh` / `make run SIM=mujoco`
+  pass it through (docs/motion_sim.md). Needs robot_body's `manipulation` branch (kinematics, motion routes).
+- 14 new skills registered and declared in the manifest (arm_joints ... grasp_succeed); `find` reads the simulation's ground truth.
+- `pick` works from a declared stance (new pose `pick_ready`, lift at the bottom) and judges the grasp 4 s after the lift;
+  `place` releases at the height the held object is seen to hang at; `init_arm` refuses while a hand holds something and
+  raises a low lift first. `grasp_succeed` asks both hands by default.
+- `profile/ffw_bg2.yaml`: `tool_frame`, `sim_motion` (assumed). `ready` and the scenes are unchanged.
+- Changed on purpose, with the owner's approval: the three assertions that listed exactly `scene_info`, `look`.
+- Review fixes: "holding" needs a close command that stopped short (the sim reports the commands in `/joint_states`;
+  needs robot_body's matching `manipulation` commit), so an empty parked or still settling gripper is not holding;
+  `pick` goes back above after a failed way down; a stalled move cancels all its goals.
+- Measured results and limits: docs/pick_place.md. Not run in the container.
+
 ## terminate-by-port branch: `make terminate <port>` (not merged)
 
 - `make terminate` is now robot_body's one command: `make terminate 8211` (also several ports; `PORT=8211` works too) stops whatever listens on

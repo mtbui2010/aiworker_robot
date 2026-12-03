@@ -53,13 +53,27 @@ def _apply_pose(model, data, pose):
     mujoco.mj_forward(model, data)
 
 
-def load_scene(name, pose=READY_POSE):
-    """Return (model, data) for scene `name` with robot cameras added and the ready pose applied."""
+def _compensate_gravity(body):
+    """Cancel gravity on `body` and everything it carries, as the motor controllers do (assumed ideal)."""
+    body.gravcomp = 1.0
+    child = body.first_body()
+    while child:
+        _compensate_gravity(child)
+        child = body.next_body(child)
+
+
+def load_scene(name, pose=READY_POSE, gravity_compensation=False):
+    """Return (model, data) for scene `name` with robot cameras added and the ready pose applied.
+
+    gravity_compensation holds the robot's own weight (motion needs it: without it the arms sag below their
+    targets); what a hand carries still weighs on the arm."""
     path = SCENE_DIR / f"{name}.xml"
     if not path.is_file():
         raise FileNotFoundError(f"unknown scene {name!r}; have {list_scenes()}")
     spec = mujoco.MjSpec.from_file(str(path))
     _add_robot_cameras(spec)
+    if gravity_compensation:
+        _compensate_gravity(spec.body(ROBOT_ROOT_BODY))
     model = spec.compile()
     data = mujoco.MjData(model)
     _apply_pose(model, data, pose)
