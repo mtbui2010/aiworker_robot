@@ -39,6 +39,13 @@ def home(name):
     return _joint(name)['home']['value']
 
 
+def clip(name, value):
+    """(value inside the joint limits, note for the message: '' when nothing was changed)."""
+    low, high = limits(name)
+    clipped = min(max(value, low), high)
+    return clipped, '' if clipped == value else ' (clipped to the limit of %s)' % name
+
+
 def pose(name):
     """{joint: position} of every joint in a named pose; joints the pose does not list stay at home."""
     data = _profile()[0]

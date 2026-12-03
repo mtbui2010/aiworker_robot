@@ -26,6 +26,7 @@ class FakeRobot:
                             'quaternion': [0.0, 0.0, 0.0, 1.0]} for arm in ARM_SIDES}
         self.requests = []  # (method, path, body or None) in arrival order
         self.blocked = {}  # {joint: position it cannot pass}: the move stops there and fails
+        self.blocked_status = 'aborted'  # the status of a move that met an obstacle
         self.fail_with = None  # (status, message): every move fails without moving
 
     def posts(self, path):
@@ -45,7 +46,7 @@ class FakeRobot:
                 target, stopped = limit, stopped + [name]  # the joint meets the obstacle
             self.joints[name] = target
         if stopped:
-            return self.result(targets, 'aborted', 'target not reached: %s' % ', '.join(stopped))
+            return self.result(targets, self.blocked_status, 'target not reached: %s' % ', '.join(stopped))
         return self.result(targets)
 
     def move_cartesian(self, arm, position, quaternion):
