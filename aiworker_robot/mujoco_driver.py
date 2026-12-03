@@ -54,13 +54,13 @@ class AiworkerMujocoDriver(MujocoDriver):
             path = loader.SCENE_DIR / (path.stem + '.xml')  # the folder the sim container mounts
         if not path.is_file():
             raise DriverError(f'unknown scene {scene!r}; have {loader.list_scenes()}')
-        sources = scene_sources(path)  # first: a missing asset is refused by name
+        scene_sources(path)  # first: a missing asset is refused by name
         try:
             model = loader.compile_model(path, gravity_compensation=self.can_move)
         except ValueError as err:
             raise DriverError(f'cannot compile the scene {path}: {err}') from err
         with self._lock:
-            self.model, self.scene_file, self.sources = model, path, sources
+            self.model, self.scene_file = model, path
             if self.physics.get('timestep'):
                 self.model.opt.timestep = float(self.physics['timestep'])
             self.data = mujoco().MjData(self.model)
@@ -76,11 +76,20 @@ class AiworkerMujocoDriver(MujocoDriver):
             mujoco().mj_forward(self.model, self.data)
             self.motion = Motion(self)  # no ramp may remember the home pose
 
-    def manifest(self):
-        """The compiled model (cameras included) and the hash of the scene files and of the loader."""
+    def manifest_sources(self):
+        """{name: sha256} of the scene files as they are NOW, the loader and assets.lock; a missing one raises."""
         loader = Path(_scene_loader().__file__)
-        sources = dict(self.sources)
-        sources['scripts/' + loader.name] = hashlib.sha256(loader.read_bytes()).hexdigest()
+        lock = self.scene_file.parent.parent / 'assets.lock'  # which commit of the robot model the meshes are
+        sources = scene_sources(self.scene_file)
+        for name, path in (('scripts/' + loader.name, loader), ('assets.lock', lock)):
+            if not path.is_file():
+                raise DriverError(f'missing asset {path}')
+            sources[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+        return sources
+
+    def manifest(self):
+        """The compiled model (cameras included) and the hash of what it came from."""
+        sources = self.manifest_sources()
         cameras = self.declared.get('camera', {}).get('cameras')
         return {**model_manifest(self.model, cameras), 'sources': sources,
                 'hash': scene_hash(self.scene_file, sources)}

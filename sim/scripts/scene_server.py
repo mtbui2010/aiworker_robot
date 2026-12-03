@@ -49,7 +49,19 @@ def declaration():
 def build_driver():
     """The simulation (the tests put a stub robot in its place)."""
     from aiworker_robot.mujoco_driver import AiworkerMujocoDriver
-    return AiworkerMujocoDriver(declaration(), scene=SCENE, motion=MOTION)
+    from aiworker_robot.scene_manifest import refresh
+    driver = AiworkerMujocoDriver(declaration(), scene=SCENE, motion=MOTION)
+    try:
+        print(refresh(driver, manifest_folder())[1], flush=True)  # rebuilt when the scene or an asset changed
+    except Exception:
+        driver.close()
+        raise
+    return driver
+
+
+def manifest_folder():
+    """sim/out/manifest (git-ignored; /sim is writable in the container), or SCENE_MANIFEST_DIR."""
+    return Path(os.environ.get("SCENE_MANIFEST_DIR") or SCRIPTS.parent / "out" / "manifest")
 
 
 def build_door(host=HOST, port=PORT):
