@@ -1,5 +1,18 @@
 # Changelog
 
+## run-summary branch: motion on by default, `make run` ends with a verdict (not merged)
+
+- `make run SIM=mujoco` now has motion ON by default (owner's request); `MOTION=0` turns it off. With motion the API and the scene
+  server bind 127.0.0.1; `API_HOST=<address>` (now handed into the container) opens the API only. `run_scene.sh` and
+  `scene_server.py` called by hand keep the old default (off).
+- `make run` ends with `RUNNING` / `FINISHED` / `FAILED` (docs/commands.md); needs robot_body's `run-summary` branch (without it:
+  as before, no verdict line).
+- Fix: `make run SIM=issac` printed "started" while the view died on the EULA question. The EULA is now accepted by default
+  (`OMNI_KIT_ACCEPT_EULA=NO` switches it off) and the verdict waits for `view.json` and the last step (`FINISHED`), or a live `--gui` window (`RUNNING`).
+- Changed on purpose: `test_run_motion.py` (motion off was the default), golden `run_sim_dryrun.txt` (`-e MOTION=1` on the two start
+  lines, the EULA line of the two `run SIM=issac` blocks), two `test_terminate_port.py` cases pass `RUN_VERDICT=0` (their fake docker
+  starts nothing, which is now a `FAILED` run). New `tests/test_run_verdict.py`.
+
 ## buttons branch: default dashboard buttons (not merged)
 
 - `aiworker_robot/configs/buttons.json`, `button_groups.json` (docs/api.md); `site.write_site` copies them into a run folder that has none.

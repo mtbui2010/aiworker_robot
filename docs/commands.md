@@ -42,3 +42,11 @@ The dispatch is thin: the `Makefile` sets `SIM_DEFAULT=mujoco` and `SIM_OWN_MODE
 ## Check without docker
 
 `make -n run SIM=mujoco ROS_DISTRO=jazzy DOCKER=echo` prints what would run: container `aiworker_jazzy`, API port 8211 (the mujoco port, shared with humble) and scene port 9012. `tests/test_makefile.py` does this. `tests/test_container.py` runs the container script against a fake docker (names, order, GPU overlay, venvs); `tests/test_run_scripts.py` runs the setup and run scripts against fake servers.
+
+## The last line of `make run`
+`run` ends with a checked verdict (robot_body `mk/run_verdict.mk`, its docs/makefile.md); the whole run is in `run/last-run-<mode>.log`.
+- `SIM=mujoco`: `RUNNING aiworker mujoco: API ..., scene ...` only after `/skills` and the scene's `/health` answer.
+- `SIM=issac`: view only, no port, no API, no control. The headless view is a one-shot: `FINISHED` once it wrote `view.json` and
+  ran all its steps; `RUNNING` only with a window (`ISSAC_ARGS=--gui`); else `FAILED` with the last line of `view.log`.
+- real robot (no `SIM`): `FAILED aiworker real: ... no launcher wired yet`.
+`RUN_VERDICT=0` switches the verdict off.

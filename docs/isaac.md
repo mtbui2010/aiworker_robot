@@ -20,7 +20,8 @@ make status SIM=issac | make logs SIM=issac | make terminate-issac   (stops the 
 **`make run SIM=issac` installs by itself** (like `SIM=mujoco`), step `ensure-issac` (`aiworker_container.sh ensure-issac`): the container
 `aiworker_<distro>` (made when missing, as `make install` does), `aiworker_venv`, then `issac_venv`, installed ONLY when it is missing
 or `import isaaclab` fails in it (so a second run installs nothing). When the install starts it prints one notice: about 29 GB, long,
-needs the network and the NVIDIA GPU driver, skip with `AUTO_INSTALL=0`. The EULA is not accepted for you: `OMNI_KIT_ACCEPT_EULA` is passed
+needs the network and the NVIDIA GPU driver, skip with `AUTO_INSTALL=0`. NVIDIA's Omniverse EULA is accepted by default (the owner's standing choice, as in kcare_robot; `OMNI_KIT_ACCEPT_EULA=NO`
+switches it off and `run` then starts nothing). `OMNI_KIT_ACCEPT_EULA` is passed
 through as before. Dry run: `make -n run SIM=issac ROS_DISTRO=jazzy` shows the step and runs no docker command.
 
 **Pins** (`ISSAC_TORCH_SPEC` + `ISSAC_TORCH_INDEX`, `ISSAC_SPEC`, `ISSAC_LAB_SPEC`, `ISSAC_PYTHON`): installed in that order (torch, Isaac

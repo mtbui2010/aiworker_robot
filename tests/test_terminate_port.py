@@ -169,7 +169,7 @@ class PortBusyGuard(unittest.TestCase):
 
     def test_yes_stops_the_stranger_and_the_run_goes_on(self):
         proc, port = self.stranger()
-        result = make(*self.run_args(port, free_port(), "YES=1"), stdin=subprocess.DEVNULL)
+        result = make(*self.run_args(port, free_port(), "YES=1", "RUN_VERDICT=0"), stdin=subprocess.DEVNULL)  # starts nothing
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         proc.wait(timeout=10)
         self.assertFalse(is_open(port))
@@ -182,7 +182,7 @@ class PortBusyGuard(unittest.TestCase):
         self.assertIsNone(proc.poll())
 
     def test_free_ports_ask_nothing(self):
-        result = make(*self.run_args(free_port(), free_port()), stdin=subprocess.DEVNULL)
+        result = make(*self.run_args(free_port(), free_port(), "RUN_VERDICT=0"), stdin=subprocess.DEVNULL)  # starts nothing
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("run_scene.sh start", result.stdout)
 

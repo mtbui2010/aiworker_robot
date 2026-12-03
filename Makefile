@@ -5,14 +5,19 @@ SHELL := /bin/bash
 
 # per-machine settings (kept out of git)
 -include env.local.mk
+# ROBOT_BODY_DIR = the folder that holds the package: the env value, else where `import robot_body` finds it
+# (PYTHONPATH or an install), else ../robot_body next to this checkout
+FIND_BODY := import os, importlib.util as u; s = u.find_spec("robot_body"); print(os.path.dirname(os.path.dirname(s.origin)) if s else "")
+ROBOT_BODY_DIR ?= $(or $(shell $(or $(PY),python3) -c '$(FIND_BODY)'),$(abspath $(CURDIR)/../robot_body))
+# `make run` ends with RUNNING or FAILED: robot_body's mk/run_verdict.mk runs `run` again under its verdict tool (docs/commands.md)
+RUN_ROBOT = aiworker
+RUN_VERDICT_MODE = $(or $(strip $(SIM)),$(if $(filter sim,$(MAKECMDGOALS)),mujoco,real))
+-include $(ROBOT_BODY_DIR)/mk/run_verdict.mk
+ifndef RUN_VERDICT_WRAP
 include mk/common.mk
 # the container family aiworker_<distro> (image, compose, venvs under /venv; docs/containers.md); needs the variables of common.mk
 include mk/container.mk
 # the shared robot commands (run|status|logs, SIM, sim*, refusals; terminate PORT=<n>) are robot_body's mk/robot.mk.
-# ROBOT_BODY_DIR = the folder that holds the package: the env value, else where `import robot_body` finds it
-# (PYTHONPATH or an install), else ../robot_body next to this checkout
-FIND_BODY := import os, importlib.util as u; s = u.find_spec("robot_body"); print(os.path.dirname(os.path.dirname(s.origin)) if s else "")
-ROBOT_BODY_DIR ?= $(or $(shell $(PY) -c '$(FIND_BODY)'),$(abspath $(CURDIR)/../robot_body))
 ROBOT_BODY_MK ?= $(ROBOT_BODY_DIR)/mk/robot.mk
 # only the goals that use it need robot_body (`make help`, `install`, `test` work without it)
 ifneq ($(filter run terminate status logs sim sim-terminate sim-status sim-logs %-mujoco,$(MAKECMDGOALS)),)
@@ -101,3 +106,8 @@ test: ## unit tests (no docker, no ROS)
 
 ci: ## what runs before a commit (a missing robot_body is a failure here, not a skip)
 	REQUIRE_ROBOT_BODY=1 $(MAKE) test
+
+# what the verdict checks: RUN_SPEC_<mode> of mk/<mode>.mk (written only inside the verdict tool); end of the unwrapped part
+RUN_SPEC = $(RUN_SPEC_$(SIM))
+$(RUN_VERDICT_WRITE)
+endif

@@ -4,7 +4,8 @@
 
 # environment handed to the scene script inside the container
 SCENE_PORT ?= $(ROSENV_SCENE_PORT)
-SCENE_ENV = -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)$(if $(MOTION), -e MOTION=$(MOTION))
+SCENE_ENV = -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)$(if $(SCENE_MOTION), -e MOTION=$(SCENE_MOTION))$(if $(API_HOST), -e API_HOST=$(API_HOST))
+SCENE_MOTION = $(MOTION)
 # one call of the scene script inside the container (cwd /sim = the sim/ folder)
 SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(AIWORKER_SIM_CONTAINER) bash scripts/run_scene.sh
 # IS_RUNNING (the container is running: exit 0) and SIM_GUARDED come from robot_body's mk/sim_guard.mk (included by the Makefile)
@@ -28,6 +29,11 @@ ensure-mujoco: $(if $(filter 0,$(FETCH_MODELS)),,fetch-models)
 	@$(CONTAINER_SH) ensure-mujoco
 	@echo "[ensure-mujoco] ready: image $(IMAGE), container $(AIWORKER_SIM_CONTAINER)"
 
+# MOTION: `make run` serves joint states and moves (loopback only: run_scene.sh binds 127.0.0.1 unless API_HOST is given);
+# MOTION=0 turns it off. Only this target: run_scene.sh and scene_server.py called by hand keep their default (off).
+RUN_MOTION = $(if $(filter undefined,$(origin MOTION)),1,$(MOTION))
+run-mujoco: private SCENE_MOTION = $(RUN_MOTION)
+
 # start (or restart) the scene in the container; the missing container and venvs are made first (AUTO_INSTALL=0 skips that); a stopped container is started
 run-mujoco: terminate-mujoco $(if $(filter 0,$(AUTO_INSTALL)),,ensure-mujoco)
 	@$(IS_RUNNING) || { $(DOCKER) container inspect $(AIWORKER_SIM_CONTAINER) >/dev/null 2>&1 \
@@ -45,3 +51,20 @@ status-mujoco:
 
 logs-mujoco:
 	@$(call SIM_GUARDED,logs,container $(AIWORKER_SIM_CONTAINER) is not running)
+
+# what `make run` checks before it says RUNNING: the API and the scene server answer (the addresses run_scene.sh binds)
+RUN_API_HOST = $(or $(filter-out 0.0.0.0,$(API_HOST)),127.0.0.1)
+RUN_SCENE_HOST = $(if $(filter 1,$(RUN_MOTION)),127.0.0.1,$(RUN_API_HOST))
+RUN_MOTION_NOTE = $(if $(filter 1,$(RUN_MOTION)),motion on$(if $(API_HOST),, (loopback only)),motion off$(if $(API_HOST),, (also on the network)))
+define RUN_SPEC_mujoco
+robot=aiworker
+mode=mujoco
+api=http://$(RUN_API_HOST):$(PORT)
+check=http http://$(RUN_API_HOST):$(PORT)/skills
+also=scene http://$(RUN_SCENE_HOST):$(SCENE_PORT)
+check=http http://$(RUN_SCENE_HOST):$(SCENE_PORT)/health
+note=$(RUN_MOTION_NOTE)
+log=$(AIWORKER_SIM_CONTAINER):/sim/out/api_$(PORT).log
+stop=make terminate $(PORT) $(SCENE_PORT)
+timeout=30
+endef

@@ -19,6 +19,10 @@ ISSAC_PYTHON      ?= $(ROSENV_ISSAC_PYTHON)
 AUTO_INSTALL      ?= 1
 ISSAC_URDF   ?=
 ISSAC_ARGS   ?=
+# NVIDIA's Omniverse EULA: the owner's standing choice is that it is accepted by default (as in kcare_robot/mk/issac.mk).
+# A value from the command line or the environment wins: OMNI_KIT_ACCEPT_EULA=NO (or empty) switches it off.
+OMNI_KIT_ACCEPT_EULA ?= YES
+export OMNI_KIT_ACCEPT_EULA     # `$(DOCKER) exec -e OMNI_KIT_ACCEPT_EULA` takes it from the environment of make
 # the scene Isaac loads, the same name MuJoCo takes in SCENE: shelf_to_cart_box unless SCENE is set on the command line or in the environment
 ISSAC_SCENE  := $(if $(filter command line environment,$(origin SCENE)),$(SCENE),shelf_to_cart_box)
 # issac_venv lives in the container's own filesystem (VENV_ROOT, default /venv), not in a mounted folder
@@ -60,6 +64,7 @@ ensure-issac: issac-spec
 
 # AUTO_INSTALL=0 keeps the old check-only behaviour (the setup_issac.sh check below)
 run-issac: $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac)
+	@case "$(OMNI_KIT_ACCEPT_EULA)" in YES|Y|1) echo "NVIDIA Omniverse EULA: accepted by this Makefile (OMNI_KIT_ACCEPT_EULA=$(OMNI_KIT_ACCEPT_EULA); =NO switches it off)";; *) echo "refused: Isaac Sim needs NVIDIA's Omniverse EULA accepted (OMNI_KIT_ACCEPT_EULA=YES); it is switched off here, nothing was started"; exit 1;; esac
 	@[ -n "$(strip $(ISSAC_SPEC))" ] || { echo "run-issac: ISSAC_SPEC is not set (no default in sim/docker/ros/$(ROS_DISTRO).env): make install SIM=issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
 	$(DOCKER) exec $(SIM_CONTAINER) bash /sim/isaac/setup_issac.sh check
 	$(call PORT_GUARD,$(PORT),issac_view.py)
@@ -77,3 +82,16 @@ status-issac:
 
 logs-issac:
 	$(DOCKER) exec $(SIM_CONTAINER) tail -n 40 $(ISSAC_LOG)
+
+# what `make run` checks before it says RUNNING: the view has no port, so it must be alive AND have written view.json
+# (robot_body's view_probe.sh, run inside the container); RUN_VERDICT_BODY comes from mk/run_verdict.mk
+ISSAC_PROBE = $(DOCKER) exec $(SIM_CONTAINER) bash -c "$$(cat $(RUN_VERDICT_BODY)/robot_body/ports/view_probe.sh)" probe $(ISSAC_PID) $(ISSAC_OUT)/view.json $(ISSAC_LOG)
+define RUN_SPEC_issac
+robot=aiworker
+mode=issac
+note=Isaac is view only (no API, no control, no port)
+check=probe $(ISSAC_PROBE)
+log=$(SIM_CONTAINER):$(ISSAC_LOG)
+stop=make terminate-issac
+timeout=900
+endef

@@ -44,7 +44,7 @@ Source: `docs/containers.md:33-39`. Tests use a fake docker: `tests/test_contain
 !!! warning "Status: UNVERIFIED"
     Written on a machine with no Isaac Lab, no GPU and no docker. Nothing ran: not the pip install, not `import isaaclab`, not the URDF import, not `sim/isaac/issac_view.py` (`docs/isaac.md:3-5`). What is tested: the make targets in dry run (`DOCKER=echo`), the refusal without `ISSAC_SPEC`, and that `issac_view.py` imports without Isaac Lab.
 
-What `make run SIM=issac` is meant to do (`docs/isaac.md:17-21`): make the container, `aiworker_venv`, then `issac_venv`, installing only when `import isaaclab` fails. The first install prints one notice: about 29 GB, long, needs the network and the NVIDIA GPU driver. `AUTO_INSTALL=0` only checks. The EULA is not accepted for you.
+What `make run SIM=issac` is meant to do (`docs/isaac.md:17-21`): make the container, `aiworker_venv`, then `issac_venv`, installing only when `import isaaclab` fails. The first install prints one notice: about 29 GB, long, needs the network and the NVIDIA GPU driver. `AUTO_INSTALL=0` only checks. NVIDIA's EULA is accepted by default (`OMNI_KIT_ACCEPT_EULA=NO` switches it off).
 
 Pins (`ISSAC_SPEC`, `ISSAC_LAB_SPEC`, torch and python) are data in `sim/docker/ros/jazzy.env`. They were verified on kcare on 2026-12-02 and are **not yet verified for aiworker** (`docs/isaac.md:25`, `CHANGELOG.md:3-12`). `humble.env` has no pins on purpose (python 3.10), so on humble the run stops without `ISSAC_SPEC`.
 

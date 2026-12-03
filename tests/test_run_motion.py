@@ -59,16 +59,22 @@ class RunSceneMotionTest(unittest.TestCase):
 
 @needs_body
 class MakeMotionTest(unittest.TestCase):
-    def dry_run(self, *words):
+    def start_line(self, *words):
+        """The `run_scene.sh start` call of a dry `make run SIM=mujoco`."""
         import os
         import subprocess
-        env = {k: v for k, v in os.environ.items() if k not in ('MOTION', 'MAKEFLAGS', 'SIM')}
-        return subprocess.run(['make', '-n', 'run', 'SIM=mujoco', 'DOCKER=echo', *words], cwd=str(ROOT), env=env,
-                              capture_output=True, text=True, timeout=60).stdout
+        env = {k: v for k, v in os.environ.items() if k not in ('MOTION', 'API_HOST', 'MAKEFLAGS', 'SIM')}
+        out = subprocess.run(['make', '-n', 'run', 'SIM=mujoco', 'DOCKER=echo', *words], cwd=str(ROOT), env=env,
+                             capture_output=True, text=True, timeout=60).stdout
+        return next(line for line in out.splitlines() if line.endswith('run_scene.sh start'))
 
-    def test_motion_reaches_the_container_only_when_asked(self):
-        self.assertIn('-e MOTION=1', self.dry_run('MOTION=1'))
-        self.assertNotIn('MOTION', self.dry_run())
+    def test_make_run_turns_motion_on_and_motion_0_turns_it_off(self):
+        self.assertIn('-e MOTION=1', self.start_line())
+        self.assertIn('-e MOTION=0', self.start_line('MOTION=0'))
+
+    def test_the_container_gets_an_api_host_only_when_given(self):
+        self.assertNotIn('API_HOST', self.start_line())  # run_scene.sh then binds loopback
+        self.assertIn('-e API_HOST=0.0.0.0', self.start_line('API_HOST=0.0.0.0'))
 
 
 if __name__ == '__main__':
