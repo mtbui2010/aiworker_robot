@@ -106,13 +106,18 @@ def _locate(name):
     return next(iter(found['ins'].values()))  # one name asked, one record
 
 
-def grasp_succeed(node=None, arm='left', **params):
-    """isdone True when the gripper of `arm` stopped short of closed (and is not simply open)."""
+def grasp_succeed(node=None, arm='auto', **params):
+    """isdone True when the gripper of `arm` stopped short of closed (and is not simply open).
+
+    arm='auto' asks both hands (robot_agent's sensor verify gives no parameters): True when either holds."""
     def steps():
-        side = _check_arm(arm, _grasp.ARMS)
+        wanted = _check_arm(arm, _grasp.ARMS + ('auto',))
         data = _grasp.facts()
-        reading = _reading(_primitives(), side, data)
-        holding = _grasp.is_holding(reading, data)  # between the open and the closed end
+        robot = _primitives()
+        readings = {side: _reading(robot, side, data) for side in (_grasp.ARMS if wanted == 'auto' else (wanted,))}
+        full = [side for side, value in readings.items() if _grasp.is_holding(value, data)]
+        side = full[0] if full else next(iter(readings))
+        holding, reading = bool(full), readings[side]  # between the open and the closed end
         msg = 'the %s gripper %s (joint %.3f rad)' % (side, 'holds something' if holding else 'is empty', reading)
         return {'isdone': holding, 'msg': msg, 'arm': side, 'gripper_rad': reading}
     return _result('grasp_succeed', steps)

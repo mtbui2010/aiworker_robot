@@ -39,3 +39,263 @@ skills:
     interruptible: true
     errors: [absent, hw_fault, software]
     version: "1.0"
+
+  # --- motion skills: need the scene server with MOTION=1; no stop route, so none is interruptible; no collision checking ---
+  - name: arm_joints
+    action: ArmJoints
+    description: Read the 7 joint angles of one arm, degrees.
+    params: {type: object, properties: {arm: {type: string, default: left, description: "left or right"}}, required: []}
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [hw_fault, software]
+    version: "1.0"
+
+  - name: arm_pose
+    action: ArmPose
+    description: "Read the tool pose of one arm in the base frame: x, y, z (m), rx, ry, rz (deg)."
+    params: {type: object, properties: {arm: {type: string, default: left}}, required: []}
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [hw_fault, software]
+    version: "1.0"
+
+  - name: movej
+    action: MoveJoints
+    description: "Move the joints of one arm: a named pose or 7 angles (deg), r0..r6 absolute, dr0..dr6 added."
+    params:
+      type: object
+      properties:
+        arm: {type: string, default: left}
+        inputs: {type: string, description: "pose name (ready, pick_ready, home) or 7 angles"}
+        r0: {type: number}
+        r1: {type: number}
+        r2: {type: number}
+        r3: {type: number}
+        r4: {type: number}
+        r5: {type: number}
+        r6: {type: number}
+        dr0: {type: number}
+        dr1: {type: number}
+        dr2: {type: number}
+        dr3: {type: number}
+        dr4: {type: number}
+        dr5: {type: number}
+        dr6: {type: number}
+        speed: {type: number, default: 1.0, description: "fraction of the maximum speed, (0, 1]"}
+      required: []
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: false
+    errors: [unreachable, blocked, hw_fault, timeout, software]
+    version: "1.0"
+
+  - name: movel
+    action: MoveLine
+    description: "Move one tool on a straight line in the base frame (m, deg); d* adds to the present value."
+    params:
+      type: object
+      properties:
+        arm: {type: string, default: left}
+        x: {type: number}
+        y: {type: number}
+        z: {type: number}
+        rx: {type: number}
+        ry: {type: number}
+        rz: {type: number}
+        dx: {type: number}
+        dy: {type: number}
+        dz: {type: number}
+        drx: {type: number}
+        dry: {type: number}
+        drz: {type: number}
+        speed: {type: number, default: 1.0}
+      required: []
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: false
+    errors: [unreachable, blocked, hw_fault, timeout, software]
+    version: "1.0"
+
+  - name: movet
+    action: MoveTool
+    description: "Move one tool on a straight line along its own axes: dx, dy, dz (m), rx, ry, rz (deg)."
+    params:
+      type: object
+      properties:
+        arm: {type: string, default: left}
+        dx: {type: number}
+        dy: {type: number}
+        dz: {type: number}
+        rx: {type: number}
+        ry: {type: number}
+        rz: {type: number}
+        speed: {type: number, default: 1.0}
+      required: []
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: false
+    errors: [unreachable, blocked, hw_fault, timeout, software]
+    version: "1.0"
+
+  - name: grip
+    action: Grip
+    description: "Open or close one gripper: open, close or an opening in mm. Opening drops what it holds."
+    params:
+      type: object
+      properties:
+        arm: {type: string, default: left}
+        inputs: {type: string, description: "open, close or mm"}
+        speed: {type: number, default: 1.0}
+      required: [inputs]
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: false
+    errors: [blocked, hw_fault, timeout, software]
+    version: "1.0"
+
+  - name: lift
+    action: Lift
+    description: "Move the lift to a height in m (0 = top), or lowest, highest, home."
+    params:
+      type: object
+      properties:
+        inputs: {type: string, description: "m, lowest, highest or home"}
+        speed: {type: number, default: 1.0}
+      required: [inputs]
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: false
+    errors: [blocked, hw_fault, timeout, software]
+    version: "1.0"
+
+  - name: dlift
+    action: LiftBy
+    description: "Move the lift by this many metres (negative = down)."
+    params:
+      type: object
+      properties:
+        inputs: {type: string, description: "metres to add"}
+        speed: {type: number, default: 1.0}
+      required: [inputs]
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: false
+    errors: [blocked, hw_fault, timeout, software]
+    version: "1.0"
+
+  - name: moveh
+    action: MoveHead
+    description: "Turn the head: names (down, left, ready ...) or ry (down +), rz (left +) in degrees."
+    params:
+      type: object
+      properties:
+        inputs: {type: string}
+        ry: {type: string, description: "pitch, degrees or a name"}
+        rz: {type: string, description: "yaw, degrees or a name"}
+        speed: {type: number, default: 1.0}
+      required: []
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: false
+    errors: [hw_fault, timeout, software]
+    version: "1.0"
+
+  - name: init_arm
+    action: InitArm
+    description: "Arms, lift and head to the ready pose, grippers open. Refused while a gripper holds something."
+    params: {type: object, properties: {speed: {type: number, default: 1.0}}, required: []}
+    pre: ["hand_empty()"]
+    hold: []
+    effects: []
+    verify: []
+    interruptible: false
+    errors: [blocked, hw_fault, timeout, software]
+    version: "1.0"
+
+  - name: find
+    action: Find
+    description: "Position of objects from the simulation's ground truth (not vision)."
+    params:
+      type: object
+      properties:
+        inputs: {type: string, description: "object names, comma separated: cube,cylinder"}
+        camera: {type: string, default: head_cam, description: "accepted, not used by ground truth"}
+      required: [inputs]
+    pre: []
+    hold: []
+    effects: ["found(?inputs)"]
+    verify: [{kind: symbolic}]
+    interruptible: true
+    errors: [absent, perception_unavailable, software]
+    version: "1.0"
+
+  - name: pick
+    action: Pick
+    description: "Pick up one object with the arm on its side; the arm goes to the pick stance first."
+    params:
+      type: object
+      properties:
+        inputs: {type: string, description: "the object name"}
+        arm: {type: string, default: auto, description: "auto, left or right"}
+        approach: {type: number, default: 0.1, description: "m above the object before going down"}
+        lift_height: {type: number, default: 0.1, description: "m to raise after closing"}
+        pitch: {type: string, default: auto, description: "auto or a forward tilt in degrees, 0..90"}
+      required: [inputs]
+    pre: ["found(?inputs)", "hand_empty()"]
+    hold: []
+    effects: ["holding(?inputs)", "not found(?inputs)", "not hand_empty()"]
+    verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed}]
+    interruptible: false
+    errors: [absent, unreachable, grasp_failed, blocked, hw_fault, timeout, software]
+    version: "1.0"
+
+  - name: place
+    action: Place
+    description: "Put the held object down: on another object or at x,y,z (where its centre should end up)."
+    params:
+      type: object
+      properties:
+        inputs: {type: string, description: "'target' or 'object>>target'; target = object name or x,y,z"}
+        arm: {type: string, default: auto}
+        approach: {type: number, default: 0.1}
+      required: [inputs]
+    pre: ["not hand_empty()"]
+    hold: []
+    effects: ["hand_empty()", "not holding(*)"]
+    # the gripper being empty does not prove the object is where it was wanted
+    verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed, expect: false}]
+    interruptible: false
+    errors: [absent, dropped, unreachable, blocked, hw_fault, timeout, software]
+    version: "1.0"
+
+  - name: grasp_succeed
+    action: Verify
+    description: "Read the grippers: isdone = something is held (arm=auto asks both)."
+    params: {type: object, properties: {arm: {type: string, default: auto}}, required: []}
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [hw_fault, software]
+    version: "1.0"

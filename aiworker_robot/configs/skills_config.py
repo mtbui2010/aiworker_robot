@@ -1,6 +1,23 @@
-"""Skill table read by robot_agent: skill name -> (module, function)."""
+"""Skill table read by robot_agent: skill name -> (module, function).
+
+The motion skills and find / pick / place need the scene server started with MOTION=1 (docs/motion_skills.md).
+"""
 
 SKILL_CONFIGS = {
     'scene_info': ('aiworker_robot.skills.scene', 'scene_info'),  # read the scene server's /scene
     'look': ('aiworker_robot.skills.scene', 'look'),  # render one camera of the scene
+    'arm_joints': ('aiworker_robot.skills.arm', 'arm_joints'),
+    'arm_pose': ('aiworker_robot.skills.arm', 'arm_pose'),
+    'movej': ('aiworker_robot.skills.arm', 'movej'),
+    'movel': ('aiworker_robot.skills.arm', 'movel'),
+    'movet': ('aiworker_robot.skills.arm', 'movet'),
+    'grip': ('aiworker_robot.skills.grip', 'grip'),
+    'lift': ('aiworker_robot.skills.lift', 'lift'),
+    'dlift': ('aiworker_robot.skills.lift', 'dlift'),
+    'moveh': ('aiworker_robot.skills.head', 'moveh'),
+    'init_arm': ('aiworker_robot.skills.init', 'init_arm'),
+    'find': ('aiworker_robot.skills.find', 'find'),  # simulation ground truth, not vision
+    'pick': ('aiworker_robot.skills.pick', 'pick'),
+    'place': ('aiworker_robot.skills.pick', 'place'),
+    'grasp_succeed': ('aiworker_robot.skills.pick', 'grasp_succeed'),
 }
