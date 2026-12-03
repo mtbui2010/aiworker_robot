@@ -4,11 +4,13 @@ Usage: python3 website/tools/make_figs.py   (run from the repo root)
 A marker pair `<!--fig:NAME-->` ... `<!--/fig-->` in a page is replaced by the SVG of SPECS[NAME].
 The drawing script is the block-diagram skill's fixed_diagram.py (path in DIAGRAM_DIR).
 """
+import os
 import re
 import sys
 from pathlib import Path
 
-DIAGRAM_DIR = "/media/cwroh-b/ws/workdir/claude-kit_wt_block-diagram-links/plugins/kit-dev/skills/block-diagram/scripts"
+# BLOCK_DIAGRAM_DIR, else a claude-kit checkout next to this repo
+DIAGRAM_DIR = os.environ.get("BLOCK_DIAGRAM_DIR") or str(Path(__file__).resolve().parents[3] / "claude-kit/plugins/kit-dev/skills/block-diagram/scripts")
 sys.path.insert(0, DIAGRAM_DIR)
 import fixed_diagram as fd  # noqa: E402
 
