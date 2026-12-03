@@ -5,7 +5,7 @@
 renders the cameras and answers `/scene`.
 
 ```
-dashboard --> API :8211 (python -m aiworker_robot.serve)  --skills scene_info, look--> scene server :9011
+dashboard --> API :8211 (python -m aiworker_robot.serve)  --skills (docs below)--> scene server :9011
 dashboard <-- /ws/camera  <-- API <-- ROS 2 topics /aiworker/<camera>/image_raw (10 Hz) <-- scene server :9011
                                       (fallback without rclpy: API --POST /camera/<name> (connection type http)--> scene server)
 ```
@@ -14,8 +14,14 @@ dashboard <-- /ws/camera  <-- API <-- ROS 2 topics /aiworker/<camera>/image_raw 
 
 In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy). It then shows:
 
-- 2 skills (`GET /skills`): `scene_info` (reads the scene: name, cameras, graspable items) and `look` (renders one camera,
-  parameter `camera`, default `head_cam`, and reports the image size).
+- 16 skills (`GET /skills`; `configs/manifest.yaml` declares each one):
+
+  | Skills | Needs |
+  |---|---|
+  | `scene_info`, `look` (parameter `camera`, default `head_cam`) | the scene server |
+  | `find` (positions from the simulation's ground truth, not vision) | the scene server |
+  | `arm_joints`, `arm_pose`, `movej`, `movel`, `movet`, `grip`, `lift`, `dlift`, `moveh`, `init_arm` (docs/motion_skills.md) | `MOTION=1` (docs/motion_sim.md) |
+  | `pick`, `place`, `grasp_succeed` (docs/pick_place.md) | `MOTION=1` |
 - 4 cameras (`GET /connects`): `head_cam`, `wrist_l_cam`, `wrist_r_cam`, `overview` (the robot seen from outside). They are
   `ros_topic` connections with `is_camera: true` (the same shape as kcare's): robot_agent subscribes to
   `/aiworker/<camera>/image_raw` (`sensor_msgs/msg/Image`, rgb8, 640x480) and the dashboard shows live streams (`/ws/camera/<id>`
@@ -40,7 +46,7 @@ In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy).
 | What | File |
 |---|---|
 | skill table, manifest, adapter | `aiworker_robot/configs/` (`manifest.yaml` follows `profile/ffw_bg2.yaml`; `tests/test_robot_pack.py` keeps them equal) |
-| the two skills | `aiworker_robot/skills/scene.py` (stdlib only; the scene server address is `AIWORKER_SCENE_URL`, default `http://127.0.0.1:9011`) |
+| the skills | `aiworker_robot/skills/` (table in `configs/skills_config.py`; the scene server address is `AIWORKER_SCENE_URL`, default `http://127.0.0.1:9011`) |
 | site folder (active location, camera connections) | `aiworker_robot/site.py` |
 | camera topic names, rate | `aiworker_robot/configs/camera_topics.yaml`, read by `aiworker_robot/camera_topics.py` |
 | ROS camera publisher (scene server side) | `sim/scripts/camera_publisher.py` |

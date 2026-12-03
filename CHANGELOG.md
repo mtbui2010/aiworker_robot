@@ -1,5 +1,18 @@
 # Changelog
 
+## manipulation branch: motion, find, pick and place in the MuJoCo sim (not merged)
+
+- `MOTION=1` (default off): the scene server serves joint states, tool poses and moves (`sim/scripts/motion_provider.py` over
+  robot_body's kinematics and MotionManager), compensates the robot's gravity and binds 127.0.0.1; `run_scene.sh` / `make run SIM=mujoco`
+  pass it through (docs/motion_sim.md). Needs robot_body's `manipulation` branch (kinematics, motion routes).
+- 14 new skills registered and declared in the manifest (arm_joints ... grasp_succeed); `find` reads the simulation's ground truth.
+- `pick` works from a declared stance (new pose `pick_ready`, lift at the bottom) and judges the grasp 4 s after the lift;
+  `place` releases at the height the held object is seen to hang at; `init_arm` refuses while a hand holds something and
+  raises a low lift first. `grasp_succeed` asks both hands by default.
+- `profile/ffw_bg2.yaml`: `tool_frame`, `sim_motion` (assumed). `ready` and the scenes are unchanged.
+- Changed on purpose, with the owner's approval: the three assertions that listed exactly `scene_info`, `look`.
+- Measured results and limits: docs/pick_place.md. Not run in the container.
+
 ## aiworker-issac-auto branch: `make run SIM=issac` installs what is missing (not merged)
 
 - `make run SIM=issac` = `ensure-issac` first (new `aiworker_container.sh ensure-issac`): container `aiworker_<distro>` (made if missing),

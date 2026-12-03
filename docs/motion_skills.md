@@ -1,7 +1,8 @@
 # Motion skills
 
 Degrees and metres; base frame = the sim world. They talk to the motion routes of the scene server (robot_body `HttpDoor`
-with `motion=`; address `AIWORKER_SCENE_URL`) through `skills/_motion_client.py`. Every skill returns `{isdone, msg, ...}`,
+with `motion=`, on with `MOTION=1`, docs/motion_sim.md; address `AIWORKER_SCENE_URL`) through `skills/_motion_client.py`.
+Every skill returns `{isdone, msg, ...}`,
 never raises, and refuses a parameter it does not know. `speed` is a fraction (0, 1] of the profile's `max_velocity`.
 
 | Skill | Parameters | Notes |
@@ -13,7 +14,7 @@ never raises, and refuses a parameter it does not know. `speed` is a fraction (0
 | `grip` | `inputs` = `open`, `close` or mm | a close that stops after moving: done, `blocked: true` |
 | `lift`, `dlift` | m, `lowest`, `highest`, `home`; metres to add | clipped to the range, said in `msg` |
 | `moveh` | names, `ry` (down +), `rz` (left +) | clipped, said in `msg` |
-| `init_arm` | | arms, then lift and head, to pose `ready`; grippers open (drops what is held) |
+| `init_arm` | | arms, then lift and head, to pose `ready`; grippers open. Refused while a gripper holds something; a lift below the ready height is raised first |
 
 ## Limits to know
 
@@ -23,3 +24,7 @@ never raises, and refuses a parameter it does not know. `speed` is a fraction (0
 - `blocked` cannot tell an object from another cause of a stop (the provider only says it did not reach the target):
   check what is held (`grasp_succeed`). Closing again on a held object does not move, so it is reported as failed.
 - Collisions are not checked by these skills.
+- `ready` at its own lift height (-0.3) puts the hands inside the workbench: `init_arm` and `movej ready` can push or knock
+  over what is there. `pick_ready` is the pose that is clear of the benches at every lift height.
+- A half-open empty gripper reads as holding (`init_arm`, `pick` refuse): there is no force sensor. For the first seconds
+  after the sim starts the hands press the bench and the fingers can read as holding.

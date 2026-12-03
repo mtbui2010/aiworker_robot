@@ -38,7 +38,7 @@ stub scene (no mujoco). Replies are JSON unless noted; every error is `{"error":
    builds the backend and the door. The parity test runs unchanged against the door (the stub backend replaces the stub scene).
 2. The door listens on `127.0.0.1` by default (robot_body rule for robot-commanding services); the container sets `API_HOST` as today.
 3. Ports come from the registry (slot 1: scene 9011 humble / 9012 jazzy, see profile `ports.slot`); no new port numbers.
-4. `/joint_states` over HTTP is NOT added here: the ROS door already carries it; add only when the dashboard asks.
+4. `/joint_states` and the move routes over HTTP exist only with `MOTION=1` (docs/motion_sim.md); without it these paths are 404 as before.
 
 ## Open points
 - `/scene` item list is scene data; whether robot_body owns a `SceneInfo` protocol or the robot repo keeps it is for the owner.
