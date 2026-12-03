@@ -73,7 +73,11 @@ def build_provider(model, data, profile_path, **options):
         for name, value in targets.items():
             data.ctrl[actuators[name]] = value
 
-    return MotionProvider(robot, chains, support, settings, read_state, write_targets, **options)
+    def read_commands():  # what the actuators are told right now, also the values set at load
+        return {name: float(data.ctrl[actuators[name]]) for name in addresses if name in actuators}
+
+    return MotionProvider(robot, chains, support, settings, read_state, write_targets,
+                          read_commands=read_commands, **options)
 
 
 def _arm_joints(model, link, other_links):
@@ -92,12 +96,15 @@ def _arm_joints(model, link, other_links):
 class MotionProvider:
     """Thread safe: the door threads submit and wait, the physics thread ticks."""
 
-    def __init__(self, profile, chains, support, settings, read_state, write_targets, stall_s=10.0):
+    def __init__(self, profile, chains, support, settings, read_state, write_targets, stall_s=10.0,
+                 read_commands=None):
         self._profile = profile
         self._chains = chains            # {arm: robot_body Chain}
         self._support = support          # {arm: joints below the arm that move its tool (the lift)}
         self._settings = settings
         self._read, self._write = read_state, write_targets  # called by the physics thread only
+        self._read_commands = read_commands  # the same thread; None = the commands are not known
+        self._commands = read_commands() if read_commands else None
         self._stall_s = stall_s          # wall seconds without a tick before a move gives up
         self._slides = {j.name for j in profile.joints if j.kind == SLIDE_KIND}
         # two managers because the slow lift needs longer to settle than the arms and grippers
@@ -117,6 +124,8 @@ class MotionProvider:
         targets = self._turns.update(dt, state)
         targets.update(self._lift.update(dt, state))
         self._write(targets)
+        if self._read_commands:
+            self._commands = self._read_commands()  # a new dict each time, so readers need no lock
         self._ticks += 1
         self._sim_s += dt
 
@@ -125,6 +134,16 @@ class MotionProvider:
         """{joint: position} as of the last tick."""
         names = self._profile.names()
         return dict(zip(names, self._turns.positions(names)))
+
+    def joint_commands(self):
+        """{joint: commanded target} of the joints no running move is using, or None when not known.
+
+        A resting joint away from its command stopped short of it: something is in the way."""
+        if self._commands is None:
+            return None
+        with self._claim_lock:
+            busy = set().union(*(moving for moving, _ in self._claims))
+        return {name: value for name, value in self._commands.items() if name not in busy}
 
     def _chain(self, arm):
         if arm not in self._chains:
@@ -180,15 +199,23 @@ class MotionProvider:
     def _run(self, targets, speed_scale, tolerance):
         """One timed goal per joint kind; the result reports where the joints really are."""
         goals = []
-        for manager, names, band in (
-                (self._turns, [n for n in targets if n not in self._slides], tolerance),
-                (self._lift, [n for n in targets if n in self._slides], self._settings.slide_tolerance_m)):
-            if names:
-                goals.append((manager, manager.submit(names, [targets[n] for n in names], speed_scale, band)))
-        failed, final = None, {}
-        for manager, goal in goals:
-            if not self._wait(goal):
+        try:
+            for manager, names, band in (
+                    (self._turns, [n for n in targets if n not in self._slides], tolerance),
+                    (self._lift, [n for n in targets if n in self._slides], self._settings.slide_tolerance_m)):
+                if names:
+                    goal = manager.submit(names, [targets[n] for n in names], speed_scale, band)
+                    goals.append((manager, goal))
+            return self._outcome(goals)
+        finally:  # no goal outlives the claim on its joints; canceling a finished goal does nothing
+            for manager, goal in goals:
                 manager.cancel(goal)
+
+    def _outcome(self, goals):
+        """Wait for the submitted goals and put their results together."""
+        failed, final = None, {}
+        for _, goal in goals:
+            if not self._wait(goal):
                 return _result(False, 'aborted', 'the physics is not stepping; the move was canceled', {})
             final.update(goal.final)
             if goal.state != 'succeeded' and failed is None:
