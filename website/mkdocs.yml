@@ -1,0 +1,60 @@
+site_name: aiworker_robot
+site_description: "The robot package of the ROBOTIS AI Worker (FFW-BG2): MuJoCo workshop scenes and an API for robot_agent."
+site_url: https://mtbui2010.github.io/aiworker_robot/
+repo_url: https://github.com/mtbui2010/aiworker_robot
+repo_name: mtbui2010/aiworker_robot
+edit_uri: edit/main/website/docs/
+copyright: aiworker_robot documentation
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.suggest
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+  icon:
+    repo: fontawesome/brands/github
+
+extra_css:
+  - assets/fixed-diagram.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Quick start: quick-start.md
+  - Scenes: scenes.md
+  - The API for robot_agent: api.md
+  - Profiles: profiles.md
+  - Containers and Isaac: containers.md
+  - Roadmap: roadmap.md
