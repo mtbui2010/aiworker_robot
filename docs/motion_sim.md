@@ -8,6 +8,11 @@ network address, reaches the API only when you give `API_HOST=<address>` on the 
 exported shell variable on purpose; `run_scene.sh` and `scene_server.py` called by hand take it from the environment). With
 motion off `API_HOST` opens the API and the scene server; with motion on it opens the API only.
 
+**Who may command** (`make api-list | api-add URL=... | api-delete URL=... | api-set URL="..." HOST=...`; robot_agent
+`docs/safety.md`): `make api-set HOST=0.0.0.0` is remembered in the robot_agent checkout and opens the **API only** at
+later runs (never the scene server); `API_HOST=` is for one run. Commands over HTTP are accepted from local-network
+callers that are programs, trusted dashboards or pages of the same address; stopping is always accepted.
+
 ```
 make run SIM=mujoco                          # container: motion on; MOTION=0 for the background scene only
 MOTION=1 SCENE=workbench_pick_place PORT=19011 python sim/scripts/scene_server.py   # no docker (python with mujoco)

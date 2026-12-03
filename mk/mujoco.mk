@@ -4,11 +4,16 @@
 
 # environment handed to the scene script inside the container
 SCENE_PORT ?= $(ROSENV_SCENE_PORT)
-SCENE_ENV = -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)$(if $(SCENE_MOTION), -e MOTION=$(SCENE_MOTION))$(if $(GIVEN_API_HOST), -e API_HOST=$(GIVEN_API_HOST))
+SCENE_ENV = -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)$(if $(SCENE_MOTION), -e MOTION=$(SCENE_MOTION))$(if $(GIVEN_API_HOST), -e API_HOST=$(GIVEN_API_HOST))$(if $(SAVED_API_HOST), -e API_SAVED_HOST=$(SAVED_API_HOST))
 SCENE_MOTION = $(MOTION)
 # API_HOST counts only when given on the make command line or in env.local.mk: one exported in the shell for something
 # else must not open the motion API to the network
 GIVEN_API_HOST = $(if $(filter command file,$(origin API_HOST)),$(API_HOST))
+# who may command (make api-*, robot_body's mk/dashboards.mk): the file of the robot_agent the container mounts; the host
+# remembered there by `make api-set HOST=0.0.0.0` opens the API (never the scene server) when no API_HOST is given
+API_AGENT_DIR = $(AIWORKER_PARENT)/robot_agent
+API_HOST_SAVED = 1
+SAVED_API_HOST = $(if $(GIVEN_API_HOST),,$(filter 0.0.0.0,$(API_HOST_NOW)))
 # one call of the scene script inside the container (cwd /sim = the sim/ folder)
 SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(AIWORKER_SIM_CONTAINER) bash scripts/run_scene.sh
 # IS_RUNNING (the container is running: exit 0) and SIM_GUARDED come from robot_body's mk/sim_guard.mk (included by the Makefile)
@@ -70,7 +75,7 @@ RUN_API_HOST = $(or $(filter-out 0.0.0.0,$(GIVEN_API_HOST)),127.0.0.1)
 RUN_SCENE_HOST = $(if $(filter 1,$(RUN_MOTION)),127.0.0.1,$(RUN_API_HOST))
 # motion off with API_HOST=0.0.0.0 opens the scene server too: the note says so (the address shown stays 127.0.0.1)
 RUN_OPEN_NOTE = $(if $(filter 1,$(RUN_MOTION)),,$(if $(filter 0.0.0.0,$(GIVEN_API_HOST)), (also on the network)))
-RUN_MOTION_NOTE = motion $(if $(filter 1,$(RUN_MOTION)),on,off)$(if $(GIVEN_API_HOST),$(RUN_OPEN_NOTE), (loopback only))
+RUN_MOTION_NOTE = motion $(if $(filter 1,$(RUN_MOTION)),on,off)$(if $(or $(GIVEN_API_HOST),$(SAVED_API_HOST)),$(RUN_OPEN_NOTE), (loopback only))
 define RUN_SPEC_mujoco
 robot=aiworker
 mode=mujoco
@@ -82,4 +87,5 @@ note=$(RUN_MOTION_NOTE)
 log=$(AIWORKER_SIM_CONTAINER):/sim/out/api_$(PORT).log
 stop=make terminate $(PORT) $(SCENE_PORT)
 timeout=30
+$(call API_REPORT,$(or $(GIVEN_API_HOST),$(SAVED_API_HOST),127.0.0.1))
 endef

@@ -89,6 +89,7 @@ class RunVerdictTest(unittest.TestCase):
         env = {k: v for k, v in os.environ.items() if k not in skip}
         env.update(FAKE=fake, FAKE_SIM=str(self.sim))
         command = ['make', *words, 'DOCKER=' + str(self.docker), 'AUTO_INSTALL=0', 'PY=' + sys.executable,
+                   'AIWORKER_PARENT=' + str(self.sim),
                    'RUN_VERDICT_LOG_DIR=' + str(self.sim / 'logs')]
         done = subprocess.run(command, cwd=str(ROOT), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True, timeout=90)

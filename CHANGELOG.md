@@ -1,5 +1,12 @@
 # Changelog
 
+## unify branch: who may command (security behaviour change, not merged)
+
+- With robot_agent `unify`, commands and the e-stop clear need a local-network caller that is a program, a trusted
+  dashboard or a page of the same address. `make api-list|add|delete|set`; `api-set HOST=0.0.0.0` is remembered and opens
+  the API only; default stays 127.0.0.1; `make run` prints who may command; the API ignores `X-Forwarded-*`.
+- Not changed: the scene server and its service routes keep their own checks.
+
 ## unify branch: the MuJoCo sim is a robot_body unified robot service (not merged)
 
 New: `robot.yaml` + `variants/` (what the robot can do), `aiworker_robot/mujoco_driver.py`, `service.py`, `scene_manifest.py`,

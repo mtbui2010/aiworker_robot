@@ -75,7 +75,8 @@ def main(argv=None):
     print('aiworker_robot API on %s:%d, scene server expected on port %d, configs %s, cameras %s (ROS_DOMAIN_ID=%s)'
           % (args.host, args.port, args.scene_port, config_dir, kind, os.environ.get('ROS_DOMAIN_ID', 'default')), flush=True)
     import uvicorn
-    uvicorn.run(app, host=args.host, port=args.port, log_level='info')
+    # the caller's address decides who may command: never take it from X-Forwarded-For
+    uvicorn.run(app, host=args.host, port=args.port, log_level='info', proxy_headers=False)
     return 0
 
 
