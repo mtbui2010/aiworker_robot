@@ -16,6 +16,22 @@
   `pick` goes back above after a failed way down; a stalled move cancels all its goals.
 - Measured results and limits: docs/pick_place.md. Not run in the container.
 
+## terminate-by-port branch: `make terminate <port>` (not merged)
+
+- `make terminate` is now robot_body's one command: `make terminate 8211` (also several ports; `PORT=8211` works too) stops whatever listens on
+  that TCP port, ignores `SIM` and `ROS_DISTRO`, has no default port (none = usage line, exit 2). By the owner's decision it no longer checks that the
+  process is ours. Ports: real 8210 (no launcher yet), mujoco 8211, issac 8212; scene 9011 humble / 9012 jazzy are separate listeners, so
+  `make run SIM=mujoco` needs two ports to stop. `run` keeps its own restart (`terminate-mujoco`, `terminate-issac`, `run_scene.sh` refusal of a foreign
+  listener); those targets do not use the `terminate` goal. `REAL_TERMINATE` is unused.
+- Port-busy guard: `run SIM=mujoco|issac` asks robot_body's `owner kill --ask` on the host about `SCENE_PORT`/`PORT` before the container starts a
+  server (tty: asked; no tty: refuse with the block + hint; `YES=1`: stop and go on). The repo's own previous run is still restarted silently;
+  `run_scene.sh`'s refusal stays. Golden `run_sim_dryrun.txt`: the guard line in the 4 run blocks (robot_body path normalised to `<ROBOT_BODY>`).
+- `mk/common.mk`: the default `PORT` is not defined for a pure `make terminate` (it would have been 8210/8211, the robot's own port).
+- Tests: new `tests/test_terminate_port.py` (no port -> exit 2; one, several ports, the alias, SIM/ROS_DISTRO ignored, a harmless listener stopped and a
+  bystander untouched; `run` restart not a port kill). Changed on purpose: `test_run_split.py` and `test_makefile.py` (no real-robot refusal for
+  terminate), `test_sim_ctl_shared.py` + golden `sim_ctl_dryrun.txt` (the two `terminate` blocks are now `terminate-mujoco`, same text), golden
+  `run_sim_dryrun.txt` (only the two `stop:` hints of `run SIM=issac`: `make terminate-issac`: the view has no port).
+
 ## aiworker-issac-auto branch: `make run SIM=issac` installs what is missing (not merged)
 
 - `make run SIM=issac` = `ensure-issac` first (new `aiworker_container.sh ensure-issac`): container `aiworker_<distro>` (made if missing),

@@ -1,6 +1,6 @@
-### terminate humble
+### terminate-mujoco humble
 if [ "$(echo container inspect -f '{{.State.Status}}' aiworker_humble 2>/dev/null)" = running ]; then echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_humble bash scripts/run_scene.sh stop; else echo "container aiworker_humble is not running: nothing to stop"; fi
-### terminate jazzy
+### terminate-mujoco jazzy
 if [ "$(echo container inspect -f '{{.State.Status}}' aiworker_jazzy 2>/dev/null)" = running ]; then echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 aiworker_jazzy bash scripts/run_scene.sh stop; else echo "container aiworker_jazzy is not running: nothing to stop"; fi
 ### status humble
 if [ "$(echo container inspect -f '{{.State.Status}}' aiworker_humble 2>/dev/null)" = running ]; then echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_humble bash scripts/run_scene.sh status; else echo "container aiworker_humble is not running"; fi
