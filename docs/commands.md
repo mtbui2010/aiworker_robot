@@ -8,7 +8,7 @@ Run `make help` for the list. Nothing here needs sudo. Docker and ROS steps are 
 |---|---|---|
 | `SIM` | empty = real robot | `mujoco` or `issac`; no SIM with run/status/logs = the real robot (no launcher yet: refused) (`issac` needs `mk/issac.mk`, else "SIM=issac not available") |
 | `ROS_DISTRO` | `humble` | `humble` or `jazzy`; read from `sim/docker/ros/<ROS_DISTRO>.env` (domain id, port, pins) |
-| `ROBOT` | `ffw_bg2` | must have `profile/<ROBOT>.yaml` |
+| `ROBOT` | `ffw_bg2` | a variant `variants/<ROBOT>.yaml`; a skeleton (`ffw_sg2`, `ffw_sh5`) is refused with `FAILED` |
 | `SCENE` | `workbench_pick_place` | scene started by `sim/scripts/run_scene.sh` |
 | `PORT`, `ROS_ID` | from the release file | `PORT`: the robot_agent API, from robot_body's registry by the SIM mode (mujoco 8211, issac 8212, the same for humble and jazzy; real robot 8210, no launcher yet); `ROS_ID`: humble 51, jazzy 52. `PORT=` on the command line wins |
 | `SCENE_PORT` | from the release file | the MuJoCo scene server behind the API: humble 9011, jazzy 9012 |
@@ -50,3 +50,9 @@ The dispatch is thin: the `Makefile` sets `SIM_DEFAULT=mujoco` and `SIM_OWN_MODE
   ran all its steps; `RUNNING` only with a window (`ISSAC_ARGS=--gui`); else `FAILED` with the last line of `view.log`.
 - real robot (no `SIM`): `FAILED aiworker real: ... no launcher wired yet`.
 `RUN_VERDICT=0` switches the verdict off.
+
+## `run` is a live service, `check` is a one-shot
+- `make run SIM=<mode>` always means a live service with the robot's HTTP interface. `SIM=issac` has none yet: `FAILED`, exit != 0.
+- `make check SIM=mujoco [PY=<python with mujoco>] [CHECK_PORT=n]`: the service on loopback without docker, used once, stopped.
+- `make check SIM=issac [ISSAC_ARGS=--gui]`: the Isaac view that `run` used to start (docs/isaac.md).
+

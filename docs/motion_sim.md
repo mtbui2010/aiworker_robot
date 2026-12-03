@@ -12,22 +12,35 @@ MOTION=1 SCENE=workbench_pick_place PORT=19011 python sim/scripts/scene_server.p
 python -m aiworker_robot.serve --port 18011 --scene-port 19011                      # the API (python with robot_agent)
 ```
 
+The scene server is the robot service of robot_body's unified API (`aiworker_robot/service.py` over
+`aiworker_robot/mujoco_driver.py`); `robot.yaml` declares what the robot can do, `ROBOT` picks a variant.
+
 | With `MOTION=1` | |
 |---|---|
-| routes | `GET /joint_states` (with `commands`: what each resting joint was told), `GET /tool_pose`, `POST /move_joints`, `POST /move_cartesian` (robot_body docs/http_door.md) |
-| address | the scene server binds `127.0.0.1` only (these routes command the robot; there is no authentication). `run_scene.sh` also puts the API on `127.0.0.1` unless `API_HOST` is given; that opens the API, never the scene server |
+| unified routes | `GET /health /capabilities /state /camera/<name>.png /map`, `POST /command /cancel /estop /estop/clear` (robot_body docs/contract.md) |
+| old routes (adapters) | `GET /joint_states` (with `commands`: what each resting joint was told), `GET /tool_pose`, `POST /move_joints`, `POST /move_cartesian` (`sim/scripts/motion_provider.py`) |
+| address | the scene server binds `127.0.0.1` only (there is no authentication). `run_scene.sh` also puts the API on `127.0.0.1` unless `API_HOST` is given; that opens the API, never the scene server |
 | physics | the robot's own weight is compensated (without it the arms sag and the tool ends 19-43 mm low); what a hand carries still weighs |
-| code | `sim/scripts/motion_provider.py` over robot_body's `Chain`, `linear_path`, `MotionManager` |
 
-## What a move answers
-- `succeeded` only when the joints are within tolerance; a straight line also only when the tool is within 10 mm / 0.03 rad.
-- `aborted`: the target was not reached (something in the way, or a closing gripper on an object). The command stays on the
-  actuators: a gripper keeps squeezing, a blocked arm keeps pushing within its force limit.
-- `unreachable`: no inverse kinematics along the whole straight line; nothing moved.
-- `busy`: another running move uses one of these joints (a straight line also reserves the lift). Nothing was started.
-- 400: unknown arm or joint, or a target outside the joint limits (never clipped silently).
+## What a command answers
+`{ok, code, msg, status, final, device, data}`; `status` is one of:
+- `succeeded`: the MEASURED joints (for a straight line also the tool, 10 mm / 0.03 rad) are within tolerance.
+- `aborted` (`blocked`): the target was not reached. A gripper close that stops on something is `succeeded` with `data.blocked`.
+- `rejected` (`unreachable`): over a limit (never clipped) or no solution along the whole straight line; nothing moved. The old
+  routes answer 400 for a limit and `status: unreachable` for a line.
+- `busy`: another running command uses one of these parts (a straight line also holds the lift still).
+- `timeout`, `canceled`, `estopped`: the motion was stopped. The emergency stop latches until `/estop/clear`.
+- `unsupported`: not something this robot does (a base command), or motion is off.
 
-Tool frame and tolerances are facts in `profile/ffw_bg2.yaml` (`hardware_facts.tool_frame`, `.sim_motion`), mostly `assumed`.
+## Check without docker
+`make check SIM=mujoco PY=<python with mujoco>` (= `tests/live_smoke.py --port N`): starts the service on a loopback port,
+health, capabilities, state, one move, one rejected move, one cancel, stop.
+
+## Scene manifest
+At start the server writes `sim/out/manifest/<scene>.json` (bodies, geoms, cameras of the compiled model, for another engine) with
+the hash of the scene files, `scene_loader.py` and `assets.lock`; it is rebuilt when one differs. `SCENE_MANIFEST_DIR` moves it.
 
 ## Limits
-No collision checking, no stop route, no velocity feedback; the lift creeps (a lift move may take 10 s after its curve).
+No collision checking, no velocity feedback; the lift creeps and a few lift moves end up to 17 mm short (`aborted`).
+robot_agent's Stop button does not cancel a command that is already running in the service (it has no hook for that); the
+emergency stop does.

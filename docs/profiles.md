@@ -53,3 +53,8 @@ Note: the inheritance key is `extends`, not `base`, because `base` is the robot'
   To unify later: give robot_body's profile the fields it lacks (payload, gripper model, camera model), then read the old keys from it and drop `hardware_facts`.
 - Ports: `ports.slot: 1` gives real API 8210, sim API 8211 (mujoco) / 8212 (issac) for both distros, scene 9011/9012, ROS domain 51/52, proof 8111/8112 and 61/62 (robot_body registry);
   the test compares them with `sim/docker/ros/*.env` and `reserved.txt`. The HTTP door of the scene server: docs/http_door.md.
+
+## robot.yaml
+What the robot service may command (joints, limits, tool frames, grippers, cameras, tolerances, timeouts) is `robot.yaml`
+with `variants/<name>.yaml` (robot_body docs/contract.md). `tests/test_declaration.py` fails when it drifts from the profile.
+

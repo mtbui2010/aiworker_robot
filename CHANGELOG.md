@@ -1,5 +1,39 @@
 # Changelog
 
+## unify branch: the MuJoCo sim is a robot_body unified robot service (not merged)
+
+New: `robot.yaml` + `variants/` (what the robot can do), `aiworker_robot/mujoco_driver.py`, `service.py`, `scene_manifest.py`,
+the unified routes (`/health`, `/capabilities`, `/state`, `/command`, `/cancel`, `/estop`, `/estop/clear`, `/camera/<name>.png`),
+robot pack hooks `estop`, `estop_clear`, `body_capabilities`, `make check SIM=mujoco|issac`, `tests/behaviour`, `tests/live_smoke.py`.
+Needs robot_body with `robot_body.unified` (its `unify` branch).
+
+Behaviour changes:
+- Over a limit is REJECTED (`rejected`, code `unreachable`; slack 0.002), never clipped: `lift`, `dlift`, `moveh` and `grip` used
+  to clip and say so in `msg`; `movej` and the arm refused already.
+- Motion skills return `code` on failure (`unreachable`, `blocked`, `timeout`, `cancelled`, `estop`, `busy`, `unsupported`,
+  `hw_fault`); the manifest lists them. A straight line with no solution is `status: rejected` there.
+- A gripper close that stops on something is judged by the service: success with `blocked: true` (the old routes too).
+- Old routes (`/move_joints`, `/move_cartesian`) are adapters: the arm joints move first, then each gripper, the first failure ends;
+  replies gain `code` and `blocked`; new statuses `timeout`, `canceled`, `estopped`, `unsupported`; bad input stays 400.
+- Success is judged from the measured state; tolerances, timeouts (2 x planned + 15 s, 12 s without progress) and speeds come from
+  `robot.yaml` for every joint. A move is a constant-speed ramp (before: a smoothstep curve). A timeout or cancel stops the motion.
+- Emergency stop: `POST /estop` stops and latches until `POST /estop/clear`; `POST /cancel` ends a running move.
+- `GET /health` adds `ok` from the state's age, `state_age_s`, `camera_age_s`, `estopped`, `mode`, `unsupported`.
+- Motion off (`MOTION=0`): the old motion routes are 404 as before, `/state` and `/capabilities` answer, commands are `unsupported`.
+- Motion on: a non-loopback `API_HOST` is refused; a POST naming a foreign `Origin` is refused (except `/estop`).
+- ROS topics and snapshots serve only the cameras `robot.yaml` declares. A physics thread that stops for 10 s is reported as lost
+  state. SIGTERM stops the robot before the process ends.
+- The skills' HTTP client waits 600 s for a move (before 180 s) and then sends a cancel.
+- `ROBOT` names `variants/<ROBOT>.yaml`; `ffw_sg2` and `ffw_sh5` are skeletons and `make run` refuses them with a `FAILED` line.
+- `make run SIM=issac` now FAILS ("live Isaac service not built yet"); the old view (also `ISSAC_ARGS=--gui`) is `make check SIM=issac`.
+- The scene server writes `sim/out/manifest/<scene>.json` from the compiled model and rebuilds it when the scene, an include or
+  asset, `scene_loader.py` or `assets.lock` changed; a missing one stops the start and is named.
+- `profile/ffw_bg2.yaml` lost `hardware_facts.tool_frame` and `.sim_motion` (now in `robot.yaml`).
+- Tests changed on purpose: motion provider and motion command tests (adapter over the core's fake driver), skill tests (rejected
+  instead of clipped, `/command` wire), `/health` in the parity recordings, `run`/`check` of Isaac in the make tests, the dry-run golden.
+- Known, unchanged: in `workbench_pick_place` the `ready` pose rests the hands on the bench (a straight line from there can fail),
+  and a few lift moves end up to 17 mm short (reported `aborted` / `blocked`).
+
 ## run-summary branch: motion on by default, `make run` ends with a verdict (not merged)
 
 - `make run SIM=mujoco` now has motion ON by default (owner's request); `MOTION=0` turns it off. With motion the API and the scene

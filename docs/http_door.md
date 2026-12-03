@@ -1,6 +1,7 @@
 # HttpDoor: the scene server as a robot_body door (design note)
 
-Status: DONE (round 3). `sim/scripts/scene_server.py` loads the scene, steps the physics and serves through robot_body's `HttpDoor` (robot_body docs/http_door.md); routes, URLs and JSON are unchanged. Set `ROBOT_BODY_DIR=<robot_body checkout>` (or PYTHONPATH) so it can import robot_body. The only difference: the per-request log line on stderr is no longer written.
+Status: the scene server is now the unified robot service (`aiworker_robot/service.py`, docs/motion_sim.md); the routes below are kept, `/health` has
+more keys. History (round 3): `sim/scripts/scene_server.py` loads the scene, steps the physics and serves through robot_body's `HttpDoor` (robot_body docs/http_door.md); routes, URLs and JSON are unchanged. Set `ROBOT_BODY_DIR=<robot_body checkout>` (or PYTHONPATH) so it can import robot_body. The only difference: the per-request log line on stderr is no longer written.
 
 Later addition: the scene server also publishes the four cameras as ROS 2 image topics (docs/api.md); the HTTP routes and the parity recordings are unchanged.
 
