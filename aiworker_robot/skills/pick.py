@@ -5,6 +5,7 @@ frame, angles degrees. The grasp geometry and its assumptions are data (configs/
 no force or contact sensing: "holding" means the gripper joint stopped between open and closed.
 """
 import importlib
+import time
 from types import SimpleNamespace
 
 from aiworker_robot.skills import _grasp, _robot_data, _stance
@@ -150,6 +151,7 @@ def _close_and_lift(robot, arm, body, tool_point, pitch, lift_height, data, rest
     if not lifted['isdone']:
         state = 'holding' if _holding(robot, arm, data) else 'not holding'
         raise _Failed('lift failed (the %s gripper is %s %s): %s' % (arm, state, body, lifted.get('msg')))
+    time.sleep(data['hold_check_s'])  # a heavy object may still be sliding out: judge it afterwards
     reading = _reading(robot, arm, data)
     if _grasp.is_holding(reading, data):
         return reading
