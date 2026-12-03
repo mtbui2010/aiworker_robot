@@ -9,6 +9,7 @@
   "pad_offset_m": {"value": 0.012, "source": "assumed", "ref": "how far the middle of the finger pads sits behind the tool point along the tool axis; measured on the sim finger meshes as 11.3 mm at half closed (it varies with the opening)"},
   "pitch_deg_candidates": {"value": [0, 30, 45, 60, 75], "source": "assumed", "ref": "top-down first, then tilted forward: top-down could not reach the scene items in an offline IK check of the sim model"},
   "clearance_m": {"value": 0.01, "source": "assumed", "ref": "gap left under a placed object when the gripper opens"},
+  "stance": {"value": {"lift_joint": "lift_joint", "pose": "pick_ready", "lift_travel_m": 0.0, "lift_pick_m": -0.5}, "source": "assumed", "ref": "where pick works from: pose of profile/ffw_bg2.yaml and the lift at the bottom, from an offline reach study of the sim model (the items are out of reach at higher lifts)"},
   "objects": {
     "pick_cube": {"width_m": 0.04, "top_m": 0.02, "bottom_m": 0.02, "source": "sourced", "ref": "sim/scenes/workbench_pick_place.xml"},
     "pick_cylinder": {"width_m": 0.06, "top_m": 0.04, "bottom_m": 0.04, "source": "sourced", "ref": "sim/scenes/workbench_pick_place.xml"},

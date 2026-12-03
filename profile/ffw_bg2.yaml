@@ -452,6 +452,23 @@ poses:  # named poses beyond home; plain numbers inside the limits; joints not l
     arm_r_joint1: 0.0
     arm_r_joint2: -0.15
     arm_r_joint4: -1.3
+  pick_ready:  # assumed: found by an offline kinematic search in the sim model; hands high and clear of the benches
+    # at every lift height, from where the straight lines of pick start (configs/grasp.json stance)
+    head_joint1: 0.45
+    arm_l_joint1: -0.749
+    arm_l_joint2: 0.925
+    arm_l_joint3: 0.13
+    arm_l_joint4: -2.239
+    arm_l_joint5: 2.345
+    arm_l_joint6: 1.122
+    arm_l_joint7: 1.505
+    arm_r_joint1: -0.749
+    arm_r_joint2: -0.925
+    arm_r_joint3: -0.13
+    arm_r_joint4: -2.239
+    arm_r_joint5: -2.345
+    arm_r_joint6: 1.122
+    arm_r_joint7: -1.505
 cameras:
 - name: head_cam
   topic:

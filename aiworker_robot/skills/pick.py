@@ -7,7 +7,7 @@ no force or contact sensing: "holding" means the gripper joint stopped between o
 import importlib
 from types import SimpleNamespace
 
-from aiworker_robot.skills import _grasp
+from aiworker_robot.skills import _grasp, _robot_data, _stance
 from aiworker_robot.skills.find import find
 
 # arm -> body pick took with it; only used to size a later place, never to decide whether a hand is full
@@ -19,8 +19,9 @@ def _primitives():
     arm = importlib.import_module('aiworker_robot.skills.arm')
     grip = importlib.import_module('aiworker_robot.skills.grip')
     client = importlib.import_module('aiworker_robot.skills._motion_client')
+    lift = importlib.import_module('aiworker_robot.skills.lift')
     return SimpleNamespace(arm_pose=arm.arm_pose, movej=arm.movej, movel=arm.movel, grip=grip.grip,
-                           joint_state=client.MotionClient().joint_state)
+                           lift=lift.lift, joint_state=client.MotionClient().joint_state)
 
 
 class _Failed(Exception):
@@ -52,11 +53,33 @@ def _check_arm(arm, allowed):
     return name
 
 
+def _joints(robot):
+    """{joint: position} of the whole robot."""
+    state = robot.joint_state()
+    return state.get('joints', state)  # the HTTP route wraps the map in "joints"
+
+
 def _reading(robot, arm, data):
     """The gripper joint position of one arm."""
-    state = robot.joint_state()
-    state = state.get('joints', state)  # the HTTP route wraps the map in "joints"
-    return float(state[data['gripper_joint'][arm]])
+    return float(_joints(robot)[data['gripper_joint'][arm]])
+
+
+def _prepare(robot, state, side, data):
+    """Bring the robot to where pick works from; returns the pose name a refused pick goes back to.
+
+    A robot without a lift just moves the picking arm to `ready`. One with a lift goes to the stance."""
+    stance = data['stance']
+    if stance['lift_joint'] not in state:
+        _need(robot.movej(None, arm=side, inputs='ready'), 'move to ready')
+        return 'ready'
+    full = [arm for arm in _grasp.ARMS
+            if _grasp.is_holding(float(state[data['gripper_joint'][arm]]), data)]
+    for step, target in _stance.plan(state, _robot_data.pose(stance['pose']), stance, full):
+        if step == 'lift':
+            _need(robot.lift(None, inputs=target), 'lift to %g m' % target)
+        else:
+            _need(robot.movej(None, arm=target, inputs=stance['pose']), 'move to %s' % stance['pose'])
+    return stance['pose']
 
 
 def _holding(robot, arm, data):
@@ -95,7 +118,7 @@ def grasp_succeed(node=None, arm='left', **params):
     return _result('grasp_succeed', steps)
 
 
-def _approach(robot, arm, grasp_point, approach, pitches, data):
+def _approach(robot, arm, grasp_point, approach, pitches, data, rest):
     """Move above and then down to the object with the first tilt that works; returns (pitch, tool point)."""
     reason = 'no pitch to try'
     for pitch in pitches:
@@ -107,12 +130,12 @@ def _approach(robot, arm, grasp_point, approach, pitches, data):
         if moved['isdone']:
             return pitch, tool_point
         reason = moved.get('msg', 'no reason given')  # keep the last refusal for the report
-    robot.movej(None, arm=arm, inputs='ready')  # leave the arm in a known pose; the failure below stands anyway
+    robot.movej(None, arm=arm, inputs=rest)  # leave the arm in a known pose; the failure below stands anyway
     tried = ', '.join('%g' % p for p in pitches)
     raise _Failed('cannot reach the object with the %s arm (pitches tried: %s deg): %s' % (arm, tried, reason))
 
 
-def _close_and_lift(robot, arm, body, tool_point, pitch, lift_height, data):
+def _close_and_lift(robot, arm, body, tool_point, pitch, lift_height, data, rest):
     """Close on the object, lift it, and confirm it is still there."""
     closed = robot.grip(None, arm=arm, inputs='close')
     if not closed['isdone'] and not _holding(robot, arm, data):
@@ -127,7 +150,7 @@ def _close_and_lift(robot, arm, body, tool_point, pitch, lift_height, data):
         return reading
     _held.pop(arm, None)  # the hand is empty after all
     robot.grip(None, arm=arm, inputs='open')  # tidy up after a miss; the failure below stands anyway
-    robot.movej(None, arm=arm, inputs='ready')
+    robot.movej(None, arm=arm, inputs=rest)
     raise _Failed('could not grasp %s: the gripper is empty after the lift (joint %.3f rad)' % (body, reading))
 
 
@@ -150,19 +173,20 @@ def _pick(inputs, arm, approach, lift_height, pitch):
                       % (body, obj['width_m'], data['gripper_max_width_m']))
     side = _grasp.side_of(found['loc_3d']) if arm == 'auto' else arm
     robot = _primitives()
-    if _holding(robot, side, data):  # opening it would drop what it has
+    state = _joints(robot)
+    if _grasp.is_holding(float(state[data['gripper_joint'][side]]), data):  # opening it would drop what it has
         raise _Failed('the %s arm is occupied: its gripper already holds something' % side)
-    _need(robot.movej(None, arm=side, inputs='ready'), 'move to ready')
+    rest = _prepare(robot, state, side, data)
     _need(robot.grip(None, arm=side, inputs='open'), 'grip open')
     grasp_point = _raised(found['loc_3d'], _grasp.grasp_offset(obj, data['finger_depth_m']))
-    used, tool_point = _approach(robot, side, grasp_point, approach, pitches, data)
-    reading = _close_and_lift(robot, side, body, tool_point, used, lift_height, data)
+    used, tool_point = _approach(robot, side, grasp_point, approach, pitches, data, rest)
+    reading = _close_and_lift(robot, side, body, tool_point, used, lift_height, data, rest)
     return {'isdone': True, 'msg': 'picked %s with the %s arm' % (body, side), 'arm': side, 'object': body,
             'pitch_deg': used, 'gripper_rad': reading}
 
 
 def pick(node=None, inputs=None, arm='auto', approach=0.10, lift_height=0.10, pitch='auto', **params):
-    """Pick one object: find, ready, open, above, down, close, lift, check the grasp.
+    """Pick one object: find, ready (a robot with a lift: its stance), open, above, down, close, lift, check.
 
     pitch='auto' tries top-down first and then forward tilts; a number forces that tilt (0..90 degrees).
     """
