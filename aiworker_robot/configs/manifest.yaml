@@ -40,7 +40,7 @@ skills:
     errors: [absent, hw_fault, software]
     version: "1.0"
 
-  # --- motion skills: need the scene server with MOTION=1; no stop route, so none is interruptible; no collision checking ---
+  # --- motion skills: need the scene server with MOTION=1; robot_agent has no hook to stop one, so none is interruptible; no collision checking ---
   - name: arm_joints
     action: ArmJoints
     description: Read the 7 joint angles of one arm, degrees.
@@ -164,7 +164,7 @@ skills:
     effects: []
     verify: []
     interruptible: false
-    errors: [blocked, hw_fault, timeout, software]
+    errors: [unreachable, blocked, hw_fault, timeout, software]
     version: "1.0"
 
   - name: lift
@@ -181,7 +181,7 @@ skills:
     effects: []
     verify: []
     interruptible: false
-    errors: [blocked, hw_fault, timeout, software]
+    errors: [unreachable, blocked, hw_fault, timeout, software]
     version: "1.0"
 
   - name: dlift
@@ -198,7 +198,7 @@ skills:
     effects: []
     verify: []
     interruptible: false
-    errors: [blocked, hw_fault, timeout, software]
+    errors: [unreachable, blocked, hw_fault, timeout, software]
     version: "1.0"
 
   - name: moveh
@@ -217,7 +217,7 @@ skills:
     effects: []
     verify: []
     interruptible: false
-    errors: [hw_fault, timeout, software]
+    errors: [unreachable, blocked, hw_fault, timeout, software]
     version: "1.0"
 
   - name: init_arm
@@ -229,7 +229,7 @@ skills:
     effects: []
     verify: []
     interruptible: false
-    errors: [blocked, hw_fault, timeout, software]
+    errors: [unreachable, blocked, hw_fault, timeout, software]
     version: "1.0"
 
   - name: find
