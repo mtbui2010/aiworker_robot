@@ -1,0 +1,6 @@
+# FFW-SG2: the family plus a swerve base. NOT implemented: no base facts, no scene, no driver for the wheels.
+# `make run ROBOT=ffw_sg2` is refused. The model file exists (sim/models.yaml).
+extends: ../robot.yaml
+status: skeleton
+capabilities:
+  base: {}

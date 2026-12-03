@@ -1,0 +1,7 @@
+# FFW-SH5: the family with five-finger hands instead of the grippers. NOT implemented: no hand capability exists yet.
+# `make run ROBOT=ffw_sh5` is refused. The model file exists (sim/models.yaml).
+extends: ../robot.yaml
+status: skeleton
+capabilities:
+  gripper: null
+  hands: {}

@@ -1,0 +1,3 @@
+# FFW-BG2: two arms, parallel grippers, lift, head, cameras, fixed base. It is the family declaration as it stands.
+extends: ../robot.yaml
+status: supported
