@@ -207,6 +207,8 @@ class _Handler(BaseHTTPRequestHandler):
             return self._reply(robot.command(body['capability'], body['command'], body['params']))
         except Rejected as no:
             return self._reply(result('rejected', no.msg, no.code))
+        except TypeError:  # a test made the joint readings nonsense: a server error, without a traceback in the log
+            return self._reply({'error': 'the robot state is not readable'}, 500)
 
     def log_message(self, *args):  # keep the test output quiet
         pass
