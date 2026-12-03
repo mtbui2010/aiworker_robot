@@ -1,5 +1,22 @@
 # Changelog
 
+## isaac branch: `make run SIM=issac` is the live service (not merged)
+
+New: backend `issac` in `robot.yaml`, `aiworker_robot/isaac_driver.py`, `scene_server.py` with `BACKEND=issac` (the main
+thread steps Isaac), `sim/isaac/gpu_free.sh`, `live_suite.py`, `evidence.py`; `tests/live_smoke.py --url/--agent` and an
+emergency-stop check. Needs robot_body `isaac` branch.
+
+Behaviour changes:
+- `make run SIM=issac` no longer fails with "not built yet": it starts the robot service on Isaac and the robot_agent API
+  (RUNNING/FAILED); `status`, `logs`, `terminate-issac` cover it; `check SIM=issac` stops it before the view.
+- `make run SIM=issac` refuses to start beside another GPU compute process (`GPU_SHARE=1` overrides).
+- `run_scene.sh` puts `AIWORKER_REPO` (new, default as before) on the scene server's path.
+- Tests changed on purpose (they asserted the old refusal): `test_isaac_files.py`, `test_run_verdict.py`,
+  `tests/data/run_sim_dryrun.txt` (the `SIM=issac` blocks only).
+
+Measured live (aiworker_jazzy, 2026-12-03): parity 100/0, 3.0 frames/s on 4 cameras, real-time factor 1.0, shared
+behaviour suite 10/10, emergency stop and a skill through the robot_agent API.
+
 ## unify branch: the MuJoCo sim is a robot_body unified robot service (not merged)
 
 New: `robot.yaml` + `variants/` (what the robot can do), `aiworker_robot/mujoco_driver.py`, `service.py`, `scene_manifest.py`,
