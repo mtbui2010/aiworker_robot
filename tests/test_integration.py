@@ -62,7 +62,7 @@ class MujocoRun(unittest.TestCase):
 @needs_body  # the Makefile / door needs robot_body: one clear skip, a failure under REQUIRE_ROBOT_BODY=1
 class IsaacRun(unittest.TestCase):
     def test_isaac_commands_name_the_container_of_the_ros_release(self):
-        out = make_dry("run", "SIM=issac", "ROS_DISTRO=jazzy", "ISSAC_SPEC=placeholder", "ISSAC_URDF=/sim/x.urdf").stdout
+        out = make_dry("check", "SIM=issac", "ROS_DISTRO=jazzy", "ISSAC_SPEC=placeholder", "ISSAC_URDF=/sim/x.urdf").stdout
         self.assertIn("aiworker_jazzy", out, "the Isaac commands have no container name")
         self.assertNotIn("exec  ", out, "an empty container name leaves two spaces after exec")
 

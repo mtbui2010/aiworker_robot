@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MK = ROOT / "mk" / "issac.mk"
 VIEW = ROOT / "sim" / "isaac" / "issac_view.py"
 SETUP = ROOT / "sim" / "isaac" / "setup_issac.sh"
-TARGETS = ("build-issac", "run-issac", "terminate-issac", "status-issac", "logs-issac")
+TARGETS = ("build-issac", "run-issac", "check-issac", "terminate-issac", "status-issac", "logs-issac")
 # the variables the root Makefile provides, and the stub of its venv target (container first, then issac_venv)
 STUB = f"DOCKER ?= echo\nSIM_CONTAINER ?= test_container\n.PHONY: venv-issac\nvenv-issac:\n\t@echo STUB-VENV\n-include {MK}\n"
 
@@ -30,7 +30,7 @@ class Targets(unittest.TestCase):
             self.assertRegex(text, rf"(?m)^{t}:", t)
 
     def test_dry_run_commands(self):
-        out = make("-n", "run-issac", "ISSAC_SPEC=pkg==X", "ISSAC_URDF=/sim/m.urdf").stdout
+        out = make("-n", "check-issac", "ISSAC_SPEC=pkg==X", "ISSAC_URDF=/sim/m.urdf").stdout
         self.assertIn("echo exec test_container bash /sim/isaac/setup_issac.sh check", out.replace('"', ""))
         self.assertIn("/venv/issac_venv/bin/python isaac/issac_view.py", out)
         self.assertIn("--urdf /sim/m.urdf", out)
@@ -45,15 +45,25 @@ class Targets(unittest.TestCase):
         self.assertLess(out.index("ISSAC_SPEC=pkg==X"), out.index("STUB-VENV"))
 
 
+class RunIsNotBuiltYet(unittest.TestCase):
+    def test_run_fails_and_names_the_one_shot_without_any_docker_command(self):
+        for args in (("run-issac",), ("run-issac", "ISSAC_SPEC=pkg==X", "ISSAC_ARGS=--gui")):
+            r = make(*args)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("live Isaac service not built yet; one-shot check: make check SIM=issac", r.stdout)
+            self.assertNotIn("issac_view.py", r.stdout + r.stderr)
+            self.assertNotIn("exec", r.stdout)
+
+
 class SpecRefusal(unittest.TestCase):
     def test_run_refuses_without_spec(self):
-        r = make("run-issac", "AUTO_INSTALL=0")   # the check-only behaviour (the default AUTO_INSTALL=1 is in test_issac_auto.py)
+        r = make("check-issac", "AUTO_INSTALL=0")   # the check-only behaviour (the default AUTO_INSTALL=1 is in test_issac_auto.py)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("ISSAC_SPEC is not set", r.stdout + r.stderr)
         self.assertNotIn("exec", r.stdout.replace("set ISSAC_SPEC", ""))   # no docker command ran
 
     def test_run_with_auto_install_also_refuses_without_spec_before_the_ensure_step(self):
-        r = make("run-issac")
+        r = make("check-issac")
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("ISSAC_SPEC is not set", r.stdout + r.stderr)
         self.assertNotIn("ensure-issac", r.stdout)

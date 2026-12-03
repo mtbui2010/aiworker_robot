@@ -123,7 +123,22 @@ class RunVerdictTest(unittest.TestCase):
         self.assertIn('no launcher', last)
 
     def issac(self, fake, *words):
-        return self.run_make(fake, 'run', 'SIM=issac', 'ROS_DISTRO=jazzy', 'PORT=%d' % free_port(), *words)
+        return self.run_make(fake, 'check', 'SIM=issac', 'ROS_DISTRO=jazzy', 'PORT=%d' % free_port(), *words)
+
+    def test_run_issac_fails_because_there_is_no_live_service_yet(self):
+        code, output, last = self.run_make('ok', 'run', 'SIM=issac', 'ROS_DISTRO=jazzy', 'PORT=%d' % free_port())
+        self.assertNotEqual(code, 0, output)
+        self.assertTrue(last.startswith('FAILED aiworker issac: '), output)
+        self.assertIn('live Isaac service not built yet; one-shot check: make check SIM=issac', last)
+        self.assertFalse((self.sim / 'out').exists())
+
+    def test_a_skeleton_variant_is_refused_before_anything_is_touched(self):
+        for robot in ('ffw_sg2', 'ffw_sh5'):
+            code, output, last = self.mujoco('ok', 'ROBOT=%s' % robot)
+            self.assertNotEqual(code, 0, output)
+            self.assertTrue(last.startswith('FAILED aiworker mujoco: '), output)
+            self.assertIn('skeleton', last)
+            self.assertEqual(sorted(path.name for path in self.sim.iterdir()), ['docker', 'logs'])  # nothing started
 
     def test_issac_view_that_finished_says_it_is_view_only(self):
         code, output, last = self.issac('ok')

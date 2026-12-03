@@ -31,33 +31,33 @@ def make(*args):
 @needs_body
 class EnsureStep(unittest.TestCase):
     def test_run_issac_has_the_ensure_step_by_default_before_the_run(self):
-        out = make("run", "SIM=issac", "ROS_DISTRO=jazzy").stdout
+        out = make("check", "SIM=issac", "ROS_DISTRO=jazzy").stdout
         self.assertIn("aiworker_container.sh ensure-issac", out)
         self.assertLess(out.index("ensure-issac"), out.index("issac_view.py"))
 
     def test_auto_install_0_drops_the_ensure_step(self):
-        out = make("run", "SIM=issac", "ROS_DISTRO=jazzy", "AUTO_INSTALL=0").stdout
+        out = make("check", "SIM=issac", "ROS_DISTRO=jazzy", "AUTO_INSTALL=0").stdout
         self.assertNotIn("ensure-issac", out)
         self.assertIn("setup_issac.sh check", out)  # the old check-only behaviour stays
 
     def test_the_dry_run_runs_no_docker(self):
-        out = make("run", "SIM=issac", "ROS_DISTRO=jazzy").stdout
+        out = make("check", "SIM=issac", "ROS_DISTRO=jazzy").stdout
         self.assertNotIn("docker ", out.replace("DOCKER=", ""))
 
     def test_ports_are_unchanged(self):
-        self.assertIn("PORT=8212", make("run", "SIM=issac", "ROS_DISTRO=jazzy").stdout)
+        self.assertIn("PORT=8212", make("check", "SIM=issac", "ROS_DISTRO=jazzy").stdout)
 
 
 @needs_body
 class Defaults(unittest.TestCase):
     def test_jazzy_pins_come_from_the_release_file_with_equals_and_brackets_intact(self):
-        out = make("run", "SIM=issac", "ROS_DISTRO=jazzy").stdout
+        out = make("check", "SIM=issac", "ROS_DISTRO=jazzy").stdout
         for text in (f'ISSAC_SPEC="{SPEC}"', f'ISSAC_TORCH_SPEC="{TORCH}"', f'ISSAC_TORCH_INDEX="{TORCH_INDEX}"',
                      f'ISSAC_LAB_SPEC="{LAB}"', 'ISSAC_PYTHON="3.12"'):
             self.assertIn(text, out)
 
     def test_the_command_line_wins(self):
-        out = make("run", "SIM=issac", "ROS_DISTRO=jazzy", "ISSAC_SPEC=my==1", "ISSAC_LAB_SPEC=lab==2").stdout
+        out = make("check", "SIM=issac", "ROS_DISTRO=jazzy", "ISSAC_SPEC=my==1", "ISSAC_LAB_SPEC=lab==2").stdout
         self.assertIn('ISSAC_SPEC="my==1"', out)
         self.assertIn('ISSAC_LAB_SPEC="lab==2"', out)
         self.assertNotIn(SPEC, out)
@@ -68,7 +68,7 @@ class Defaults(unittest.TestCase):
 
     def test_humble_has_no_default_and_is_refused_before_any_docker_command(self):
         env = {k: v for k, v in os.environ.items() if k not in ("MAKELEVEL", "MAKEFLAGS", "MFLAGS", "ISSAC_SPEC")}
-        r = subprocess.run(["make", "--no-print-directory", "run", "SIM=issac", "ROS_DISTRO=humble", "DOCKER=echo"], cwd=ROOT,
+        r = subprocess.run(["make", "--no-print-directory", "check", "SIM=issac", "ROS_DISTRO=humble", "DOCKER=echo"], cwd=ROOT,
                            capture_output=True, text=True, env=env)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("ISSAC_SPEC", r.stdout + r.stderr)

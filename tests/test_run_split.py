@@ -15,7 +15,8 @@ NO_LAUNCHER = "real robot: no launcher wired yet (needs robot_body HardwareBacke
 RECORDED_PARENT = "/media/cwroh-b/ws/workdir"  # checkout parent on the machine where the golden was recorded
 BODY_TOKEN = "<ROBOT_BODY>"  # where robot_body is (ROBOT_BODY_DIR differs per machine and worktree)
 PARENT_TOKEN = "<PARENT>"  # placeholder compared on both sides, so the test passes in any location
-SIM_CASES =[["run", "SIM=mujoco"], ["run", "SIM=mujoco", "ROS_DISTRO=jazzy"], ["run", "SIM=issac"], ["run", "SIM=issac", "ROS_DISTRO=jazzy"]]
+SIM_CASES =[["run", "SIM=mujoco"], ["run", "SIM=mujoco", "ROS_DISTRO=jazzy"], ["run", "SIM=issac"], ["run", "SIM=issac", "ROS_DISTRO=jazzy"],
+            ["check", "SIM=issac"], ["check", "SIM=issac", "ROS_DISTRO=jazzy"]]
 
 
 def make(*args: str) -> subprocess.CompletedProcess:

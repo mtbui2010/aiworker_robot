@@ -8,7 +8,7 @@
 # Target the including Makefile provides: venv-issac (mk/container.mk: container first, then issac_venv; build-issac is its alias after the spec check)
 # Variables set here (command line / env.local.mk wins): ISSAC_SPEC, ISSAC_TORCH_SPEC, ISSAC_TORCH_INDEX, ISSAC_LAB_SPEC, ISSAC_PYTHON (x.y):
 #   their defaults are DATA in sim/docker/ros/<ROS_DISTRO>.env (jazzy only, with the source of each value); empty = no default (humble)
-#   AUTO_INSTALL (1): `make run SIM=issac` makes what is missing first (container, aiworker_venv, issac_venv); AUTO_INSTALL=0 only checks
+#   AUTO_INSTALL (1): `make check SIM=issac` makes what is missing first (container, aiworker_venv, issac_venv); AUTO_INSTALL=0 only checks
 #   ISSAC_URDF (robot model path inside the container, /sim/...), ISSAC_ARGS (extra args of sim/isaac/issac_view.py)
 
 ISSAC_SPEC        ?= $(ROSENV_ISSAC_SPEC)
@@ -40,11 +40,11 @@ ifneq ($(filter build-issac,$(MAKECMDGOALS)),)
 .NOTPARALLEL:
 endif
 
-.PHONY: build-issac issac-spec ensure-issac run-issac terminate-issac status-issac logs-issac
+.PHONY: build-issac issac-spec ensure-issac run-issac check-issac terminate-issac status-issac logs-issac
 
 # every recipe line is one self-contained shell command, so it works with or without .ONESHELL
 build-issac: issac-spec venv-issac ## the same as make install SIM=issac: container first, then issac_venv (needs ISSAC_SPEC)
-	@echo "[build-issac] ready: Isaac Lab in $(ISSAC_VENV) of the container $(SIM_CONTAINER); next: make run SIM=issac"
+	@echo "[build-issac] ready: Isaac Lab in $(ISSAC_VENV) of the container $(SIM_CONTAINER); next: make check SIM=issac"
 
 # Isaac Lab is version-specific (python of the container) and its wheels are several GB: the spec is never guessed here; it comes
 # from the command line or from the recorded default of the release file (sim/docker/ros/jazzy.env, with its source).
@@ -56,16 +56,20 @@ issac-spec:
 	echo "        guide of each release: $(ISSAC_GUIDE)   (more: docs/isaac.md)"; \
 	exit 1
 
-# what make run SIM=issac needs, made when missing: the spec is checked first (no docker command without it), then container,
+# what make check SIM=issac needs, made when missing: the spec is checked first (no docker command without it), then container,
 # aiworker_venv and issac_venv (installed only when issac_venv is missing or import isaaclab fails; a notice says it is long)
 ensure-issac: issac-spec
 	@$(ISSAC_ENV) $(CONTAINER_SH) ensure-issac
 	@echo "[ensure-issac] ready: container $(SIM_CONTAINER), aiworker_venv and issac_venv in $(VENV_ROOT)"
 
-# AUTO_INSTALL=0 keeps the old check-only behaviour (the setup_issac.sh check below)
-run-issac: $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac)
+# `make run` always means a live service with the robot's HTTP interface. Isaac has none yet, so it says so and fails.
+run-issac:
+	@echo "run SIM=issac failed: live Isaac service not built yet; one-shot check: make check SIM=issac (ISSAC_ARGS=--gui to watch)"; exit 1
+
+# the one-shot: load the scene in Isaac, write view.json and keep the view until terminate. AUTO_INSTALL=0 only checks the install.
+check-issac: $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac)
 	@case "$(OMNI_KIT_ACCEPT_EULA)" in YES|Y|1) echo "NVIDIA Omniverse EULA: accepted by this Makefile (OMNI_KIT_ACCEPT_EULA=$(OMNI_KIT_ACCEPT_EULA); =NO switches it off)";; *) echo "refused: Isaac Sim needs NVIDIA's Omniverse EULA accepted (OMNI_KIT_ACCEPT_EULA=YES); it is switched off here, nothing was started"; exit 1;; esac
-	@[ -n "$(strip $(ISSAC_SPEC))" ] || { echo "run-issac: ISSAC_SPEC is not set (no default in sim/docker/ros/$(ROS_DISTRO).env): make install SIM=issac ISSAC_SPEC=... first, then make run SIM=issac ISSAC_SPEC=..."; exit 1; }
+	@[ -n "$(strip $(ISSAC_SPEC))" ] || { echo "check-issac: ISSAC_SPEC is not set (no default in sim/docker/ros/$(ROS_DISTRO).env): make install SIM=issac ISSAC_SPEC=... first, then make check SIM=issac ISSAC_SPEC=..."; exit 1; }
 	$(DOCKER) exec $(SIM_CONTAINER) bash /sim/isaac/setup_issac.sh check
 	$(call PORT_GUARD,$(PORT),issac_view.py)
 	$(DOCKER) exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=$(PORT) $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
@@ -83,7 +87,7 @@ status-issac:
 logs-issac:
 	$(DOCKER) exec $(SIM_CONTAINER) tail -n 40 $(ISSAC_LOG)
 
-# what `make run` checks before it says RUNNING: the view has no port, so it must be alive AND have written view.json
+# what `make check` looks at before it says FINISHED: the view has no port, so it must be alive AND have written view.json
 # (robot_body's view_probe.sh, run inside the container); RUN_VERDICT_BODY comes from mk/run_verdict.mk
 ISSAC_PROBE = $(DOCKER) exec $(SIM_CONTAINER) bash -c "$$(cat $(RUN_VERDICT_BODY)/robot_body/ports/view_probe.sh)" probe $(ISSAC_PID) $(ISSAC_OUT)/view.json $(ISSAC_LOG)
 define RUN_SPEC_issac

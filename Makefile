@@ -1,7 +1,7 @@
 # aiworker_robot: install, simulate (MuJoCo in docker, or Isaac), test. `make help` lists the targets; docs/commands.md has the details.
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
-.PHONY: help install test ci
+.PHONY: help install test ci check
 
 # per-machine settings (kept out of git)
 -include env.local.mk
@@ -12,6 +12,8 @@ ROBOT_BODY_DIR ?= $(or $(shell $(or $(PY),python3) -c '$(FIND_BODY)'),$(abspath 
 # `make run` ends with RUNNING or FAILED: robot_body's mk/run_verdict.mk runs `run` again under its verdict tool (docs/commands.md)
 RUN_ROBOT = aiworker
 RUN_VERDICT_MODE = $(or $(strip $(SIM)),$(if $(filter sim,$(MAKECMDGOALS)),mujoco,real))
+# the Isaac one-shot (`make check SIM=issac`) ends with a verdict line too: it returns before the view is up
+RUN_VERDICT_GOALS = run sim $(if $(filter issac,$(SIM)),check)
 -include $(ROBOT_BODY_DIR)/mk/run_verdict.mk
 ifndef RUN_VERDICT_WRAP
 include mk/common.mk
@@ -20,7 +22,7 @@ include mk/container.mk
 # the shared robot commands (run|status|logs, SIM, sim*, refusals; terminate PORT=<n>) are robot_body's mk/robot.mk.
 ROBOT_BODY_MK ?= $(ROBOT_BODY_DIR)/mk/robot.mk
 # only the goals that use it need robot_body (`make help`, `install`, `test` work without it)
-ifneq ($(filter run terminate status logs sim sim-terminate sim-status sim-logs %-mujoco,$(MAKECMDGOALS)),)
+ifneq ($(filter run check terminate status logs sim sim-terminate sim-status sim-logs %-mujoco,$(MAKECMDGOALS)),)
   ifeq ($(wildcard $(ROBOT_BODY_MK)),)
     $(error mk/robot.mk not found in ROBOT_BODY_DIR=$(ROBOT_BODY_DIR): set ROBOT_BODY_DIR=<folder that holds the package robot_body>)
   endif
@@ -42,13 +44,20 @@ include mk/mujoco.mk
 ISSAC_MK ?= mk/issac.mk
 -include $(ISSAC_MK)
 ifeq ($(wildcard $(ISSAC_MK)),)
-run-issac terminate-issac status-issac logs-issac build-issac:
+run-issac check-issac terminate-issac status-issac logs-issac build-issac:
 	@echo "SIM=issac not available: $(ISSAC_MK) is missing"; exit 1
 endif
 # robot.mk goes after the mode files: for any non-own SIM (even a wrong one under `make help SIM=x`) it demands SIM_CONTAINER (mujoco.mk sets it)
 -include $(ROBOT_BODY_MK)
-# a second `make run SIM=issac` restarts the first one (the mujoco run-target does this itself)
-run-issac: terminate-issac
+# a second `make check SIM=issac` restarts the first view
+check-issac: terminate-issac
+
+# the one-shot test of a sim mode (`make run` is always the live service)
+check: ## make check SIM=mujoco|issac: the one-shot test of that sim
+	@$(if $(filter $(SIM),$(SIM_OWN_MODES)),:,echo "make check needs SIM=mujoco or SIM=issac" >&2; exit 2)
+ifneq ($(filter $(SIM),$(SIM_OWN_MODES)),)
+check: check-$(SIM)
+endif
 
 help: ## show this list
 	@echo "make run|status|logs = the REAL robot (no launcher yet: refused; its API port will be 8210); the simulator: SIM=mujoco|issac or make sim|sim-status|sim-logs"

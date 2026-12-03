@@ -122,7 +122,7 @@ class MakefileCase(unittest.TestCase):
         self.assertIn("unknown ROBOT=nobody", result.stderr)
 
     def test_issac_without_its_file_says_not_available(self):
-        result = make("run", "SIM=issac", "ISSAC_MK=mk/does_not_exist.mk")
+        result = make("check", "SIM=issac", "ISSAC_MK=mk/does_not_exist.mk")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("SIM=issac not available", result.stdout + result.stderr)
 
@@ -134,8 +134,8 @@ class MakefileCase(unittest.TestCase):
         self.assertIn("SCENE_PORT=9012", make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout)
 
     def test_sim_api_port_follows_the_mode_and_port_override_wins(self):
-        self.assertIn("PORT=8212", make("-n", "run", "SIM=issac", "ISSAC_SPEC=x").stdout)  # issac sim API port
-        self.assertIn("PORT=8212", make("-n", "run", "SIM=issac", "ISSAC_SPEC=x", "ROS_DISTRO=jazzy").stdout)
+        self.assertIn("PORT=8212", make("-n", "check", "SIM=issac", "ISSAC_SPEC=x").stdout)  # issac sim API port
+        self.assertIn("PORT=8212", make("-n", "check", "SIM=issac", "ISSAC_SPEC=x", "ROS_DISTRO=jazzy").stdout)
         self.assertIn("PORT=9999", make("-n", "run", "SIM=mujoco", "PORT=9999").stdout)  # the command line wins
         self.assertNotIn("PORT=8211", make("-n", "run", "SIM=mujoco", "PORT=9999").stdout)
 
@@ -170,7 +170,7 @@ class MakefileCase(unittest.TestCase):
 
     def test_install_ports_and_scene_ports_are_unchanged(self):
         self.assertIn("PORT=8211", make("-n", "run", "SIM=mujoco").stdout)
-        self.assertIn("PORT=8212", make("-n", "run", "SIM=issac", "ISSAC_SPEC=x").stdout)
+        self.assertIn("PORT=8212", make("-n", "check", "SIM=issac", "ISSAC_SPEC=x").stdout)
         self.assertIn("SCENE_PORT=9012", make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout)
 
     def test_the_old_container_family_is_gone_from_the_make_files(self):

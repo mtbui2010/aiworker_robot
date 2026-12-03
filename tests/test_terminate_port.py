@@ -119,7 +119,7 @@ class RunKeepsItsOwnRestart(unittest.TestCase):
         self.assertNotIn("ports.owner kill --port", out)  # the terminate goal's tool call; the run guard uses --ask
 
     def test_run_issac_restart_is_the_pid_file_stop_not_a_port_kill(self):
-        out = make("-n", "run", "SIM=issac", "ISSAC_SPEC=x", "DOCKER=echo").stdout
+        out = make("-n", "check", "SIM=issac", "ISSAC_SPEC=x", "DOCKER=echo").stdout
         self.assertNotIn("ports.owner kill --port", out)  # the terminate goal's tool call; the run guard uses --ask
 
     def test_the_internal_stop_targets_still_work_as_goals(self):
@@ -153,7 +153,7 @@ class PortBusyGuard(unittest.TestCase):
         self.assertLess(out.index("owner kill --ask"), out.index("run_scene.sh start"))
 
     def test_dry_run_of_issac_asks_before_the_start(self):
-        out = make("-n", "run", "SIM=issac", "ISSAC_SPEC=x", "DOCKER=echo").stdout
+        out = make("-n", "check", "SIM=issac", "ISSAC_SPEC=x", "DOCKER=echo").stdout
         self.assertIn("for p in 8212", out)
         self.assertLess(out.index("owner kill --ask"), out.index("setsid nohup"))
 
@@ -192,7 +192,7 @@ class IsaacViewHasNoPort(unittest.TestCase):
     """The headless Isaac view listens on nothing, so its stop hint is the internal target, never `terminate <port>`."""
 
     def test_run_issac_hint_names_terminate_issac(self):
-        out = make("-n", "run", "SIM=issac", "ISSAC_SPEC=x", "DOCKER=echo").stdout
+        out = make("-n", "check", "SIM=issac", "ISSAC_SPEC=x", "DOCKER=echo").stdout
         self.assertIn("stop: make terminate-issac", out)
         self.assertNotIn("stop: make terminate 8212", out)
 

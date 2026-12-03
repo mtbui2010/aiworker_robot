@@ -108,7 +108,7 @@ class Makefile(unittest.TestCase):
             mk = ROOT / "mk" / "issac.mk"
             (Path(d) / "Makefile").write_text(
                 f"DOCKER ?= echo\nSIM_CONTAINER ?= c\n.PHONY: venv-issac\nvenv-issac:\n\t@true\n-include {mk}\n")
-            return subprocess.run(["make", "-C", d, "-n", "run-issac", "ISSAC_SPEC=x", *extra],
+            return subprocess.run(["make", "-C", d, "-n", "check-issac", "ISSAC_SPEC=x", *extra],
                                   capture_output=True, text=True).stdout
 
     def test_default_scene_is_shelf_to_cart_box(self):

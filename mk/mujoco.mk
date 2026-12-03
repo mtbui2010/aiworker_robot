@@ -13,7 +13,17 @@ GIVEN_API_HOST = $(if $(filter command file,$(origin API_HOST)),$(API_HOST))
 SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(AIWORKER_SIM_CONTAINER) bash scripts/run_scene.sh
 # IS_RUNNING (the container is running: exit 0) and SIM_GUARDED come from robot_body's mk/sim_guard.mk (included by the Makefile)
 
-.PHONY: build-mujoco run-mujoco terminate-mujoco status-mujoco logs-mujoco
+.PHONY: build-mujoco run-mujoco terminate-mujoco status-mujoco logs-mujoco check-mujoco declared-robot
+
+# robot.yaml with the variant ROBOT must load and be supported, or nothing is touched (a skeleton is a FAILED line)
+declared-robot:
+	@env PYTHONPATH=$(ROBOT_BODY_DIR) $(PY) -m robot_body.unified.declaration robot.yaml --robot $(ROBOT) --backend mujoco
+
+# the one-shot check on this host (no docker; needs a python with mujoco: PY=<path>): start the service on a loopback port,
+# one move, one rejected move, cancel, stop it (tests/live_smoke.py). CHECK_PORT=0 takes any free port.
+CHECK_PORT ?= 0
+check-mujoco: declared-robot
+	env PYTHONPATH=$(CURDIR):$(ROBOT_BODY_DIR) $(PY) tests/live_smoke.py --port $(CHECK_PORT)
 
 build-mujoco: venv-mujoco ## the same as make install SIM=mujoco: container first, then mujoco_venv (and aiworker_venv when absent)
 
@@ -38,7 +48,7 @@ RUN_MOTION = $(if $(filter undefined,$(origin MOTION)),1,$(MOTION))
 run-mujoco: private SCENE_MOTION = $(RUN_MOTION)
 
 # start (or restart) the scene in the container; the missing container and venvs are made first (AUTO_INSTALL=0 skips that); a stopped container is started
-run-mujoco: terminate-mujoco $(if $(filter 0,$(AUTO_INSTALL)),,ensure-mujoco)
+run-mujoco: declared-robot terminate-mujoco $(if $(filter 0,$(AUTO_INSTALL)),,ensure-mujoco)
 	@$(IS_RUNNING) || { $(DOCKER) container inspect $(AIWORKER_SIM_CONTAINER) >/dev/null 2>&1 \
 	  && $(DOCKER) start $(AIWORKER_SIM_CONTAINER) \
 	  || { echo "no container $(AIWORKER_SIM_CONTAINER): run make install SIM=mujoco ROS_DISTRO=$(ROS_DISTRO) first, or AUTO_INSTALL=1 (the default) makes it"; exit 1; }; }

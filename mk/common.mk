@@ -21,19 +21,23 @@ else
 endif
 export ROS_DISTRO
 
-# robot: its facts live in profile/<ROBOT>.yaml (PROFILE_DIR is a variable so tests can point it at a made-up folder)
+# robot: ROBOT names a variant of the family (variants/<ROBOT>.yaml; robot.yaml is the declaration) and its facts live in
+# profile/<ROBOT>.yaml (PROFILE_DIR is a variable so tests can point it at a made-up folder). A variant without a profile of
+# its own is a skeleton: `make run` refuses it (mk/mujoco.mk declared-robot) and the family's ports come from FAMILY_PROFILE.
 ROBOT       ?= ffw_bg2
 PROFILE_DIR ?= profile
-ifneq ($(filter run status logs,$(MAKECMDGOALS)),)
-  ifeq ($(wildcard $(PROFILE_DIR)/$(ROBOT).yaml),)
-    $(error unknown ROBOT=$(ROBOT): no $(PROFILE_DIR)/$(ROBOT).yaml (known: $(basename $(notdir $(wildcard $(PROFILE_DIR)/*.yaml)))))
+FAMILY_PROFILE = $(PROFILE_DIR)/ffw_bg2.yaml
+PORT_PROFILE = $(or $(wildcard $(PROFILE_DIR)/$(ROBOT).yaml),$(FAMILY_PROFILE))
+ifneq ($(filter run status logs check,$(MAKECMDGOALS)),)
+  ifeq ($(wildcard $(PROFILE_DIR)/$(ROBOT).yaml variants/$(ROBOT).yaml),)
+    $(error unknown ROBOT=$(ROBOT): no variants/$(ROBOT).yaml (known: $(basename $(notdir $(wildcard variants/*.yaml)))))
   endif
 endif
 
 # API ports: ONE source, robot_body's registry (docs/ports.md there) read through the robot's profile slot.
 # The sim API port follows the sim MODE (mujoco 8211, issac 8212), not the distro; the real robot has 8210.
 # Recursive on purpose: SIM is only final after robot.mk; ROBOT_BODY_DIR is set by the Makefile.
-PORTS_SHOW = $(or $(shell PYTHONPATH=$(ROBOT_BODY_DIR) $(PY) -m robot_body.ports show --profile $(PROFILE_DIR)/$(ROBOT).yaml --distro $(ROS_DISTRO) $(2) --field $(1) 2>/dev/null),$(error cannot read the $(1) port from robot_body ports (ROBOT_BODY_DIR=$(ROBOT_BODY_DIR), profile $(PROFILE_DIR)/$(ROBOT).yaml): set PORT=<n>))
+PORTS_SHOW = $(or $(shell PYTHONPATH=$(ROBOT_BODY_DIR) $(PY) -m robot_body.ports show --profile $(PORT_PROFILE) --distro $(ROS_DISTRO) $(2) --field $(1) 2>/dev/null),$(error cannot read the $(1) port from robot_body ports (ROBOT_BODY_DIR=$(ROBOT_BODY_DIR), profile $(PORT_PROFILE)): set PORT=<n>))
 REAL_PORT = $(call PORTS_SHOW,real,)
 
 # run settings: the scene, the API port and the ROS domain id (the scene port and domain come from the release file)
