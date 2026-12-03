@@ -62,6 +62,15 @@ def _compensate_gravity(body):
         child = body.next_body(child)
 
 
+def compile_model(path, gravity_compensation=False):
+    """The model of one scene file with what the robot model lacks: the cameras, and optionally no sag."""
+    spec = mujoco.MjSpec.from_file(str(path))
+    _add_robot_cameras(spec)
+    if gravity_compensation:
+        _compensate_gravity(spec.body(ROBOT_ROOT_BODY))
+    return spec.compile()
+
+
 def load_scene(name, pose=READY_POSE, gravity_compensation=False):
     """Return (model, data) for scene `name` with robot cameras added and the ready pose applied.
 
@@ -70,11 +79,7 @@ def load_scene(name, pose=READY_POSE, gravity_compensation=False):
     path = SCENE_DIR / f"{name}.xml"
     if not path.is_file():
         raise FileNotFoundError(f"unknown scene {name!r}; have {list_scenes()}")
-    spec = mujoco.MjSpec.from_file(str(path))
-    _add_robot_cameras(spec)
-    if gravity_compensation:
-        _compensate_gravity(spec.body(ROBOT_ROOT_BODY))
-    model = spec.compile()
+    model = compile_model(path, gravity_compensation)
     data = mujoco.MjData(model)
     _apply_pose(model, data, pose)
     return model, data
