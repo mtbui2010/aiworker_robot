@@ -2,6 +2,11 @@
 
 ## unify branch: who may command (security behaviour change, not merged)
 
+- `make api-*` and `make run` take the robot_agent checkout by the rule of `ROBOT_BODY_DIR` (`ROBOT_AGENT_DIR` /
+  `API_AGENT_DIR`, else where `import robot_agent` finds it, else the sibling of `AIWORKER_PARENT`). A file of
+  another checkout under `AIWORKER_PARENT` is named to the container (`ROBOT_API_FILE`); one it cannot read is
+  warned about, and a remembered `0.0.0.0` opens nothing the container cannot enforce. The container still runs
+  the code of the mounted `robot_agent`.
 - With robot_agent `unify`, commands and the e-stop clear need a local-network caller that is a program, a trusted
   dashboard or a page of the same address. `make api-list|add|delete|set`; `api-set HOST=0.0.0.0` is remembered and opens
   the API only; default stays 127.0.0.1; `make run` prints who may command; the API ignores `X-Forwarded-*`.

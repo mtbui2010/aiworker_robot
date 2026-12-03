@@ -4,16 +4,27 @@
 
 # environment handed to the scene script inside the container
 SCENE_PORT ?= $(ROSENV_SCENE_PORT)
-SCENE_ENV = -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)$(if $(SCENE_MOTION), -e MOTION=$(SCENE_MOTION))$(if $(GIVEN_API_HOST), -e API_HOST=$(GIVEN_API_HOST))$(if $(SAVED_API_HOST), -e API_SAVED_HOST=$(SAVED_API_HOST))
+SCENE_ENV = -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)$(if $(SCENE_MOTION), -e MOTION=$(SCENE_MOTION))$(if $(GIVEN_API_HOST), -e API_HOST=$(GIVEN_API_HOST))$(if $(SAVED_API_HOST), -e API_SAVED_HOST=$(SAVED_API_HOST))$(if $(CONTAINER_API_FILE), -e ROBOT_API_FILE=$(CONTAINER_API_FILE))
 SCENE_MOTION = $(MOTION)
 # API_HOST counts only when given on the make command line or in env.local.mk: one exported in the shell for something
 # else must not open the motion API to the network
 GIVEN_API_HOST = $(if $(filter command file,$(origin API_HOST)),$(API_HOST))
-# who may command (make api-*, robot_body's mk/dashboards.mk): the file of the robot_agent the container mounts; the host
-# remembered there by `make api-set HOST=0.0.0.0` opens the API (never the scene server) when no API_HOST is given
-API_AGENT_DIR = $(AIWORKER_PARENT)/robot_agent
+# who may command (make api-*, robot_body's mk/dashboards.mk): the robot_agent checkout follows the rule of
+# ROBOT_BODY_DIR: the env or command-line value, else where `import robot_agent` finds it, else the mounted one
+FIND_AGENT := import os, importlib.util as u; s = u.find_spec("robot_agent"); print(os.path.dirname(os.path.dirname(s.origin)) if s and s.origin else "")
+MOUNTED_AGENT_DIR = $(abspath $(AIWORKER_PARENT))/robot_agent
+ROBOT_AGENT_DIR ?= $(or $(shell $(or $(PY),python3) -c '$(FIND_AGENT)'),$(MOUNTED_AGENT_DIR))
+API_AGENT_DIR ?= $(ROBOT_AGENT_DIR)
+# the container sees only AIWORKER_PARENT (as /aiworker_parent): a file of another checkout is named to its API
+API_FILE_SEEN = $(filter $(abspath $(AIWORKER_PARENT))/%,$(abspath $(API_FILE)))
+CONTAINER_API_FILE = $(if $(API_ENFORCED),$(patsubst $(abspath $(AIWORKER_PARENT))/%,/aiworker_parent/%,$(filter-out $(MOUNTED_AGENT_DIR)/api.local,$(API_FILE_SEEN))))
+# the host remembered by `make api-set HOST=0.0.0.0` opens the API (never the scene server) when no API_HOST is given,
+# and only when the container can enforce the list: it reads that file and its agent has the list at all
 API_HOST_SAVED = 1
-SAVED_API_HOST = $(if $(GIVEN_API_HOST),,$(filter 0.0.0.0,$(API_HOST_NOW)))
+API_ENFORCED = $(and $(API_FILE_SEEN),$(wildcard $(MOUNTED_AGENT_DIR)/robot_agent/api/trusted_dashboards.py))
+SAVED_API_HOST = $(if $(GIVEN_API_HOST),,$(if $(API_ENFORCED),$(filter 0.0.0.0,$(API_HOST_NOW))))
+# said before a start: edits of an unseen file would not reach the running robot
+API_UNSEEN_NOTE = $(if $(and $(wildcard $(API_TOOL)),$(if $(API_FILE_SEEN),,unseen)),echo "WARNING: the container cannot read $(API_FILE) (outside AIWORKER_PARENT=$(AIWORKER_PARENT)): make api-* changes do not reach this robot" >&2)
 # one call of the scene script inside the container (cwd /sim = the sim/ folder)
 SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(AIWORKER_SIM_CONTAINER) bash scripts/run_scene.sh
 # IS_RUNNING (the container is running: exit 0) and SIM_GUARDED come from robot_body's mk/sim_guard.mk (included by the Makefile)
@@ -58,6 +69,7 @@ run-mujoco: declared-robot terminate-mujoco $(if $(filter 0,$(AUTO_INSTALL)),,en
 	  && $(DOCKER) start $(AIWORKER_SIM_CONTAINER) \
 	  || { echo "no container $(AIWORKER_SIM_CONTAINER): run make install SIM=mujoco ROS_DISTRO=$(ROS_DISTRO) first, or AUTO_INSTALL=1 (the default) makes it"; exit 1; }; }
 	$(call PORT_GUARD,$(SCENE_PORT) $(PORT),the scene and the API)
+	@$(API_UNSEEN_NOTE)
 	@$(SCENE_CALL) start
 
 # stop only the scene this Makefile started (the script's pid file inside the container); the container is left alone
@@ -87,5 +99,5 @@ note=$(RUN_MOTION_NOTE)
 log=$(AIWORKER_SIM_CONTAINER):/sim/out/api_$(PORT).log
 stop=make terminate $(PORT) $(SCENE_PORT)
 timeout=30
-$(call API_REPORT,$(or $(GIVEN_API_HOST),$(SAVED_API_HOST),127.0.0.1))
+$(if $(API_ENFORCED),$(call API_REPORT,$(or $(GIVEN_API_HOST),$(SAVED_API_HOST),127.0.0.1)))
 endef
