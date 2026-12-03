@@ -444,7 +444,7 @@ joints:
     ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 poses:  # named poses beyond home; plain numbers inside the limits; joints not listed stay at home
   ready:  # the pose the scene server applies at load (sim/scripts/scene_loader.py:23-29, READY_POSE)
-    lift_joint: -0.3
+    lift_joint: -0.1  # -0.3 put the grippers inside the bench; clear of every scene from -0.11 up
     head_joint1: 0.45
     arm_l_joint1: 0.0
     arm_l_joint2: 0.15

@@ -16,10 +16,17 @@ class BodyTest(FakeMotionTest):
 
     def assert_rejected(self, result, *words):
         """The service refused the target: the code says so and nothing was accepted."""
-        self.assert_refused(result, 'outside', *words)
+        self.assert_failed(result, 'outside', *words)
         self.assertEqual((result['status'], result['code']), ('rejected', 'unreachable'), result)
+        self.assertEqual(len(self.robot.received), 1)  # asked once, nothing tried after the refusal
+        self.robot.received.clear()  # a test may go on with another call
 
     def assert_refused(self, result, *words):
+        """The skill refused by itself: nothing was even asked for."""
+        self.assert_failed(result, *words)
+        self.assertEqual(self.robot.received, [])
+
+    def assert_failed(self, result, *words):
         self.assertFalse(result['isdone'], result)
         for word in words:
             self.assertIn(word, result['msg'])
@@ -149,7 +156,7 @@ class InitArm(BodyTest):
         self.assertEqual(len(posts), 4)
         self.assertEqual(len(posts[0]['targets']), 14)
         self.assertEqual(posts[0]['targets']['arm_r_joint4'], -1.3)
-        self.assertEqual(posts[1]['targets'], {'lift_joint': -0.3, 'head_joint1': 0.45, 'head_joint2': 0.0})
+        self.assertEqual(posts[1]['targets'], {'lift_joint': -0.1, 'head_joint1': 0.45, 'head_joint2': 0.0})
         self.assertEqual([p['targets'] for p in posts[2:]],
                          [{'gripper_l_joint1': 0.0}, {'gripper_r_joint1': 0.0}])
         self.assertEqual({p['speed_scale'] for p in posts}, {0.5})

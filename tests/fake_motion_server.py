@@ -3,7 +3,8 @@
 It keeps joint positions and tool poses in memory: a move "arrives" at once. Switches let a test make a move
 fail or stop a joint short (a gripper on an object). Like the real service it rejects a target past a limit
 (test_skill_service.py checks the skills against the real one). `posts('/move_joints')` and
-`posts('/move_cartesian')` list the accepted moves in joint terms, gripper widths as finger angles.
+`posts('/move_cartesian')` list the accepted moves in joint terms, gripper widths as finger angles; `received`
+holds every POST, so "nothing moved" can mean nothing was even asked for.
 """
 import json
 import math
@@ -57,6 +58,7 @@ class FakeRobot:
         self.poses = {arm: {'position': [0.3, 0.2 if arm == 'left' else -0.2, 0.9],
                             'quaternion': [0.0, 0.0, 0.0, 1.0]} for arm in ARM_SIDES}
         self.requests = []  # (method, path, body or None) in arrival order
+        self.received = []  # (path, raw bytes) of EVERY POST, also the ones refused afterwards
         self.moves = []     # (old route name, body) of every accepted command
         self.blocked = {}  # {joint: position it cannot pass}: the move stops there
         self.blocked_status = 'aborted'  # the status of a move that met an obstacle
@@ -197,6 +199,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         robot = self.server.robot
         raw = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        robot.received.append((self.path, raw))  # before any refusal
         if self.path != '/command':
             return self._reply({'error': 'not found'}, 404)
         if self.headers.get_content_type() != 'application/json':

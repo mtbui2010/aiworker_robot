@@ -1,8 +1,7 @@
 """robot_body's shared behaviour suite on the AI Worker: its robot.yaml, its MuJoCo scene and its API class.
 
 Run with a python that has mujoco and pytest (the model must be downloaded: make fetch-models).
-The moved part is the left wrist roll. The world starts with the lift at the top: at the ready height (-0.3 m) the
-hands rest on the bench of this scene (as they did before the unified service), so no joint there is free to judge.
+The moved part is the left wrist roll. The world starts as the robot does, in the declared ready pose.
 """
 import sys
 from pathlib import Path
@@ -29,8 +28,6 @@ class TestAiworkerMujoco(Scenarios):
     def make_rig(self):
         declaration = load_declaration(ROOT / "robot.yaml", "ffw_bg2", "mujoco")
         driver = AiworkerMujocoDriver(declaration, scene="workbench_pick_place", realtime=False)
-        driver.ready_pose["lift_joint"] = 0.0  # hands clear of the bench
-        driver.reset()
         rig = arm_rig(declaration, driver, joint=JOINT)
         rig.api = AiworkerAPI(declaration, driver)  # what the service serves, not the plain core API
         return rig

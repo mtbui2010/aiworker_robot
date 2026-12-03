@@ -38,6 +38,7 @@ items:
   safety.who_may_control: required
   environment.scene: required
   environment.objects: required
+  environment.start_clear: required
   sources.assets: required
   sources.assumed: required
   owner.screenshots: required

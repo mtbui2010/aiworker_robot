@@ -19,7 +19,7 @@ class InitArmSafety(FakeMotionTest):
             out = init_arm(None)
             self.assertFalse(out['isdone'], out)
             self.assertIn('%s gripper holds something' % arm, out['msg'])
-            self.assertEqual(self.moved(), [])
+            self.assertEqual(self.robot.received, [])  # nothing was even asked for
 
     def test_hands_closed_on_nothing_are_not_holding(self):
         self.robot.joints.update(gripper_l_joint1=1.095, gripper_r_joint1=1.1)

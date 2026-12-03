@@ -21,9 +21,10 @@ ROBOT_CAMERAS = {
     "wrist_r_cam": ("arm_r_link7", (0.11, 0.0, -0.07), (1, 0, 0, 0, 1, 0)),
 }
 
-# Ready pose: arms folded forward at table height, head tilted down. Joint name -> radians (lift in metres).
+# Ready pose: arms folded forward above table height, head tilted down. Joint name -> radians (lift in metres).
+# The lift keeps every gripper clear of every scene (tests/test_start_clearance.py): -0.30 put them in the bench.
 READY_POSE = {
-    "lift_joint": -0.30, "head_joint1": 0.45,
+    "lift_joint": -0.10, "head_joint1": 0.45,
     "arm_l_joint1": 0.0, "arm_l_joint2": 0.15, "arm_l_joint4": -1.3,
     "arm_r_joint1": 0.0, "arm_r_joint2": -0.15, "arm_r_joint4": -1.3,
 }

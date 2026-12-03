@@ -125,6 +125,12 @@ class ProviderTest(unittest.TestCase):
         for got, want in zip(self.provider.tool_pose('left')['position'], wanted):
             self.assertAlmostEqual(got, want, delta=0.011)
 
+    def test_a_blocked_straight_line_is_a_failure(self):
+        from robot_body.unified.fake import Fault
+        self.driver.inject(Fault.BLOCKED, 'arm_l_joint1', 0.05)
+        out = self.provider.move_cartesian('left', [0.3, 0.1, -0.2], [1, 0, 0, 0], 1.0)
+        self.assertEqual((out['success'], out['code']), (False, 'blocked'), out)
+
     def test_an_unreachable_pose_is_success_false_and_nothing_moves(self):
         out = self.provider.move_cartesian('left', [0.0, 0.0, -0.2], [0, 0, 0, 1], 1.0)  # the fake cannot turn
         self.assertEqual((out['success'], out['status'], out['code']), (False, 'unreachable', 'unreachable'), out)

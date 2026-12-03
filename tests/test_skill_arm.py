@@ -35,7 +35,7 @@ class ArmTest(FakeMotionTest):
         self.assertFalse(result['isdone'], result)
         for word in words:
             self.assertIn(word, result['msg'])
-        self.assertEqual(self.robot.posts('/move_joints') + self.robot.posts('/move_cartesian'), [])
+        self.assertEqual(self.robot.received, [])  # nothing was even asked for
 
 
 class Rotation(unittest.TestCase):
@@ -103,9 +103,12 @@ class MoveJ(ArmTest):
         self.assertAlmostEqual(math.degrees(self.sent_joints()['arm_l_joint1']), 30)
 
     def test_an_angle_outside_the_limits_is_refused_not_clipped(self):
-        out = movej(None, arm='left', r1=-30)
-        self.assert_refused(out, 'arm_l_joint2', 'outside')
-        self.assertEqual((out['status'], out['code']), ('rejected', 'unreachable'))
+        out = movej(None, arm='left', r1=-30)  # the skill asks, the service refuses
+        self.assertEqual((out['isdone'], out['status'], out['code']), (False, 'rejected', 'unreachable'), out)
+        self.assertIn('arm_l_joint2', out['msg'])
+        self.assertIn('outside', out['msg'])
+        self.assertEqual(len(self.robot.received), 1)  # asked once, nothing tried after the refusal
+        self.assertEqual(self.robot.posts('/move_joints') + self.robot.posts('/move_cartesian'), [])
 
     def test_rounding_just_past_a_limit_is_clipped_to_it(self):
         movej(None, r1=-0.05)  # left joint2 starts at 0

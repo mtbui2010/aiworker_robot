@@ -1,5 +1,17 @@
 # Changelog
 
+## unify: the ready pose no longer starts in the bench (behaviour change, MuJoCo and Isaac)
+- `ready` lift_joint -0.3 -> **-0.1** (robot.yaml, profile/ffw_bg2.yaml, sim/scripts/scene_loader.py). At -0.3 the
+  gripper bases were 23.8 mm and the finger links 15.4 mm inside the bench of `workbench_pick_place` and `bin_sorting`.
+  From -0.11 up every scene is clear (bin_sorting is the one that needs the most).
+- Test first: `tests/test_start_clearance.py`; `make check-robot` item `environment.start_clear` (robot_body).
+- Everything that goes to `ready` (service start, `init_arm`, `moveh`/`movej ready`, `pick` without a readable lift)
+  now ends 0.2 m higher; the head camera looks from 0.2 m higher. docs/img re-rendered.
+- Expected value changed: `tests/test_skill_body.py` init_arm lift and head targets, lift -0.3 -> -0.1.
+- The behaviour suites (MuJoCo test and `sim/isaac/live_suite.py`) start in the real ready pose (no lift to 0 first).
+- Tests restored (audit): stop() keeps a squeezing gripper's command (MuJoCo); a blocked straight line is a failure;
+  the fake service records every POST and the "nothing moved" skill tests check that nothing was even asked for.
+
 ## unify: `SIM=issac` and who may command
 - `make run SIM=issac` takes the remembered `api-set HOST=0.0.0.0` (API only) and `API_FILE`, and prints the same
   who-may-command lines as `SIM=mujoco`. The agent that must be able to enforce the list is the one that runs:

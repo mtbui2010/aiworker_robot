@@ -94,7 +94,7 @@ class SeparateCallsTest(CommandedServerTest):
         out = init_arm(None)
         self.assertFalse(out['isdone'], out)
         self.assertIn('left gripper holds something', out['msg'])
-        self.assertEqual(self.robot.posts('/move_joints'), [])
+        self.assertEqual(self.robot.received, [])  # nothing was even asked for
 
     def test_grasp_succeed_follows_the_command(self):
         self.hand(PARKED_50MM, PARKED_50MM)

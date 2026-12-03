@@ -46,8 +46,6 @@ class Driver(unittest.TestCase):
         self.driver.step(2.0)
         joints = self.driver.state().joints
         for name, value in scene_loader.READY_POSE.items():
-            if name.startswith('arm'):  # in the workbench scene the hands rest on the bench: some joints give way
-                continue
             # the sim lift has 100 N of friction against kp 10000: it holds anywhere within 10 mm
             self.assertAlmostEqual(joints[name], value, delta=0.01, msg=name)
         commands = self.driver.commands()
@@ -97,7 +95,7 @@ class Api(unittest.TestCase):
         self.driver = make_driver(realtime=True)
         self.api = AiworkerAPI(declaration(), self.driver)
         self.addCleanup(self.api.close)
-        # lift to the top: in the ready pose the hands rest on the workbench and no line can start there
+        # lift to the top: the lines of these tests start there, with room under the hand
         self.assertTrue(self.api.command('joints', 'move', {'targets': {'lift_joint': 0.0}}).ok)
 
     def _background(self, *command):
@@ -138,6 +136,16 @@ class Api(unittest.TestCase):
         gripper = self.api.state()['gripper']['left']
         self.assertAlmostEqual(gripper['commanded_width'], 0.05, places=3)
         self.assertAlmostEqual(gripper['width'], 0.05, delta=0.002)
+
+    def test_stop_keeps_the_force_of_a_gripper_that_squeezes_something(self):
+        from robot_body.unified.fake import Fault
+        self.driver.inject(Fault.BLOCKED, 'left', 0.05)  # something in the way after 0.05 m
+        self.assertTrue(self.api.command('gripper', 'move', {'name': 'left', 'open': False}).ok)
+        self.driver.stop()
+        time.sleep(0.3)  # the physics runs on after the stop
+        gripper = self.api.state()['gripper']['left']
+        self.assertAlmostEqual(gripper['commanded_width'], 0.0, delta=0.001)  # still told to close
+        self.assertGreater(gripper['width'], 0.01)
 
 
 if __name__ == '__main__':

@@ -38,7 +38,11 @@ onto the cylinder, and red_cyl_1 into the red bin at (0.65, 0.45).
 
 ## Limits
 - Closing on a low object presses the fingers onto the table and lifts the hand about 2 cm.
-- `init_arm` ends in `ready` at lift -0.3, where the hands are inside the workbench: on that scene it answered isdone false
-  ("lift and head ... 0.020 off"); the items did not move in that run.
+- `init_arm` ends in `ready` at lift -0.1 (clear of every scene). Re-measured 2026-12-04 with that pose: init_arm done
+  on all three scenes, before a pick and after a place (with the old lift -0.3 it was aborted on the two bench scenes).
+  After `lift lowest` with the arms at `ready` on `shelf_to_cart_box` it stays aborted (`arm_r_joint4` short), as before.
+- The table above is older than the unified service. Re-run 2026-12-04: cube, red_cyl_1, red_cyl_2 picked and placed
+  (7, 7, 10 mm); block, blue_box_1, blue_box_2 fail at the grip close (`aborted`), and cylinder to (0.75, -0.02) fails
+  above the target. These four fail with the same words at the old lift -0.3: not caused by the ready pose, not fixed.
 - Without gravity compensation the tool sagged 19-43 mm and the cube was missed. What a hand carries is not compensated.
 - `tote` and `load` need two arms or a wider gripper. No obstacle avoidance, no force or contact sensing.

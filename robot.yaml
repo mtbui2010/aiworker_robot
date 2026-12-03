@@ -174,8 +174,8 @@ safety:
   stop_timeout_s: {value: 2.0, source: assumed, ref: "how long a stopped robot may take to stand still"}
 
 poses:
-  ready:
-    lift_joint: {value: -0.3, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
+  ready:  # hands clear of every scene (tests/test_start_clearance.py)
+    lift_joint: {value: -0.1, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
     head_joint1: {value: 0.45, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
     arm_l_joint1: {value: 0.0, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
     arm_l_joint2: {value: 0.15, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}

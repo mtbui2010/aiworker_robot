@@ -41,8 +41,9 @@ suite injects faults into the driver, which cannot be done over HTTP).
 
 Measured 2026-12-03 (aiworker_jazzy, RTX PRO 5000, `workbench_pick_place`, head moving, cameras polled 45 s): parity 100
 compared / 0 differences, 3.0 frames/s on each of the 4 cameras (3 asked), real-time factor 1.0, behaviour suite 10/10.
-With the hands resting on the bench (the `ready` pose of this scene) a wrist move and a left gripper close can end with
-other words than in MuJoCo (contacts differ); the lift, the right gripper and the e-stop gave the same words.
+Since the ready pose is clear of the bench (lift -0.1, 2026-12-04) the paired MuJoCo/Isaac commands from it end with the
+same status and code (8 of 8, and 9 of 9 including presses into the bench; some messages differ), parity 100 / 0 and
+the behaviour suite 10/10. Before, with the hands inside the bench, a wrist move and a gripper close differed.
 
 ## The one-shot view: `make check SIM=issac`
 

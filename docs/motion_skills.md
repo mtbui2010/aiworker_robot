@@ -26,8 +26,9 @@ A target over a limit is rejected by the service (`code: unreachable`); nothing 
 - `blocked` cannot tell an object from another cause of a stop (the service only measures that the fingers stopped):
   check what is held (`grasp_succeed`). Closing again on a held object does not move, so it is reported as failed.
 - Collisions are not checked by these skills.
-- `ready` at its own lift height (-0.3) puts the hands inside the workbench: `init_arm` and `movej ready` can push or knock
-  over what is there. `pick_ready` is the pose that is clear of the benches at every lift height.
+- `ready` (lift -0.1) is clear of every scene (`tests/test_start_clearance.py`); its arm joints at a LOWER lift are not:
+  `movej ready` while the lift is down can push or knock over what is there (`init_arm` raises the lift first).
+  `pick_ready` is the pose that is clear of the benches at every lift height.
 - "Holding" = the gripper rests between open and closed AND more than `gripper_margin_rad` short of a more closed
   command (`/state` `commanded_width`; there is no force sensor). A parked or still settling gripper is not holding; a
   command that squeezes by less than the margin is not seen; a gripper a move is still using is not judged. A scene

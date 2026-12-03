@@ -106,7 +106,7 @@ def check_reading(service):
 
 
 def check_commands(service):
-    # the lift to the top first: at the ready height the hands rest on the bench
+    # the lift to the top first (also a lift move through the service)
     service.command({"lift_joint": 0.0})
     moved = service.command({JOINT: 0.3})
     check(moved["ok"] and abs(moved["final"][JOINT] - 0.3) < 0.05, "move: %s reached 0.3 rad" % JOINT)

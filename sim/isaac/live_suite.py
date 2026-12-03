@@ -33,7 +33,6 @@ def main(argv=None):
     code = 1  # until the scenarios have passed
     try:
         door.start()
-        door.api.driver.ready_pose["lift_joint"] = 0.0  # hands clear of the bench, as in the MuJoCo behaviour test
         report = run_live_suite(door.api, "arm", joint=JOINT)
         code = 1 if report["failed"] else 0
     except Exception as err:
