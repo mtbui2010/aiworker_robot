@@ -8,7 +8,8 @@
 
 The routes are served by robot_body's HttpDoor (docs/http_door.md); this file loads the scene, steps the physics
 and adapts the scene to the door. robot_body must be importable: ROBOT_BODY_DIR=<a robot_body checkout> or PYTHONPATH.
-Background scene only: no joint states, no commands. Besides HTTP it publishes every camera as a ROS 2 sensor_msgs/Image topic
+Background scene only unless MOTION=1: then it also serves joint states, tool poses and moves (motion_provider.py), compensates
+the robot's gravity and binds 127.0.0.1 (a non-loopback API_HOST is refused: these routes command the robot). Besides HTTP it publishes every camera as a ROS 2 sensor_msgs/Image topic
 (camera_publisher.py, about 10 Hz) when rclpy is importable; without rclpy it serves HTTP only and logs one line. Usage:
   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=9011 python scene_server.py
 """
@@ -30,18 +31,36 @@ from robot_body.door import HttpDoor  # noqa: E402
 SCENE = os.environ.get("SCENE", "workbench_pick_place")
 ROBOT = os.environ.get("ROBOT", "ffw_bg2")
 PORT = int(os.environ.get("PORT", "9011"))
-HOST = os.environ.get("API_HOST", "0.0.0.0")
+MOTION = os.environ.get("MOTION") == "1"                   # joint states and moves; off = the background scene as before
+HOST = os.environ.get("API_HOST") or ("127.0.0.1" if MOTION else "0.0.0.0")
 FRAME_WIDTH, FRAME_HEIGHT = 640, 480                       # every snapshot and camera POST uses this size
 
-model, data = scene_loader.load_scene(SCENE)               # the one simulation shared by all requests
+# the one simulation shared by all requests; with motion the robot's own weight is compensated
+model, data = scene_loader.load_scene(SCENE, gravity_compensation=True) if MOTION else scene_loader.load_scene(SCENE)
 lock = threading.Lock()                                    # the physics thread and the door both touch `data`
+
+
+def build_motion():
+    """The motion provider of this simulation (facts from profile/<ROBOT>.yaml)."""
+    sys.path.append(str(Path(__file__).resolve().parents[2]))   # the checkout; in the container PYTHONPATH has it
+    import motion_provider
+    from aiworker_robot import profile                     # its folder is next to the package, wherever that is
+    return motion_provider.build_provider(model, data, profile.PROFILE_DIR / f"{ROBOT}.yaml")
+
+
+motion = build_motion() if MOTION else None
 
 
 def physics_loop():
     """Step the simulation at about real time (the model timestep is 2 ms)."""
     while True:
         with lock:
-            scene_loader.step(model, data, 10)
+            if motion is None:
+                scene_loader.step(model, data, 10)
+            else:
+                for _ in range(10):                        # the moves are commanded before every step
+                    motion.tick(model.opt.timestep)
+                    scene_loader.step(model, data, 1)
         time.sleep(10 * model.opt.timestep)
 
 
@@ -72,7 +91,7 @@ class SceneInfo:
 
 def build_door(host=HOST, port=PORT):
     """The HttpDoor over this scene; it takes the same lock as the physics thread."""
-    return HttpDoor(SceneBackend(), SceneInfo(), lock=lock, host=host, port=port)
+    return HttpDoor(SceneBackend(), SceneInfo(), lock=lock, host=host, port=port, motion=motion)
 
 
 def ros_camera_frame_source():
@@ -88,13 +107,14 @@ def ros_camera_frame_source():
 
 
 def main():
+    door = build_door()                                    # first: a refused address must stop the process
     threading.Thread(target=physics_loop, daemon=True).start()
-    door = build_door()
     import camera_publisher  # lazy: the HTTP door must not depend on the ROS side
     backend = SceneBackend()
     camera_publisher.start_ros_cameras(ros_camera_frame_source(), lock, SceneInfo().camera_names(),
                                        log=lambda line: print(line, flush=True), sim_time=backend.sim_time)
-    print(f"scene server ready: scene={SCENE} robot={ROBOT} port={door.port}", flush=True)
+    state = "on" if motion else "off"
+    print(f"scene server ready: scene={SCENE} robot={ROBOT} port={door.port} motion={state}", flush=True)
     door.serve_forever()
 
 

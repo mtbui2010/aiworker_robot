@@ -683,3 +683,29 @@ hardware_facts:  # older fact tree (aiworker_robot/profile.py); not part of the 
       value: ffw_bg2
       source: assumed
       ref: expected key in sim/models.yaml (owned by the scenes stream); check when merged
+
+  tool_frame:  # the tool point of each arm (read by sim/scripts/motion_provider.py)
+    link:
+      value: {left: arm_l_link7, right: arm_r_link7}
+      source: sourced
+      ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml (last arm body)
+    position_m:
+      value: [0.0, 0.0, -0.20]
+      source: assumed
+      ref: between the finger pads, measured by eye on the sim gripper meshes; not a robot drawing
+    quaternion_xyzw:
+      value: [1.0, 0.0, 0.0, 0.0]
+      source: assumed
+      ref: 180 deg about x, so that tool +z points out of the gripper
+
+  sim_motion:  # when the sim calls a move arrived (sim/scripts/motion_provider.py MotionSettings)
+    joint_tolerance_rad: {value: 0.01, source: assumed, ref: end of a joint move; an empty gripper close stops 0.0052 rad short}
+    slide_tolerance_m: {value: 0.003, source: assumed, ref: end of a lift move}
+    path_tolerance_rad: {value: 0.05, source: assumed, ref: waypoints on the way of a straight line}
+    tool_tolerance_m: {value: 0.01, source: assumed, ref: tool position error accepted at the end of a line}
+    tool_tolerance_rad: {value: 0.03, source: assumed, ref: tool orientation error accepted at the end of a line}
+    settle_s: {value: 3.0, source: assumed, ref: sim seconds an arm or gripper may take after its curve}
+    slide_settle_s: {value: 12.0, source: assumed, ref: the sim lift creeps; measured 2.3 mm left 8 s after a 0.3 m move}
+    path_step_m: {value: 0.01, source: assumed, ref: distance between waypoints of a straight line}
+    tool_settled_m: {value: 0.002, source: assumed, ref: stop waiting for the tool once it is this close}
+    tool_settle_s: {value: 1.0, source: assumed, ref: longest extra wait for the tool to converge}
