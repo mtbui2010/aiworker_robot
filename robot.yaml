@@ -206,4 +206,9 @@ backends:  # environment only; SCENE=<name> picks another file of sim/scenes
     transport: inproc
     scene: sim/scenes/workbench_pick_place.xml
     physics: {realtime: true}
+  issac:  # a live Isaac stage derived from the compiled scene above (robot_body docs/isaac_service.md); needs the GPU
+    driver: "aiworker_robot.isaac_driver:build"
+    transport: inproc
+    scene: sim/scenes/workbench_pick_place.xml
+    physics: {timestep: 0.01, camera_hz: 3}
   fake: {driver: fake, transport: inproc}

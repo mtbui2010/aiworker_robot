@@ -40,21 +40,22 @@ elif 'run_scene.sh start' in line and fake == 'ok':
 elif 'run_scene.sh start' in line and fake == 'refuse':
     sys.exit('API environment missing: run make install SIM=mujoco')
 elif 'setsid nohup' in line:  # the Isaac view is launched
-    os.makedirs(sim + '/out/issac', exist_ok=True)
+    view = sim + '/run/view'  # ISSAC_RUN_OUT=<FAKE_SIM>/run, as the test gives it
+    os.makedirs(view, exist_ok=True)
     eula = os.environ.get('OMNI_KIT_ACCEPT_EULA', '')
     child = background(['sleep', '30' if fake == 'ok' else '0'], 'view')
-    pid_file = sim + '/out/issac/view.pid'
+    pid_file = view + '/view.pid'
     open(pid_file, 'w').write(str(child.pid))
     os.utime(pid_file, (1000, 1000))
     said = 'stepped 200 frames: done' if fake == 'ok' else 'EULA not accepted. Set OMNI_KIT_ACCEPT_EULA=YES'
-    open(sim + '/out/issac/view.log', 'w').write('eula=%%s\\n%%s\\n' %% (eula, said))
+    open(view + '/view.log', 'w').write('eula=%%s\\n%%s\\n' %% (eula, said))
     if fake == 'ok':
-        open(sim + '/out/issac/view.json', 'w').write('{"joints": {}}')
+        open(view + '/view.json', 'w').write('{"joints": {}}')
     else:
         child.wait()
 elif args[0] == 'exec' and 'view.json' in line and '-c' in args:  # the readiness probe of the view
     at = args.index('-c')
-    sys.exit(subprocess.call(['bash', '-c', args[at + 1]] + [a.replace('/sim/', sim + '/') for a in args[at + 2:]]))
+    sys.exit(subprocess.call(['bash', '-c', args[at + 1]] + args[at + 2:]))
 """
 
 
@@ -131,14 +132,34 @@ class RunVerdictTest(unittest.TestCase):
         self.assertIn('no launcher', last)
 
     def issac(self, fake, *words):
-        return self.run_make(fake, 'check', 'SIM=issac', 'ROS_DISTRO=jazzy', 'PORT=%d' % free_port(), *words)
+        return self.run_make(fake, 'check', 'SIM=issac', 'ROS_DISTRO=jazzy', 'PORT=%d' % free_port(),
+                             'ISSAC_RUN_OUT=%s' % (self.sim / 'run'), *words)
 
-    def test_run_issac_fails_because_there_is_no_live_service_yet(self):
-        code, output, last = self.run_make('ok', 'run', 'SIM=issac', 'ROS_DISTRO=jazzy', 'PORT=%d' % free_port())
+    def issac_run(self, fake, *words):
+        self.ports = free_port(), free_port()
+        return self.run_make(fake, 'run', 'SIM=issac', 'ROS_DISTRO=jazzy', 'PORT=%d' % self.ports[0], 'SCENE_PORT=%d' % self.ports[1],
+                             'NVIDIA_SMI=true', *words)  # `true` lists no process: the GPU is free
+
+    def test_run_issac_is_running_once_the_api_and_the_scene_server_answer(self):
+        code, output, last = self.issac_run('ok')
+        self.assertEqual(code, 0, output)
+        self.assertTrue(last.startswith('RUNNING aiworker issac: API http://127.0.0.1:%d, scene http://127.0.0.1:%d' % self.ports), output)
+        self.assertIn('stop: make terminate-issac', last)
+
+    def test_run_issac_with_nothing_listening_fails(self):
+        code, output, last = self.issac_run('silent', 'RUN_VERDICT_TIMEOUT=1')
         self.assertNotEqual(code, 0, output)
         self.assertTrue(last.startswith('FAILED aiworker issac: '), output)
-        self.assertIn('live Isaac service not built yet; one-shot check: make check SIM=issac', last)
-        self.assertFalse((self.sim / 'out').exists())
+
+    def test_run_issac_does_not_start_beside_another_gpu_process(self):
+        tool = self.sim / 'smi'
+        tool.write_text('#!/bin/sh\necho "7, /venv/issac_venv/bin/python"\n')
+        tool.chmod(0o755)
+        code, output, last = self.issac_run('ok', 'NVIDIA_SMI=%s' % tool)
+        self.assertNotEqual(code, 0, output)
+        self.assertTrue(last.startswith('FAILED aiworker issac: '), output)
+        self.assertIn('another compute process uses the GPU', output)
+        self.assertFalse((self.sim / 'all.pids').exists())  # no server was started
 
     def test_a_skeleton_variant_is_refused_before_anything_is_touched(self):
         for robot in ('ffw_sg2', 'ffw_sh5'):
@@ -154,20 +175,20 @@ class RunVerdictTest(unittest.TestCase):
         self.assertTrue(last.startswith('FINISHED aiworker issac: '), output)  # a one-shot: it is not running afterwards
         self.assertIn('view only (no API, no control, no port)', last)
         self.assertIn('stop: make terminate-issac', last)
-        self.assertIn('eula=YES', (self.sim / 'out' / 'issac' / 'view.log').read_text())  # the owner's default
+        self.assertIn('eula=YES', (self.sim / 'run' / 'view' / 'view.log').read_text())  # the owner's default
 
     def test_issac_view_that_dies_at_once_fails_with_its_last_log_line(self):
         code, output, last = self.issac('die')
         self.assertNotEqual(code, 0, output)
         self.assertTrue(last.startswith('FAILED aiworker issac: '), output)
         self.assertIn('EULA not accepted', last)
-        self.assertIn('/sim/out/issac/view.log', last)
+        self.assertIn('/run/view/view.log', last)
 
     def test_the_eula_can_be_switched_off_and_then_nothing_starts(self):
         code, output, last = self.issac('ok', 'OMNI_KIT_ACCEPT_EULA=NO')
         self.assertNotEqual(code, 0, output)
         self.assertIn('EULA', last)
-        self.assertFalse((self.sim / 'out').exists())
+        self.assertFalse((self.sim / 'run').exists())
 
 
 if __name__ == '__main__':

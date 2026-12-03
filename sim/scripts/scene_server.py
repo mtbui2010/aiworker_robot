@@ -13,12 +13,15 @@ refused with MOTION=1.
 Besides HTTP it publishes every camera as a ROS 2 sensor_msgs/Image topic (camera_publisher.py, about 10 Hz) when
 rclpy is importable; without rclpy it serves HTTP only and logs one line. Usage:
   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=9011 python scene_server.py
+BACKEND=issac serves the same routes with Isaac physics and pictures (aiworker_robot/isaac_driver.py; issac_venv):
+the main thread then steps the engine and HTTP is served beside it.
 """
 import logging
 import os
 import signal
 import sys
 import threading
+import traceback
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -31,6 +34,7 @@ os.environ.setdefault("MUJOCO_GL", "egl")                  # headless GL; set be
 import motion_provider  # noqa: E402
 
 SCENE = os.environ.get("SCENE", "workbench_pick_place")
+BACKEND = os.environ.get("BACKEND") or "mujoco"             # robot.yaml backends: mujoco | issac
 ROBOT = os.environ.get("ROBOT", "ffw_bg2")
 PORT = int(os.environ.get("PORT", "9011"))
 MOTION = os.environ.get("MOTION") == "1"                   # the robot can be commanded; off = background scene
@@ -42,16 +46,20 @@ def declaration():
     from robot_body.unified.declaration import load_declaration
 
     import aiworker_robot  # its folder is next to robot.yaml, wherever that is
-    found = load_declaration(Path(aiworker_robot.__file__).resolve().parents[1] / "robot.yaml", ROBOT, "mujoco")
+    found = load_declaration(Path(aiworker_robot.__file__).resolve().parents[1] / "robot.yaml", ROBOT, BACKEND)
     found.require_supported()
     return found
 
 
 def build_driver():
     """The simulation (the tests put a stub robot in its place)."""
-    from aiworker_robot.mujoco_driver import AiworkerMujocoDriver
     from aiworker_robot.scene_manifest import refresh
-    driver = AiworkerMujocoDriver(declaration(), scene=SCENE, motion=MOTION)
+    if BACKEND == "issac":                                 # builds the stage and checks it against the model
+        from aiworker_robot import isaac_driver
+        driver = isaac_driver.build(declaration(), scene=SCENE, motion=MOTION)
+    else:
+        from aiworker_robot.mujoco_driver import AiworkerMujocoDriver
+        driver = AiworkerMujocoDriver(declaration(), scene=SCENE, motion=MOTION)
     try:
         print(refresh(driver, manifest_folder())[1], flush=True)  # rebuilt when the scene or an asset changed
     except Exception:
@@ -78,9 +86,26 @@ def build_door(host=HOST, port=PORT):
         api = AiworkerAPI(declaration(), driver)
         motion = motion_provider.MotionProvider(api) if MOTION else None
         return AiworkerService(api, SceneWorld(driver, SCENE, ROBOT), motion, host, port)
-    except Exception:
+    except Exception as err:
+        failed(driver, err)
         driver.close()  # nothing half-started: the physics thread ends with the refusal
         raise
+
+
+def failed(driver, err):
+    """Say why and mark the failure, BEFORE the close: closing Isaac ends the process with the driver's exit code."""
+    print('FAILED scene server: %s' % err, flush=True)
+    driver.exit_code = 1
+
+
+def serve(door, stop):
+    """Serve until stopped. An engine with its own loop (Isaac) keeps this thread; HTTP then runs beside it."""
+    spin = getattr(door.api.driver, "spin", None)
+    if spin is None:
+        door.serve_forever()
+    else:
+        door.start()
+        spin(stop)                                         # returns once `stop` is set
 
 
 def main():
@@ -91,16 +116,27 @@ def main():
     camera_publisher.start_ros_cameras(world.frame, threading.Lock(), world.driver.camera_names(),
                                        log=lambda line: print(line, flush=True), sim_time=world.sim_time)
 
-    def leave(signum, frame):  # SIGTERM (run_scene.sh stop) ends like Ctrl-C: the robot is stopped first
-        raise KeyboardInterrupt
+    stop, engine_loop = threading.Event(), getattr(door.api.driver, "spin", None) is not None
 
+    def leave(signum, frame):  # SIGTERM (run_scene.sh stop) ends like Ctrl-C: the robot is stopped first
+        if not engine_loop:
+            raise KeyboardInterrupt
+        stop.set()                                         # never raise inside the engine's own calls
+
+    # installed after the engine has started, which may set its own handlers
     signal.signal(signal.SIGTERM, leave)
+    if engine_loop:
+        signal.signal(signal.SIGINT, leave)
     state = "on" if MOTION else "off"
     print(f"scene server ready: scene={SCENE} robot={ROBOT} port={door.port} motion={state}", flush=True)
     try:
-        door.serve_forever()
+        serve(door, stop)
     except KeyboardInterrupt:
         pass
+    except Exception as err:
+        traceback.print_exc()                              # Isaac would end the process before Python prints it
+        failed(door.api.driver, err)
+        raise
     finally:
         door.close()
         door.api.close()

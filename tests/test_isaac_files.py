@@ -13,7 +13,7 @@ VIEW = ROOT / "sim" / "isaac" / "issac_view.py"
 SETUP = ROOT / "sim" / "isaac" / "setup_issac.sh"
 TARGETS = ("build-issac", "run-issac", "check-issac", "terminate-issac", "status-issac", "logs-issac")
 # the variables the root Makefile provides, and the stub of its venv target (container first, then issac_venv)
-STUB = f"DOCKER ?= echo\nSIM_CONTAINER ?= test_container\n.PHONY: venv-issac\nvenv-issac:\n\t@echo STUB-VENV\n-include {MK}\n"
+STUB = f"DOCKER ?= echo\nSIM_CONTAINER ?= test_container\nPY ?= true\n.PHONY: venv-issac\nvenv-issac:\n\t@echo STUB-VENV\n-include {MK}\n"
 
 
 def make(*args):
@@ -45,14 +45,14 @@ class Targets(unittest.TestCase):
         self.assertLess(out.index("ISSAC_SPEC=pkg==X"), out.index("STUB-VENV"))
 
 
-class RunIsNotBuiltYet(unittest.TestCase):
-    def test_run_fails_and_names_the_one_shot_without_any_docker_command(self):
-        for args in (("run-issac",), ("run-issac", "ISSAC_SPEC=pkg==X", "ISSAC_ARGS=--gui")):
-            r = make(*args)
-            self.assertNotEqual(r.returncode, 0)
-            self.assertIn("live Isaac service not built yet; one-shot check: make check SIM=issac", r.stdout)
-            self.assertNotIn("issac_view.py", r.stdout + r.stderr)
-            self.assertNotIn("exec", r.stdout)
+class RunIsTheLiveService(unittest.TestCase):
+    """`run` starts the live servers (tests/test_issac_live.py has the details); it never starts the one-shot view."""
+
+    def test_run_calls_the_scene_script_and_never_the_view(self):
+        r = make("-n", "run-issac", "AUTO_INSTALL=0")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("run_scene.sh start", r.stdout)
+        self.assertNotIn("issac_view.py", r.stdout)
 
 
 class SpecRefusal(unittest.TestCase):

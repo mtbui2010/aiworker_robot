@@ -1,8 +1,53 @@
-# Isaac Lab flow (`make check SIM=issac`)
+# Isaac Lab flow (`make run SIM=issac`, `make check SIM=issac`)
 
-`make run SIM=<mode>` always means a live service with the robot's HTTP interface. Isaac has none yet, so
-`make run SIM=issac` ends with `FAILED ... live Isaac service not built yet` and a non-zero exit. What `run` did
-before (the view, also with `ISSAC_ARGS=--gui`) is the one-shot `make check SIM=issac`: it ends with `FINISHED`.
+## The live service: `make run SIM=issac`
+
+The same two servers, ports and HTTP interface as `SIM=mujoco`: the robot service (`sim/scripts/scene_server.py` with
+`BACKEND=issac`, in `issac_venv`, port `SCENE_PORT`: 9011 humble / 9012 jazzy) and the robot_agent API the dashboard
+talks to (port `PORT`, 8212). Over-limit is rejected, cancel and the latched emergency stop work, success is judged
+from the measured state. The stage is DERIVED from the compiled MuJoCo scene (`SCENE`, default `workbench_pick_place`;
+backend `issac` of `robot.yaml`, driver `aiworker_robot/isaac_driver.py`; robot_body `docs/isaac_service.md`): the start
+fails, naming the differences, when the stage differs from the model.
+
+```bash
+make run SIM=issac ROS_DISTRO=jazzy                  # ends with RUNNING aiworker issac: ... or FAILED ...
+make status SIM=issac | make logs SIM=issac | make terminate-issac      # or: make terminate 8212 9012
+# from a worktree, with other code folders and free ports (all must lie in the folder the container mounts):
+make run SIM=issac ROS_DISTRO=jazzy AUTO_INSTALL=0 PORT=8171 SCENE_PORT=8172 ROS_ID=72 ROBOT_BODY_DIR=<..> ROBOT_AGENT_DIR=<..>
+python3 tests/live_smoke.py --url http://127.0.0.1:<SCENE_PORT> --agent http://127.0.0.1:<PORT>     # MOVES the sim robot
+```
+
+- One Isaac at a time: `run` stops the previous live service and view OF THIS CHECKOUT, then `sim/isaac/gpu_free.sh`
+  refuses to start while another compute process than speaches/ollama uses the GPU (`GPU_SHARE=1` overrides); another
+  checkout's service is never stopped, stop it from its own checkout.
+- The scripts run from THIS checkout as the container sees it (`/aiworker_parent/<folder>`), not from `/sim`. Pid files,
+  logs, `parity.json`, `perf.json` and the scene manifest are in `ISSAC_RUN_OUT`, inside the container (gone when it is
+  recreated), not in `sim/out`. Default: `/tmp/aiworker_issac/<checkout path with "/" as "_">`; the view writes to its
+  `view/` folder. Nothing is written under `/sim`. A view started by an older Makefile (pid in `/sim/out/issac`) is not
+  seen: stop it by hand.
+- No ROS camera topics: the API polls the cameras over HTTP (`--camera-kind http`).
+- The first start in a new container compiles shaders for minutes; `run` waits up to 900 s.
+
+Evidence files (every number from a file the live process wrote):
+
+```bash
+RUN_OUT=/tmp/aiworker_issac/$(pwd | tr / _)      # ISSAC_RUN_OUT of this checkout
+python3 sim/isaac/evidence.py live --dest <dir> --url http://127.0.0.1:<SCENE_PORT> --run-dir $RUN_OUT/issac_<SCENE_PORT>
+make terminate-issac && python3 sim/isaac/evidence.py behaviour --dest <dir> --run-dir $RUN_OUT/suite --port 8173 --robot-body <..>
+```
+
+`behaviour` runs `sim/isaac/live_suite.py`: robot_body's shared suite on the same live service built in one process (the
+suite injects faults into the driver, which cannot be done over HTTP).
+
+Measured 2026-12-03 (aiworker_jazzy, RTX PRO 5000, `workbench_pick_place`, head moving, cameras polled 45 s): parity 100
+compared / 0 differences, 3.0 frames/s on each of the 4 cameras (3 asked), real-time factor 1.0, behaviour suite 10/10.
+With the hands resting on the bench (the `ready` pose of this scene) a wrist move and a left gripper close can end with
+other words than in MuJoCo (contacts differ); the lift, the right gripper and the e-stop gave the same words.
+
+## The one-shot view: `make check SIM=issac`
+
+What `run` did before the live service (also with `ISSAC_ARGS=--gui`): load, step, write `view.json`; ends with `FINISHED`.
+It stops a running live service first.
 
 **Status.** The MJCF path below (`--scene`, `--mjcf`) was run for real in the container `aiworker_jazzy` (2026-12-03): conversion, spawn,
 200 headless steps, names checked against the MJCF (numbers in the CHANGELOG). The URDF path, the GUI mode, the pip install and the
@@ -14,7 +59,7 @@ Our names are spelled `issac`; NVIDIA's package, module and products keep their 
 ## Commands
 
 ```bash
-make check SIM=issac ROS_DISTRO=jazzy [SCENE=bin_sorting]            # installs what is missing, then loads the MJCF scene (default shelf_to_cart_box) headless; result sim/out/issac/view.json
+make check SIM=issac ROS_DISTRO=jazzy [SCENE=bin_sorting]            # installs what is missing, then loads the MJCF scene (default shelf_to_cart_box) headless; result $ISSAC_RUN_OUT/view/view.json in the container
 make check SIM=issac ISSAC_URDF=/sim/<model>.urdf                     # a URDF instead of the scene (no scene, no name check)
 make check SIM=issac ... AUTO_INSTALL=0                              # only checks (setup_issac.sh check); installs nothing
 make install SIM=issac ROS_DISTRO=jazzy                            # the install alone: container (if missing), then issac_venv; make build-issac is the same
@@ -40,7 +85,7 @@ source written next to them: verified on kcare, NOT yet verified for aiworker). 
 |---|---|
 | `mk/issac.mk` | targets `build-issac`, `run-issac` (fails: no live service yet), `check-issac`, `terminate-issac`, `status-issac`, `logs-issac`; variables the root Makefile must set are listed at its top (`DOCKER`, `SIM_CONTAINER`) |
 | `sim/isaac/setup_issac.sh` | in the container: checks python, glibc >= 2.35, GPU, Vulkan/EGL; creates `/venv/issac_venv` (inside the container, not a mount) and runs pip (`install_pkgs.sh issac`) only when `import isaaclab` fails |
-| `sim/isaac/issac_view.py` | `--scene NAME` / `--mjcf FILE` / `--urdf FILE`: converts to USD, spawns on a ground plane, steps headless, writes `sim/out/issac/view.json`; Isaac is imported inside `main()` only |
+| `sim/isaac/issac_view.py` | `--scene NAME` / `--mjcf FILE` / `--urdf FILE`: converts to USD, spawns on a ground plane, steps headless, writes `view.json` to `--out` (make: `$ISSAC_RUN_OUT/view/`); Isaac is imported inside `main()` only |
 | `sim/isaac/scene_source.py` | pure python: joint and item names an MJCF scene promises (includes resolved); the Isaac run and the tests compare against it |
 
 The venv is separate (no system site packages), so ROS and the MuJoCo tools are not affected. Isaac Lab shares the GPU with
@@ -66,8 +111,8 @@ What `issac_view.py` adds to make the result match MuJoCo:
   joints equal `profile/ffw_bg2.yaml` (the other 6 are passive gripper linkage); `tests/test_isaac_mjcf.py` proves that on the host.
 - **Drift.** `drift` in `view.json`: largest change per joint over the run and the root position.
 
-Not shared yet: the gripper-item contact and friction (not tuned for either simulator), the cameras (MuJoCo adds `head_cam`, `wrist_*_cam` in
-`scene_loader.py`; Isaac has none), the light and floor look, and the robot_agent bridge (Isaac has no API, only `view.json`).
+Not shared yet in this one-shot view (the live service has all of it, from the compiled model): the gripper-item contact and friction (not tuned for either simulator), the cameras (MuJoCo adds `head_cam`, `wrist_*_cam` in
+`scene_loader.py`; Isaac has none), the light and floor look, and the robot_agent bridge (the view has no API, only `view.json`).
 
 ## Not run
 
