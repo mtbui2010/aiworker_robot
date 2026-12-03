@@ -16,16 +16,22 @@ def fail(msg):
     return {'isdone': False, 'msg': msg}
 
 
-def skill(func):
+def skill(func=None, extra_keys=()):
     """Make `func(node, **params)` a robot_agent skill that returns a dict and never raises.
 
     A parameter the skill does not know is refused: a misspelt one must not be dropped silently.
+    The exception is a plan step: robot_agent adds the earlier results (always `isdone`) to its
+    parameters, so there the unknown ones are ignored. `extra_keys` = names a **kwargs skill reads.
     """
+    if func is None:  # used as @skill(extra_keys=...)
+        return functools.partial(skill, extra_keys=extra_keys)
     # used to tell a bad call from a bug inside the skill
     signature = inspect.signature(func)
 
     @functools.wraps(func)
     def wrapper(node=None, **params):
+        if 'isdone' in params:  # a plan step: drop what earlier steps added
+            params = _own_params(signature, extra_keys, params)
         try:
             signature.bind(node, **params)
         except TypeError as exc:
@@ -38,6 +44,13 @@ def skill(func):
             return fail('%s: software error: %r' % (func.__name__, exc))
 
     return wrapper
+
+
+def _own_params(signature, extra_keys, params):
+    """The parameters of a plan step that belong to this skill."""
+    # named parameters, not the **kwargs catch-all itself
+    named = {name for name, p in signature.parameters.items() if p.kind is not p.VAR_KEYWORD}
+    return {name: value for name, value in params.items() if name in named or name in extra_keys}
 
 
 def number(value, name):

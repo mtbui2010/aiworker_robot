@@ -44,7 +44,7 @@ def arm_pose(node=None, arm='left'):
     return {'isdone': True, 'msg': '%s tool pose %s' % (arm, pose), 'pose': pose}
 
 
-@skill
+@skill(extra_keys=ABSOLUTE_KEYS + OFFSET_KEYS)
 def movej(node=None, arm='left', inputs=None, speed=1.0, **joints):
     """Joint move: inputs = pose name or 7 angles; r0..r6 absolute, dr0..dr6 added on top."""
     names = joint_names(arm)
@@ -105,7 +105,7 @@ def _checked(targets):
     return checked
 
 
-@skill
+@skill(extra_keys=MOVEL_KEYS)
 def movel(node=None, arm='left', speed=1.0, **axes):
     """Straight-line tool move in the base frame.
 
@@ -123,7 +123,7 @@ def movel(node=None, arm='left', speed=1.0, **axes):
     return _move_tool(client, 'movel', arm, position, quaternion, speed_scale(speed))
 
 
-@skill
+@skill(extra_keys=MOVET_KEYS)
 def movet(node=None, arm='left', speed=1.0, **axes):
     """Straight-line move along the tool's own axes: dx, dy, dz (m), then rx, ry, rz (deg) about them."""
     # only offsets and turns make sense in the tool frame
