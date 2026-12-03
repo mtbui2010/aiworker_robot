@@ -25,10 +25,10 @@ def _ros_topic_camera(name):
 
 
 def _http_camera(name, scene_port, host):
-    """An on-demand camera: robot_agent POSTs to the scene server for one frame."""
+    """A camera without ROS: robot_agent POSTs to the scene server for a frame, 5 a second while somebody watches."""
     return {'type': 'http', 'name': name,
             'config': {'url': 'http://%s:%d/camera/%s' % (host, scene_port, name),
-                       'method': 'POST', 'is_camera': True, 'timeout': 10}}
+                       'method': 'POST', 'is_camera': True, 'timeout': 10, 'stream_hz': 5}}
 
 
 def camera_connections(scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic'):

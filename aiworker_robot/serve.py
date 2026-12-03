@@ -6,7 +6,7 @@
 The scene server (sim/scripts/scene_server.py) must run on --scene-port: the skills and the camera
 connections talk to it. Without --config-dir the site folder is written under --run-dir.
 Cameras: ros_topic = live streams of the images the scene server publishes (needs rclpy in this process: the ROS
-release sourced); http = one frame per request, no ROS. auto (default) = ros_topic when rclpy imports, else http.
+release sourced); http = frames polled 5 a second, no ROS. auto (default) = ros_topic when rclpy imports, else http.
 """
 import argparse
 import os

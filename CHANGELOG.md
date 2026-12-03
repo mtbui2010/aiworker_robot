@@ -7,7 +7,8 @@ the unified routes (`/health`, `/capabilities`, `/state`, `/command`, `/cancel`,
 robot pack hooks `estop`, `estop_clear`, `body_capabilities`, `make check SIM=mujoco|issac`, `tests/behaviour`, `tests/live_smoke.py`.
 Needs robot_body with `robot_body.unified` (its `unify` branch).
 Integration: the agent's Stop button cancels the running service command; the old routes refuse a foreign `Host` name;
-`scene_files.py` is now robot_body's own scene reading.
+`scene_files.py` is now robot_body's own scene reading; without ROS the dashboard's cameras are polled
+(`stream_hz`, needs robot_agent `unify`).
 
 Behaviour changes:
 - Over a limit is REJECTED (`rejected`, code `unreachable`; slack 0.002), never clipped: `lift`, `dlift`, `moveh` and `grip` used
