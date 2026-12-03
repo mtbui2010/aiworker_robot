@@ -4,6 +4,7 @@ __pycache__/
 run/
 sim/third_party/
 sim/out/
+out/
 env.local.mk
 .env
 .dev/
