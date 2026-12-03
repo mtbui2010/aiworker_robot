@@ -15,6 +15,7 @@ NO_LAUNCHER = "real robot: no launcher wired yet (needs robot_body HardwareBacke
 RECORDED_PARENT = "/media/cwroh-b/ws/workdir"  # checkout parent on the machine where the golden was recorded
 BODY_TOKEN = "<ROBOT_BODY>"  # where robot_body is (ROBOT_BODY_DIR differs per machine and worktree)
 PARENT_TOKEN = "<PARENT>"  # placeholder compared on both sides, so the test passes in any location
+KEY_TOKEN = "<CHECKOUT_KEY>"  # the checkout's path with "_" for "/": names its Isaac run folder
 SIM_CASES =[["run", "SIM=mujoco"], ["run", "SIM=mujoco", "ROS_DISTRO=jazzy"], ["run", "SIM=issac"], ["run", "SIM=issac", "ROS_DISTRO=jazzy"],
             ["check", "SIM=issac"], ["check", "SIM=issac", "ROS_DISTRO=jazzy"]]
 
@@ -56,7 +57,8 @@ class SimUnchanged(unittest.TestCase):
         for args in SIM_CASES:
             r = make(*args)
             blocks.append(f"### {' '.join(args)}\n{r.stdout}{r.stderr}")
-        actual = "".join(blocks).replace(str(body_folder()), BODY_TOKEN).replace(str(ROOT.parent), PARENT_TOKEN)  # normalise this checkout's parent
+        actual = "".join(blocks).replace(str(ROOT).replace("/", "_"), KEY_TOKEN)  # this checkout's own run folder
+        actual = actual.replace(str(body_folder()), BODY_TOKEN).replace(str(ROOT.parent), PARENT_TOKEN)  # normalise this checkout's parent
         recorded = GOLDEN.read_text().replace(RECORDED_PARENT, PARENT_TOKEN)  # normalise the recorded parent
         self.assertEqual(actual, recorded)
 

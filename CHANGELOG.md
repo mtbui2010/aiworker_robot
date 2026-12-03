@@ -9,6 +9,10 @@ emergency-stop check. Needs robot_body `isaac` branch.
 Fixed: a failure on Isaac no longer exits 0. Closing Kit ends the process, so `scene_server.py` and `live_suite.py`
 print their `FAILED` line first and hand the status to the world (`driver.exit_code`).
 
+Fixed: `run|terminate SIM=issac` no longer touches another checkout's runs. `ISSAC_RUN_OUT` is now one folder per
+checkout and holds the one-shot view's pid, log and `view.json` too (they were in the shared `/sim/out/issac`, the
+owner's main checkout). A view started before this change is not seen by the new `terminate-issac`.
+
 Behaviour changes:
 - `make run SIM=issac` no longer fails with "not built yet": it starts the robot service on Isaac and the robot_agent API
   (RUNNING/FAILED); `status`, `logs`, `terminate-issac` cover it; `check SIM=issac` stops it before the view.

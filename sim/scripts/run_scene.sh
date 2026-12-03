@@ -15,7 +15,8 @@
 # ROS: both servers run with the release sourced (ROS_SETUP, default /opt/ros/$ROS_DISTRO/setup.bash; a missing file = no ROS, HTTP
 # only) and with ROS_DOMAIN_ID / RMW_IMPLEMENTATION from the caller, else from sim/docker/ros/$ROS_DISTRO.env (humble: domain 51).
 # BACKEND=issac (make run SIM=issac): the same pair, the scene server with issac_venv on Isaac (aiworker_robot/isaac_driver.py).
-#   Its pid files, logs and run outputs go to $RUN_OUT with the prefix issac_; stop ends every Isaac server recorded there.
+#   Its pid files, logs and run outputs go to $RUN_OUT with the prefix issac_; stop ends every Isaac server recorded there
+#   (make gives every checkout its own RUN_OUT, so only that checkout's servers).
 #   AIWORKER_REPO, ROBOT_BODY_DIR, ROBOT_AGENT_DIR name the code folders (container paths) both servers read.
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # /sim in the container
 SCENE=${SCENE:-workbench_pick_place}
@@ -160,7 +161,8 @@ stop_legacy_scene() {
     return 0
 }
 
-# one Isaac at a time: every Isaac server recorded in $OUT is stopped, whatever ports this call names; the APIs first
+# one Isaac at a time: every Isaac server recorded in $OUT (this checkout's) is stopped, whatever ports this call names;
+# the APIs first. Another checkout's server is left alone: the GPU check then refuses to start beside it.
 stop_issac() {
     local file found=0
     for file in "$OUT"/issac_api_*.pid "$OUT"/issac_scene_*.pid; do
