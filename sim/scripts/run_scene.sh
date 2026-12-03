@@ -10,8 +10,8 @@
 #   the robot_agent API (python -m aiworker_robot.serve) on $PORT (required, no default): the port the dashboard connects to
 # It needs mujoco_venv (scene server) and aiworker_venv (API) under $VENV_ROOT (default /venv): make install SIM=mujoco makes them, make run SIM=mujoco
 # too. API=0 starts the scene server alone, on $PORT.
-# PYTHON overrides the scene server's interpreter (default $VENV_ROOT/mujoco_venv/bin/python); API_HOST the bind address (default 0.0.0.0).
-# MOTION=1 serves joint states and moves: the scene server binds 127.0.0.1 and so does the API unless API_HOST is given.
+# PYTHON overrides the scene server's interpreter (default $VENV_ROOT/mujoco_venv/bin/python); API_HOST the bind address (default 127.0.0.1).
+# Both servers bind 127.0.0.1 unless API_HOST is given. MOTION=1 serves joint states and moves: API_HOST then opens the API only.
 # ROS: both servers run with the release sourced (ROS_SETUP, default /opt/ros/$ROS_DISTRO/setup.bash; a missing file = no ROS, HTTP
 # only) and with ROS_DOMAIN_ID / RMW_IMPLEMENTATION from the caller, else from sim/docker/ros/$ROS_DISTRO.env (humble: domain 51).
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # /sim in the container
@@ -31,9 +31,10 @@ API_LOG=$OUT/api_$PORT.log
 LEGACY_PIDFILE=$OUT/scene_$PORT.pid                     # the first version ran the scene server on PORT itself (no API); its server may still be up
 # robot_body is read from the parent folder of the checkout (mounted read-only at /aiworker_parent), unless ROBOT_BODY_DIR says otherwise
 export ROBOT_BODY_DIR=${ROBOT_BODY_DIR:-${AIWORKER_CODE:-/aiworker_parent}/robot_body}
-# MOTION=1 (joint states and moves, scene_server.py): both servers listen on loopback; API_HOST may open the API, never the scene server
+# both servers listen on loopback unless API_HOST is given; with MOTION=1 it opens the API, never the scene server
 MOTION=${MOTION:-0}
-if [ "$MOTION" = 1 ]; then HOST=${API_HOST:-127.0.0.1}; SCENE_HOST=127.0.0.1; else HOST=${API_HOST:-0.0.0.0}; SCENE_HOST=$HOST; fi
+HOST=${API_HOST:-127.0.0.1}
+if [ "$MOTION" = 1 ]; then SCENE_HOST=127.0.0.1; else SCENE_HOST=$HOST; fi
 PROBE_HOST=${HOST/0.0.0.0/127.0.0.1}                   # where this script connects to probe the API
 SCENE_PROBE=${SCENE_HOST/0.0.0.0/127.0.0.1}            # and the scene server
 

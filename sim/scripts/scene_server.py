@@ -8,7 +8,8 @@
 
 robot.yaml (variant ROBOT) declares what the robot can do; robot_body must be importable
 (ROBOT_BODY_DIR=<a robot_body checkout> or PYTHONPATH). Background scene only unless MOTION=1: then the robot can
-be commanded, its own weight is compensated and only 127.0.0.1 is served (a non-loopback API_HOST is refused).
+be commanded and its own weight is compensated. It serves 127.0.0.1 unless API_HOST gives another address, which is
+refused with MOTION=1.
 Besides HTTP it publishes every camera as a ROS 2 sensor_msgs/Image topic (camera_publisher.py, about 10 Hz) when
 rclpy is importable; without rclpy it serves HTTP only and logs one line. Usage:
   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=9011 python scene_server.py
@@ -33,7 +34,7 @@ SCENE = os.environ.get("SCENE", "workbench_pick_place")
 ROBOT = os.environ.get("ROBOT", "ffw_bg2")
 PORT = int(os.environ.get("PORT", "9011"))
 MOTION = os.environ.get("MOTION") == "1"                   # the robot can be commanded; off = background scene
-HOST = os.environ.get("API_HOST") or ("127.0.0.1" if MOTION else "0.0.0.0")
+HOST = os.environ.get("API_HOST") or "127.0.0.1"           # the network only when a host is given
 
 
 def declaration():

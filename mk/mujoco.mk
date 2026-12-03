@@ -68,7 +68,9 @@ logs-mujoco:
 # what `make run` checks before it says RUNNING: the API and the scene server answer (the addresses run_scene.sh binds)
 RUN_API_HOST = $(or $(filter-out 0.0.0.0,$(GIVEN_API_HOST)),127.0.0.1)
 RUN_SCENE_HOST = $(if $(filter 1,$(RUN_MOTION)),127.0.0.1,$(RUN_API_HOST))
-RUN_MOTION_NOTE = $(if $(filter 1,$(RUN_MOTION)),motion on$(if $(GIVEN_API_HOST),, (loopback only)),motion off$(if $(GIVEN_API_HOST),, (also on the network)))
+# motion off with API_HOST=0.0.0.0 opens the scene server too: the note says so (the address shown stays 127.0.0.1)
+RUN_OPEN_NOTE = $(if $(filter 1,$(RUN_MOTION)),,$(if $(filter 0.0.0.0,$(GIVEN_API_HOST)), (also on the network)))
+RUN_MOTION_NOTE = motion $(if $(filter 1,$(RUN_MOTION)),on,off)$(if $(GIVEN_API_HOST),$(RUN_OPEN_NOTE), (loopback only))
 define RUN_SPEC_mujoco
 robot=aiworker
 mode=mujoco

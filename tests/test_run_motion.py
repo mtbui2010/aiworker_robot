@@ -41,8 +41,13 @@ class RunSceneMotionTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return (sim / 'note').read_text().split(), (sim / 'note.api').read_text()
 
-    def test_motion_off_keeps_the_old_network_binding(self):
+    def test_motion_off_binds_both_servers_to_loopback_too(self):
         scene, api = self.start({})
+        self.assertEqual(scene, ['0', '127.0.0.1'])
+        self.assertIn('--host 127.0.0.1', api)
+
+    def test_motion_off_an_explicit_api_host_opens_both_servers(self):
+        scene, api = self.start({'API_HOST': '0.0.0.0'})
         self.assertEqual(scene, ['0', '0.0.0.0'])
         self.assertIn('--host 0.0.0.0', api)
 
@@ -55,6 +60,26 @@ class RunSceneMotionTest(unittest.TestCase):
         scene, api = self.start({'MOTION': '1', 'API_HOST': '0.0.0.0'})
         self.assertEqual(scene, ['1', '127.0.0.1'])
         self.assertIn('--host 0.0.0.0', api)
+
+
+class SceneServerHostTest(unittest.TestCase):
+    def host(self, **env):
+        """The bind address scene_server.py picks when started by hand with this environment."""
+        import os
+        import subprocess
+        base = {k: v for k, v in os.environ.items() if k not in ('MOTION', 'API_HOST', 'ROBOT_BODY_DIR')}
+        code = 'import sys; sys.path.insert(0, %r); import scene_server; print(scene_server.HOST)'
+        done = subprocess.run([sys.executable, '-B', '-c', code % str(ROOT / 'sim' / 'scripts')], env={**base, **env},
+                              capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.split()[-1]
+
+    def test_no_host_given_is_loopback_with_motion_on_and_off(self):
+        self.assertEqual(self.host(), '127.0.0.1')
+        self.assertEqual(self.host(MOTION='1'), '127.0.0.1')
+
+    def test_a_given_host_is_taken(self):
+        self.assertEqual(self.host(API_HOST='0.0.0.0'), '0.0.0.0')
 
 
 @needs_body

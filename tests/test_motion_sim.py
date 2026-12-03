@@ -50,6 +50,26 @@ def call(url, body=None):
         return json.loads(response.read())
 
 
+def listening_hosts(port):
+    """The IPv4 addresses (hex, /proc/net/tcp) that listen on `port`."""
+    rows = [line.split() for line in Path('/proc/net/tcp').read_text().splitlines()[1:]]
+    return {row[1].split(':')[0] for row in rows if row[1].endswith(':%04X' % port) and row[3] == '0A'}
+
+
+def start_server(port, **extra):
+    """scene_server.py on `port`, up when /health answers."""
+    proc = subprocess.Popen([sys.executable, '-B', str(SCRIPTS / 'scene_server.py')], env=server_env(port, **extra),
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for _ in range(60):
+        try:
+            call('http://127.0.0.1:%d/health' % port)
+            return proc
+        except OSError:
+            time.sleep(1)
+    proc.kill()
+    raise RuntimeError('scene server did not start: %s' % proc.communicate()[0][-2000:])
+
+
 def ready_arm_sag(compensated):
     """The largest arm joint error (rad) after 2 s of holding the ready pose from the top of the lift."""
     pose = dict(scene_loader.READY_POSE, lift_joint=0.0)
@@ -72,18 +92,8 @@ class MotionServerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         port = free_port()
-        cls.proc = subprocess.Popen([sys.executable, '-B', str(SCRIPTS / 'scene_server.py')],
-                                    env=server_env(port, MOTION='1'), stdout=subprocess.PIPE,
-                                    stderr=subprocess.STDOUT, text=True)
+        cls.proc = start_server(port, MOTION='1')
         cls.base = 'http://127.0.0.1:%d' % port
-        for _ in range(60):
-            try:
-                call(cls.base + '/health')
-                return
-            except OSError:
-                time.sleep(1)
-        cls.proc.kill()
-        raise RuntimeError('scene server did not start: %s' % cls.proc.communicate()[0][-2000:])
 
     @classmethod
     def tearDownClass(cls):
@@ -94,10 +104,7 @@ class MotionServerTest(unittest.TestCase):
         return call(self.base + '/move_joints', {'targets': targets})
 
     def test_the_server_binds_loopback_when_motion_is_on(self):
-        listening = [line.split() for line in Path('/proc/net/tcp').read_text().splitlines()[1:]]
-        port = '%04X' % int(self.base.rsplit(':', 1)[1])
-        hosts = {row[1].split(':')[0] for row in listening if row[1].endswith(':' + port) and row[3] == '0A'}
-        self.assertEqual(hosts, {'0100007F'})
+        self.assertEqual(listening_hosts(int(self.base.rsplit(':', 1)[1])), {'0100007F'})
 
     def test_the_lift_and_a_straight_line_arrive(self):
         out = self.move({'lift_joint': 0.0})
@@ -123,6 +130,18 @@ class MotionServerTest(unittest.TestCase):
 
     def test_all_19_joints_are_reported(self):
         self.assertEqual(len(call(self.base + '/joint_states')['joints']), 19)
+
+
+@unittest.skipUnless(READY, 'needs mujoco, robot_body and sim/scripts/fetch_models.sh to have run')
+class MotionOffBindTest(unittest.TestCase):
+    def test_the_server_binds_loopback_when_motion_is_off_and_no_host_is_given(self):
+        port = free_port()
+        proc = start_server(port)
+        try:
+            self.assertEqual(listening_hosts(port), {'0100007F'})
+        finally:
+            proc.terminate()  # only the server this test started
+            proc.communicate(timeout=20)
 
 
 @unittest.skipUnless(READY, 'needs mujoco, robot_body and sim/scripts/fetch_models.sh to have run')

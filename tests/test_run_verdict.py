@@ -105,6 +105,12 @@ class RunVerdictTest(unittest.TestCase):
         self.assertIn('motion on (loopback only)', last)
         self.assertIn('stop: make terminate %d %d' % self.ports, last)
 
+    def test_mujoco_motion_off_is_loopback_only_unless_a_host_is_given(self):
+        _, output, last = self.mujoco('ok', 'MOTION=0')
+        self.assertIn('motion off (loopback only)', last, output)
+        _, output, last = self.mujoco('ok', 'MOTION=0', 'API_HOST=0.0.0.0')
+        self.assertIn('motion off (also on the network)', last, output)
+
     def test_mujoco_with_nothing_listening_fails(self):
         code, output, last = self.mujoco('silent', 'RUN_VERDICT_TIMEOUT=1')
         self.assertNotEqual(code, 0, output)

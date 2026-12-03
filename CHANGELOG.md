@@ -23,6 +23,9 @@ Behaviour changes:
 - Emergency stop: `POST /estop` stops and latches until `POST /estop/clear`; `POST /cancel` ends a running move.
 - `GET /health` adds `ok` from the state's age, `state_age_s`, `camera_age_s`, `estopped`, `mode`, `unsupported`.
 - Motion off (`MOTION=0`): the old motion routes are 404 as before, `/state` and `/capabilities` answer, commands are `unsupported`.
+- Motion off also binds 127.0.0.1 now (before: `0.0.0.0`): `scene_server.py`, `run_scene.sh` (scene server and API) and
+  `make run SIM=mujoco MOTION=0`. Another machine needs `API_HOST=<address>`; the verdict then says `also on the network`
+  for `0.0.0.0`.
 - Motion on: a non-loopback `API_HOST` is refused; a POST naming a foreign `Origin` is refused (except `/estop`).
 - ROS topics and snapshots serve only the cameras `robot.yaml` declares. A physics thread that stops for 10 s is reported as lost
   state. SIGTERM stops the robot before the process ends.
