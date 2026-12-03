@@ -7,6 +7,11 @@
   the API only; default stays 127.0.0.1; `make run` prints who may command; the API ignores `X-Forwarded-*`.
 - Not changed: the scene server and its service routes keep their own checks.
 
+## card branch: robot card (not merged)
+
+New `docs/ROBOT_CARD.md`: what a robot must have, answered for this one; `make check-robot` / `compare-robot` judge it
+(robot_body `card` branch). Gaps it finds are listed by the check and are not fixed here.
+
 ## unify branch: the MuJoCo sim is a robot_body unified robot service (not merged)
 
 New: `robot.yaml` + `variants/` (what the robot can do), `aiworker_robot/mujoco_driver.py`, `service.py`, `scene_manifest.py`,
