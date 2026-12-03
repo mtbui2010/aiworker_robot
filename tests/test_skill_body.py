@@ -111,7 +111,7 @@ class Head(BodyTest):
         out = moveh(None, ry='20', rz=-10)
         self.assertTrue(out['isdone'], out)
         self.assert_sent_degrees(head_joint1=20.0, head_joint2=-10.0)
-        self.assertEqual((out['ry'], out['rz']), (20.0, -10.0))
+        self.assertEqual((out['head_ry'], out['head_rz']), (20.0, -10.0))
 
     def test_only_the_asked_axis_moves(self):
         moveh(None, ry=5)

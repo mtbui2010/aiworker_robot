@@ -13,7 +13,7 @@ never raises, and refuses a parameter it does not know. `speed` is a fraction (0
 | `movet` | `dx dy dz rx ry rz` | tool frame, no axis swap |
 | `grip` | `inputs` = `open`, `close` or mm | a close that stops after moving: done, `blocked: true` |
 | `lift`, `dlift` | m, `lowest`, `highest`, `home`; metres to add | clipped to the range, said in `msg` |
-| `moveh` | names, `ry` (down +), `rz` (left +) | clipped, said in `msg` |
+| `moveh` | names, `ry` (down +), `rz` (left +) | clipped, said in `msg`; returns `head_ry`, `head_rz` |
 | `init_arm` | | arms, then lift and head, to pose `ready`; grippers open. Refused while a gripper holds something; a lift below the ready height is raised first |
 
 ## Limits to know

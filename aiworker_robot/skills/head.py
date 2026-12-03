@@ -58,8 +58,9 @@ def _move_head(targets, scale):
     reply = MotionClient().move_joints(clipped, scale)
     # where the head ended, in degrees
     final = reply['final']
+    # head_ry, head_rz: a plan hands results to the next step, where ry, rz would turn a wrist
     angles = {key: round(math.degrees(final[joint]), 2)
-              for key, joint in (('ry', PITCH_JOINT), ('rz', YAW_JOINT)) if joint in final}
+              for key, joint in (('head_ry', PITCH_JOINT), ('head_rz', YAW_JOINT)) if joint in final}
     result = move_result(reply, 'moveh', **angles)
     result['msg'] += notes
     return result
