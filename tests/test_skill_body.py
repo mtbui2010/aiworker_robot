@@ -14,6 +14,11 @@ class BodyTest(FakeMotionTest):
     def sent(self, index=-1):
         return self.robot.posts('/move_joints')[index]['targets']
 
+    def assert_rejected(self, result, *words):
+        """The service refused the target: the code says so and nothing was accepted."""
+        self.assert_refused(result, 'outside', *words)
+        self.assertEqual((result['status'], result['code']), ('rejected', 'unreachable'), result)
+
     def assert_refused(self, result, *words):
         self.assertFalse(result['isdone'], result)
         for word in words:
@@ -35,10 +40,9 @@ class Grip(BodyTest):
         self.assertAlmostEqual(self.sent()['gripper_l_joint1'], 0.55)
         self.assertEqual(out['opening_mm'], 53.8)
 
-    def test_a_width_the_gripper_does_not_have_is_clipped_and_said(self):
-        out = grip(None, inputs=500)
-        self.assertEqual(self.sent()['gripper_l_joint1'], 0.0)
-        self.assertIn('clipped', out['msg'])
+    def test_a_width_the_gripper_does_not_have_is_rejected_not_clipped(self):
+        self.assert_rejected(grip(None, inputs=500), 'width')
+        self.assert_rejected(grip(None, inputs=-5), 'width')
 
     def test_closing_that_stops_on_an_object_is_done_and_marked_blocked(self):
         self.robot.blocked['gripper_l_joint1'] = 0.7
@@ -52,6 +56,7 @@ class Grip(BodyTest):
         out = grip(None, inputs='close')
         self.assertFalse(out['isdone'])
         self.assertIn('motor off', out['msg'])
+        self.assertEqual(out['code'], 'blocked')
 
     def test_a_canceled_close_is_a_failure(self):
         self.robot.blocked['gripper_l_joint1'], self.robot.blocked_status = 0.7, 'canceled'
@@ -81,10 +86,10 @@ class Lift(BodyTest):
             lift(None, inputs=name)
             self.assertEqual(self.sent(), {'lift_joint': expected}, name)
 
-    def test_beyond_the_range_is_clipped_and_said(self):
-        out = lift(None, inputs=-0.9)
-        self.assertEqual(self.sent(), {'lift_joint': -0.5})
-        self.assertIn('clipped', out['msg'])
+    def test_beyond_the_range_is_rejected_not_clipped(self):
+        self.assert_rejected(lift(None, inputs=-0.9), 'lift_joint')
+        self.robot.joints['lift_joint'] = -0.45
+        self.assert_rejected(dlift(None, inputs=-0.1), 'lift_joint')
 
     def test_dlift_adds_to_where_the_lift_is(self):
         self.robot.joints['lift_joint'] = -0.2
@@ -127,10 +132,8 @@ class Head(BodyTest):
         moveh(None, inputs='ready')
         self.assertEqual(self.sent(), {'head_joint1': 0.45, 'head_joint2': 0.0})
 
-    def test_beyond_the_range_is_clipped_and_said(self):
-        out = moveh(None, ry=90)
-        self.assertEqual(self.sent(), {'head_joint1': 0.6951})
-        self.assertIn('clipped', out['msg'])
+    def test_beyond_the_range_is_rejected_not_clipped(self):
+        self.assert_rejected(moveh(None, ry=90), 'head_joint1')
 
     def test_bad_requests_move_nothing(self):
         self.assert_refused(moveh(None), 'nothing to move')

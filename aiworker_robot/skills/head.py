@@ -50,17 +50,10 @@ def _named_targets(inputs, pitch_names, yaw_names):
 
 
 def _move_head(targets, scale):
-    # every target is brought inside its limits and said
-    notes, clipped = '', {}
-    for joint, value in targets.items():
-        clipped[joint], note = _robot_data.clip(joint, value)
-        notes += note
-    reply = MotionClient().move_joints(clipped, scale)
+    reply = MotionClient().move_joints(targets, scale)  # past a limit: rejected there, nothing moves
     # where the head ended, in degrees
     final = reply['final']
     # head_ry, head_rz: a plan hands results to the next step, where ry, rz would turn a wrist
     angles = {key: round(math.degrees(final[joint]), 2)
               for key, joint in (('head_ry', PITCH_JOINT), ('head_rz', YAW_JOINT)) if joint in final}
-    result = move_result(reply, 'moveh', **angles)
-    result['msg'] += notes
-    return result
+    return move_result(reply, 'moveh', **angles)

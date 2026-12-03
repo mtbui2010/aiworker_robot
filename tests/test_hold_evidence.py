@@ -5,7 +5,6 @@ The fake motion server here also reports what each resting gripper was commanded
 import unittest
 from unittest import mock
 
-import fake_motion_server
 from fake_arm import FakeArm
 from fake_motion_server import FakeMotionTest
 
@@ -58,21 +57,11 @@ class DecisionTest(unittest.TestCase):
         self.assertFalse(self.holds({LEFT: 0.0}))
 
 
-class _Handler(fake_motion_server._Handler):
-    """/joint_states also says what the resting joints were commanded to."""
-
-    def do_GET(self):
-        robot = self.server.robot
-        if self.path != '/joint_states' or robot.commands is None:
-            return super().do_GET()
-        robot.requests.append(('GET', self.path, None))
-        self._reply({'joints': dict(robot.joints), 'commands': dict(robot.commands)})
-
-
 class CommandedServerTest(FakeMotionTest):
+    """GET /state also says what the resting grippers were commanded to (`commanded_width`)."""
+
     def setUp(self):
         super().setUp()
-        self.server.RequestHandlerClass = _Handler
         self.robot.commands = {LEFT: 0.0, RIGHT: 0.0}
 
     def hand(self, position, command):
@@ -83,8 +72,9 @@ class ClientTest(CommandedServerTest):
     def test_the_joint_state_carries_the_commands(self):
         self.hand(STOPPED_RAD, CLOSE_RAD)
         got = MotionClient().joint_state()
-        self.assertEqual((got[LEFT], got.commands[LEFT]), (STOPPED_RAD, CLOSE_RAD))
-        self.assertEqual(joint_positions(MotionClient(), [LEFT]).commands[LEFT], CLOSE_RAD)
+        self.assertAlmostEqual(got[LEFT], STOPPED_RAD)  # the wire carries widths: a round trip in float
+        self.assertAlmostEqual(got.commands[LEFT], CLOSE_RAD)
+        self.assertAlmostEqual(joint_positions(MotionClient(), [LEFT]).commands[LEFT], CLOSE_RAD)
 
     def test_a_server_that_reports_none_leaves_commands_unknown(self):
         self.robot.commands = None

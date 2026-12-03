@@ -1,4 +1,4 @@
-"""Lift skills: the height of the lift joint in metres (profile limits; 0 = top)."""
+"""Lift skills: the height of the lift joint in metres (0 = top); a height past a limit is rejected by the service."""
 from . import _robot_data
 from ._common import SkillError, joint_positions, move_result, number, skill, speed_scale
 from ._motion_client import MotionClient
@@ -8,7 +8,7 @@ LIFT_JOINT = 'lift_joint'
 
 @skill
 def lift(node=None, inputs=None, speed=1.0):
-    """inputs = height in m, 'lowest', 'highest' or 'home'; beyond the range is clipped."""
+    """inputs = height in m, 'lowest', 'highest' or 'home'."""
     if inputs is None:
         raise SkillError('inputs is required: a height in m, lowest, highest or home')
     return _move_lift(MotionClient(), 'lift', _height(inputs), speed)
@@ -35,10 +35,6 @@ def _height(inputs):
 
 
 def _move_lift(client, what, height, speed):
-    # never command beyond the range
-    target, note = _robot_data.clip(LIFT_JOINT, height)
-    reply = client.move_joints({LIFT_JOINT: target}, speed_scale(speed))
+    reply = client.move_joints({LIFT_JOINT: height}, speed_scale(speed))
     final = reply['final'].get(LIFT_JOINT)
-    result = move_result(reply, what, position=None if final is None else round(final, 4))
-    result['msg'] += note
-    return result
+    return move_result(reply, what, position=None if final is None else round(final, 4))

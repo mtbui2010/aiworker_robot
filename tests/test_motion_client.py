@@ -1,4 +1,4 @@
-"""MotionClient: the four motion routes over HTTP; every way of failing becomes a MotionError."""
+"""MotionClient: the unified robot service over HTTP; a failed command is a result, anything else a MotionError."""
 import socket
 import threading
 import unittest
@@ -31,15 +31,23 @@ class Routes(FakeMotionTest):
             {'arm': 'left', 'position': [0.4, 0.1, 1.0], 'quaternion': [0.0, 0.0, 0.0, 1.0], 'speed_scale': 1.0}])
 
     def test_a_failed_move_is_a_result_not_an_error(self):
-        self.robot.fail_with = ('aborted', 'unreachable')
+        self.robot.fail_with = ('unreachable', 'no joint solution')
         result = MotionClient().move_cartesian('left', [9, 9, 9], [0, 0, 0, 1], 1.0)
-        self.assertEqual((result['success'], result['message']), (False, 'unreachable'))
+        self.assertEqual((result['success'], result['status'], result['code'], result['message']),
+                         (False, 'rejected', 'unreachable', 'no joint solution'))
+
+    def test_a_gripper_is_commanded_by_its_width(self):
+        result = MotionClient().move_gripper('left', 0.0538, 0.5)
+        self.assertTrue(result['success'])
+        self.assertAlmostEqual(result['final']['left'], 0.0538)
+        self.assertAlmostEqual(self.robot.joints['gripper_l_joint1'], 0.55)
 
 
 class Errors(FakeMotionTest):
-    def test_a_refused_command_carries_the_servers_message(self):
-        with self.assertRaisesRegex(MotionError, 'unknown joint.*nope'):
-            MotionClient().move_joints({'nope': 0.0}, 1.0)
+    def test_a_refused_command_carries_the_servers_message_and_code(self):
+        result = MotionClient().move_joints({'nope': 0.0}, 1.0)
+        self.assertEqual((result['success'], result['status'], result['code']), (False, 'rejected', 'software'))
+        self.assertRegex(result['message'], 'unknown joint.*nope')
 
     def test_a_non_finite_target_is_never_sent(self):
         with self.assertRaises(MotionError):
@@ -94,13 +102,14 @@ class StrangeServers(unittest.TestCase):
             with self.assertRaisesRegex(MotionError, 'unexpected reply'):
                 call()
 
-    def test_no_answer_in_time_warns_that_the_robot_may_still_move(self):
+    def test_no_answer_in_time_cancels_and_says_to_check_the_robot(self):
         silent = socket.socket()
         silent.bind(('127.0.0.1', 0))
         silent.listen(1)  # accepts the connection, never answers
         self.addCleanup(silent.close)
         client = MotionClient('http://127.0.0.1:%d' % silent.getsockname()[1], move_timeout_s=0.3)
-        with self.assertRaisesRegex(MotionError, 'may still be moving'):
+        client.read_timeout_s = 0.3  # the cancel it sends gets no answer either
+        with self.assertRaisesRegex(MotionError, 'cancel was sent.*stands still'):
             client.move_joints({'lift_joint': 0.0}, 1.0)
 
 

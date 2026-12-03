@@ -1,6 +1,7 @@
 """Arm skills: read the joints and the tool pose, move in joint space (movej) or in a straight line.
 
-Degrees and metres. movel works in the base frame, movet in the tool frame (no axis swap).
+Degrees and metres. movel works in the base frame, movet in the tool frame (no axis swap). Limits are the robot
+service's: a target past one is rejected there (code `unreachable`), never clipped.
 """
 import math
 
@@ -16,7 +17,6 @@ OFFSET_KEYS = ['d' + key for key in ABSOLUTE_KEYS]
 POSITIONS, ANGLES = ('x', 'y', 'z'), ('rx', 'ry', 'rz')
 MOVEL_KEYS = list(POSITIONS + ANGLES) + ['d' + key for key in POSITIONS + ANGLES]
 MOVET_KEYS = ['dx', 'dy', 'dz', 'rx', 'ry', 'rz']
-LIMIT_SLACK_RAD = 0.002  # about 0.1 deg: rounding this close to a limit is clipped, more is refused
 
 
 def joint_names(arm):
@@ -52,7 +52,7 @@ def movej(node=None, arm='left', inputs=None, speed=1.0, **joints):
     offsets = numbers(joints, ABSOLUTE_KEYS + OFFSET_KEYS)
     scale = speed_scale(speed)
     client = MotionClient()
-    targets = _checked(_joint_targets(client, names, inputs, offsets))
+    targets = _joint_targets(client, names, inputs, offsets)
     # blocks until the robot is done
     reply = client.move_joints(targets, scale)
     final = {name: round(math.degrees(value), 2) for name, value in reply['final'].items()}
@@ -90,19 +90,6 @@ def _pose_angles(inputs, names):
     if not isinstance(parts, (list, tuple)) or len(parts) != len(names):
         raise SkillError('inputs must be a pose name or %d angles, got %r' % (len(names), inputs))
     return [math.radians(number(part, 'inputs')) for part in parts]
-
-
-def _checked(targets):
-    """The targets, refused when one is outside its joint limits (a clipped pose is another pose)."""
-    # {joint: rad} inside the limits
-    checked = {}
-    for name, value in targets.items():
-        low, high = _robot_data.limits(name)
-        if not low - LIMIT_SLACK_RAD <= value <= high + LIMIT_SLACK_RAD:
-            raise SkillError('%s: %g deg is outside its limits %.1f..%.1f deg' % (
-                name, round(math.degrees(value), 2), math.degrees(low), math.degrees(high)))
-        checked[name] = min(max(value, low), high)
-    return checked
 
 
 @skill(extra_keys=MOVEL_KEYS)

@@ -1,7 +1,10 @@
-"""MotionClient: the motion routes of the scene server (robot_body HttpDoor with `motion=`); stdlib only.
+"""MotionClient: the robot service of the scene server (robot_body's unified HTTP API); stdlib only.
 
-Units on the wire: rad, m, quaternion (x, y, z, w), frame "base". A move blocks until the robot is done;
-a move the robot could not finish is a result with success false, anything else that goes wrong is MotionError.
+Moves go through POST /command and the state comes from GET /state; the one route of the old API still used is
+GET /tool_pose (the unified API has no tool pose). Units: rad, m, quaternion (x, y, z, w), frame "base";
+gripper widths in m, the finger joint readings in rad (mapped with the profile's facts).
+A move blocks until the service has judged it: the reply says what happened with the service's own `status` and
+`code`. Anything else that goes wrong is MotionError.
 """
 import http.client
 import json
@@ -10,15 +13,19 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from . import _robot_data
 from .scene import scene_url
 
-READ_TIMEOUT_S = 10  # joint state and tool pose answer at once
-MOVE_TIMEOUT_S = 180  # a slow move over a long way (lift 0.5 m at speed_scale 0.1 takes 100 s)
-RESULT_KEYS = ('success', 'status', 'message', 'final')  # what a move reply must carry
+READ_TIMEOUT_S = 10  # state and tool pose answer at once
+# longer than the service's own deadline of the slowest move (a full arm turn at speed 0.1: about 270 s),
+# so that it is the service that gives up and stops the robot
+MOVE_TIMEOUT_S = 600
+CALLER = 'aiworker-skills'  # how these commands show in the service log
+FINGER_JOINTS = {'left': 'gripper_l_joint1', 'right': 'gripper_r_joint1'}
 
 
 class MotionError(RuntimeError):
-    """The motion server could not be asked, refused the request or answered nonsense."""
+    """The robot service could not be asked, refused the request or answered nonsense."""
 
 
 class JointState(dict):
@@ -29,54 +36,113 @@ class JointState(dict):
         self.commands = commands
 
 
+def finger_angle(width_m):
+    """The finger joint value (rad) of a gripper opening in m."""
+    closed_mm, open_mm = _robot_data.fact('grippers.opening_mm')
+    at_open = _robot_data.fact('grippers.joint_at_open_rad')
+    at_closed = _robot_data.fact('grippers.joint_at_closed_rad')
+    return at_closed + (at_open - at_closed) * (width_m * 1000.0 - closed_mm) / (open_mm - closed_mm)
+
+
 class MotionClient:
     def __init__(self, url=None, read_timeout_s=READ_TIMEOUT_S, move_timeout_s=MOVE_TIMEOUT_S):
         self.url = (url or scene_url()).rstrip('/')  # same server as the scene and cameras
         self.read_timeout_s, self.move_timeout_s = read_timeout_s, move_timeout_s
 
+    # ----- reads -----
     def joint_state(self):
-        """JointState: {joint name: position} in rad or m, with the commands when the server has them."""
-        reply = self._expect(self._request('/joint_states'), ('joints',))
-        return JointState(reply['joints'], reply.get('commands'))
+        """JointState: every joint and both finger joints, with what the resting grippers were told."""
+        state = self._expect(self._request('/state'), ('joints', 'gripper'))
+        joints, commands = dict(state['joints']), {}
+        for name, finger in FINGER_JOINTS.items():
+            gripper = state['gripper'].get(name)
+            if gripper is None:
+                continue
+            joints[finger] = finger_angle(gripper['width'])
+            if 'commanded_width' in gripper:  # absent while the gripper moves
+                commands[finger] = finger_angle(gripper['commanded_width'])
+        return JointState(joints, commands or None)
 
     def tool_pose(self, arm):
         """{'position': [x, y, z], 'quaternion': [x, y, z, w]} of one arm's tool in the base frame."""
         path = '/tool_pose?' + urllib.parse.urlencode({'arm': arm})
         return self._expect(self._request(path), ('position', 'quaternion'))
 
+    # ----- moves: every reply is {success, status, message, code, final, blocked} -----
     def move_joints(self, targets, speed_scale=1.0):
-        """Move the named joints to their targets; returns {success, status, message, final}."""
-        body = {'targets': dict(targets), 'speed_scale': speed_scale}
-        return self._expect(self._request('/move_joints', body), RESULT_KEYS)
+        """Move the named joints (not the grippers) to their targets."""
+        return self._command('joints', 'move', {'targets': dict(targets), 'speed_scale': speed_scale})
 
     def move_cartesian(self, arm, position, quaternion, speed_scale=1.0):
-        """Move one tool to a pose on a straight line; same result shape as move_joints."""
-        body = {'arm': arm, 'position': list(position), 'quaternion': list(quaternion),
-                'speed_scale': speed_scale}
-        return self._expect(self._request('/move_cartesian', body), RESULT_KEYS)
+        """Move one tool to a pose on a straight line."""
+        return self._command('joints', 'move_linear', {'arm': arm, 'position': list(position),
+                                                       'quaternion': list(quaternion), 'speed_scale': speed_scale})
 
-    def _request(self, path, body=None):
+    def move_gripper(self, name, width_m, speed_scale=1.0):
+        """Open the gripper of one arm to a width in m; `final` is {name: width in m}."""
+        return self._command('gripper', 'move', {'name': name, 'width': width_m, 'speed_scale': speed_scale})
+
+    def cancel(self):
+        """Stop what is running."""
+        return self._reply(self._request('/cancel', {}, self.read_timeout_s))
+
+    def estop(self):
+        return self._reply(self._request('/estop', {}, self.read_timeout_s))
+
+    def estop_clear(self):
+        return self._reply(self._request('/estop/clear', {}, self.read_timeout_s))
+
+    def capabilities(self):
+        return self._expect(self._request('/capabilities'), ('backend', 'provides'))
+
+    def health(self):
+        return self._expect(self._request('/health'), ('ok', 'unsupported'))
+
+    def _command(self, capability, command, params):
+        body = {'capability': capability, 'command': command, 'params': params}
+        reply = self._reply(self._request('/command', body, self.move_timeout_s))
+        if reply['status'] == 'unsupported':  # the background scene serves cameras only
+            reply['message'] += ' (is the scene server running with MOTION=1?)'
+        return reply
+
+    def _reply(self, result):
+        """A unified Result as the skills read it."""
+        result = self._expect(result, ('ok', 'status', 'code', 'msg', 'final', 'data'))
+        return {'success': result['ok'] is True, 'status': result['status'], 'message': result['msg'],
+                'code': result['code'], 'final': result['final'], 'blocked': bool(result['data'].get('blocked'))}
+
+    # ----- HTTP -----
+    def _request(self, path, body=None, timeout=None):
         """GET `path`, or POST `body` as JSON; returns the decoded reply."""
-        timeout = self.read_timeout_s if body is None else self.move_timeout_s
+        timeout = timeout or self.read_timeout_s
         try:
             # allow_nan=False: a NaN target must never leave this process
             data = None if body is None else json.dumps(body, allow_nan=False).encode()
-            # the door refuses a command without the JSON content type
+            # the service refuses a command without the JSON content type
             request = urllib.request.Request(self.url + path, data=data,
-                                             headers={'Content-Type': 'application/json'})
+                                             headers={'Content-Type': 'application/json', 'X-Caller': CALLER})
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return json.loads(response.read().decode('utf-8'))
         except urllib.error.HTTPError as exc:  # the server refused: pass on its words
-            # 404 = the server has no motion routes: say which switch adds them
+            # 404 = the server lacks the route: an old scene server, or a wrong URL
             hint = ' (is the scene server running with MOTION=1?)' if exc.code == 404 else ''
             raise MotionError('%s refused (%d): %s%s' % (path, exc.code, _error_text(exc), hint)) from exc
         except socket.timeout as exc:  # sent, but no answer: the move is not known to be over
-            raise MotionError('no reply from %s%s in %g s; the robot may still be moving'
+            self._cancel_quietly(path)
+            raise MotionError('no reply from %s%s in %g s; a cancel was sent, check that the robot stands still'
                               % (self.url, path, timeout)) from exc
         except (OSError, http.client.HTTPException) as exc:  # down, refused, cut off
             raise MotionError('motion server not reachable at %s: %s' % (self.url, exc)) from exc
         except ValueError as exc:  # a bad URL, a NaN to send, or a reply that is not JSON
             raise MotionError('%s: bad request or reply: %s' % (path, exc)) from exc
+
+    def _cancel_quietly(self, path):
+        if path != '/command':  # only a command can leave the robot moving
+            return
+        try:
+            self.cancel()
+        except MotionError:
+            pass  # the first error is the one to report
 
     @staticmethod
     def _expect(reply, keys):

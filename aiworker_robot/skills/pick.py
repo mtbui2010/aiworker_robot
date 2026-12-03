@@ -26,13 +26,17 @@ def _primitives():
 
 
 class _Failed(Exception):
-    """Ends a skill with its message."""
+    """Ends a skill with its message and, when a motion step gave one, its failure code."""
+
+    def __init__(self, message, code=''):
+        super().__init__(message)
+        self.code = code
 
 
 def _need(result, what):
     """Pass on a successful primitive result, else end the skill saying which step failed."""
     if not result.get('isdone'):
-        raise _Failed('%s failed: %s' % (what, result.get('msg', 'no reason given')))
+        raise _Failed('%s failed: %s' % (what, result.get('msg', 'no reason given')), result.get('code', ''))
     return result
 
 
@@ -41,7 +45,9 @@ def _result(skill, steps):
     try:
         return steps()
     except (_Failed, ValueError) as exc:  # a failed step or a bad argument
-        return {'isdone': False, 'msg': '%s: %s' % (skill, exc)}
+        failed = {'isdone': False, 'msg': '%s: %s' % (skill, exc)}
+        code = getattr(exc, 'code', '')
+        return dict(failed, code=code) if code else failed
     except Exception as exc:  # anything else: report it with its type, never raise
         return {'isdone': False, 'msg': '%s failed: %s: %s' % (skill, type(exc).__name__, exc)}
 
@@ -134,7 +140,7 @@ def _back_above(robot, arm, above, angles, way_down):
 
 def _approach(robot, arm, grasp_point, approach, pitches, data, rest):
     """Move above and then down to the object with the first tilt that works; returns (pitch, tool point)."""
-    reason = 'no pitch to try'
+    reason, code = 'no pitch to try', ''
     for pitch in pitches:
         angles = _grasp.tool_down(pitch)
         tool_point = _grasp.over_pads(grasp_point, angles, data['pad_offset_m'])  # pads, not tool point
@@ -145,10 +151,10 @@ def _approach(robot, arm, grasp_point, approach, pitches, data, rest):
                 _back_above(robot, arm, _raised(tool_point, approach), angles, moved)
         if moved['isdone']:
             return pitch, tool_point
-        reason = moved.get('msg', 'no reason given')  # keep the last refusal for the report
+        reason, code = moved.get('msg', 'no reason given'), moved.get('code', '')  # the last refusal, for the report
     robot.movej(None, arm=arm, inputs=rest)  # leave the arm in a known pose; the failure below stands anyway
     tried = ', '.join('%g' % p for p in pitches)
-    raise _Failed('cannot reach the object with the %s arm (pitches tried: %s deg): %s' % (arm, tried, reason))
+    raise _Failed('cannot reach the object with the %s arm (pitches tried: %s deg): %s' % (arm, tried, reason), code)
 
 
 def _close_and_lift(robot, arm, body, tool_point, pitch, lift_height, data, rest):

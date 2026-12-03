@@ -99,7 +99,10 @@ def joint_positions(client, names):
 
 
 def move_result(reply, what, **extra):
-    """The skill result of a move reply {success, status, message, final}."""
+    """The skill result of a move reply {success, status, message, code, final}; a failure carries the code."""
     done = reply['success'] is True
     msg = '%s done' % what if done else '%s failed (%s): %s' % (what, reply['status'], reply['message'])
-    return dict(extra, isdone=done, msg=msg, status=reply['status'])
+    result = dict(extra, isdone=done, msg=msg, status=reply['status'])
+    if not done and reply.get('code'):  # the service's failure code, one of robot_agent's FailureCode names
+        result['code'] = reply['code']
+    return result

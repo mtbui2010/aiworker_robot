@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CALLS = [(arm_joints, {}), (arm_pose, {}), (movej, {'inputs': 'ready'}), (movel, {'dz': 0.01}),
          (movet, {'dz': 0.01}), (grip, {'inputs': 'close'}), (lift, {'inputs': -0.1}),
          (dlift, {'inputs': -0.1}), (moveh, {'ry': 10}), (init_arm, {})]
-MOTION_ROUTES = {'/joint_states', '/tool_pose', '/move_joints', '/move_cartesian'}
+MOTION_ROUTES = {'/state', '/tool_pose', '/command'}
 
 
 class Contract(FakeMotionTest):

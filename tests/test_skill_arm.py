@@ -103,7 +103,9 @@ class MoveJ(ArmTest):
         self.assertAlmostEqual(math.degrees(self.sent_joints()['arm_l_joint1']), 30)
 
     def test_an_angle_outside_the_limits_is_refused_not_clipped(self):
-        self.assert_refused(movej(None, arm='left', r1=-30), 'arm_l_joint2', '-30')
+        out = movej(None, arm='left', r1=-30)
+        self.assert_refused(out, 'arm_l_joint2', 'outside')
+        self.assertEqual((out['status'], out['code']), ('rejected', 'unreachable'))
 
     def test_rounding_just_past_a_limit_is_clipped_to_it(self):
         movej(None, r1=-0.05)  # left joint2 starts at 0
@@ -161,7 +163,7 @@ class MoveL(ArmTest):
     def test_unreachable_is_a_failure(self):
         self.robot.fail_with = ('unreachable', 'no joint solution')
         out = movel(None, x=9)
-        self.assertEqual((out['isdone'], out['status']), (False, 'unreachable'))
+        self.assertEqual((out['isdone'], out['status'], out['code']), (False, 'rejected', 'unreachable'))
         self.assertIn('no joint solution', out['msg'])
 
 

@@ -108,6 +108,9 @@ class DoorServer:
     """Imports scene_server under stubs and serves its door on a free port until close()."""
 
     def __init__(self, driver, pil):
+        # before the patch: patch.dict(sys.modules) forgets what is first imported under it, and a second copy of
+        # robot_body.unified in later tests would no longer recognise its own classes
+        importlib.import_module('aiworker_robot.service')
         env = {'SCENE': 'workbench_pick_place', 'ROBOT': 'ffw_bg2', 'PORT': '0'}
         self.patches = [mock.patch.dict(os.environ, env), mock.patch.dict(sys.modules, pil)]
         for patch in self.patches:
