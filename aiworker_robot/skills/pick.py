@@ -214,9 +214,24 @@ def _holding_arm(robot, arm, obj_body, data):
     raise _Failed('both arms hold something: say which one with arm=left or arm=right')
 
 
-def _release_point(target, obj_body, held_body, data):
+def _measured_hang(tool_z, body, data):
+    """How far the held object's origin really hangs below the tool point, or None when that cannot be trusted.
+
+    The fingers of a low object press on the table while closing and push the hand up, so the grasp is not always
+    where pick aimed. A reading far from the aimed grasp means find does not see the held object: ignore it."""
+    sizes = data['objects'].get(body)
+    found = find(inputs=body) if sizes else None  # unknown body: nothing to compare a reading with
+    if not (found and found['isdone']):
+        return None
+    hang = tool_z - next(iter(found['ins'].values()))['loc_3d'][2]
+    aimed = _grasp.grasp_offset(sizes, data['finger_depth_m'])
+    return hang if abs(hang - aimed) <= data['hang_max_error_m'] else None
+
+
+def _release_point(target, obj_body, held_body, hang, data):
     """Where the held object's grasp point goes to let go, and the target position reported back."""
     bottom, offset = _grasp.held_size(held_body, data)
+    offset = offset if hang is None else hang  # what is seen beats what pick aimed for
     clearance = data['clearance_m']
     if isinstance(target, list):  # x,y,z = where the centre of the held object should end up
         return _raised(target, offset + clearance), target
@@ -260,9 +275,9 @@ def _place(inputs, arm, approach):
     robot = _primitives()
     side = _holding_arm(robot, arm, obj_body, data)
     held_body = obj_body or _held.get(side)  # None = unknown, sized from the safe side
-    release, wanted = _release_point(target, obj_body, held_body, data)
-    # keep the orientation the object was grasped with, so that it stays upright
-    angles = list(_need(robot.arm_pose(None, arm=side), 'read the tool pose')['pose'][3:6])
+    pose = _need(robot.arm_pose(None, arm=side), 'read the tool pose')['pose']
+    release, wanted = _release_point(target, obj_body, held_body, _measured_hang(pose[2], held_body, data), data)
+    angles = list(pose[3:6])  # keep the orientation the object was grasped with, so that it stays upright
     tool_point = _grasp.over_pads(release, angles, data['pad_offset_m'])
     _lower_and_release(robot, side, tool_point, angles, approach, data)
     _held.pop(side, None)
