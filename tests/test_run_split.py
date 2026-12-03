@@ -16,6 +16,9 @@ RECORDED_PARENT = "/media/cwroh-b/ws/workdir"  # checkout parent on the machine 
 BODY_TOKEN = "<ROBOT_BODY>"  # where robot_body is (ROBOT_BODY_DIR differs per machine and worktree)
 PARENT_TOKEN = "<PARENT>"  # placeholder compared on both sides, so the test passes in any location
 KEY_TOKEN = "<CHECKOUT_KEY>"  # the checkout's path with "_" for "/": names its Isaac run folder
+CONTAINER_PARENT = "/aiworker_parent"  # where the container mounts the folder that holds the checkouts
+CHECKOUT_TOKEN = CONTAINER_PARENT + "/<CHECKOUT>"  # this checkout as the container sees it, whatever its folder is called
+BODY_CHECKOUT_TOKEN = CONTAINER_PARENT + "/<BODY_CHECKOUT>"  # robot_body as the container sees it
 SIM_CASES =[["run", "SIM=mujoco"], ["run", "SIM=mujoco", "ROS_DISTRO=jazzy"], ["run", "SIM=issac"], ["run", "SIM=issac", "ROS_DISTRO=jazzy"],
             ["check", "SIM=issac"], ["check", "SIM=issac", "ROS_DISTRO=jazzy"]]
 
@@ -55,10 +58,13 @@ class SimUnchanged(unittest.TestCase):
     def test_explicit_sim_dry_runs_equal_the_recorded_ones(self):
         blocks = []
         for args in SIM_CASES:
-            r = make(*args)
+            # robot_agent is pinned to the sibling folder: make would otherwise take the one on this machine's PYTHONPATH
+            r = make(*args, f"ROBOT_AGENT_DIR={ROOT.parent / 'robot_agent'}")
             blocks.append(f"### {' '.join(args)}\n{r.stdout}{r.stderr}")
         actual = "".join(blocks).replace(str(ROOT).replace("/", "_"), KEY_TOKEN)  # this checkout's own run folder
         actual = actual.replace(str(body_folder()), BODY_TOKEN).replace(str(ROOT.parent), PARENT_TOKEN)  # normalise this checkout's parent
+        actual = actual.replace(f"{CONTAINER_PARENT}/{ROOT.name}", CHECKOUT_TOKEN)  # folder names differ per worktree
+        actual = actual.replace(f"{CONTAINER_PARENT}/{Path(body_folder()).name}", BODY_CHECKOUT_TOKEN)
         recorded = GOLDEN.read_text().replace(RECORDED_PARENT, PARENT_TOKEN)  # normalise the recorded parent
         self.assertEqual(actual, recorded)
 

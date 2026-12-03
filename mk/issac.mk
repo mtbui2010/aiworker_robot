@@ -10,7 +10,8 @@
 #   their defaults are DATA in sim/docker/ros/<ROS_DISTRO>.env (jazzy only, with the source of each value); empty = no default (humble)
 #   ISSAC_RUN_OUT (/tmp/aiworker_issac/<checkout path, "/" as "_">, in the container): pid files, logs, parity.json and
 #     perf.json of the live service, and in view/ those of the one-shot view; a checkout stops only what it started
-#   ROBOT_AGENT_DIR (../robot_agent next to this checkout): the robot_agent the live service's API runs
+#   ROBOT_AGENT_DIR (mk/mujoco.mk: env or command line, else the importable one, else ../robot_agent): the robot_agent
+#     the live service's API runs; it must lie under AIWORKER_PARENT
 #   AUTO_INSTALL (1): `make run|check SIM=issac` makes what is missing first (container, aiworker_venv, issac_venv); AUTO_INSTALL=0 only checks
 #   ISSAC_URDF (robot model path inside the container, /sim/...), ISSAC_ARGS (extra args of sim/isaac/issac_view.py)
 

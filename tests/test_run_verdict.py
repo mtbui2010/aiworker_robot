@@ -90,7 +90,7 @@ class RunVerdictTest(unittest.TestCase):
         env = {k: v for k, v in os.environ.items() if k not in skip}
         env.update(FAKE=fake, FAKE_SIM=str(self.sim))
         command = ['make', *words, 'DOCKER=' + str(self.docker), 'AUTO_INSTALL=0', 'PY=' + sys.executable,
-                   'AIWORKER_PARENT=' + str(self.sim),
+                   *([] if any(w.startswith('AIWORKER_PARENT=') for w in words) else ['AIWORKER_PARENT=' + str(self.sim)]),
                    'RUN_VERDICT_LOG_DIR=' + str(self.sim / 'logs')]
         done = subprocess.run(command, cwd=str(ROOT), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True, timeout=90)
@@ -138,7 +138,9 @@ class RunVerdictTest(unittest.TestCase):
     def issac_run(self, fake, *words):
         self.ports = free_port(), free_port()
         return self.run_make(fake, 'run', 'SIM=issac', 'ROS_DISTRO=jazzy', 'PORT=%d' % self.ports[0], 'SCENE_PORT=%d' % self.ports[1],
-                             'NVIDIA_SMI=true', *words)  # `true` lists no process: the GPU is free
+                             'NVIDIA_SMI=true',  # `true` lists no process: the GPU is free
+                             # the live service runs this checkout, so the mounted folder must be the one that holds it
+                             'AIWORKER_PARENT=%s' % ROOT.parent, *words)
 
     def test_run_issac_is_running_once_the_api_and_the_scene_server_answer(self):
         code, output, last = self.issac_run('ok')
