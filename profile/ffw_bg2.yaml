@@ -24,6 +24,10 @@ joints:
     value: 10000
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:39 (position kp)
+  max_velocity:
+    value: 0.05
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: head_joint1
   kind: revolute
   unit: rad
@@ -43,6 +47,10 @@ joints:
     value: 200
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:47 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: head_joint2
   kind: revolute
   unit: rad
@@ -62,6 +70,10 @@ joints:
     value: 200
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:47 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_l_joint1
   kind: revolute
   unit: rad
@@ -81,6 +93,10 @@ joints:
     value: 600
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:58 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_l_joint2
   kind: revolute
   unit: rad
@@ -100,6 +116,10 @@ joints:
     value: 600
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:58 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_l_joint3
   kind: revolute
   unit: rad
@@ -119,6 +139,10 @@ joints:
     value: 600
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:75 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_l_joint4
   kind: revolute
   unit: rad
@@ -138,6 +162,10 @@ joints:
     value: 600
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:75 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_l_joint5
   kind: revolute
   unit: rad
@@ -157,6 +185,10 @@ joints:
     value: 600
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:75 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_l_joint6
   kind: revolute
   unit: rad
@@ -176,6 +208,10 @@ joints:
     value: 600
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:75 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_l_joint7
   kind: revolute
   unit: rad
@@ -195,6 +231,10 @@ joints:
     value: 200
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:104 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: gripper_l_joint1
   kind: revolute
   unit: rad
@@ -214,6 +254,10 @@ joints:
     value: 50
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:115 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_r_joint1
   kind: revolute
   unit: rad
@@ -233,6 +277,10 @@ joints:
     value: 600
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:58 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_r_joint2
   kind: revolute
   unit: rad
@@ -252,6 +300,10 @@ joints:
     value: 600
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:58 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_r_joint3
   kind: revolute
   unit: rad
@@ -271,6 +323,10 @@ joints:
     value: 600
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:75 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_r_joint4
   kind: revolute
   unit: rad
@@ -290,6 +346,10 @@ joints:
     value: 600
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:75 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_r_joint5
   kind: revolute
   unit: rad
@@ -309,6 +369,10 @@ joints:
     value: 600
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:75 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_r_joint6
   kind: revolute
   unit: rad
@@ -328,6 +392,10 @@ joints:
     value: 600
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:75 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: arm_r_joint7
   kind: revolute
   unit: rad
@@ -347,6 +415,10 @@ joints:
     value: 200
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:104 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 - name: gripper_r_joint1
   kind: revolute
   unit: rad
@@ -366,6 +438,10 @@ joints:
     value: 50
     source: sourced
     ref: sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:115 (position kp)
+  max_velocity:
+    value: 0.5
+    source: assumed
+    ref: our conservative cap, not a motor rating; average speed of a motion (robot_body's smoothstep peaks at 1.5x)
 poses:  # named poses beyond home; plain numbers inside the limits; joints not listed stay at home
   ready:  # the pose the scene server applies at load (sim/scripts/scene_loader.py:23-29, READY_POSE)
     lift_joint: -0.3
@@ -478,6 +554,24 @@ hardware_facts:  # older fact tree (aiworker_robot/profile.py); not part of the 
       value: [0, 107.6]
       source: sourced
       ref: https://ai.robotis.com/ai_worker/hardware_ai_worker.html (open range)
+    joint_at_open_rad:
+      value: 0.0
+      source: assumed
+      ref: gripper_*_joint1 position taken as fully open (opening_mm[1]), linear in between; not verified in the sim or on the robot
+    joint_at_closed_rad:
+      value: 1.1
+      source: assumed
+      ref: upper limit of gripper_*_joint1 taken as fully closed (opening_mm[0]); not verified in the sim or on the robot
+
+  head:
+    pitch_positions_deg:  # head_joint1, positive = looks down (MJCF axis 0 1 0)
+      value: {straight: 0, down: 30, up: -10}
+      source: assumed
+      ref: names and angles are our choice for moveh, inside the head_joint1 limits
+    yaw_positions_deg:  # head_joint2, positive = looks left (MJCF axis 0 0 1)
+      value: {front: 0, left: 18, right: -18}
+      source: assumed
+      ref: names and angles are our choice for moveh, inside the head_joint2 limits
 
   lift:
     dof:
