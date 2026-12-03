@@ -1,5 +1,18 @@
 # Changelog
 
+## isaac-mjcf branch: Isaac loads the same MJCF scenes as MuJoCo (not merged)
+
+- `sim/isaac/issac_view.py` takes `--scene NAME` (= `sim/scenes/NAME.xml`) or `--mjcf FILE` next to `--urdf`: Isaac Lab's `MjcfConverter` reads the scene
+  (it resolves `<include>` of the menagerie robot itself; no flatten step needed), drives come from MuJoCo's compile of the same file, the start pose is
+  `READY_POSE` of `scene_loader.py`. `view.json` gets `check` (joint and item names against the MJCF) and `drift`.
+- New `sim/isaac/scene_source.py` (pure python names of an MJCF scene). `mk/issac.mk`: `make run SIM=issac` passes `--scene` (`SCENE`, default
+  `shelf_to_cart_box`); `ISSAC_URDF` still wins.
+- Tests: new `tests/test_isaac_mjcf.py` (names equal the MuJoCo loader's and the profile's; make dry-run). Changed on purpose: `test_isaac_files.py`
+  (the "no source" message now names `--scene`, `--mjcf`, `--urdf`), golden `run_sim_dryrun.txt` (only the `issac_view.py` line of the two
+  `run SIM=issac` blocks: `--scene shelf_to_cart_box`).
+- Real run in `aiworker_jazzy` (2026-12-03), shelf_to_cart_box: USD made, 24 articulation dofs + `lift_joint` as world joint (25 = 19 actuated + 6 passive),
+  items `pick_tote`, `pick_load`, names `ok=True`, 200 steps, largest joint drift 0.018 rad. bin_sorting: names ok, 50 steps.
+
 ## aiworker-issac-auto branch: `make run SIM=issac` installs what is missing (not merged)
 
 - `make run SIM=issac` = `ensure-issac` first (new `aiworker_container.sh ensure-issac`): container `aiworker_<distro>` (made if missing),

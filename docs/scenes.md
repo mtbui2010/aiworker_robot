@@ -69,6 +69,12 @@ bash sim/scripts/run_scene.sh status | logs | stop
 bridge yet (no joint states, no commands). Tested outside the container on a temporary port; not run in the
 container.
 
+## Shared assets (MuJoCo and Isaac)
+
+The scene MJCF files are the single source: MuJoCo (`scene_loader.py`) and Isaac (`sim/isaac/issac_view.py --scene NAME`, `make run SIM=issac SCENE=NAME`)
+load the same file, which includes the robot model. The joint names, the `pick_*` item names and the robot joints of `profile/ffw_bg2.yaml` are
+the shared facts; `tests/test_isaac_mjcf.py` checks that they agree. Details and limits: [isaac.md](isaac.md).
+
 ## Not done
 
 - No grasp was attempted: gripper-item friction and contact were not tuned or tested.

@@ -19,6 +19,8 @@ ISSAC_PYTHON      ?= $(ROSENV_ISSAC_PYTHON)
 AUTO_INSTALL      ?= 1
 ISSAC_URDF   ?=
 ISSAC_ARGS   ?=
+# the scene Isaac loads, the same name MuJoCo takes in SCENE: shelf_to_cart_box unless SCENE is set on the command line or in the environment
+ISSAC_SCENE  := $(if $(filter command line environment,$(origin SCENE)),$(SCENE),shelf_to_cart_box)
 # issac_venv lives in the container's own filesystem (VENV_ROOT, default /venv), not in a mounted folder
 VENV_ROOT    ?= /venv
 ISSAC_VENV   := $(VENV_ROOT)/issac_venv
@@ -26,8 +28,8 @@ ISSAC_OUT    := /sim/out/issac
 ISSAC_LOG    := $(ISSAC_OUT)/view.log
 ISSAC_PID    := $(ISSAC_OUT)/view.pid
 ISSAC_GUIDE  := https://docs.nvidia.com/isaaclab/isaac-lab/installation
-# the view script: --urdf only when ISSAC_URDF is given (otherwise the script says what is missing)
-ISSAC_CMD    := $(ISSAC_VENV)/bin/python isaac/issac_view.py --out $(ISSAC_OUT)/view.json $(if $(ISSAC_URDF),--urdf $(ISSAC_URDF)) $(ISSAC_ARGS)
+# the view script: --urdf when ISSAC_URDF is given, otherwise the MJCF scene ISSAC_SCENE (the file MuJoCo loads)
+ISSAC_CMD    := $(ISSAC_VENV)/bin/python isaac/issac_view.py --out $(ISSAC_OUT)/view.json $(if $(ISSAC_URDF),--urdf $(ISSAC_URDF),--scene $(ISSAC_SCENE)) $(ISSAC_ARGS)
 
 # build-issac runs its steps in order, also under -j: the spec is checked before the first docker command
 ifneq ($(filter build-issac,$(MAKECMDGOALS)),)

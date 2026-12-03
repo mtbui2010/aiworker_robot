@@ -75,7 +75,7 @@ class Files(unittest.TestCase):
     def test_view_needs_a_urdf(self):
         r = subprocess.run([sys.executable, str(VIEW)], capture_output=True, text=True, env={"PATH": ""})
         self.assertNotEqual(r.returncode, 0)
-        self.assertIn("--urdf is required", r.stderr)
+        self.assertIn("or --urdf is required", r.stderr)
 
     def test_setup_script_syntax(self):
         bash = shutil.which("bash")

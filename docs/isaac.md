@@ -1,14 +1,17 @@
 # Isaac Lab flow (`make run SIM=issac`)
 
-**Status: UNVERIFIED.** Written on a machine with no Isaac Lab, no GPU and no docker. Nothing below has run: not the pip
-install, not `import isaaclab`, not the URDF import, not `sim/isaac/issac_view.py`. What is tested (`tests/test_isaac_files.py`):
-the make targets in dry-run (`DOCKER=echo`), the refusal without `ISSAC_SPEC`, and that `issac_view.py` imports without Isaac Lab.
+**Status.** The MJCF path below (`--scene`, `--mjcf`) was run for real in the container `aiworker_jazzy` (2026-12-03): conversion, spawn,
+200 headless steps, names checked against the MJCF (numbers in the CHANGELOG). The URDF path, the GUI mode, the pip install and the
+`make run SIM=issac` wrapper itself were not run in that proof (the wrapper only in dry-run). Tests (`tests/test_isaac_files.py`,
+`tests/test_isaac_mjcf.py`): make targets in dry-run (`DOCKER=echo`), the refusal without `ISSAC_SPEC`, `issac_view.py` imports without Isaac Lab,
+and the names of Isaac and MuJoCo agree (host, pure python).
 Our names are spelled `issac`; NVIDIA's package, module and products keep their own spelling.
 
 ## Commands
 
 ```bash
-make run SIM=issac ROS_DISTRO=jazzy ISSAC_URDF=/sim/<model>.urdf   # installs what is missing, then runs headless; result sim/out/issac/view.json
+make run SIM=issac ROS_DISTRO=jazzy [SCENE=bin_sorting]            # installs what is missing, then loads the MJCF scene (default shelf_to_cart_box) headless; result sim/out/issac/view.json
+make run SIM=issac ISSAC_URDF=/sim/<model>.urdf                     # a URDF instead of the scene (no scene, no name check)
 make run SIM=issac ... AUTO_INSTALL=0                              # only checks (setup_issac.sh check); installs nothing
 make install SIM=issac ROS_DISTRO=jazzy                            # the install alone: container (if missing), then issac_venv; make build-issac is the same
 make status SIM=issac | make logs SIM=issac | make terminate SIM=issac
@@ -32,18 +35,35 @@ source written next to them: verified on kcare, NOT yet verified for aiworker). 
 |---|---|
 | `mk/issac.mk` | targets `build-issac`, `run-issac`, `terminate-issac`, `status-issac`, `logs-issac`; variables the root Makefile must set are listed at its top (`DOCKER`, `SIM_CONTAINER`) |
 | `sim/isaac/setup_issac.sh` | in the container: checks python, glibc >= 2.35, GPU, Vulkan/EGL; creates `/venv/issac_venv` (inside the container, not a mount) and runs pip (`install_pkgs.sh issac`) only when `import isaaclab` fails |
-| `sim/isaac/issac_view.py` | loads the robot URDF on a ground plane, steps headless, writes `sim/out/issac/view.json`; Isaac is imported inside `main()` only |
+| `sim/isaac/issac_view.py` | `--scene NAME` / `--mjcf FILE` / `--urdf FILE`: converts to USD, spawns on a ground plane, steps headless, writes `sim/out/issac/view.json`; Isaac is imported inside `main()` only |
+| `sim/isaac/scene_source.py` | pure python: joint and item names an MJCF scene promises (includes resolved); the Isaac run and the tests compare against it |
 
 The venv is separate (no system site packages), so ROS and the MuJoCo tools are not affected. Isaac Lab shares the GPU with
 the MuJoCo sim: run one at a time.
 
-## Robot model source
+## Robot model and scene source: the MJCF (shared with MuJoCo)
 
-The model comes from the profile / scenes streams (`ISSAC_URDF`); this flow does not choose it. The ROBOTIS-GIT/robotis_lab
-page (read once on the web; it now presents itself under another repo name) describes RL/IL tasks for ROBOTIS robots in Isaac
-and refers to the `ai_worker` repo for bring-up, but does not say where its USD/URDF assets come from. So the asset source for
-Isaac is not confirmed: not run, not checked. Its pinned Isaac versions are in its own README; none is copied here.
+`make run SIM=issac` loads `sim/scenes/<SCENE>.xml`, the file MuJoCo's `scene_loader.py` loads: it includes the FFW-BG2 MJCF of the
+menagerie (`sim/third_party`, `make fetch-models`), so robot, shelves, cart and items come from one place. `SCENE` is the variable MuJoCo uses; here the
+default is `shelf_to_cart_box` when it is not set. `ISSAC_URDF` still wins when given.
+
+Path that works (run for real): Isaac Lab's `MjcfConverter` reads the scene file directly and resolves `<include>` itself, so **no flatten step with
+mujoco is needed** (an experiment with the plain file gave the robot and both items). Output: `<out>/usd/<scene>/<scene>.usda`.
+What `issac_view.py` adds to make the result match MuJoCo:
+
+- **Drives from MuJoCo's compile.** The importer cannot read the class-default `<position kp= dampratio=>` of this model (it logs "Gain and bias prm
+  arrays are not in the expected format"), so the USD joints have no drive and the arms fall. The script compiles the same MJCF with `mujoco` (it is
+  in `issac_venv`), reads kp, damping and armature per joint, and gives them to the Isaac Lab actuator.
+- **Ready pose.** `READY_POSE` of `scene_loader.py` is the start pose and the target (the same pose MuJoCo starts in).
+- **`lift_joint`.** In this MJCF it is a joint from the world to the root link; PhysX does not make that an articulation dof (24 dofs, not 25). It stays a
+  joint in the USD; the script adds a USD drive on it, with the ready-pose target, so the torso does not sink. `view.json` lists it as `not_dof`.
+- **Names.** `view.json` has `check`: joints and `pick_*` items on the stage against `scene_source.py` (`ok`, `*_missing`, `*_extra`). The 19 actuated
+  joints equal `profile/ffw_bg2.yaml` (the other 6 are passive gripper linkage); `tests/test_isaac_mjcf.py` proves that on the host.
+- **Drift.** `drift` in `view.json`: largest change per joint over the run and the root position.
+
+Not shared yet: the gripper-item contact and friction (not tuned for either simulator), the cameras (MuJoCo adds `head_cam`, `wrist_*_cam` in
+`scene_loader.py`; Isaac has none), the light and floor look, and the robot_agent bridge (Isaac has no API, only `view.json`).
 
 ## Not run
 
-pip install, `import isaaclab`, URDF to USD conversion, articulation spawn, stepping, EULA prompt, GUI mode, any docker command.
+The URDF to USD conversion, GUI mode, the EULA prompt, the pip install in a fresh container, `make run SIM=issac` end to end (dry-run only).
