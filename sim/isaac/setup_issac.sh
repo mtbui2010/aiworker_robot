@@ -1,6 +1,6 @@
 #!/bin/bash
 # sim/isaac/setup_issac.sh [setup|check]  inside the sim container: make (setup) or only check (check) the Isaac Lab venv
-# that `make run SIM=issac` uses (docs/isaac.md). UNVERIFIED: written without Isaac Lab, a GPU or docker at hand.
+# that `make check SIM=issac` uses (docs/isaac.md). UNVERIFIED: written without Isaac Lab, a GPU or docker at hand.
 # The venv $VENV_ROOT/issac_venv (VENV_ROOT, default /venv, inside the container) is made with the container's python3 and WITHOUT system site packages, so ROS and the MuJoCo
 # tools of the image are not seen or changed by Isaac Lab (nor the other way round).
 # Required: python3 (+venv), glibc >= 2.35, `import isaaclab` working in the venv. Only reported: GPU, Vulkan, EGL.
@@ -102,7 +102,7 @@ summary() {
   for s in "${SKIP[@]}"; do echo "  ready    $s"; done
   for s in "${MISS[@]}"; do echo "  MISSING  $s"; done
   for s in "${NOTE[@]}"; do echo "  note     $s"; done
-  if [ ${#MISS[@]} -eq 0 ]; then echo "[setup_issac] ready: make run SIM=issac (on the host)"; return 0; fi
+  if [ ${#MISS[@]} -eq 0 ]; then echo "[setup_issac] ready: make check SIM=issac (on the host)"; return 0; fi
   echo "[setup_issac] not ready: ${#MISS[@]} missing (above)"; return 1
 }
 

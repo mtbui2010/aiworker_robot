@@ -1,4 +1,4 @@
-"""`make run SIM=issac` installs what is missing (like SIM=mujoco): dry runs with DOCKER=echo, the container script against a FAKE docker.
+"""`make check SIM=issac` installs what is missing (like SIM=mujoco): dry runs with DOCKER=echo, the container script against a FAKE docker.
 
 The defaults of the Isaac pins are DATA in sim/docker/ros/jazzy.env (with their source); the command line wins over them.
 """

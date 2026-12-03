@@ -1,4 +1,4 @@
-"""sim/isaac/issac_view.py: a robot model or a whole MuJoCo scene in Isaac Lab, headless (`make run SIM=issac`).
+"""sim/isaac/issac_view.py: a robot model or a whole MuJoCo scene in Isaac Lab, headless (`make check SIM=issac`).
 
 Run with the venv python of the container: /venv/issac_venv/bin/python isaac/issac_view.py (--scene NAME | --mjcf FILE | --urdf FILE)
 [--gui] [--steps N] [--out PATH]

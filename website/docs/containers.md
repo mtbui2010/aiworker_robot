@@ -21,7 +21,7 @@ One image, one container and three venvs per release (`docs/containers.md:1-2`).
 |---|---|---|
 | `aiworker_venv` | fastapi, uvicorn, ... and `robot_agent`, `aiworker_robot`, `embodiplan` | `make install` |
 | `mujoco_venv` | mujoco, trimesh, coacd, ... | `make install SIM=mujoco` |
-| `issac_venv` | torch, Isaac Sim, Isaac Lab | `make install SIM=issac` or `make run SIM=issac` |
+| `issac_venv` | torch, Isaac Sim, Isaac Lab | `make install SIM=issac` or `make check SIM=issac` |
 
 Source: `docs/containers.md:18-22`. The pip lists live in one script, `sim/scripts/install_pkgs.sh <robot|mujoco|issac> <python>`. Because the venvs are in the container's own filesystem, recreating the container means running `make install` again (`docs/containers.md:28`). The real robot never gets `mujoco_venv` or `issac_venv` (`docs/containers.md:26`).
 
@@ -33,7 +33,7 @@ Mounts: `sim/` to `/sim`; the parent folder of the checkout, read-only, to `/aiw
 make install [ROS_DISTRO=jazzy]    container (made if missing) -> aiworker_venv
 make install SIM=mujoco            container first -> mujoco_venv (+ aiworker_venv when absent)
 make run SIM=mujoco                scene server + API in the container
-make run SIM=issac                 ensure-issac first, then the Isaac view
+make check SIM=issac                 ensure-issac first, then the Isaac view
 make run                           refused: no real-robot launcher yet (port 8210)
 ```
 
@@ -44,7 +44,7 @@ Source: `docs/containers.md:33-39`. Tests use a fake docker: `tests/test_contain
 !!! warning "Status: UNVERIFIED"
     Written on a machine with no Isaac Lab, no GPU and no docker. Nothing ran: not the pip install, not `import isaaclab`, not the URDF import, not `sim/isaac/issac_view.py` (`docs/isaac.md:3-5`). What is tested: the make targets in dry run (`DOCKER=echo`), the refusal without `ISSAC_SPEC`, and that `issac_view.py` imports without Isaac Lab.
 
-What `make run SIM=issac` is meant to do (`docs/isaac.md:17-21`): make the container, `aiworker_venv`, then `issac_venv`, installing only when `import isaaclab` fails. The first install prints one notice: about 29 GB, long, needs the network and the NVIDIA GPU driver. `AUTO_INSTALL=0` only checks. NVIDIA's EULA is accepted by default (`OMNI_KIT_ACCEPT_EULA=NO` switches it off).
+What `make check SIM=issac` is meant to do (`docs/isaac.md:17-21`): make the container, `aiworker_venv`, then `issac_venv`, installing only when `import isaaclab` fails. The first install prints one notice: about 29 GB, long, needs the network and the NVIDIA GPU driver. `AUTO_INSTALL=0` only checks. NVIDIA's EULA is accepted by default (`OMNI_KIT_ACCEPT_EULA=NO` switches it off).
 
 Pins (`ISSAC_SPEC`, `ISSAC_LAB_SPEC`, torch and python) are data in `sim/docker/ros/jazzy.env`. They were verified on kcare on 2026-12-02 and are **not yet verified for aiworker** (`docs/isaac.md:25`, `CHANGELOG.md:3-12`). `humble.env` has no pins on purpose (python 3.10), so on humble the run stops without `ISSAC_SPEC`.
 

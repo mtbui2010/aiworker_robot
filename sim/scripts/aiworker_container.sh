@@ -13,7 +13,7 @@
 #   venv-mujoco    up, aiworker_venv when absent, then mujoco_venv (setup_mujoco.sh: mujoco, trimesh, coacd). Never for the real robot.
 #   venv-issac     up, aiworker_venv when absent, then issac_venv (isaac/setup_issac.sh; ISSAC_SPEC: given, else the default of sim/docker/ros/<distro>.env)
 #   ensure-mujoco  what `make run SIM=mujoco` needs: up, aiworker_venv and mujoco_venv made when missing
-#   ensure-issac   what `make run SIM=issac` needs: up, aiworker_venv, and issac_venv installed ONLY when missing or `import isaaclab` fails
+#   ensure-issac   what `make check SIM=issac` needs: up, aiworker_venv, and issac_venv installed ONLY when missing or `import isaaclab` fails
 #                  (ISSAC_SPEC ISSAC_PYTHON ISSAC_TORCH_SPEC ISSAC_TORCH_INDEX ISSAC_LAB_SPEC: given, else read from the release file; jazzy only)
 #   check          exit 0 when the container runs and aiworker_venv exists, else says what is missing
 #   old-note       say (read-only) when the old container aiworker_sim_<distro> of the earlier layout exists
@@ -164,7 +164,7 @@ step_ensure_mujoco() {
   say "ready: container $NAME, aiworker_venv and mujoco_venv in $VENV_ROOT"
 }
 
-# make run SIM=issac: container up, aiworker_venv there, issac_venv installed ONLY when it is missing or import isaaclab fails in it
+# make check SIM=issac: container up, aiworker_venv there, issac_venv installed ONLY when it is missing or import isaaclab fails in it
 step_ensure_issac() {
   step_up
   ensure_aiworker_venv
