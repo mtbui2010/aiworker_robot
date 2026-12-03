@@ -1,7 +1,7 @@
-"""The scene server (now robot_body's HttpDoor) answers exactly the recorded replies.
+"""The scene server (now the unified robot service) still answers exactly the recorded replies.
 
-scene_server.py is imported with a stub scene (no mujoco, no GPU, no robot model) and a stub image library, so this
-runs anywhere; robot_body must be importable (PYTHONPATH or ROBOT_BODY_DIR). Two recordings, both made from the
+scene_server.py is imported with a stub robot (FakeDriver: no mujoco, no GPU, no robot model) and a stub image library,
+so this runs anywhere; robot_body must be importable (PYTHONPATH or ROBOT_BODY_DIR). Two recordings, both made from the
 scene server BEFORE it used the door (see docs/http_door.md):
 - tests/data/http_door_replies.json: stub scene, exact bytes (status, content type, body);
 - tests/data/http_door_real_replies.json: the REAL scene (container run on port 9111), compared field by field:
@@ -30,50 +30,30 @@ RECORDED = ROOT / 'tests' / 'data' / 'http_door_replies.json'
 REAL = ROOT / 'tests' / 'data' / 'http_door_real_replies.json'
 CAMERAS = ['overview', 'head_cam', 'wrist_l_cam', 'wrist_r_cam']
 PNG_MAGIC = bytes.fromhex('89504e470d0a1a0a')
+UNIFIED_HEALTH_KEYS = {'state_age_s', 'camera_age_s', 'estopped', 'mode', 'unsupported'}  # `ok` was there already
 
 
-class Body:
-    """What data.body(name).xpos is: a position."""
+def stub_driver(masses=None, positions=None):
+    """robot_body's FakeDriver with the world the scene routes read (names, items, black frames, a clock)."""
+    from robot_body.unified.capabilities.camera import CameraFrame
+    from robot_body.unified.declaration import load_declaration
+    from robot_body.unified.fake import FakeDriver
+    masses, positions = masses or {'cube': 0.12345}, positions or {}
 
-    def __init__(self, pos=(0.1, 0.2, 0.3)):
-        self.xpos = pos
+    class World(FakeDriver):
+        def camera_names(self):
+            return CAMERAS
 
+        def items(self):
+            return {name: {'mass_kg': mass, 'pos': positions.get(name, (0.1, 0.2, 0.3))}
+                    for name, mass in masses.items()}
 
-class Data:
-    """Stub simulation state: only the clock and the body positions the server reads."""
-    time = 1.23456
+        def frame(self, name):
+            return CameraFrame(name, 640, 480, 'rgb8', bytes(640 * 480 * 3), self.now())
 
-    def __init__(self, positions=None):
-        self.positions = positions or {}
-
-    def body(self, name):
-        return Body(self.positions[name]) if name in self.positions else Body()
-
-
-class Model:
-    """Stub model: the server reads opt.timestep only in the physics thread, which the test never starts."""
-    opt = types.SimpleNamespace(timestep=0.002)
-
-
-class StubRgb:
-    """Stands for the numpy array render() returns: only tobytes() is used (a black frame)."""
-
-    def __init__(self, width, height):
-        self.width, self.height = width, height
-
-    def tobytes(self):
-        return bytes(self.width * self.height * 3)
-
-
-def stub_scene_loader(masses=None, positions=None):
-    """A scene_loader module with the five functions scene_server.py calls."""
-    module = types.ModuleType('scene_loader')
-    module.load_scene = lambda name: (Model(), Data(positions))
-    module.step = lambda model, data, n=1: None
-    module.graspable_bodies = lambda model: masses or {'cube': 0.12345}
-    module.camera_names = lambda model: CAMERAS
-    module.render = lambda model, data, camera, width, height: StubRgb(width, height)
-    return module
+    world = World(load_declaration(ROOT / 'robot.yaml', backend='fake'))
+    world.step(1.23456)  # the clock the recording was made with
+    return world
 
 
 class StubImage:
@@ -127,18 +107,20 @@ def ask(base, case):
 class DoorServer:
     """Imports scene_server under stubs and serves its door on a free port until close()."""
 
-    def __init__(self, loader, pil):
+    def __init__(self, driver, pil):
         env = {'SCENE': 'workbench_pick_place', 'ROBOT': 'ffw_bg2', 'PORT': '0'}
-        modules = dict(pil, scene_loader=loader)
-        self.patches = [mock.patch.dict(os.environ, env), mock.patch.dict(sys.modules, modules)]
+        self.patches = [mock.patch.dict(os.environ, env), mock.patch.dict(sys.modules, pil)]
         for patch in self.patches:
             patch.start()
-        self.door = import_server().build_door(host='127.0.0.1', port=0)  # what main() serves
+        server = import_server()
+        server.build_driver = lambda: driver  # the real one needs mujoco and the robot model
+        self.door = server.build_door(host='127.0.0.1', port=0)  # what main() serves
         self.door.start()
         self.base = 'http://127.0.0.1:%d' % self.door.port
 
     def close(self):
         self.door.close()
+        self.door.api.close()
         for patch in self.patches:
             patch.stop()
 
@@ -147,7 +129,7 @@ class DoorServer:
 class HttpDoorParity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.server = DoorServer(stub_scene_loader(), stub_pil())
+        cls.server = DoorServer(stub_driver(), stub_pil())
 
     @classmethod
     def tearDownClass(cls):
@@ -160,7 +142,17 @@ class HttpDoorParity(unittest.TestCase):
             with self.subTest(request='%s %s' % (case['method'], case['path'])):
                 status, content_type, body = ask(self.server.base, case)
                 reply = {'status': status, 'content_type': content_type, 'body': body.decode('latin-1')}
-                self.assertEqual(reply, case['reply'])
+                if case['path'] == '/health':
+                    self.assert_health(reply, case['reply'])
+                else:
+                    self.assertEqual(reply, case['reply'])
+
+    def assert_health(self, reply, recorded):
+        """Every recorded value is still there; the unified keys were added (deliberate, docs/CHANGELOG)."""
+        self.assertEqual((reply['status'], reply['content_type']), (recorded['status'], recorded['content_type']))
+        got, was = json.loads(reply['body']), json.loads(recorded['body'])
+        self.assertEqual({key: got[key] for key in was}, was)
+        self.assertEqual(set(got) - set(was), UNIFIED_HEALTH_KEYS)
 
 
 @needs_body  # the Makefile / door needs robot_body: one clear skip, a failure under REQUIRE_ROBOT_BODY=1
@@ -173,7 +165,7 @@ class RealRecordingParity(unittest.TestCase):
         scene = json.loads(next(c for c in cls.cases if c['path'] == '/scene')['reply']['body'])
         masses = {name: item['mass_kg'] for name, item in scene['items'].items()}
         positions = {name: tuple(item['pos']) for name, item in scene['items'].items()}
-        cls.server = DoorServer(stub_scene_loader(masses, positions), stub_pil(FormatImage))
+        cls.server = DoorServer(stub_driver(masses, positions), stub_pil(FormatImage))
 
     @classmethod
     def tearDownClass(cls):
@@ -208,6 +200,9 @@ class RealRecordingParity(unittest.TestCase):
                 if 'body' in want and want['content_type'] == 'application/json':
                     want['body'] = json.loads(want['body'])
                     want['body'].pop('sim_time', None)
+                if case['path'] == '/health':
+                    self.assertEqual(set(got['body']) - set(want['body']), UNIFIED_HEALTH_KEYS)
+                    got['body'] = {key: got['body'][key] for key in want['body']}
                 self.assertEqual(got, want)
 
 
