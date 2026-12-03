@@ -1,9 +1,10 @@
 """init_arm: both arms, then lift and head, to the profile's `ready` pose, then both grippers open.
 
-Opening drops anything held. The order is not checked against collisions (assumed safe from the sim's start).
+Refused, with nothing moved, while a gripper holds something (it would be opened). A lift below the ready height is
+raised first (the arms would swing through a bench from down there). Collisions are not checked.
 """
-from . import _robot_data
-from ._common import ARM_SIDES, fail, move_result, skill, speed_scale
+from . import _grasp, _robot_data
+from ._common import ARM_SIDES, fail, joint_positions, move_result, skill, speed_scale
 from ._motion_client import MotionClient
 from .arm import joint_names
 from .grip import grip
@@ -11,6 +12,17 @@ from .head import PITCH_JOINT, YAW_JOINT
 from .lift import LIFT_JOINT
 
 READY_POSE = 'ready'
+RAISED_M = 0.0        # the top of the lift
+LOW_M = 0.01          # a lift this far under its ready height counts as low
+
+
+def _full_hand(state):
+    """The first arm whose gripper stopped between open and closed, or None."""
+    data = _grasp.facts()
+    for arm in ARM_SIDES:
+        if _grasp.is_holding(state[data['gripper_joint'][arm]], data):
+            return arm
+    return None
 
 
 @skill
@@ -20,10 +32,17 @@ def init_arm(node=None, speed=1.0):
     ready = _robot_data.pose(READY_POSE)
     scale = speed_scale(speed)
     client = MotionClient()
-    steps = (('arms', [name for arm in ARM_SIDES for name in joint_names(arm)]),
-             ('lift and head', [LIFT_JOINT, PITCH_JOINT, YAW_JOINT]))
-    for what, names in steps:
-        result = move_result(client.move_joints({name: ready[name] for name in names}, scale), what)
+    grippers = list(_grasp.facts()['gripper_joint'].values())
+    state = joint_positions(client, grippers + [LIFT_JOINT])
+    full = _full_hand(state)
+    if full:  # nothing may move: the last step would drop it
+        return fail('init_arm refused: the %s gripper holds something (place it, or open it with grip)' % full)
+    steps = [('arms', {name: ready[name] for arm in ARM_SIDES for name in joint_names(arm)}),
+             ('lift and head', {name: ready[name] for name in (LIFT_JOINT, PITCH_JOINT, YAW_JOINT)})]
+    if state[LIFT_JOINT] < ready[LIFT_JOINT] - LOW_M:
+        steps.insert(0, ('raise the lift', {LIFT_JOINT: RAISED_M}))
+    for what, targets in steps:
+        result = move_result(client.move_joints(targets, scale), what)
         if not result['isdone']:
             return fail('init_arm: %s' % result['msg'])
     # last, open both grippers
