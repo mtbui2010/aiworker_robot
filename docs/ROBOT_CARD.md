@@ -1,0 +1,46 @@
+# Robot card: AI Worker (variant ffw_bg2)
+
+What every robot must have, answered for this one. Items, verdicts and parameters: `robot_body` docs/ROBOT_CARD.md.
+Check: `make check-robot PY=<python with mujoco>` (the robot model must be fetched: `make fetch-models`).
+Side by side with another robot: `make compare-robot REFERENCE=<repo>`.
+
+Cameras, limits, capabilities, backends and assumed values are in `robot.yaml`; SIM modes, ports and containers are in
+the Makefile and `docs/commands.md`. They are not repeated here.
+
+```yaml robot-card
+card: 1
+package: aiworker_robot
+items:
+  views.robot_cameras: required
+  views.outside_overview: required
+  views.dashboard: {call: "aiworker_robot.site:camera_connections", kwargs: {kind: http}}
+  views.map: {waived: "the base is welded to the world in this variant: the robot does not drive"}
+  run.targets: required
+  run.api_targets: required
+  run.sim_mujoco: required
+  run.live: required
+  run.containers: required
+  run.ports: required
+  configs.declaration: required
+  configs.variants: required
+  configs.pack: required
+  capabilities.served: required
+  capabilities.unsupported_said: required
+  capabilities.cannot:
+    list:
+      - "does not drive (no mobile base)"
+      - "motion skills do not check for collisions"
+      - "find reads the simulation's ground truth, not a camera"
+      - "no real robot launcher; no live Isaac service"
+      - "variants ffw_sg2 and ffw_sh5 are skeletons"
+  safety.limits: required
+  safety.estop: required
+  safety.who_may_control: required
+  environment.scene: required
+  environment.objects: required
+  sources.assets: required
+  sources.assumed: required
+  owner.screenshots: required
+  owner.video: required
+  owner.commands: {list: ["make test", "make check SIM=mujoco", "make run SIM=mujoco", "make api-list"]}
+```
