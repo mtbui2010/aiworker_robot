@@ -26,6 +26,8 @@ line = ' '.join(args)
 def background(command, pid_name):
     child = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     open(os.path.join(sim, pid_name), 'w').write(str(child.pid))
+    # every start is also listed: a test that runs make twice overwrites the file above
+    open(os.path.join(sim, 'all.pids'), 'a').write('%%d\\n' %% child.pid)
     return child
 
 
@@ -74,13 +76,12 @@ class RunVerdictTest(unittest.TestCase):
         self.addCleanup(self.stop_children)
 
     def stop_children(self):
-        for name in ('PORT', 'SCENE_PORT', 'view'):
-            note = self.sim / name
-            if note.exists():
-                try:
-                    os.kill(int(note.read_text()), signal.SIGTERM)  # only our own short-lived processes
-                except ProcessLookupError:
-                    pass
+        listed = self.sim / 'all.pids'
+        for pid in listed.read_text().split() if listed.exists() else []:
+            try:
+                os.kill(int(pid), signal.SIGTERM)  # only our own short-lived processes
+            except ProcessLookupError:
+                pass
 
     def run_make(self, fake, *words):
         """(exit code, output, the last line that is not make's own error line)."""
