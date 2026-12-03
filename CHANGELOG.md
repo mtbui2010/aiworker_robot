@@ -1,5 +1,10 @@
 # Changelog
 
+## buttons branch: default dashboard buttons (not merged)
+
+- `aiworker_robot/configs/buttons.json`, `button_groups.json` (docs/api.md); `site.write_site` copies them into a run folder that has none.
+- New `tests/test_buttons.py`.
+
 ## isaac-mjcf branch: Isaac loads the same MJCF scenes as MuJoCo (not merged)
 
 - `sim/isaac/issac_view.py` takes `--scene NAME` (= `sim/scenes/NAME.xml`) or `--mjcf FILE` next to `--urdf`: Isaac Lab's `MjcfConverter` reads the scene

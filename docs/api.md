@@ -41,6 +41,13 @@ In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy).
   (`scene_loader.CachedRenderer`, about 1 ms a frame instead of 200 ms for a new renderer per frame); the HTTP routes still make
   a renderer per request, exactly as before.
 
+## Dashboard buttons
+
+`configs/buttons.json` and `configs/button_groups.json` are the default shortcut buttons (groups Ready, Head, Lift, Arm L,
+Arm R, Grip, Task). The launcher copies them into the run folder (`configs/common/`) only when the file is not there, so buttons
+edited on the dashboard are kept; delete the file in the run folder to get the defaults back. Every button except
+`find cube` needs `MOTION=1`. There is no stop button (no stop route) and no collision check.
+
 ## Where things are
 
 | What | File |

@@ -8,6 +8,8 @@ from aiworker_robot import camera_topics
 SITE = 'aiworker_sim'  # name of the one site this package runs
 CAMERAS = ('head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview')  # camera names of the MuJoCo scenes (overview = seen from outside)
 DEFAULT_SCENE_PORT = 9011  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
+DEFAULTS_DIR = Path(__file__).resolve().parent / 'configs'  # the shipped dashboard buttons
+BUTTON_FILES = ('buttons.json', 'button_groups.json')  # robot_agent reads both from configs/common
 KINDS = ('ros_topic', 'http')  # ros_topic = live stream of the ROS images the scene server publishes; http = one frame per request
 # robot_agent imports this function to turn an Image message into a frame (kcare's connections.json holds the same call as inline
 # code, which robot_agent warns is deprecated; the module:function form is the supported one)
@@ -47,7 +49,16 @@ def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='r
     (config_dir / 'common' / 'active_location').write_text(SITE + '\n')  # which site folder is live
     (site_dir / 'connections.json').write_text(
         json.dumps(camera_connections(scene_port, host, kind), indent=2) + '\n')
+    _add_default_buttons(config_dir / 'common')
     return config_dir
+
+
+def _add_default_buttons(common_dir):
+    """Copy the shipped dashboard buttons; a file already there holds the user's edits and is kept."""
+    for name in BUTTON_FILES:
+        target = common_dir / name
+        if not target.exists():
+            target.write_text((DEFAULTS_DIR / name).read_text())
 
 
 def read_connections(config_dir):

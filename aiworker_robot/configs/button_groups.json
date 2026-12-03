@@ -1,0 +1,9 @@
+[
+  {"id": "ready", "name": "Ready"},
+  {"id": "head", "name": "Head"},
+  {"id": "lift", "name": "Lift"},
+  {"id": "arm_l", "name": "Arm L"},
+  {"id": "arm_r", "name": "Arm R"},
+  {"id": "grip", "name": "Grip"},
+  {"id": "task", "name": "Task"}
+]

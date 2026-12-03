@@ -1,0 +1,49 @@
+[
+  {"id": "init", "group": "ready", "label": "init", "plan": "init_arm::"},
+  {"id": "pick_ready", "group": "ready", "label": "pick ready", "plan": "movej::inputs=\"pick_ready\", arm=\"left\"\nmovej::inputs=\"pick_ready\", arm=\"right\""},
+
+  {"id": "head_front", "group": "head", "label": "front", "plan": "moveh::front"},
+  {"id": "head_left", "group": "head", "label": "left", "plan": "moveh::left"},
+  {"id": "head_right", "group": "head", "label": "right", "plan": "moveh::right"},
+  {"id": "head_up", "group": "head", "label": "up", "plan": "moveh::up"},
+  {"id": "head_down", "group": "head", "label": "down", "plan": "moveh::down"},
+  {"id": "head_straight", "group": "head", "label": "straight", "plan": "moveh::straight"},
+
+  {"id": "lift_up", "group": "lift", "label": "up", "plan": "dlift::0.05"},
+  {"id": "lift_down", "group": "lift", "label": "down", "plan": "dlift::-0.05"},
+  {"id": "lift_highest", "group": "lift", "label": "highest", "plan": "lift::highest"},
+  {"id": "lift_lowest", "group": "lift", "label": "lowest", "plan": "lift::lowest"},
+
+  {"id": "l_joints", "group": "arm_l", "label": "joints", "plan": "arm_joints::arm=\"left\""},
+  {"id": "l_pose", "group": "arm_l", "label": "pose", "plan": "arm_pose::arm=\"left\""},
+  {"id": "l_ready", "group": "arm_l", "label": "ready", "plan": "movej::inputs=\"ready\", arm=\"left\""},
+  {"id": "l_up", "group": "arm_l", "label": "up", "plan": "movel::arm=\"left\", dz=0.05"},
+  {"id": "l_down", "group": "arm_l", "label": "down", "plan": "movel::arm=\"left\", dz=-0.05"},
+  {"id": "l_to_left", "group": "arm_l", "label": "to left", "plan": "movel::arm=\"left\", dy=0.05"},
+  {"id": "l_to_right", "group": "arm_l", "label": "to right", "plan": "movel::arm=\"left\", dy=-0.05"},
+  {"id": "l_forward", "group": "arm_l", "label": "forward", "plan": "movet::arm=\"left\", dz=0.05"},
+  {"id": "l_backward", "group": "arm_l", "label": "backward", "plan": "movet::arm=\"left\", dz=-0.05"},
+  {"id": "l_tool_minus", "group": "arm_l", "label": "tool-30", "plan": "movej::arm=\"left\", dr6=-30"},
+  {"id": "l_tool_plus", "group": "arm_l", "label": "tool+30", "plan": "movej::arm=\"left\", dr6=30"},
+
+  {"id": "r_joints", "group": "arm_r", "label": "joints", "plan": "arm_joints::arm=\"right\""},
+  {"id": "r_pose", "group": "arm_r", "label": "pose", "plan": "arm_pose::arm=\"right\""},
+  {"id": "r_ready", "group": "arm_r", "label": "ready", "plan": "movej::inputs=\"ready\", arm=\"right\""},
+  {"id": "r_up", "group": "arm_r", "label": "up", "plan": "movel::arm=\"right\", dz=0.05"},
+  {"id": "r_down", "group": "arm_r", "label": "down", "plan": "movel::arm=\"right\", dz=-0.05"},
+  {"id": "r_to_left", "group": "arm_r", "label": "to left", "plan": "movel::arm=\"right\", dy=0.05"},
+  {"id": "r_to_right", "group": "arm_r", "label": "to right", "plan": "movel::arm=\"right\", dy=-0.05"},
+  {"id": "r_forward", "group": "arm_r", "label": "forward", "plan": "movet::arm=\"right\", dz=0.05"},
+  {"id": "r_backward", "group": "arm_r", "label": "backward", "plan": "movet::arm=\"right\", dz=-0.05"},
+  {"id": "r_tool_minus", "group": "arm_r", "label": "tool-30", "plan": "movej::arm=\"right\", dr6=-30"},
+  {"id": "r_tool_plus", "group": "arm_r", "label": "tool+30", "plan": "movej::arm=\"right\", dr6=30"},
+
+  {"id": "l_open", "group": "grip", "label": "L open", "plan": "grip::inputs=\"open\", arm=\"left\""},
+  {"id": "l_close", "group": "grip", "label": "L close", "plan": "grip::inputs=\"close\", arm=\"left\""},
+  {"id": "r_open", "group": "grip", "label": "R open", "plan": "grip::inputs=\"open\", arm=\"right\""},
+  {"id": "r_close", "group": "grip", "label": "R close", "plan": "grip::inputs=\"close\", arm=\"right\""},
+
+  {"id": "find_cube", "group": "task", "label": "find cube", "plan": "find::cube"},
+  {"id": "pick_cube", "group": "task", "label": "pick cube", "plan": "pick::cube"},
+  {"id": "place_left", "group": "task", "label": "place left spot", "plan": "place::0.68,0.32,0.74"}
+]
