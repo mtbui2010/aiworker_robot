@@ -59,11 +59,12 @@ class RunSceneMotionTest(unittest.TestCase):
 
 @needs_body
 class MakeMotionTest(unittest.TestCase):
-    def start_line(self, *words):
+    def start_line(self, *words, **shell):
         """The `run_scene.sh start` call of a dry `make run SIM=mujoco`."""
         import os
         import subprocess
         env = {k: v for k, v in os.environ.items() if k not in ('MOTION', 'API_HOST', 'MAKEFLAGS', 'SIM')}
+        env.update(shell)
         out = subprocess.run(['make', '-n', 'run', 'SIM=mujoco', 'DOCKER=echo', *words], cwd=str(ROOT), env=env,
                              capture_output=True, text=True, timeout=60).stdout
         return next(line for line in out.splitlines() if line.endswith('run_scene.sh start'))
@@ -75,6 +76,7 @@ class MakeMotionTest(unittest.TestCase):
     def test_the_container_gets_an_api_host_only_when_given(self):
         self.assertNotIn('API_HOST', self.start_line())  # run_scene.sh then binds loopback
         self.assertIn('-e API_HOST=0.0.0.0', self.start_line('API_HOST=0.0.0.0'))
+        self.assertNotIn('API_HOST', self.start_line(API_HOST='0.0.0.0'))  # exported in the shell: not "given"
 
 
 if __name__ == '__main__':

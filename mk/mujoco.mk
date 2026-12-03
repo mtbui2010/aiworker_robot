@@ -4,8 +4,11 @@
 
 # environment handed to the scene script inside the container
 SCENE_PORT ?= $(ROSENV_SCENE_PORT)
-SCENE_ENV = -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)$(if $(SCENE_MOTION), -e MOTION=$(SCENE_MOTION))$(if $(API_HOST), -e API_HOST=$(API_HOST))
+SCENE_ENV = -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)$(if $(SCENE_MOTION), -e MOTION=$(SCENE_MOTION))$(if $(GIVEN_API_HOST), -e API_HOST=$(GIVEN_API_HOST))
 SCENE_MOTION = $(MOTION)
+# API_HOST counts only when given on the make command line or in env.local.mk: one exported in the shell for something
+# else must not open the motion API to the network
+GIVEN_API_HOST = $(if $(filter command file,$(origin API_HOST)),$(API_HOST))
 # one call of the scene script inside the container (cwd /sim = the sim/ folder)
 SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(AIWORKER_SIM_CONTAINER) bash scripts/run_scene.sh
 # IS_RUNNING (the container is running: exit 0) and SIM_GUARDED come from robot_body's mk/sim_guard.mk (included by the Makefile)
@@ -53,9 +56,9 @@ logs-mujoco:
 	@$(call SIM_GUARDED,logs,container $(AIWORKER_SIM_CONTAINER) is not running)
 
 # what `make run` checks before it says RUNNING: the API and the scene server answer (the addresses run_scene.sh binds)
-RUN_API_HOST = $(or $(filter-out 0.0.0.0,$(API_HOST)),127.0.0.1)
+RUN_API_HOST = $(or $(filter-out 0.0.0.0,$(GIVEN_API_HOST)),127.0.0.1)
 RUN_SCENE_HOST = $(if $(filter 1,$(RUN_MOTION)),127.0.0.1,$(RUN_API_HOST))
-RUN_MOTION_NOTE = $(if $(filter 1,$(RUN_MOTION)),motion on$(if $(API_HOST),, (loopback only)),motion off$(if $(API_HOST),, (also on the network)))
+RUN_MOTION_NOTE = $(if $(filter 1,$(RUN_MOTION)),motion on$(if $(GIVEN_API_HOST),, (loopback only)),motion off$(if $(GIVEN_API_HOST),, (also on the network)))
 define RUN_SPEC_mujoco
 robot=aiworker
 mode=mujoco

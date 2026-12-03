@@ -3,8 +3,9 @@
 ## run-summary branch: motion on by default, `make run` ends with a verdict (not merged)
 
 - `make run SIM=mujoco` now has motion ON by default (owner's request); `MOTION=0` turns it off. With motion the API and the scene
-  server bind 127.0.0.1; `API_HOST=<address>` (now handed into the container) opens the API only. `run_scene.sh` and
-  `scene_server.py` called by hand keep the old default (off).
+  server bind 127.0.0.1; `API_HOST=<address>` (now handed into the container; only from the make line or `env.local.mk`,
+  an exported shell variable is ignored) opens the API only. `run_scene.sh` and `scene_server.py` called by hand keep the old
+  default (off).
 - `make run` ends with `RUNNING` / `FINISHED` / `FAILED` (docs/commands.md); needs robot_body's `run-summary` branch (without it:
   as before, no verdict line).
 - Fix: `make run SIM=issac` printed "started" while the view died on the EULA question. The EULA is now accepted by default

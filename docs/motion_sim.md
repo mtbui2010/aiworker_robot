@@ -3,7 +3,8 @@
 **On by default for `make run SIM=mujoco`** (also `make sim`); `MOTION=0` turns it off. Calling `scripts/run_scene.sh` or
 `scene_server.py` yourself keeps the old default: off unless `MOTION=1`. Off = the background scene (no joint states, no commands,
 `0.0.0.0`). On = loopback only: a dashboard or `robot_fleet` on another machine, or one configured with this host's network
-address, no longer reaches the API unless you give `API_HOST=<address>` (or use `MOTION=0`).
+address, no longer reaches the API unless you give `API_HOST=<address>` on the make line or in `env.local.mk` (an exported
+shell variable is ignored on purpose), or use `MOTION=0`.
 
 ```
 make run SIM=mujoco                          # container: motion on; MOTION=0 for the background scene only
