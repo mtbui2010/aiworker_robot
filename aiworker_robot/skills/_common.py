@@ -1,0 +1,89 @@
+"""Shared pieces of the motion skills: the never-raise wrapper, argument checks and the result of a move."""
+import functools
+import inspect
+import math
+
+from ._motion_client import MotionError
+
+ARM_SIDES = {'left': 'l', 'right': 'r'}  # arm name -> the letter in its joint names
+
+
+class SkillError(ValueError):
+    """A request the skill will not carry out; the message says why."""
+
+
+def fail(msg):
+    return {'isdone': False, 'msg': msg}
+
+
+def skill(func):
+    """Make `func(node, **params)` a robot_agent skill that returns a dict and never raises.
+
+    A parameter the skill does not know is refused: a misspelt one must not be dropped silently.
+    """
+    signature = inspect.signature(func)
+
+    @functools.wraps(func)
+    def wrapper(node=None, **params):
+        try:
+            signature.bind(node, **params)
+        except TypeError as exc:
+            return fail('bad parameters for %s: %s' % (func.__name__, exc))
+        try:
+            return func(node, **params)
+        except (SkillError, MotionError) as exc:
+            return fail('%s: %s' % (func.__name__, exc))
+        except Exception as exc:  # a bug or a strange reply: still a failed step, not a crash
+            return fail('%s: software error: %r' % (func.__name__, exc))
+
+    return wrapper
+
+
+def number(value, name):
+    """A finite float from a number or its text (CLI parameters arrive as text)."""
+    try:
+        result = math.nan if isinstance(value, bool) else float(value)
+    except (TypeError, ValueError, OverflowError):
+        result = math.nan
+    if not math.isfinite(result):
+        raise SkillError('%s must be a finite number, got %r' % (name, value))
+    return result
+
+
+def numbers(params, allowed):
+    """{name: float} of keyword parameters whose names are all in `allowed`."""
+    unknown = sorted(set(params) - set(allowed))
+    if unknown:
+        raise SkillError('unknown parameter(s) %s (known: %s)' % (', '.join(unknown), ', '.join(allowed)))
+    return {name: number(value, name) for name, value in params.items()}
+
+
+def speed_scale(speed):
+    """The fraction of the robot's maximum speed, in (0, 1]."""
+    value = number(speed, 'speed')
+    if not 0.0 < value <= 1.0:
+        raise SkillError('speed must be above 0 and at most 1, got %r' % (speed,))
+    return value
+
+
+def arm_name(arm):
+    name = str(arm).strip().lower()
+    if name not in ARM_SIDES:
+        raise SkillError('unknown arm %r (left or right)' % (arm,))
+    return name
+
+
+def joint_positions(client, names):
+    """{name: position} of these joints from the server."""
+    state = client.joint_state()
+    missing = [name for name in names if name not in state]
+    if missing:
+        raise SkillError('joint state has no %s' % ', '.join(missing))
+    return {name: number(state[name], name) for name in names}
+
+
+def move_result(reply, what, **extra):
+    """The skill result of a move reply {success, status, message, final}."""
+    done = reply['success'] is True
+    msg = '%s done' % what if done else '%s failed (%s): %s' % (what, reply['status'], reply['message'])
+    return dict(extra, isdone=done, msg=msg, status=reply['status'])
