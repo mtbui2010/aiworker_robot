@@ -14,10 +14,12 @@ MOVED_MM = 1.0  # less travel than this means the gripper did not move
 def grip(node=None, arm='left', inputs=None, speed=1.0):
     """inputs = 'open', 'close' or an opening in mm."""
     joint = 'gripper_%s_joint1' % ARM_SIDES[arm_name(arm)]
+    # the widths the gripper has, from the profile
     closed_mm, open_mm = _robot_data.fact('grippers.opening_mm')
     target_mm, note = _wanted_mm(inputs, closed_mm, open_mm)
     scale = speed_scale(speed)
     client = MotionClient()
+    # needed to tell a stopped close from a dead gripper
     before_mm = _opening_mm(joint_positions(client, [joint])[joint])
     reply = client.move_joints({joint: _joint_value(target_mm)}, scale)
     reached = reply['final'].get(joint)
@@ -31,9 +33,11 @@ def _wanted_mm(inputs, closed_mm, open_mm):
     """(opening in mm, note) from 'open', 'close' or a number."""
     if inputs is None:
         raise SkillError('inputs is required: open, close or an opening in mm')
+    # the two named widths
     words = {'open': open_mm, 'close': closed_mm}
     if str(inputs).strip().lower() in words:
         return words[str(inputs).strip().lower()], ''
+    # else a width in mm
     wanted = number(inputs, 'inputs (open, close or mm)')
     clipped = min(max(wanted, closed_mm), open_mm)
     return clipped, '' if clipped == wanted else ' (clipped to %g..%g mm)' % (closed_mm, open_mm)

@@ -20,12 +20,14 @@ def dlift(node=None, inputs=None, speed=1.0):
     if inputs is None:
         raise SkillError('inputs is required: metres to move')
     step = number(inputs, 'inputs')
+    # relative to the measured height
     client = MotionClient()
     now = joint_positions(client, [LIFT_JOINT])[LIFT_JOINT]
     return _move_lift(client, 'dlift', now + step, speed)
 
 
 def _height(inputs):
+    # the names stand for facts of the lift joint
     low, high = _robot_data.limits(LIFT_JOINT)
     named = {'lowest': low, 'highest': high, 'home': _robot_data.home(LIFT_JOINT)}
     word = str(inputs).strip().lower()
@@ -33,6 +35,7 @@ def _height(inputs):
 
 
 def _move_lift(client, what, height, speed):
+    # never command beyond the range
     target, note = _robot_data.clip(LIFT_JOINT, height)
     reply = client.move_joints({LIFT_JOINT: target}, speed_scale(speed))
     final = reply['final'].get(LIFT_JOINT)

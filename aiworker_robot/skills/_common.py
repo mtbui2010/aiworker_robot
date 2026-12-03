@@ -21,6 +21,7 @@ def skill(func):
 
     A parameter the skill does not know is refused: a misspelt one must not be dropped silently.
     """
+    # used to tell a bad call from a bug inside the skill
     signature = inspect.signature(func)
 
     @functools.wraps(func)
@@ -52,6 +53,7 @@ def number(value, name):
 
 def numbers(params, allowed):
     """{name: float} of keyword parameters whose names are all in `allowed`."""
+    # a typo must not become a smaller move
     unknown = sorted(set(params) - set(allowed))
     if unknown:
         raise SkillError('unknown parameter(s) %s (known: %s)' % (', '.join(unknown), ', '.join(allowed)))

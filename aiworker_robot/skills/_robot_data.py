@@ -48,6 +48,7 @@ def clip(name, value):
 
 def pose(name):
     """{joint: position} of every joint in a named pose; joints the pose does not list stay at home."""
+    # the robot_body section holds poses and joints
     data = _profile()[0]
     named = data.get('poses') or {}
     if name != HOME_POSE and name not in named:
