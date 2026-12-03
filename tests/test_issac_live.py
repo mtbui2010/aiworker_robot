@@ -1,8 +1,11 @@
 """`make run SIM=issac` is a live service: the declaration, the driver, the scene server on the main loop, the scripts
 and the make targets. No Isaac Sim, no GPU, no docker: a fake world stands in for PhysX and the renderer.
 """
+import contextlib
+import io
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -65,8 +68,13 @@ class FakeWorld:
     def alive(self):
         return True
 
-    def close(self):
+    def close(self, exit_code=0):
         self.closed = True
+        FakeWorld.closed_with.append(exit_code)
+        print('PROCESS ENDS %d' % exit_code, flush=True)  # real Isaac ends here: later lines are lost
+
+
+FakeWorld.closed_with = []
 
 
 def declaration():
@@ -132,6 +140,83 @@ class Driver(unittest.TestCase):
             self.assertTrue(seen['health']['ok'], seen)
             self.assertEqual((seen['move']['status'], seen['move']['device']), ('succeeded', 'isaac'), seen['move'])
             self.assertEqual(seen['camera'], b'\x89PNG')
+
+
+@unittest.skipUnless(READY, 'needs mujoco, robot_body and sim/scripts/fetch_models.sh to have run')
+class ExitStatus(unittest.TestCase):
+    """Closing Isaac ENDS the process with the status the world gets: a failure must hand it a 1, after its line."""
+
+    def setUp(self):
+        from aiworker_robot import isaac_driver
+        real_start = isaac_driver.start_isaac
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for patch in (mock.patch.dict(os.environ, BACKEND='issac', MOTION='1', ROBOT='ffw_bg2', ISSAC_OUT=folder.name,
+                                      SCENE_MANIFEST_DIR=folder.name),
+                      mock.patch.object(isaac_driver, 'start_isaac', lambda driver, factory=None: real_start(driver, FakeWorld)),
+                      mock.patch.dict(sys.modules, camera_publisher=mock.Mock()),
+                      mock.patch.object(signal, 'signal'), mock.patch.object(sys, 'path', list(sys.path))):
+            patch.start()
+            self.addCleanup(patch.stop)
+        FakeWorld.closed_with = []
+        sys.modules.pop('scene_server', None)  # its settings are read at import
+        self.addCleanup(sys.modules.pop, 'scene_server', None)
+        self.said = io.StringIO()
+
+    def scene_server(self):
+        import scene_server
+        scene_server.PORT = 0
+        return scene_server
+
+    def said_before_the_end(self, words):
+        text = self.said.getvalue()
+        self.assertIn(words, text)
+        self.assertLess(text.index(words), text.index('PROCESS ENDS'), text)
+
+    def test_a_service_that_cannot_listen_ends_with_one(self):
+        from aiworker_robot import service
+        server = self.scene_server()
+        with mock.patch.object(service, 'AiworkerService', side_effect=OSError('address already in use')), \
+                contextlib.redirect_stdout(self.said), self.assertRaises(OSError):
+            server.build_door(port=0)
+        self.assertEqual(FakeWorld.closed_with, [1])
+        self.said_before_the_end('FAILED scene server: address already in use')
+
+    def run_main(self, serve):
+        server = self.scene_server()
+        build = server.build_door
+        with mock.patch.object(server, 'serve', serve), mock.patch.object(server, 'build_door', lambda: build(port=0)), \
+                contextlib.redirect_stdout(self.said):
+            server.main()
+
+    def test_a_scene_server_whose_loop_dies_ends_with_one(self):
+        with self.assertRaises(RuntimeError):
+            self.run_main(mock.Mock(side_effect=RuntimeError('the renderer is gone')))
+        self.assertEqual(FakeWorld.closed_with, [1])
+        self.said_before_the_end('FAILED scene server: the renderer is gone')
+
+    def test_a_scene_server_stopped_normally_ends_with_zero(self):
+        self.run_main(lambda door, stop: None)
+        self.assertEqual(FakeWorld.closed_with, [0])
+
+    def suite_run(self, outcome):
+        """live_suite.main with run_live_suite replaced by `outcome`."""
+        sys.path.insert(0, str(ROOT / 'sim' / 'isaac'))
+        import live_suite
+        from robot_body.unified.isaac import check
+        with mock.patch.object(check, 'run_live_suite', outcome), contextlib.redirect_stdout(self.said):
+            return live_suite.main(['--port', '0'])
+
+    def test_the_live_suite_ends_with_the_status_of_its_scenarios(self):
+        for failed, code in ((0, 0), (2, 1)):
+            FakeWorld.closed_with = []
+            self.assertEqual(self.suite_run(mock.Mock(return_value={'failed': failed})), code)
+            self.assertEqual(FakeWorld.closed_with, [code])
+
+    def test_a_live_suite_that_breaks_says_why_and_ends_with_one(self):
+        self.assertEqual(self.suite_run(mock.Mock(side_effect=RuntimeError('no luck'))), 1)
+        self.assertEqual(FakeWorld.closed_with, [1])
+        self.said_before_the_end('FAILED live suite: no luck')
 
 
 class RunSceneIssac(unittest.TestCase):

@@ -21,6 +21,7 @@ import os
 import signal
 import sys
 import threading
+import traceback
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -85,9 +86,16 @@ def build_door(host=HOST, port=PORT):
         api = AiworkerAPI(declaration(), driver)
         motion = motion_provider.MotionProvider(api) if MOTION else None
         return AiworkerService(api, SceneWorld(driver, SCENE, ROBOT), motion, host, port)
-    except Exception:
+    except Exception as err:
+        failed(driver, err)
         driver.close()  # nothing half-started: the physics thread ends with the refusal
         raise
+
+
+def failed(driver, err):
+    """Say why and mark the failure, BEFORE the close: closing Isaac ends the process with the driver's exit code."""
+    print('FAILED scene server: %s' % err, flush=True)
+    driver.exit_code = 1
 
 
 def serve(door, stop):
@@ -125,6 +133,10 @@ def main():
         serve(door, stop)
     except KeyboardInterrupt:
         pass
+    except Exception as err:
+        traceback.print_exc()                              # Isaac would end the process before Python prints it
+        failed(door.api.driver, err)
+        raise
     finally:
         door.close()
         door.api.close()

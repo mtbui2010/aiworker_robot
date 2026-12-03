@@ -6,6 +6,9 @@ New: backend `issac` in `robot.yaml`, `aiworker_robot/isaac_driver.py`, `scene_s
 thread steps Isaac), `sim/isaac/gpu_free.sh`, `live_suite.py`, `evidence.py`; `tests/live_smoke.py --url/--agent` and an
 emergency-stop check. Needs robot_body `isaac` branch.
 
+Fixed: a failure on Isaac no longer exits 0. Closing Kit ends the process, so `scene_server.py` and `live_suite.py`
+print their `FAILED` line first and hand the status to the world (`driver.exit_code`).
+
 Behaviour changes:
 - `make run SIM=issac` no longer fails with "not built yet": it starts the robot service on Isaac and the robot_agent API
   (RUNNING/FAILED); `status`, `logs`, `terminate-issac` cover it; `check SIM=issac` stops it before the view.

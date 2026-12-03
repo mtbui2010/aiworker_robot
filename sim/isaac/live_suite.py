@@ -12,6 +12,7 @@ import argparse
 import logging
 import os
 import sys
+import traceback
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,15 +30,20 @@ def main(argv=None):
     from robot_body.unified.isaac.check import run_live_suite
 
     door = scene_server.build_door(port=port)
+    code = 1  # until the scenarios have passed
     try:
         door.start()
         door.api.driver.ready_pose["lift_joint"] = 0.0  # hands clear of the bench, as in the MuJoCo behaviour test
         report = run_live_suite(door.api, "arm", joint=JOINT)
-        return 1 if report["failed"] else 0
+        code = 1 if report["failed"] else 0
+    except Exception as err:
+        traceback.print_exc()
+        print("FAILED live suite: %s" % err, flush=True)
     finally:
         door.close()
-        sys.stdout.flush()  # closing Isaac may end the process
+        door.api.driver.exit_code = code  # closing Isaac ENDS the process, with this status
         door.api.close()
+    return code
 
 
 if __name__ == "__main__":
