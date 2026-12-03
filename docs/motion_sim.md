@@ -42,5 +42,4 @@ the hash of the scene files, `scene_loader.py` and `assets.lock`; it is rebuilt 
 
 ## Limits
 No collision checking, no velocity feedback; the lift creeps and a few lift moves end up to 17 mm short (`aborted`).
-robot_agent's Stop button does not cancel a command that is already running in the service (it has no hook for that); the
-emergency stop does.
+robot_agent's Stop button cancels the running service command (the skills' motion client watches it and sends `/cancel`).

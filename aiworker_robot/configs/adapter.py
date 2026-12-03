@@ -1,8 +1,8 @@
 """The RobotAdapter of aiworker_robot: the namemap shim over the manifest (see robot_agent docs/contract.md).
 
 The hooks robot_agent calls on the robot's own service (the scene server): `estop` / `estop_clear` latch and
-release the service's emergency stop, `body_capabilities` says what the robot behind it provides. There is no
-hook for a stopped run: robot_agent has none, so a running motion ends only at its own end or by the estop.
+release the service's emergency stop, `body_capabilities` says what the robot behind it provides. A stopped run
+needs no hook: the motion client (skills/_motion_client.py) watches it and sends POST /cancel.
 """
 from pathlib import Path
 

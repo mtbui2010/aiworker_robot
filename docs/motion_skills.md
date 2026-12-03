@@ -19,7 +19,7 @@ A target over a limit is rejected by the service (`code: unreachable`); nothing 
 
 ## Limits to know
 
-- Client waits at most 600 s for a move, then sends a cancel and says so. The pack hooks `estop` / `estop_clear` reach the
+- Client waits at most 600 s for a move, then sends a cancel and says so. A stopped run (Stop button) sends the cancel too. The pack hooks `estop` / `estop_clear` reach the
   service's emergency stop.
 - The gripper mapping (joint 0 = open 107.6 mm, 1.1 = closed, linear), the speed caps and the head names are `assumed`
   facts in `profile/ffw_bg2.yaml`.

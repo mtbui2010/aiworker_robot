@@ -108,6 +108,7 @@ class AiworkerService(RobotService):
             super().answer(request, method)
             return
         try:
+            self.check_host(request, method, url.path)  # the old routes follow the same rule
             status, body = handler(request)
         except HttpError as err:
             status, body = err.status, {'error': str(err)}

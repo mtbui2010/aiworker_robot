@@ -9,6 +9,7 @@ A move blocks until the service has judged it: the reply says what happened with
 import http.client
 import json
 import socket
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -21,6 +22,7 @@ READ_TIMEOUT_S = 10  # state and tool pose answer at once
 # so that it is the service that gives up and stops the robot
 MOVE_TIMEOUT_S = 600
 CALLER = 'aiworker-skills'  # how these commands show in the service log
+CANCEL_POLL_S = 0.2  # how often a running command looks at the agent's Stop
 FINGER_JOINTS = {'left': 'gripper_l_joint1', 'right': 'gripper_r_joint1'}
 
 
@@ -42,6 +44,15 @@ def finger_angle(width_m):
     at_open = _robot_data.fact('grippers.joint_at_open_rad')
     at_closed = _robot_data.fact('grippers.joint_at_closed_rad')
     return at_closed + (at_open - at_closed) * (width_m * 1000.0 - closed_mm) / (open_mm - closed_mm)
+
+
+def cancel_requested():
+    """True once the agent's current run was asked to stop; False outside robot_agent."""
+    try:
+        from robot_agent.core.run_control import cancel_requested as asked  # noqa: PLC0415
+    except ImportError:
+        return False
+    return asked()
 
 
 class MotionClient:
@@ -100,10 +111,33 @@ class MotionClient:
 
     def _command(self, capability, command, params):
         body = {'capability': capability, 'command': command, 'params': params}
-        reply = self._reply(self._request('/command', body, self.move_timeout_s))
+        reply = self._reply(self._send_command(body))
         if reply['status'] == 'unsupported':  # the background scene serves cameras only
             reply['message'] += ' (is the scene server running with MOTION=1?)'
         return reply
+
+    def _send_command(self, body):
+        """POST /command while watching the agent's Stop: when it is pressed, POST /cancel and still await the
+        command's answer, so the skill reports what the robot really did."""
+        outcome = {}
+
+        def send():
+            try:
+                outcome['reply'] = self._request('/command', body, self.move_timeout_s)
+            except Exception as exc:  # noqa: BLE001  (raised again in the caller's thread)
+                outcome['error'] = exc
+
+        sender = threading.Thread(target=send, daemon=True, name='service-command')
+        stopped, canceled = cancel_requested, False
+        sender.start()
+        while sender.is_alive():
+            sender.join(CANCEL_POLL_S)
+            if not canceled and sender.is_alive() and stopped():
+                canceled = True
+                self._cancel_quietly('/command')
+        if 'error' in outcome:
+            raise outcome['error']
+        return outcome['reply']
 
     def _reply(self, result):
         """A unified Result as the skills read it."""
