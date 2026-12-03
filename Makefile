@@ -8,7 +8,7 @@ SHELL := /bin/bash
 include mk/common.mk
 # the container family aiworker_<distro> (image, compose, venvs under /venv; docs/containers.md); needs the variables of common.mk
 include mk/container.mk
-# the shared robot commands (run|terminate|status|logs, SIM, sim*, refusals) are robot_body's mk/robot.mk.
+# the shared robot commands (run|status|logs, SIM, sim*, refusals; terminate PORT=<n>) are robot_body's mk/robot.mk.
 # ROBOT_BODY_DIR = the folder that holds the package: the env value, else where `import robot_body` finds it
 # (PYTHONPATH or an install), else ../robot_body next to this checkout
 FIND_BODY := import os, importlib.util as u; s = u.find_spec("robot_body"); print(os.path.dirname(os.path.dirname(s.origin)) if s else "")
@@ -24,10 +24,10 @@ endif
 # what robot.mk needs: the robot name, the sims and their own targets (run-<mode> ... in mk/<mode>.mk); the real robot has no launcher yet
 SIM_DEFAULT = mujoco
 SIM_OWN_MODES = mujoco issac
-# no REAL_RUN / REAL_TERMINATE / REAL_STATUS / REAL_LOGS yet: run|terminate|status|logs without SIM are refused by robot.mk
+# no REAL_RUN / REAL_STATUS / REAL_LOGS yet (REAL_TERMINATE is unused: terminate is by PORT): run|status|logs without SIM are refused by robot.mk
 # (this warning goes first so the refusal also names where the real robot's API will be: port 8210 of slot 1)
 ifeq ($(strip $(SIM)),)
-  ifneq ($(filter run terminate status logs,$(MAKECMDGOALS)),)
+  ifneq ($(filter run status logs,$(MAKECMDGOALS)),)
     $(warning the real robot's API port will be $(REAL_PORT) (robot_body ports, slot 1, every distro))
   endif
 endif
@@ -46,7 +46,9 @@ endif
 run-issac: terminate-issac
 
 help: ## show this list
-	@echo "make run|terminate|status|logs = the REAL robot (no launcher yet: refused; its API port will be 8210); the simulator: SIM=mujoco|issac or make sim|sim-terminate|sim-status|sim-logs"
+	@echo "make run|status|logs = the REAL robot (no launcher yet: refused; its API port will be 8210); the simulator: SIM=mujoco|issac or make sim|sim-status|sim-logs"
+	@echo "make terminate <port> = stop whatever listens on TCP port <n> (real 8210, mujoco 8211, issac 8212, scene 9011 humble / 9012 jazzy); a port is required (PORT=<n> also works), SIM is ignored, ANY process on that port is stopped, not only ours"
+	@echo "  make run SIM=mujoco starts two servers: stop both with make terminate 8211 9011 (or 9012 on jazzy)"
 	@echo "make <target> [SIM=mujoco|issac] [ROS_DISTRO=humble|jazzy] [ROBOT=...] [SCENE=...] [PORT=...] [ROS_ID=...]"
 	@echo "API port (PORT): real 8210, SIM=mujoco 8211, SIM=issac 8212 (same for humble and jazzy); scene port 9011 humble / 9012 jazzy"
 	@grep -h -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/^([a-zA-Z_-]+):.*## (.*)$$/  \1\t\2/'

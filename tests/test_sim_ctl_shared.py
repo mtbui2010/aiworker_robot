@@ -1,4 +1,4 @@
-"""terminate/status/logs of the MuJoCo sim use robot_body's shared guard (mk/sim_guard.mk) and print the same dry run as before."""
+"""terminate-mujoco/status/logs of the MuJoCo sim use robot_body's shared guard (mk/sim_guard.mk) and print the same dry run as before."""
 import os
 import subprocess
 import unittest
@@ -17,7 +17,7 @@ def dry_run_text() -> str:
     """The same blocks as the recorded file: one `make -n` per target and release (DOCKER=echo: no docker)."""
     env = {k: v for k, v in os.environ.items() if k not in ("MAKELEVEL", "MAKEFLAGS", "MFLAGS")}
     blocks = []
-    for target in ("terminate", "status", "logs"):
+    for target in ("terminate-mujoco", "status", "logs"):  # `terminate` is by PORT now; run still stops through terminate-mujoco
         for distro in ("humble", "jazzy"):
             out = subprocess.run(["make", "--no-print-directory", "-n", target, "DOCKER=echo", f"ROS_DISTRO={distro}", "SIM=mujoco"],
                                  cwd=ROOT, capture_output=True, text=True, env=env)

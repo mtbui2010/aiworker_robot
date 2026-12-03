@@ -11,7 +11,7 @@ Our names are spelled `issac`; NVIDIA's package, module and products keep their 
 make run SIM=issac ROS_DISTRO=jazzy ISSAC_URDF=/sim/<model>.urdf   # installs what is missing, then runs headless; result sim/out/issac/view.json
 make run SIM=issac ... AUTO_INSTALL=0                              # only checks (setup_issac.sh check); installs nothing
 make install SIM=issac ROS_DISTRO=jazzy                            # the install alone: container (if missing), then issac_venv; make build-issac is the same
-make status SIM=issac | make logs SIM=issac | make terminate SIM=issac
+make status SIM=issac | make logs SIM=issac | make terminate 8212   (stops whatever listens on 8212, any process)
 ```
 
 **`make run SIM=issac` installs by itself** (like `SIM=mujoco`), step `ensure-issac` (`aiworker_container.sh ensure-issac`): the container

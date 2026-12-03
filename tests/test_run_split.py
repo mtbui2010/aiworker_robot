@@ -1,4 +1,4 @@
-"""`make run|terminate|status|logs` without SIM mean the REAL robot (no launcher yet: refuse); the sim needs SIM=... or `make sim*`."""
+"""`make run|status|logs` without SIM mean the REAL robot (no launcher yet: refuse); the sim needs SIM=... or `make sim*`. `terminate` is by PORT."""
 import os
 import subprocess
 import unittest
@@ -7,12 +7,13 @@ from pathlib import Path
 import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).parent))  # the helper next to the tests, also under `-m unittest tests.<module>`
-from body_needed import needs_body  # noqa: E402
+from body_needed import body_folder, needs_body  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "tests" / "data" / "run_sim_dryrun.txt"  # `make -n run SIM=...` recorded before the split
 NO_LAUNCHER = "real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=<mujoco|issac> or make sim"  # wording of robot_body mk/robot.mk
 RECORDED_PARENT = "/media/cwroh-b/ws/workdir"  # checkout parent on the machine where the golden was recorded
+BODY_TOKEN = "<ROBOT_BODY>"  # where robot_body is (ROBOT_BODY_DIR differs per machine and worktree)
 PARENT_TOKEN = "<PARENT>"  # placeholder compared on both sides, so the test passes in any location
 SIM_CASES =[["run", "SIM=mujoco"], ["run", "SIM=mujoco", "ROS_DISTRO=jazzy"], ["run", "SIM=issac"], ["run", "SIM=issac", "ROS_DISTRO=jazzy"]]
 
@@ -28,7 +29,7 @@ class RealRobotRefusal(unittest.TestCase):
     """No SIM: stop with the message before any recipe (so before docker or a port) and exit non-zero."""
 
     def test_each_run_type_goal_refuses_without_sim(self):
-        for goal in ("run", "terminate", "status", "logs"):
+        for goal in ("run", "status", "logs"):  # terminate is by PORT now (test_terminate_port.py)
             with self.subTest(goal=goal):
                 result = make(goal)
                 self.assertNotEqual(result.returncode, 0)
@@ -54,12 +55,12 @@ class SimUnchanged(unittest.TestCase):
         for args in SIM_CASES:
             r = make(*args)
             blocks.append(f"### {' '.join(args)}\n{r.stdout}{r.stderr}")
-        actual = "".join(blocks).replace(str(ROOT.parent), PARENT_TOKEN)  # normalise this checkout's parent
+        actual = "".join(blocks).replace(str(body_folder()), BODY_TOKEN).replace(str(ROOT.parent), PARENT_TOKEN)  # normalise this checkout's parent
         recorded = GOLDEN.read_text().replace(RECORDED_PARENT, PARENT_TOKEN)  # normalise the recorded parent
         self.assertEqual(actual, recorded)
 
     def test_make_sim_equals_run_with_sim_mujoco(self):
-        for sim_goal, goal in (("sim", "run"), ("sim-terminate", "terminate"), ("sim-status", "status"), ("sim-logs", "logs")):
+        for sim_goal, goal in (("sim", "run"), ("sim-status", "status"), ("sim-logs", "logs")):  # sim-terminate: see test_terminate_port.py
             with self.subTest(goal=sim_goal):
                 expected = make(goal, "SIM=mujoco")
                 got = make(sim_goal)
@@ -77,7 +78,7 @@ class SimUnchanged(unittest.TestCase):
     def test_terminate_issac_is_harmless_when_the_container_is_not_there(self):
         env = {k: v for k, v in os.environ.items() if k not in ("MAKELEVEL", "MAKEFLAGS", "MFLAGS")}
         # DOCKER=false: every docker call fails, as `docker exec` does on a stopped container; "nothing runs" must not be an error
-        result = subprocess.run(["make", "--no-print-directory", "terminate", "SIM=issac", "DOCKER=false"], cwd=ROOT, capture_output=True, text=True, env=env)
+        result = subprocess.run(["make", "--no-print-directory", "terminate-issac", "SIM=issac", "DOCKER=false"], cwd=ROOT, capture_output=True, text=True, env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_make_sim_can_still_name_issac(self):

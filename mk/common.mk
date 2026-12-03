@@ -1,6 +1,6 @@
 # Shared variables and checks of the Makefile: which ROS 2 release, which robot (docs/commands.md).
-# The run/terminate/status/logs dispatch (SIM, the sim* goals, the no-launcher refusal, the SIM and ROS_DISTRO checks)
-# is robot_body's mk/robot.mk, included by the Makefile. Pattern taken from kcare_sim/Makefile.
+# The run/status/logs dispatch (SIM, the sim* goals, the no-launcher refusal, the SIM and ROS_DISTRO checks)
+# and `make terminate <port>` (stops whatever listens on that port) are robot_body's mk/robot.mk, included by the Makefile. Pattern taken from kcare_sim/Makefile.
 
 # the sims this Makefile can drive (robot.mk reads it); mk/<name>.mk holds the targets of each
 SIM_MODES := mujoco issac
@@ -24,7 +24,7 @@ export ROS_DISTRO
 # robot: its facts live in profile/<ROBOT>.yaml (PROFILE_DIR is a variable so tests can point it at a made-up folder)
 ROBOT       ?= ffw_bg2
 PROFILE_DIR ?= profile
-ifneq ($(filter run terminate status logs,$(MAKECMDGOALS)),)
+ifneq ($(filter run status logs,$(MAKECMDGOALS)),)
   ifeq ($(wildcard $(PROFILE_DIR)/$(ROBOT).yaml),)
     $(error unknown ROBOT=$(ROBOT): no $(PROFILE_DIR)/$(ROBOT).yaml (known: $(basename $(notdir $(wildcard $(PROFILE_DIR)/*.yaml)))))
   endif
@@ -38,9 +38,23 @@ REAL_PORT = $(call PORTS_SHOW,real,)
 
 # run settings: the scene, the API port and the ROS domain id (the scene port and domain come from the release file)
 SCENE   ?= workbench_pick_place
+# no default for a pure `make terminate`: that goal has NO default port (robot_body mk/robot.mk), the default below is for run|status|logs
+# (the ports are positional goals: `make terminate 8211`, so numeric goals do not count either)
+ifneq ($(filter-out terminate sim-terminate 0% 1% 2% 3% 4% 5% 6% 7% 8% 9%,$(or $(MAKECMDGOALS),none)),)
 PORT    ?= $(if $(SIM),$(call PORTS_SHOW,api,--mode $(SIM)),$(REAL_PORT))
+endif
 ROS_ID  ?= $(ROSENV_RUN_DOMAIN_ID)
 # the container tool; tests set DOCKER=echo so that `make -n` and real runs touch no container
 DOCKER  ?= docker
 PY      ?= python3
 VENV    ?= .venv
+
+# "port busy" guard of the run flows (docs/commands.md): on the HOST, before the container starts a server, ask robot_body's owner tool who holds
+# the port. Free = exit 0 and run goes on; a stranger = it lists the process, asks on a tty (YES=1 stops it without asking); no tty = refuse.
+# A previous run of this repo is stopped before this (terminate-<mode>, pid files), so it never reaches this question. run_scene.sh refuses too.
+# $(call PORT_GUARD,<ports>,<what is not started>)
+PORT_ASK = env PYTHONPATH=$(ROBOT_BODY_DIR) $(PY) -m robot_body.ports.owner kill --ask --port
+PORT_GUARD = @for p in $(1); do $(PORT_ASK) $$p || { echo "port $$p is held by another process: $(2) not started (that process is left alone)" >&2; exit 1; }; done
+ifdef YES
+export YES
+endif
