@@ -38,9 +38,20 @@ Left: the head camera in the workbench scene. Right: the right wrist camera in t
 - The robot model has 7-DOF arms, the RH-P12-RN gripper, a lift, a 2-DOF head and 19 position actuators (`docs/scenes.md:20`). It comes from ROBOTIS `robotis_mujoco_menagerie`, folder `robotis_ffw`, Apache-2.0. Only `ffw_bg2` is used (`docs/scenes.md:18-20`).
 - The model has no cameras. `scene_loader.py` adds `head_cam`, `wrist_l_cam`, `wrist_r_cam` and each scene has an `overview` camera. Their poses and the 60 degree field of view are **assumptions**, not the real ZED Mini / D405 calibration (`docs/scenes.md:26-28`).
 - Checked numerically over 1000 steps per scene: no robot-vs-scene penetration deeper than 2 mm, items stay put, arm joints sag at most 0.03 rad (`docs/scenes.md:55-56`, a repo claim; not re-run here).
+- Isaac can load the same scene files: see [Containers and Isaac](containers.md#isaac).
+
+## Which items can be picked
+
+`pick` and `place` were measured in these scenes (`docs/pick_place.md`, a repo result, not re-run here). Neither list is a promise for your run.
+
+| Scene | Picked | Not picked |
+|---|---|---|
+| `workbench_pick_place` | cube, cylinder | block: slides out of the fingers |
+| `bin_sorting` | both red cylinders, both blue boxes (one box only to some target spots) | |
+| `shelf_to_cart_box` | | tote, load: wider than the gripper |
 
 ## Not done
 
-- No grasp was attempted: friction and contact are not tuned (`docs/scenes.md:74`).
-- `ffw_sg2` and `ffw_sh5` have only skeleton entries in `sim/models.yaml` (`docs/scenes.md:75`).
-- Not run in the repo's own notes: docker container, ROS, GPU other than the EGL render (`docs/scenes.md:77`).
+- Gripper friction and contact are not tuned (`docs/scenes.md`). That file also still says no grasp was attempted; `docs/pick_place.md` is newer.
+- No whole scene task (sorting, tote to cart) was run from start to end.
+- `ffw_sg2` and `ffw_sh5` have only skeleton entries in `sim/models.yaml`.

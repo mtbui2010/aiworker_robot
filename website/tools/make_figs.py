@@ -16,7 +16,8 @@ import fixed_diagram as fd  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 DOCS = REPO / "website" / "docs"
-CODE_BASE = "https://github.com/mtbui2010/aiworker_robot/blob/main/"  # no remote yet: link not checked online
+# pinned to the commit on GitHub; a block whose code is newer than that commit gets no code link
+CODE_BASE = "https://github.com/mtbui2010/aiworker_robot/blob/692cfbd/"
 
 SPECS = {
     "home": {  # the general figure: one request path through this repo
@@ -26,12 +27,9 @@ SPECS = {
             "app": [0, 0, "robotapp", "dashboard\nsees 4 cameras", "", {"href": "#robotapp"}],
             "api": [1, 0, "robot_agent API", "port 8211\nplans and runs", "",
                     {"href": "#api", "code": "aiworker_robot/serve.py#L58-L63"}],
-            "skills": [2, 0, "2 skills", "scene_info\nlook", "new",
-                       {"href": "#skills", "code": "aiworker_robot/skills/scene.py#L33-L51"}],
-            "scene": [3, 0, "scene server", "port 9011\nHTTP door + ROS", "",
-                      {"href": "#scene-server", "code": "sim/scripts/scene_server.py#L48-L76"}],
-            "mj": [4, 0, "MuJoCo scene", "3 workshop\nscenes", "",
-                   {"href": "#mujoco", "code": "sim/scripts/scene_loader.py#L56-L66"}],
+            "skills": [2, 0, "16 skills", "look, move,\nfind, pick", "new", {"href": "#skills"}],
+            "scene": [3, 0, "scene server", "port 9011\nHTTP door + ROS", "", {"href": "#scene-server"}],
+            "mj": [4, 0, "MuJoCo scene", "3 workshop\nscenes", "", {"href": "#mujoco"}],
         },
         "edges": [["app", "api", "HTTP"], ["api", "skills", "calls"], ["skills", "scene", "HTTP"],
                   ["scene", "mj", "steps"]],
