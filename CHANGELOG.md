@@ -15,7 +15,8 @@
 ## card branch: robot card (not merged)
 
 New `docs/ROBOT_CARD.md`: what a robot must have, answered for this one; `make check-robot` / `compare-robot` judge it
-(robot_body `card` branch). Gaps it finds are listed by the check and are not fixed here.
+(robot_body `card` branch). Gaps it finds are listed by the check and are not fixed here. Its evidence is in
+`docs/evidence/` (real dashboard, services on the host: before / during / after the emergency stop, one short video).
 
 ## unify branch: the MuJoCo sim is a robot_body unified robot service (not merged)
 
