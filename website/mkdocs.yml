@@ -1,5 +1,6 @@
 site_name: aiworker_robot
 site_description: "The robot package of the ROBOTIS AI Worker (FFW-BG2): MuJoCo workshop scenes and an API for robot_agent."
+site_url: https://mtbui2010.github.io/aiworker_robot/
 repo_url: https://github.com/mtbui2010/aiworker_robot
 repo_name: mtbui2010/aiworker_robot
 edit_uri: edit/main/website/docs/
