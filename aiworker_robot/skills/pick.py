@@ -124,6 +124,14 @@ def grasp_succeed(node=None, arm='auto', **params):
     return _result('grasp_succeed', steps)
 
 
+def _back_above(robot, arm, above, angles, way_down):
+    """Up again after a failed way down; when that fails too, end the skill with the arm left where it is."""
+    back = _move(robot, arm, above, angles)
+    if not back['isdone']:  # no joint move from down there: it could sweep through the table
+        raise _Failed('the way down failed (%s) and the %s arm could not get back above the object: %s'
+                      % (way_down.get('msg'), arm, back.get('msg')))
+
+
 def _approach(robot, arm, grasp_point, approach, pitches, data, rest):
     """Move above and then down to the object with the first tilt that works; returns (pitch, tool point)."""
     reason = 'no pitch to try'
@@ -133,6 +141,8 @@ def _approach(robot, arm, grasp_point, approach, pitches, data, rest):
         moved = _move(robot, arm, _raised(tool_point, approach), angles)  # above
         if moved['isdone']:
             moved = _move(robot, arm, tool_point, angles)  # straight down
+            if not moved['isdone']:  # the next tilt must start from above, not from down there
+                _back_above(robot, arm, _raised(tool_point, approach), angles, moved)
         if moved['isdone']:
             return pitch, tool_point
         reason = moved.get('msg', 'no reason given')  # keep the last refusal for the report
