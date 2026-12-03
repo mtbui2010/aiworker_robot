@@ -2,7 +2,7 @@
 
 Each skill is `skill(node=None, **params) -> {'isdone', 'msg', ...}` and never raises. Distances are metres in the base
 frame, angles degrees. The grasp geometry and its assumptions are data (configs/grasp.json) read by _grasp.py. There is
-no force or contact sensing: "holding" means the gripper joint stopped between open and closed.
+no force or contact sensing: "holding" means a close command stopped short on something (_grasp.holds).
 """
 import importlib
 import time
@@ -73,8 +73,7 @@ def _prepare(robot, state, side, data):
     if stance['lift_joint'] not in state:
         _need(robot.movej(None, arm=side, inputs='ready'), 'move to ready')
         return 'ready'
-    full = [arm for arm in _grasp.ARMS
-            if _grasp.is_holding(float(state[data['gripper_joint'][arm]]), data)]
+    full = [arm for arm in _grasp.ARMS if _grasp.holds(state, arm, data)]
     for step, target in _stance.plan(state, _robot_data.pose(stance['pose']), stance, full):
         if step == 'lift':
             _need(robot.lift(None, inputs=target), 'lift to %g m' % target)
@@ -85,7 +84,7 @@ def _prepare(robot, state, side, data):
 
 def _holding(robot, arm, data):
     """Is something between the fingers of this arm right now?"""
-    return _grasp.is_holding(_reading(robot, arm, data), data)
+    return _grasp.holds(_joints(robot), arm, data)
 
 
 def _move(robot, arm, position, angles):
@@ -108,17 +107,18 @@ def _locate(name):
 
 
 def grasp_succeed(node=None, arm='auto', **params):
-    """isdone True when the gripper of `arm` stopped short of closed (and is not simply open).
+    """isdone True when a close of the gripper of `arm` stopped short on something.
 
     arm='auto' asks both hands (robot_agent's sensor verify gives no parameters): True when either holds."""
     def steps():
         wanted = _check_arm(arm, _grasp.ARMS + ('auto',))
         data = _grasp.facts()
         robot = _primitives()
-        readings = {side: _reading(robot, side, data) for side in (_grasp.ARMS if wanted == 'auto' else (wanted,))}
-        full = [side for side, value in readings.items() if _grasp.is_holding(value, data)]
-        side = full[0] if full else next(iter(readings))
-        holding, reading = bool(full), readings[side]  # between the open and the closed end
+        sides = _grasp.ARMS if wanted == 'auto' else (wanted,)
+        state = _joints(robot)  # one reading for both hands
+        full = [side for side in sides if _grasp.holds(state, side, data)]
+        side = full[0] if full else sides[0]
+        holding, reading = bool(full), float(state[data['gripper_joint'][side]])
         msg = 'the %s gripper %s (joint %.3f rad)' % (side, 'holds something' if holding else 'is empty', reading)
         return {'isdone': holding, 'msg': msg, 'arm': side, 'gripper_rad': reading}
     return _result('grasp_succeed', steps)
@@ -162,8 +162,9 @@ def _close_and_lift(robot, arm, body, tool_point, pitch, lift_height, data, rest
         state = 'holding' if _holding(robot, arm, data) else 'not holding'
         raise _Failed('lift failed (the %s gripper is %s %s): %s' % (arm, state, body, lifted.get('msg')))
     time.sleep(data['hold_check_s'])  # a heavy object may still be sliding out: judge it afterwards
-    reading = _reading(robot, arm, data)
-    if _grasp.is_holding(reading, data):
+    state = _joints(robot)
+    reading = float(state[data['gripper_joint'][arm]])
+    if _grasp.holds(state, arm, data):
         return reading
     _held.pop(arm, None)  # the hand is empty after all
     robot.grip(None, arm=arm, inputs='open')  # tidy up after a miss; the failure below stands anyway
@@ -191,7 +192,7 @@ def _pick(inputs, arm, approach, lift_height, pitch):
     side = _grasp.side_of(found['loc_3d']) if arm == 'auto' else arm
     robot = _primitives()
     state = _joints(robot)
-    if _grasp.is_holding(float(state[data['gripper_joint'][side]]), data):  # opening it would drop what it has
+    if _grasp.holds(state, side, data):  # opening it would drop what it has
         raise _Failed('the %s arm is occupied: its gripper already holds something' % side)
     rest = _prepare(robot, state, side, data)
     _need(robot.grip(None, arm=side, inputs='open'), 'grip open')
@@ -271,7 +272,8 @@ def _lower_and_release(robot, arm, release, angles, approach, data):
     moved = _move(robot, arm, above, angles)
     if not moved['isdone']:
         raise _Failed('released, but the way up failed: %s' % moved.get('msg'))
-    if _holding(robot, arm, data):  # the fingers did not let go
+    # here the question is whether the fingers opened, whatever they were told: judge by the angle
+    if _grasp.between_ends(_reading(robot, arm, data), data):
         raise _Failed('the object is still in the gripper of the %s arm' % arm)
 
 

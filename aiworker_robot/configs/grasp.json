@@ -3,7 +3,7 @@
   "gripper_joint": {"value": {"left": "gripper_l_joint1", "right": "gripper_r_joint1"}, "source": "sourced", "ref": "profile/ffw_bg2.yaml joints"},
   "gripper_open_rad": {"value": 0.0, "source": "sourced", "ref": "profile/ffw_bg2.yaml joint lower limit; that this end is OPEN is assumed"},
   "gripper_closed_rad": {"value": 1.1, "source": "sourced", "ref": "profile/ffw_bg2.yaml joint upper limit; that this end is CLOSED is assumed"},
-  "gripper_margin_rad": {"value": 0.05, "source": "assumed", "ref": "how far from either end a reading must be to mean the fingers stopped on something"},
+  "gripper_margin_rad": {"value": 0.05, "source": "assumed", "ref": "how far from either end, and how far short of a close command, a resting reading must be to mean the fingers stopped on something; sim: an empty close stops 0.005 rad short"},
   "gripper_max_width_m": {"value": 0.1076, "source": "sourced", "ref": "profile/ffw_bg2.yaml hardware_facts.grippers.opening_mm"},
   "finger_depth_m": {"value": 0.035, "source": "assumed", "ref": "how far below an object's top the tool point may go; the nearest open linkage mesh is 41.5 mm behind the tool point in the sim model"},
   "pad_offset_m": {"value": 0.012, "source": "assumed", "ref": "how far the middle of the finger pads sits behind the tool point along the tool axis; measured on the sim finger meshes as 11.3 mm at half closed (it varies with the opening)"},

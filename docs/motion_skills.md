@@ -26,5 +26,7 @@ never raises, and refuses a parameter it does not know. `speed` is a fraction (0
 - Collisions are not checked by these skills.
 - `ready` at its own lift height (-0.3) puts the hands inside the workbench: `init_arm` and `movej ready` can push or knock
   over what is there. `pick_ready` is the pose that is clear of the benches at every lift height.
-- A half-open empty gripper reads as holding (`init_arm`, `pick` refuse): there is no force sensor. For the first seconds
-  after the sim starts the hands press the bench and the fingers can read as holding.
+- "Holding" = the gripper rests between open and closed AND more than `gripper_margin_rad` short of a more closed
+  command (`/joint_states` `commands`; there is no force sensor). A parked or still settling gripper is not holding; a
+  command that squeezes by less than the margin is not seen; a gripper a move is still using is not judged. A scene
+  server that reports no `commands` (older robot_body) leaves only the angle: a half-open empty hand then reads as full.

@@ -6,7 +6,8 @@ Needs the scene server with `MOTION=1` (docs/motion_sim.md).
   Names are the `pick_*` bodies, with or without the prefix. Orientation is not reported (assumed zero).
 - `pick::inputs=cube` (`arm=auto|left|right`, `approach`, `lift_height`, `pitch=auto|0..90`): stance (a robot with a lift:
   pose `pick_ready`, lift at the bottom; without a lift: `ready`), open, above, down, close, lift, wait `hold_check_s`, check.
-  `grasp_succeed` = a gripper joint stopped between open and closed (`arm=auto` asks both hands).
+  `grasp_succeed` = a close command stopped short on something (`arm=auto` asks both hands). When the way down fails,
+  pick goes back above before the next tilt; when that fails too it stops there.
 - `place::inputs=cube>>cylinder` or `place::inputs=0.65,0.15,0.74`: needs a full hand. `x,y,z` = where the centre of
   the object should end up; an object name = on top of it. `object>>` names what is held; place never picks it up.
   The release height follows where the held object is seen to hang, when that is near the aimed grasp.

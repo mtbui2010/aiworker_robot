@@ -3,7 +3,7 @@ import functools
 import inspect
 import math
 
-from ._motion_client import MotionError
+from ._motion_client import JointState, MotionError
 
 ARM_SIDES = {'left': 'l', 'right': 'r'}  # arm name -> the letter in its joint names
 
@@ -76,12 +76,13 @@ def arm_name(arm):
 
 
 def joint_positions(client, names):
-    """{name: position} of these joints from the server."""
+    """JointState of these joints from the server (their commands stay with it)."""
     state = client.joint_state()
     missing = [name for name in names if name not in state]
     if missing:
         raise SkillError('joint state has no %s' % ', '.join(missing))
-    return {name: number(state[name], name) for name in names}
+    positions = {name: number(state[name], name) for name in names}
+    return JointState(positions, getattr(state, 'commands', None))
 
 
 def move_result(reply, what, **extra):

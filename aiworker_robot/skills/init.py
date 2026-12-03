@@ -17,10 +17,10 @@ LOW_M = 0.01          # a lift this far under its ready height counts as low
 
 
 def _full_hand(state):
-    """The first arm whose gripper stopped between open and closed, or None."""
+    """The first arm whose gripper holds something, or None."""
     data = _grasp.facts()
     for arm in ARM_SIDES:
-        if _grasp.is_holding(state[data['gripper_joint'][arm]], data):
+        if _grasp.holds(state, arm, data):
             return arm
     return None
 

@@ -11,6 +11,9 @@
   raises a low lift first. `grasp_succeed` asks both hands by default.
 - `profile/ffw_bg2.yaml`: `tool_frame`, `sim_motion` (assumed). `ready` and the scenes are unchanged.
 - Changed on purpose, with the owner's approval: the three assertions that listed exactly `scene_info`, `look`.
+- Review fixes: "holding" needs a close command that stopped short (the sim reports the commands in `/joint_states`;
+  needs robot_body's matching `manipulation` commit), so an empty parked or still settling gripper is not holding;
+  `pick` goes back above after a failed way down; a stalled move cancels all its goals.
 - Measured results and limits: docs/pick_place.md. Not run in the container.
 
 ## aiworker-issac-auto branch: `make run SIM=issac` installs what is missing (not merged)

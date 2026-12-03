@@ -62,10 +62,27 @@ def over_pads(point, angles, pad_offset):
     return [point[0] + pad_offset * axis_x, point[1] + pad_offset * axis_y, point[2]]
 
 
-def is_holding(reading, data):
-    """True when the fingers stopped between open and closed, i.e. something is between them."""
+def between_ends(reading, data):
+    """True when the fingers are neither open nor closed. On its own this does not mean they hold anything."""
     margin = data['gripper_margin_rad']
     return data['gripper_open_rad'] + margin < reading < data['gripper_closed_rad'] - margin
+
+
+def holds(state, arm, data):
+    """True when something is between the fingers of `arm`: a close command stopped short on it.
+
+    `state` is {joint: position}; its `commands` ({joint: commanded target} of the joints at rest) say what the
+    gripper was told. A gripper with no entry is still moving and is not judged. A server that reports no commands
+    at all leaves only the angle, which cannot tell a parked half-open hand from a full one."""
+    joint = data['gripper_joint'][arm]
+    reading = float(state[joint])
+    if not between_ends(reading, data):
+        return False
+    commands = getattr(state, 'commands', None)
+    if commands is None:
+        return True
+    # closing raises the joint value: short of the command = the command is still further closed
+    return joint in commands and float(commands[joint]) - reading > data['gripper_margin_rad']
 
 
 def held_size(body, data):

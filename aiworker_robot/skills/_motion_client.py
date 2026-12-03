@@ -21,14 +21,23 @@ class MotionError(RuntimeError):
     """The motion server could not be asked, refused the request or answered nonsense."""
 
 
+class JointState(dict):
+    """{joint name: position}. `commands` = {joint: commanded target} of the joints at rest; None = not reported."""
+
+    def __init__(self, joints, commands=None):
+        super().__init__(joints)
+        self.commands = commands
+
+
 class MotionClient:
     def __init__(self, url=None, read_timeout_s=READ_TIMEOUT_S, move_timeout_s=MOVE_TIMEOUT_S):
         self.url = (url or scene_url()).rstrip('/')  # same server as the scene and cameras
         self.read_timeout_s, self.move_timeout_s = read_timeout_s, move_timeout_s
 
     def joint_state(self):
-        """{joint name: position} in rad or m."""
-        return self._expect(self._request('/joint_states'), ('joints',))['joints']
+        """JointState: {joint name: position} in rad or m, with the commands when the server has them."""
+        reply = self._expect(self._request('/joint_states'), ('joints',))
+        return JointState(reply['joints'], reply.get('commands'))
 
     def tool_pose(self, arm):
         """{'position': [x, y, z], 'quaternion': [x, y, z, w]} of one arm's tool in the base frame."""

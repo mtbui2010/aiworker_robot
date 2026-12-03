@@ -10,7 +10,7 @@ python -m aiworker_robot.serve --port 18011 --scene-port 19011                  
 
 | With `MOTION=1` | |
 |---|---|
-| routes | `GET /joint_states`, `GET /tool_pose`, `POST /move_joints`, `POST /move_cartesian` (robot_body docs/http_door.md) |
+| routes | `GET /joint_states` (with `commands`: what each resting joint was told), `GET /tool_pose`, `POST /move_joints`, `POST /move_cartesian` (robot_body docs/http_door.md) |
 | address | the scene server binds `127.0.0.1` only (these routes command the robot; there is no authentication). `run_scene.sh` also puts the API on `127.0.0.1` unless `API_HOST` is given; that opens the API, never the scene server |
 | physics | the robot's own weight is compensated (without it the arms sag and the tool ends 19-43 mm low); what a hand carries still weighs |
 | code | `sim/scripts/motion_provider.py` over robot_body's `Chain`, `linear_path`, `MotionManager` |
