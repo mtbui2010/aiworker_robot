@@ -21,9 +21,45 @@ echo "[ensure-mujoco] ready: image aiworker:jazzy, container aiworker_jazzy"
 for p in 9012 8211; do env PYTHONPATH=<ROBOT_BODY> python3 -m robot_body.ports.owner kill --ask --port $p || { echo "port $p is held by another process: the scene and the API not started (that process is left alone)" >&2; exit 1; }; done
 echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 -e MOTION=1 aiworker_jazzy bash scripts/run_scene.sh start
 ### run SIM=issac
-echo "run SIM=issac failed: live Isaac service not built yet; one-shot check: make check SIM=issac (ISSAC_ARGS=--gui to watch)"; exit 1
+env PYTHONPATH=<ROBOT_BODY> python3 -m robot_body.unified.declaration robot.yaml --robot ffw_bg2 --backend issac
+if [ -n "" ]; then echo "[build-issac] ISSAC_SPEC="; exit 0; fi; \
+echo "[build-issac] nothing done: ISSAC_SPEC is not set, and sim/docker/ros/humble.env has no default (Isaac Lab is jazzy only, python 3.12); set ISSAC_SPEC, the exact Isaac Lab pip spec, for example:"; \
+echo "        make install SIM=issac ISSAC_SPEC='<exact pip spec of the release you chose>' ISSAC_PYTHON=<x.y>"; \
+echo "        the release must support the python of the container: echo exec aiworker_humble python3 -V"; \
+echo "        guide of each release: https://docs.nvidia.com/isaaclab/isaac-lab/installation   (more: docs/isaac.md)"; \
+exit 1
+ISSAC_SPEC="" ISSAC_PYTHON="" ISSAC_TORCH_SPEC="" ISSAC_TORCH_INDEX="" ISSAC_LAB_SPEC="" DOCKER="echo" ROS_DISTRO="humble" AIWORKER_SIM_CONTAINER="aiworker_humble" IMAGE="aiworker:humble" COMPOSE_PROJECT="aiworker_humble" RUN_DOMAIN_ID="51" RMW_IMPLEMENTATION="rmw_fastrtps_cpp" AIWORKER_PARENT="/media/cwroh-b/ws/workdir" AIWORKER_DATA_ROOT="/media/cwroh-b/ws/workdir/aiworker_data" VENV_ROOT="/venv" AIWORKER_GPU="auto" REBUILD="0" RECREATE="0" UID1000_USER="" bash sim/scripts/aiworker_container.sh ensure-issac
+echo "[ensure-issac] ready: container aiworker_humble, aiworker_venv and issac_venv in /venv"
+bash sim/scripts/fetch_models.sh
+echo exec -e BACKEND=issac -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8212 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 -e MOTION=1 -e OMNI_KIT_ACCEPT_EULA -e RUN_OUT=/tmp/aiworker_issac -e AIWORKER_REPO=/aiworker_parent/aiworker_robot_wt_isaac -e ROBOT_BODY_DIR=/aiworker_parent/robot_body_wt_isaac -e ROBOT_AGENT_DIR=/aiworker_parent/robot_agent aiworker_humble bash /aiworker_parent/aiworker_robot_wt_isaac/sim/scripts/run_scene.sh stop
+echo exec aiworker_humble bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
+case "YES" in YES|Y|1) echo "NVIDIA Omniverse EULA: accepted by this Makefile (OMNI_KIT_ACCEPT_EULA=YES; =NO switches it off)";; *) echo "refused: Isaac Sim needs NVIDIA's Omniverse EULA accepted (OMNI_KIT_ACCEPT_EULA=YES); it is switched off here, nothing was started"; exit 1;; esac
+for d in "/aiworker_parent/aiworker_robot_wt_isaac" "/aiworker_parent/robot_body_wt_isaac" "/aiworker_parent/robot_agent"; do case "$d" in /aiworker_parent/*) ;; \
+  *) echo "run SIM=issac: $d is not under /media/cwroh-b/ws/workdir, the folder the container mounts (ROBOT_BODY_DIR, ROBOT_AGENT_DIR)"; exit 1;; esac; done
+NVIDIA_SMI=nvidia-smi bash sim/isaac/gpu_free.sh
+echo exec -e SIM_ROOT=/aiworker_parent/aiworker_robot_wt_isaac/sim aiworker_humble bash /aiworker_parent/aiworker_robot_wt_isaac/sim/isaac/setup_issac.sh check
+for p in 9011 8212; do env PYTHONPATH=<ROBOT_BODY> python3 -m robot_body.ports.owner kill --ask --port $p || { echo "port $p is held by another process: the Isaac scene and the API not started (that process is left alone)" >&2; exit 1; }; done
+echo exec -e BACKEND=issac -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8212 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 -e MOTION=1 -e OMNI_KIT_ACCEPT_EULA -e RUN_OUT=/tmp/aiworker_issac -e AIWORKER_REPO=/aiworker_parent/aiworker_robot_wt_isaac -e ROBOT_BODY_DIR=/aiworker_parent/robot_body_wt_isaac -e ROBOT_AGENT_DIR=/aiworker_parent/robot_agent aiworker_humble bash /aiworker_parent/aiworker_robot_wt_isaac/sim/scripts/run_scene.sh start
 ### run SIM=issac ROS_DISTRO=jazzy
-echo "run SIM=issac failed: live Isaac service not built yet; one-shot check: make check SIM=issac (ISSAC_ARGS=--gui to watch)"; exit 1
+env PYTHONPATH=<ROBOT_BODY> python3 -m robot_body.unified.declaration robot.yaml --robot ffw_bg2 --backend issac
+if [ -n "isaacsim[all,extscache]==6.2.0.0" ]; then echo "[build-issac] ISSAC_SPEC=isaacsim[all,extscache]==6.2.0.0"; exit 0; fi; \
+echo "[build-issac] nothing done: ISSAC_SPEC is not set, and sim/docker/ros/jazzy.env has no default (Isaac Lab is jazzy only, python 3.12); set ISSAC_SPEC, the exact Isaac Lab pip spec, for example:"; \
+echo "        make install SIM=issac ISSAC_SPEC='<exact pip spec of the release you chose>' ISSAC_PYTHON=<x.y>"; \
+echo "        the release must support the python of the container: echo exec aiworker_jazzy python3 -V"; \
+echo "        guide of each release: https://docs.nvidia.com/isaaclab/isaac-lab/installation   (more: docs/isaac.md)"; \
+exit 1
+ISSAC_SPEC="isaacsim[all,extscache]==6.2.0.0" ISSAC_PYTHON="3.12" ISSAC_TORCH_SPEC="torch==2.11.0" ISSAC_TORCH_INDEX="https://download.pytorch.org/whl/cu128" ISSAC_LAB_SPEC="isaaclab==3.0.0" DOCKER="echo" ROS_DISTRO="jazzy" AIWORKER_SIM_CONTAINER="aiworker_jazzy" IMAGE="aiworker:jazzy" COMPOSE_PROJECT="aiworker_jazzy" RUN_DOMAIN_ID="52" RMW_IMPLEMENTATION="rmw_fastrtps_cpp" AIWORKER_PARENT="/media/cwroh-b/ws/workdir" AIWORKER_DATA_ROOT="/media/cwroh-b/ws/workdir/aiworker_data" VENV_ROOT="/venv" AIWORKER_GPU="auto" REBUILD="0" RECREATE="0" UID1000_USER="ubuntu" bash sim/scripts/aiworker_container.sh ensure-issac
+echo "[ensure-issac] ready: container aiworker_jazzy, aiworker_venv and issac_venv in /venv"
+bash sim/scripts/fetch_models.sh
+echo exec -e BACKEND=issac -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8212 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 -e MOTION=1 -e OMNI_KIT_ACCEPT_EULA -e RUN_OUT=/tmp/aiworker_issac -e AIWORKER_REPO=/aiworker_parent/aiworker_robot_wt_isaac -e ROBOT_BODY_DIR=/aiworker_parent/robot_body_wt_isaac -e ROBOT_AGENT_DIR=/aiworker_parent/robot_agent aiworker_jazzy bash /aiworker_parent/aiworker_robot_wt_isaac/sim/scripts/run_scene.sh stop
+echo exec aiworker_jazzy bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
+case "YES" in YES|Y|1) echo "NVIDIA Omniverse EULA: accepted by this Makefile (OMNI_KIT_ACCEPT_EULA=YES; =NO switches it off)";; *) echo "refused: Isaac Sim needs NVIDIA's Omniverse EULA accepted (OMNI_KIT_ACCEPT_EULA=YES); it is switched off here, nothing was started"; exit 1;; esac
+for d in "/aiworker_parent/aiworker_robot_wt_isaac" "/aiworker_parent/robot_body_wt_isaac" "/aiworker_parent/robot_agent"; do case "$d" in /aiworker_parent/*) ;; \
+  *) echo "run SIM=issac: $d is not under /media/cwroh-b/ws/workdir, the folder the container mounts (ROBOT_BODY_DIR, ROBOT_AGENT_DIR)"; exit 1;; esac; done
+NVIDIA_SMI=nvidia-smi bash sim/isaac/gpu_free.sh
+echo exec -e SIM_ROOT=/aiworker_parent/aiworker_robot_wt_isaac/sim aiworker_jazzy bash /aiworker_parent/aiworker_robot_wt_isaac/sim/isaac/setup_issac.sh check
+for p in 9012 8212; do env PYTHONPATH=<ROBOT_BODY> python3 -m robot_body.ports.owner kill --ask --port $p || { echo "port $p is held by another process: the Isaac scene and the API not started (that process is left alone)" >&2; exit 1; }; done
+echo exec -e BACKEND=issac -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8212 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 -e MOTION=1 -e OMNI_KIT_ACCEPT_EULA -e RUN_OUT=/tmp/aiworker_issac -e AIWORKER_REPO=/aiworker_parent/aiworker_robot_wt_isaac -e ROBOT_BODY_DIR=/aiworker_parent/robot_body_wt_isaac -e ROBOT_AGENT_DIR=/aiworker_parent/robot_agent aiworker_jazzy bash /aiworker_parent/aiworker_robot_wt_isaac/sim/scripts/run_scene.sh start
 ### check SIM=issac
 if [ -n "" ]; then echo "[build-issac] ISSAC_SPEC="; exit 0; fi; \
 echo "[build-issac] nothing done: ISSAC_SPEC is not set, and sim/docker/ros/humble.env has no default (Isaac Lab is jazzy only, python 3.12); set ISSAC_SPEC, the exact Isaac Lab pip spec, for example:"; \
@@ -33,6 +69,7 @@ echo "        guide of each release: https://docs.nvidia.com/isaaclab/isaac-lab/
 exit 1
 ISSAC_SPEC="" ISSAC_PYTHON="" ISSAC_TORCH_SPEC="" ISSAC_TORCH_INDEX="" ISSAC_LAB_SPEC="" DOCKER="echo" ROS_DISTRO="humble" AIWORKER_SIM_CONTAINER="aiworker_humble" IMAGE="aiworker:humble" COMPOSE_PROJECT="aiworker_humble" RUN_DOMAIN_ID="51" RMW_IMPLEMENTATION="rmw_fastrtps_cpp" AIWORKER_PARENT="/media/cwroh-b/ws/workdir" AIWORKER_DATA_ROOT="/media/cwroh-b/ws/workdir/aiworker_data" VENV_ROOT="/venv" AIWORKER_GPU="auto" REBUILD="0" RECREATE="0" UID1000_USER="" bash sim/scripts/aiworker_container.sh ensure-issac
 echo "[ensure-issac] ready: container aiworker_humble, aiworker_venv and issac_venv in /venv"
+echo exec -e BACKEND=issac -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8212 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 -e MOTION=1 -e OMNI_KIT_ACCEPT_EULA -e RUN_OUT=/tmp/aiworker_issac -e AIWORKER_REPO=/aiworker_parent/aiworker_robot_wt_isaac -e ROBOT_BODY_DIR=/aiworker_parent/robot_body_wt_isaac -e ROBOT_AGENT_DIR=/aiworker_parent/robot_agent aiworker_humble bash /aiworker_parent/aiworker_robot_wt_isaac/sim/scripts/run_scene.sh stop
 echo exec aiworker_humble bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
 case "YES" in YES|Y|1) echo "NVIDIA Omniverse EULA: accepted by this Makefile (OMNI_KIT_ACCEPT_EULA=YES; =NO switches it off)";; *) echo "refused: Isaac Sim needs NVIDIA's Omniverse EULA accepted (OMNI_KIT_ACCEPT_EULA=YES); it is switched off here, nothing was started"; exit 1;; esac
 [ -n "" ] || { echo "check-issac: ISSAC_SPEC is not set (no default in sim/docker/ros/humble.env): make install SIM=issac ISSAC_SPEC=... first, then make check SIM=issac ISSAC_SPEC=..."; exit 1; }
@@ -50,6 +87,7 @@ echo "        guide of each release: https://docs.nvidia.com/isaaclab/isaac-lab/
 exit 1
 ISSAC_SPEC="isaacsim[all,extscache]==6.2.0.0" ISSAC_PYTHON="3.12" ISSAC_TORCH_SPEC="torch==2.11.0" ISSAC_TORCH_INDEX="https://download.pytorch.org/whl/cu128" ISSAC_LAB_SPEC="isaaclab==3.0.0" DOCKER="echo" ROS_DISTRO="jazzy" AIWORKER_SIM_CONTAINER="aiworker_jazzy" IMAGE="aiworker:jazzy" COMPOSE_PROJECT="aiworker_jazzy" RUN_DOMAIN_ID="52" RMW_IMPLEMENTATION="rmw_fastrtps_cpp" AIWORKER_PARENT="/media/cwroh-b/ws/workdir" AIWORKER_DATA_ROOT="/media/cwroh-b/ws/workdir/aiworker_data" VENV_ROOT="/venv" AIWORKER_GPU="auto" REBUILD="0" RECREATE="0" UID1000_USER="ubuntu" bash sim/scripts/aiworker_container.sh ensure-issac
 echo "[ensure-issac] ready: container aiworker_jazzy, aiworker_venv and issac_venv in /venv"
+echo exec -e BACKEND=issac -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8212 -e SCENE_PORT=9012 -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=52 -e MOTION=1 -e OMNI_KIT_ACCEPT_EULA -e RUN_OUT=/tmp/aiworker_issac -e AIWORKER_REPO=/aiworker_parent/aiworker_robot_wt_isaac -e ROBOT_BODY_DIR=/aiworker_parent/robot_body_wt_isaac -e ROBOT_AGENT_DIR=/aiworker_parent/robot_agent aiworker_jazzy bash /aiworker_parent/aiworker_robot_wt_isaac/sim/scripts/run_scene.sh stop
 echo exec aiworker_jazzy bash -c 'f=/sim/out/issac/view.pid; [ -f $f ] || { echo "no pid file: nothing started"; exit 0; }; p=$(cat $f); kill $p 2>/dev/null && echo "stopped pid $p" || echo "pid $p was not running"; rm -f $f'
 case "YES" in YES|Y|1) echo "NVIDIA Omniverse EULA: accepted by this Makefile (OMNI_KIT_ACCEPT_EULA=YES; =NO switches it off)";; *) echo "refused: Isaac Sim needs NVIDIA's Omniverse EULA accepted (OMNI_KIT_ACCEPT_EULA=YES); it is switched off here, nothing was started"; exit 1;; esac
 [ -n "isaacsim[all,extscache]==6.2.0.0" ] || { echo "check-issac: ISSAC_SPEC is not set (no default in sim/docker/ros/jazzy.env): make install SIM=issac ISSAC_SPEC=... first, then make check SIM=issac ISSAC_SPEC=..."; exit 1; }

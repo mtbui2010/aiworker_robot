@@ -14,6 +14,9 @@
 # Both servers bind 127.0.0.1 unless API_HOST is given. MOTION=1 serves joint states and moves: API_HOST then opens the API only.
 # ROS: both servers run with the release sourced (ROS_SETUP, default /opt/ros/$ROS_DISTRO/setup.bash; a missing file = no ROS, HTTP
 # only) and with ROS_DOMAIN_ID / RMW_IMPLEMENTATION from the caller, else from sim/docker/ros/$ROS_DISTRO.env (humble: domain 51).
+# BACKEND=issac (make run SIM=issac): the same pair, the scene server with issac_venv on Isaac (aiworker_robot/isaac_driver.py).
+#   Its pid files, logs and run outputs go to $RUN_OUT with the prefix issac_; stop ends every Isaac server recorded there.
+#   AIWORKER_REPO, ROBOT_BODY_DIR, ROBOT_AGENT_DIR name the code folders (container paths) both servers read.
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # /sim in the container
 SCENE=${SCENE:-workbench_pick_place}
 ROBOT=${ROBOT:-ffw_bg2}
@@ -21,16 +24,29 @@ PORT=${PORT:?PORT is not set: the API port comes from the Makefile (robot_body p
 WITH_API=${API:-1}
 if [ "$WITH_API" = 1 ]; then SCENE_PORT=${SCENE_PORT:-9011}; else SCENE_PORT=$PORT; fi   # without the API the scene server keeps PORT
 VENV_ROOT=${VENV_ROOT:-/venv}                         # the venvs live in the container's own filesystem
-PY=${PYTHON:-$VENV_ROOT/mujoco_venv/bin/python}       # the scene server: mujoco_venv (made by make install SIM=mujoco)
+BACKEND=${BACKEND:-mujoco}
+if [ "$BACKEND" = issac ]; then
+    PY=${PYTHON:-$VENV_ROOT/issac_venv/bin/python}    # the scene server: Isaac Lab (make install SIM=issac)
+    PREFIX=issac_; INSTALL_HINT="make install SIM=issac"
+    WAIT_S=${WAIT_S:-900}                             # the first start of a container compiles shaders for minutes
+    STOP_TRIES=${STOP_TRIES:-60}                      # half seconds: Kit takes a while to close
+else
+    PY=${PYTHON:-$VENV_ROOT/mujoco_venv/bin/python}   # the scene server: mujoco_venv (made by make install SIM=mujoco)
+    PREFIX=; INSTALL_HINT="make install SIM=mujoco"
+    WAIT_S=${WAIT_S:-30}
+    STOP_TRIES=${STOP_TRIES:-20}
+fi
 API_PY=$VENV_ROOT/aiworker_venv/bin/python               # the API: aiworker_venv (made by setup_api.sh)
-OUT=$SIM/out; mkdir -p "$OUT"
-PIDFILE=$OUT/scene_$SCENE_PORT.pid                      # one pid file per port, so two scenes can run side by side
-LOG=$OUT/scene_$SCENE_PORT.log
-API_PIDFILE=$OUT/api_$PORT.pid
-API_LOG=$OUT/api_$PORT.log
+OUT=${RUN_OUT:-$SIM/out}; mkdir -p "$OUT"
+PIDFILE=$OUT/${PREFIX}scene_$SCENE_PORT.pid             # one pid file per port, so two scenes can run side by side
+LOG=$OUT/${PREFIX}scene_$SCENE_PORT.log
+API_PIDFILE=$OUT/${PREFIX}api_$PORT.pid
+API_LOG=$OUT/${PREFIX}api_$PORT.log
 LEGACY_PIDFILE=$OUT/scene_$PORT.pid                     # the first version ran the scene server on PORT itself (no API); its server may still be up
 # robot_body is read from the parent folder of the checkout (mounted read-only at /aiworker_parent), unless ROBOT_BODY_DIR says otherwise
 export ROBOT_BODY_DIR=${ROBOT_BODY_DIR:-${AIWORKER_CODE:-/aiworker_parent}/robot_body}
+AIWORKER_REPO=${AIWORKER_REPO:-${AIWORKER_CODE:-/aiworker_parent}/aiworker_robot}
+ROBOT_AGENT_DIR=${ROBOT_AGENT_DIR:-${AIWORKER_CODE:-/aiworker_parent}/robot_agent}
 # both servers listen on loopback unless API_HOST is given; with MOTION=1 it opens the API, never the scene server
 MOTION=${MOTION:-0}
 HOST=${API_HOST:-127.0.0.1}
@@ -59,9 +75,9 @@ alive() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }   # the pid file $
 is_running() { alive "$PIDFILE"; }
 api_running() { alive "$API_PIDFILE"; }
 
-# wait up to 30 s until $1 (a URL) answers; give up early when the process of pid file $2 has died
+# wait up to $WAIT_S s until $1 (a URL) answers; give up early when the process of pid file $2 has died
 wait_for() {
-    for _ in $(seq 30); do
+    for _ in $(seq "$WAIT_S"); do
         curl -s -m 1 "$1" >/dev/null && return 0
         alive "$2" || return 1
         sleep 1
@@ -77,9 +93,17 @@ start_scene() {
     port_busy "$SCENE_PORT" "$SCENE_PROBE" && { echo "port $SCENE_PORT is held by another process: scene not started (that process is left alone)" >&2; return 1; }
     # PYTHONPATH: the scene server's camera publisher imports aiworker_robot (camera topics); mujoco_venv does not hold the repos, so the
     # repo folder of the read-only parent mount goes on the path (nothing is installed or written there)
-    MUJOCO_GL=${MUJOCO_GL:-egl} SCENE=$SCENE ROBOT=$ROBOT PORT=$SCENE_PORT API_HOST=$SCENE_HOST MOTION=$MOTION \
-        PYTHONPATH="${AIWORKER_CODE:-/aiworker_parent}/aiworker_robot${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 \
-        nohup "$PY" "$SIM/scripts/scene_server.py" > "$LOG" 2>&1 &
+    if [ "$BACKEND" = issac ]; then
+        # Isaac must not see the ROS python or its libraries (env -u); env becomes python, so $! is the server
+        BACKEND=$BACKEND SCENE=$SCENE ROBOT=$ROBOT PORT=$SCENE_PORT API_HOST=$SCENE_HOST MOTION=$MOTION \
+            ISSAC_OUT="$OUT/issac_$SCENE_PORT" SCENE_MANIFEST_DIR="$OUT/manifest" PYTHONDONTWRITEBYTECODE=1 \
+            nohup env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR" \
+            "$PY" -u "$SIM/scripts/scene_server.py" > "$LOG" 2>&1 &
+    else
+        MUJOCO_GL=${MUJOCO_GL:-egl} SCENE=$SCENE ROBOT=$ROBOT PORT=$SCENE_PORT API_HOST=$SCENE_HOST MOTION=$MOTION \
+            PYTHONPATH="$AIWORKER_REPO${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 \
+            nohup "$PY" "$SIM/scripts/scene_server.py" > "$LOG" 2>&1 &
+    fi
     echo $! > "$PIDFILE"
     wait_for "$SCENE_PROBE:$SCENE_PORT/health" "$PIDFILE" && { echo "scene $SCENE on :$SCENE_PORT (pid $(cat "$PIDFILE"))"; return 0; }
     echo "scene server failed to start:" >&2; tail -20 "$LOG" >&2; rm -f "$PIDFILE"; return 1
@@ -89,9 +113,14 @@ start_api() {
     api_running && { echo "API already running (pid $(cat "$API_PIDFILE"), port $PORT)"; return 0; }
     port_busy "$PORT" && { echo "port $PORT is held by another process: API not started (that process is left alone)" >&2; return 1; }
     # PYTHONDONTWRITEBYTECODE: the code folders are mounted read-only; AIWORKER_SCENE_URL: where the skills find the scene server
-    PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL=http://$SCENE_PROBE:$SCENE_PORT \
+    local code_path=${PYTHONPATH:-} cameras=auto
+    if [ "$BACKEND" = issac ]; then
+        code_path="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${code_path:+:$code_path}"
+        cameras=http                                     # Isaac publishes no ROS image topics: the frames are polled
+    fi
+    PYTHONPATH=$code_path PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL=http://$SCENE_PROBE:$SCENE_PORT \
         nohup "$API_PY" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --scene-port "$SCENE_PORT" \
-        --run-dir "$OUT/api_$PORT" > "$API_LOG" 2>&1 &
+        --run-dir "$OUT/${PREFIX}api_$PORT" --camera-kind "$cameras" > "$API_LOG" 2>&1 &
     echo $! > "$API_PIDFILE"
     wait_for "$PROBE_HOST:$PORT/skills" "$API_PIDFILE" && { echo "API on :$PORT (pid $(cat "$API_PIDFILE"))"; return 0; }
     echo "API failed to start:" >&2; tail -20 "$API_LOG" >&2; rm -f "$API_PIDFILE"; return 1
@@ -102,7 +131,7 @@ start() {
     [ -f "$SIM/third_party/robotis_mujoco_menagerie/robotis_ffw/$ROBOT.xml" ] \
         || { echo "robot model missing: run 'make fetch-models' on the host (make run SIM=mujoco does it by itself unless FETCH_MODELS=0)" >&2; return 1; }
     if [ ! -x "$PY" ] && ! command -v "$PY" >/dev/null 2>&1; then   # refuse before anything starts
-        echo "scene server environment missing ($PY): run 'make install SIM=mujoco' on the host (make run SIM=mujoco does it by itself)" >&2
+        echo "scene server environment missing ($PY): run '$INSTALL_HINT' on the host (make run does it by itself)" >&2
         return 1
     fi
     if [ "$WITH_API" = 1 ] && [ ! -x "$API_PY" ]; then   # refuse before anything starts
@@ -120,18 +149,31 @@ stop_one() {
     alive "$1" || { rm -f "$1"; return 0; }
     local pid; pid=$(cat "$1")
     kill "$pid"
-    for _ in $(seq 20); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+    for _ in $(seq "$STOP_TRIES"); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
     kill -9 "$pid" 2>/dev/null
     rm -f "$1"; echo "stopped $2"
 }
 
 # With the API, PORT belongs to the API. A scene server left on PORT by the first version (pid file scene_<PORT>.pid) is stopped.
 stop_legacy_scene() {
-    [ "$WITH_API" = 1 ] && [ "$LEGACY_PIDFILE" != "$PIDFILE" ] && stop_one "$LEGACY_PIDFILE" "old scene server on :$PORT"
+    [ "$BACKEND" != issac ] && [ "$WITH_API" = 1 ] && [ "$LEGACY_PIDFILE" != "$PIDFILE" ] && stop_one "$LEGACY_PIDFILE" "old scene server on :$PORT"
+    return 0
+}
+
+# one Isaac at a time: every Isaac server recorded in $OUT is stopped, whatever ports this call names; the APIs first
+stop_issac() {
+    local file found=0
+    for file in "$OUT"/issac_api_*.pid "$OUT"/issac_scene_*.pid; do
+        [ -f "$file" ] || continue
+        found=1
+        stop_one "$file" "$(basename "$file" .pid)"
+    done
+    [ "$found" = 1 ] || echo "not running"
     return 0
 }
 
 stop() {
+    [ "$BACKEND" = issac ] && { stop_issac; return 0; }
     is_running || api_running || alive "$LEGACY_PIDFILE" || echo "not running"
     stop_one "$API_PIDFILE" API                          # the API first: it talks to the scene server
     stop_one "$PIDFILE" scene
