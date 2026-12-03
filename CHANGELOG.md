@@ -1,5 +1,9 @@
 # Changelog
 
+## unify: no command is sent while stopped (safety)
+- `MotionClient` sends no `POST /command` while robot_agent's emergency stop is latched (reply `estopped` / `estop`)
+  or its run is cancelled (`canceled` / `cancelled`); before, the command went out and was cancelled after.
+
 ## unify: the ready pose no longer starts in the bench (behaviour change, MuJoCo and Isaac)
 - `ready` lift_joint -0.3 -> **-0.1** (robot.yaml, profile/ffw_bg2.yaml, sim/scripts/scene_loader.py). At -0.3 the
   gripper bases were 23.8 mm and the finger links 15.4 mm inside the bench of `workbench_pick_place` and `bin_sorting`.

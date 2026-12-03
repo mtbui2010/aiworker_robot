@@ -57,6 +57,27 @@ def cancel_requested():
     return asked()
 
 
+def refused_before_send():
+    """The Result of a command that must not be sent: the agent's emergency stop is latched, or its run was cancelled.
+    None when it may go out (also outside robot_agent)."""
+    try:
+        from robot_agent.core import run_control  # noqa: PLC0415
+    except ImportError:
+        return None
+    try:
+        from robot_agent.core import estop  # noqa: PLC0415
+        latched = estop.latched()
+    except ImportError:  # a robot_agent without a software emergency stop
+        latched = False
+    if latched:
+        status, code, words = 'estopped', 'estop', 'the emergency stop is latched; clear it first'
+    elif run_control.cancel_requested():
+        status, code, words = 'canceled', 'cancelled', 'cancelled'
+    else:
+        return None
+    return {'ok': False, 'status': status, 'code': code, 'msg': 'not sent: ' + words, 'final': {}, 'data': {}}
+
+
 class MotionClient:
     def __init__(self, url=None, read_timeout_s=READ_TIMEOUT_S, move_timeout_s=MOVE_TIMEOUT_S):
         self.url = (url or scene_url()).rstrip('/')  # same server as the scene and cameras
@@ -113,7 +134,8 @@ class MotionClient:
 
     def _command(self, capability, command, params):
         body = {'capability': capability, 'command': command, 'params': params}
-        reply = self._reply(self._send_command(body))
+        # nothing is POSTed while stopped: the service would move first and be cancelled after
+        reply = self._reply(refused_before_send() or self._send_command(body))
         if reply['status'] == 'unsupported':  # the background scene serves cameras only
             reply['message'] += ' (is the scene server running with MOTION=1?)'
         return reply
