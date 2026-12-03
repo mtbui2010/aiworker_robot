@@ -14,7 +14,7 @@
 - Tests: new `tests/test_terminate_port.py` (no port -> exit 2; one, several ports, the alias, SIM/ROS_DISTRO ignored, a harmless listener stopped and a
   bystander untouched; `run` restart not a port kill). Changed on purpose: `test_run_split.py` and `test_makefile.py` (no real-robot refusal for
   terminate), `test_sim_ctl_shared.py` + golden `sim_ctl_dryrun.txt` (the two `terminate` blocks are now `terminate-mujoco`, same text), golden
-  `run_sim_dryrun.txt` (only the two `stop:` hints of `run SIM=issac`: `make terminate 8212`).
+  `run_sim_dryrun.txt` (only the two `stop:` hints of `run SIM=issac`: `make terminate-issac`: the view has no port).
 
 ## aiworker-issac-auto branch: `make run SIM=issac` installs what is missing (not merged)
 

@@ -47,7 +47,7 @@ run-issac: terminate-issac
 
 help: ## show this list
 	@echo "make run|status|logs = the REAL robot (no launcher yet: refused; its API port will be 8210); the simulator: SIM=mujoco|issac or make sim|sim-status|sim-logs"
-	@echo "make terminate <port> = stop whatever listens on TCP port <n> (real 8210, mujoco 8211, issac 8212, scene 9011 humble / 9012 jazzy); a port is required (PORT=<n> also works), SIM is ignored, ANY process on that port is stopped, not only ours"
+	@echo "make terminate <port> = stop whatever listens on TCP port <n> (real 8210, mujoco 8211, scene 9011 humble / 9012 jazzy; issac 8212 is reserved and nothing listens there: stop the Isaac view with make terminate-issac); a port is required (PORT=<n> also works), SIM is ignored, ANY process on that port is stopped, not only ours"
 	@echo "  make run SIM=mujoco starts two servers: stop both with make terminate 8211 9011 (or 9012 on jazzy)"
 	@echo "make <target> [SIM=mujoco|issac] [ROS_DISTRO=humble|jazzy] [ROBOT=...] [SCENE=...] [PORT=...] [ROS_ID=...]"
 	@echo "API port (PORT): real 8210, SIM=mujoco 8211, SIM=issac 8212 (same for humble and jazzy); scene port 9011 humble / 9012 jazzy"

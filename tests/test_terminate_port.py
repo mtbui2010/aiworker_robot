@@ -187,5 +187,31 @@ class PortBusyGuard(unittest.TestCase):
         self.assertIn("run_scene.sh start", result.stdout)
 
 
+@needs_body
+class IsaacViewHasNoPort(unittest.TestCase):
+    """The headless Isaac view listens on nothing, so its stop hint is the internal target, never `terminate <port>`."""
+
+    def test_run_issac_hint_names_terminate_issac(self):
+        out = make("-n", "run", "SIM=issac", "ISSAC_SPEC=x", "DOCKER=echo").stdout
+        self.assertIn("stop: make terminate-issac", out)
+        self.assertNotIn("stop: make terminate 8212", out)
+
+    def test_terminate_issac_kills_the_pid_of_its_pid_file(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_docker = Path(tmp) / "docker"  # `docker exec <container> bash -c CMD` -> runs CMD on the host
+            fake_docker.write_text('#!/bin/bash\nshift 2\nexec "$@"\n')
+            fake_docker.chmod(0o755)
+            view = subprocess.Popen(["sleep", "60"])  # stands for issac_view.py
+            self.addCleanup(view.wait)
+            self.addCleanup(view.kill)
+            pid_file = Path(tmp) / "view.pid"
+            pid_file.write_text(str(view.pid))
+            result = make("terminate-issac", f"DOCKER={fake_docker}", f"ISSAC_PID={pid_file}", "SIM_CONTAINER=c")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            view.wait(timeout=10)  # it was signalled
+            self.assertFalse(pid_file.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
