@@ -110,6 +110,56 @@ class MakeApiHostTest(unittest.TestCase):
         self.assertIn('WARNING', self.dry('run', 'SIM=mujoco', 'DOCKER=echo', words))
 
 
+@needs_body
+class MakeIssacApiHostTest(unittest.TestCase):
+    """SIM=issac honours the same words as SIM=mujoco. The live service runs the agent of ROBOT_AGENT_DIR."""
+    setUp = MakeApiHostTest.setUp
+    tool = MakeApiHostTest.tool
+    dry = MakeApiHostTest.dry
+
+    def start_line(self, *words, env=None):
+        out = self.dry('run', 'SIM=issac', 'ROS_DISTRO=jazzy', 'DOCKER=echo', *words, env=env)
+        return next(line for line in out.splitlines() if line.endswith('run_scene.sh start'))
+
+    def verdict_lines(self, mode, *words):
+        """The lines of the run description that say where the API listens and who may command."""
+        spec = self.parent / ('spec_%s' % mode)
+        self.dry('run', 'SIM=%s' % mode, 'ROS_DISTRO=jazzy', 'DOCKER=echo', 'FIND_AGENT=pass', *words,
+                 env=clean_env(ROBOT_RUN_SPEC=str(spec)))
+        return [line for line in spec.read_text().splitlines() if line.startswith(('api=', 'note=', 'report='))]
+
+    def test_the_remembered_host_reaches_the_container_and_a_host_given_for_the_run_wins(self):
+        self.tool('0.0.0.0')
+        self.assertIn('-e API_SAVED_HOST=0.0.0.0', self.start_line())
+        given = self.start_line('API_HOST=127.0.0.1')
+        self.assertIn('-e API_HOST=127.0.0.1', given)
+        self.assertNotIn('API_SAVED_HOST', given)
+
+    def test_the_container_reads_the_file_that_the_api_targets_edit(self):
+        self.tool('0.0.0.0')
+        agent_at(self.parent / 'robot_agent_wt', '0.0.0.0')
+        words = 'ROBOT_AGENT_DIR=%s/robot_agent_wt' % self.parent
+        self.assertIn('-e API_SAVED_HOST=0.0.0.0', self.start_line(words))
+        self.assertIn('%s/robot_agent_wt/api.local' % self.parent, self.dry('api-list', words))
+        elsewhere = 'API_FILE=%s/other/api.local' % self.parent
+        self.assertIn('-e ROBOT_API_FILE=/aiworker_parent/other/api.local', self.start_line(words, elsewhere))
+
+    def test_nothing_is_passed_for_an_agent_that_cannot_enforce_the_list(self):
+        self.tool('0.0.0.0')  # the mounted agent can, the one that would run cannot
+        (self.parent / 'old_agent' / 'robot_agent').mkdir(parents=True)
+        line = self.start_line('ROBOT_AGENT_DIR=%s/old_agent' % self.parent)
+        self.assertNotIn('HOST=', line)
+
+    def test_the_same_who_may_command_lines_as_mujoco(self):
+        self.tool('0.0.0.0')
+        for words in ((), ('API_HOST=127.0.0.1',), ('MOTION=0',)):
+            issac = self.verdict_lines('issac', *words)
+            mujoco = self.verdict_lines('mujoco', *words)
+            self.assertTrue(any(line.startswith('report=') for line in mujoco), mujoco)
+            # the two modes differ only in their default port
+            self.assertEqual([x.replace(':8212', ':8211') for x in issac], mujoco, words)
+
+
 class RunSceneSavedHostTest(unittest.TestCase):
     start = test_run_motion.RunSceneMotionTest.start
 

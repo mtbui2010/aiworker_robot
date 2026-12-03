@@ -1,5 +1,12 @@
 # Changelog
 
+## unify: `SIM=issac` and who may command
+- `make run SIM=issac` takes the remembered `api-set HOST=0.0.0.0` (API only) and `API_FILE`, and prints the same
+  who-may-command lines as `SIM=mujoco`. The agent that must be able to enforce the list is the one that runs:
+  `ROBOT_AGENT_DIR` for Isaac, the mounted one for MuJoCo.
+- Test edited: `test_run_issac_is_running_once_the_api_and_the_scene_server_answer` finds the RUNNING line instead of
+  taking the last line (the who-may-command lines now follow it), and also refuses a FAILED line.
+
 ## unify branch: who may command (security behaviour change, not merged)
 
 - `make api-*` and `make run` take the robot_agent checkout by the rule of `ROBOT_BODY_DIR` (`ROBOT_AGENT_DIR` /

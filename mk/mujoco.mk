@@ -17,11 +17,13 @@ ROBOT_AGENT_DIR ?= $(or $(shell $(or $(PY),python3) -c '$(FIND_AGENT)'),$(MOUNTE
 API_AGENT_DIR ?= $(ROBOT_AGENT_DIR)
 # the container sees only AIWORKER_PARENT (as /aiworker_parent): a file of another checkout is named to its API
 API_FILE_SEEN = $(filter $(abspath $(AIWORKER_PARENT))/%,$(abspath $(API_FILE)))
-CONTAINER_API_FILE = $(if $(API_ENFORCED),$(patsubst $(abspath $(AIWORKER_PARENT))/%,/aiworker_parent/%,$(filter-out $(MOUNTED_AGENT_DIR)/api.local,$(API_FILE_SEEN))))
+CONTAINER_API_FILE = $(if $(API_ENFORCED),$(patsubst $(abspath $(AIWORKER_PARENT))/%,/aiworker_parent/%,$(filter-out $(RUNNING_AGENT_DIR)/api.local,$(API_FILE_SEEN))))
+# the agent whose code the API runs: SIM=mujoco the mounted one, SIM=issac the checkout of ROBOT_AGENT_DIR
+RUNNING_AGENT_DIR = $(if $(filter issac,$(SIM)),$(abspath $(ROBOT_AGENT_DIR)),$(MOUNTED_AGENT_DIR))
 # the host remembered by `make api-set HOST=0.0.0.0` opens the API (never the scene server) when no API_HOST is given,
 # and only when the container can enforce the list: it reads that file and its agent has the list at all
 API_HOST_SAVED = 1
-API_ENFORCED = $(and $(API_FILE_SEEN),$(wildcard $(MOUNTED_AGENT_DIR)/robot_agent/api/trusted_dashboards.py))
+API_ENFORCED = $(and $(API_FILE_SEEN),$(wildcard $(RUNNING_AGENT_DIR)/robot_agent/api/trusted_dashboards.py))
 SAVED_API_HOST = $(if $(GIVEN_API_HOST),,$(if $(API_ENFORCED),$(filter 0.0.0.0,$(API_HOST_NOW))))
 # said before a start: edits of an unseen file would not reach the running robot
 API_UNSEEN_NOTE = $(if $(and $(wildcard $(API_TOOL)),$(if $(API_FILE_SEEN),,unseen)),echo "WARNING: the container cannot read $(API_FILE) (outside AIWORKER_PARENT=$(AIWORKER_PARENT)): make api-* changes do not reach this robot" >&2)

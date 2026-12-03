@@ -143,10 +143,14 @@ class RunVerdictTest(unittest.TestCase):
                              'AIWORKER_PARENT=%s' % ROOT.parent, *words)
 
     def test_run_issac_is_running_once_the_api_and_the_scene_server_answer(self):
-        code, output, last = self.issac_run('ok')
+        code, output, _ = self.issac_run('ok')
         self.assertEqual(code, 0, output)
-        self.assertTrue(last.startswith('RUNNING aiworker issac: API http://127.0.0.1:%d, scene http://127.0.0.1:%d' % self.ports), output)
-        self.assertIn('stop: make terminate-issac', last)
+        # the who-may-command lines may follow the verdict, as after SIM=mujoco
+        running = [x for x in output.splitlines() if x.startswith('RUNNING ')]
+        self.assertEqual(len(running), 1, output)
+        self.assertTrue(running[0].startswith('RUNNING aiworker issac: API http://127.0.0.1:%d, scene http://127.0.0.1:%d' % self.ports), output)
+        self.assertIn('stop: make terminate-issac', running[0])
+        self.assertNotIn('FAILED', output)
 
     def test_run_issac_with_nothing_listening_fails(self):
         code, output, last = self.issac_run('silent', 'RUN_VERDICT_TIMEOUT=1')

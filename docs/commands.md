@@ -47,6 +47,7 @@ The dispatch is thin: the `Makefile` sets `SIM_DEFAULT=mujoco` and `SIM_OWN_MODE
 `run` ends with a checked verdict (robot_body `mk/run_verdict.mk`, its docs/makefile.md); the whole run is in `run/last-run-<mode>.log`.
 - `SIM=mujoco`: `RUNNING aiworker mujoco: API ..., scene ...` only after `/skills` and the scene's `/health` answer.
 - `run SIM=issac`: `RUNNING aiworker issac: API ..., scene ...` only after `/skills` and the scene's `/health` answer.
+  `API_HOST=` and the remembered `make api-set HOST=` open the API as for `SIM=mujoco`, with the same who-may-command lines.
 - `check SIM=issac`: view only, no port, no control. The headless view is a one-shot: `FINISHED` once it wrote `view.json` and
   ran all its steps; `RUNNING` only with a window (`ISSAC_ARGS=--gui`); else `FAILED` with the last line of `view.log`.
 - real robot (no `SIM`): `FAILED aiworker real: ... no launcher wired yet`.

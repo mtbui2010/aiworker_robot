@@ -62,7 +62,7 @@ ISSAC_BODY_IN = $(call in_container,$(ROBOT_BODY_DIR))
 ISSAC_AGENT_IN = $(call in_container,$(ROBOT_AGENT_DIR))
 ISSAC_MOTION = $(if $(filter undefined,$(origin MOTION)),1,$(MOTION))
 ISSAC_LIVE_ENV = -e BACKEND=issac -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) \
-  -e ROS_DOMAIN_ID=$(ROS_ID) -e MOTION=$(ISSAC_MOTION)$(if $(GIVEN_API_HOST), -e API_HOST=$(GIVEN_API_HOST)) -e OMNI_KIT_ACCEPT_EULA \
+  -e ROS_DOMAIN_ID=$(ROS_ID) -e MOTION=$(ISSAC_MOTION)$(if $(GIVEN_API_HOST), -e API_HOST=$(GIVEN_API_HOST))$(if $(SAVED_API_HOST), -e API_SAVED_HOST=$(SAVED_API_HOST))$(if $(CONTAINER_API_FILE), -e ROBOT_API_FILE=$(CONTAINER_API_FILE)) -e OMNI_KIT_ACCEPT_EULA \
   -e RUN_OUT=$(ISSAC_RUN_OUT) -e AIWORKER_REPO=$(ISSAC_REPO_IN) -e ROBOT_BODY_DIR=$(ISSAC_BODY_IN) -e ROBOT_AGENT_DIR=$(ISSAC_AGENT_IN)
 ISSAC_LIVE_CALL = $(DOCKER) exec $(ISSAC_LIVE_ENV) $(SIM_CONTAINER) bash $(ISSAC_REPO_IN)/sim/scripts/run_scene.sh
 NVIDIA_SMI ?= nvidia-smi
@@ -101,6 +101,7 @@ run-issac: declared-robot-issac $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac $
 	NVIDIA_SMI=$(NVIDIA_SMI) bash sim/isaac/gpu_free.sh
 	$(DOCKER) exec -e SIM_ROOT=$(ISSAC_REPO_IN)/sim $(SIM_CONTAINER) bash $(ISSAC_REPO_IN)/sim/isaac/setup_issac.sh check
 	$(call PORT_GUARD,$(SCENE_PORT) $(PORT),the Isaac scene and the API)
+	@$(API_UNSEEN_NOTE)
 	$(ISSAC_LIVE_CALL) start
 
 # the one-shot: load the scene in Isaac, write view.json and keep the view until terminate. AUTO_INSTALL=0 only checks the install.
@@ -140,6 +141,7 @@ note=$(RUN_MOTION_NOTE)
 log=$(SIM_CONTAINER):$(ISSAC_RUN_OUT)/issac_scene_$(SCENE_PORT).log
 stop=make terminate-issac
 timeout=60
+$(if $(API_ENFORCED),$(call API_REPORT,$(or $(GIVEN_API_HOST),$(SAVED_API_HOST),127.0.0.1)))
 endef
 else
 # what `make check` looks at before it says FINISHED: the view has no port, so it must be alive AND have written view.json
