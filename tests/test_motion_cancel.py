@@ -3,7 +3,6 @@ import threading
 import unittest
 from unittest import mock
 
-from aiworker_robot.skills import arm  # noqa: F401  (first: the helper modules import each other)
 from aiworker_robot.skills import _motion_client
 
 CANCELED = {'ok': False, 'status': 'canceled', 'code': 'cancelled', 'msg': 'canceled', 'final': {}, 'data': {}}

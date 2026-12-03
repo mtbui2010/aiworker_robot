@@ -14,7 +14,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import _robot_data
 from .scene import scene_url
 
 READ_TIMEOUT_S = 10  # state and tool pose answer at once
@@ -40,6 +39,9 @@ class JointState(dict):
 
 def finger_angle(width_m):
     """The finger joint value (rad) of a gripper opening in m."""
+    # imported here: _robot_data imports _common, which imports this module (the pack's adapter imports us first)
+    from . import _robot_data  # noqa: PLC0415
+
     closed_mm, open_mm = _robot_data.fact('grippers.opening_mm')
     at_open = _robot_data.fact('grippers.joint_at_open_rad')
     at_closed = _robot_data.fact('grippers.joint_at_closed_rad')
