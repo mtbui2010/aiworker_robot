@@ -1,5 +1,15 @@
 # Changelog
 
+## fw-api: service, launcher and site folder come from robot_body (not merged)
+- **Needs robot_body in the API's python** (the same blocker B1 as below: `serve.py` and `site.py` import it).
+- Repo copies removed: `HoldingGate` and the gripper holding (core), the service's own dispatcher and `POST /camera`
+  code (core `routes()`), the camera-kind / ROS switch / uvicorn and site-folder code (`robot_body.launch`).
+- Behaviour changes (api_contract.md): a foreign `Origin` may not POST for a picture while motion is on (S4);
+  `/snapshot.png` and `POST /camera` refuse a frame older than declared (S3); `--scene-port` wins, else
+  `AIWORKER_SCENE_URL`, else 9011, and the http cameras follow that address (V2); http camera connections carry
+  `agent_name` (V4).
+- Tests added: `tests/test_service_shared.py`. No existing test edited.
+
 ## fw-api: skill client, wrapper, result and stop hooks come from robot_body (not merged)
 - **Do not merge before the venv links robot_body** (`sim/scripts/setup_api.sh`, `install_pkgs.sh`; robot_body
   docs/api_contract.md B1): without it the skills and the adapter (e-stop hook) do not load.
