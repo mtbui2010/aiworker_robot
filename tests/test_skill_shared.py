@@ -1,5 +1,5 @@
 """The AI Worker on robot_body.skill (robot_body docs/api_contract.md): codes, W2, H5."""
-import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
+import offline_guard  # noqa: F401  (first: the suite must not reach a running sim)
 import os
 import sys
 import unittest
@@ -98,7 +98,7 @@ class FailureCodes(unittest.TestCase):
 
     def test_find_says_hw_fault_when_the_scene_server_is_down(self):
         from aiworker_robot.skills.find import find
-        with mock.patch.dict(os.environ, {'AIWORKER_SCENE_URL': golden.dead_url()}):
+        with mock.patch.dict(os.environ, {'AIWORKER_SCENE_URL': golden.DOWN}):
             self.check(find(inputs='cube'), 'hw_fault', 'find')
 
 
@@ -112,7 +112,7 @@ class MisspeltAndHealth(unittest.TestCase):
 
     def test_the_namemap_health_says_when_the_service_is_down(self):
         from aiworker_robot.configs.adapter import Adapter
-        with mock.patch.dict(os.environ, {'AIWORKER_SCENE_URL': golden.dead_url()}):
+        with mock.patch.dict(os.environ, {'AIWORKER_SCENE_URL': golden.DOWN}):
             said = Adapter().namemap.health(None)
         self.assertIs(said['ok'], False)
         self.assertIn('not reachable', said['error'])

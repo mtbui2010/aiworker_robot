@@ -31,6 +31,9 @@ from test_rgbd_math import reply as small_rgbd  # noqa: E402
 GOLDEN = HERE / 'data' / 'skill_golden.json'
 CHANGES = HERE / 'data' / 'skill_golden_changes.json'
 URL_VARIABLE = 'AIWORKER_SCENE_URL'
+_unheard = socket.socket()
+_unheard.bind(('127.0.0.1', 0))  # held, never listening: refused by the system, not by the test guard
+DOWN = 'http://127.0.0.1:%d' % _unheard.getsockname()[1]
 CUBE = {'mass_kg': 0.1, 'pos': [0.68, 0.22, 0.74]}
 LEFT_FINGER = 'gripper_l_joint1'
 HELD = 0.6  # finger angle with an object between the fingers
@@ -80,14 +83,6 @@ class Handler(fake._Handler):
             return self._reply(robot.command(body['capability'], body['command'], body['params']))
         except fake.Rejected as no:
             return self._reply(fake.result('rejected', no.msg, no.code))
-
-
-def dead_url():
-    """An address nothing listens on, of a port this process bound: the offline guard lets the connect
-    through, so the answer is the system's own refusal, as recorded."""
-    with socket.socket() as probe:
-        probe.bind(('127.0.0.1', 0))
-        return 'http://127.0.0.1:%d' % probe.getsockname()[1]
 
 
 def full_hand(robot):
@@ -289,7 +284,7 @@ def run_case(name):
     if setup:
         setup(robot)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = dead_url() if situation == 'down' else 'http://127.0.0.1:%d' % server.server_address[1]
+    url = DOWN if situation == 'down' else 'http://127.0.0.1:%d' % server.server_address[1]
     before = os.environ.get(URL_VARIABLE)
     os.environ[URL_VARIABLE] = url
     estop.reset()

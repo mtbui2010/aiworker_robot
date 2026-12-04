@@ -8,7 +8,8 @@ import urllib.parse
 from aiworker_robot.skills._rgbd import decode_depth
 
 from ._common import fail, skill
-from ._motion_client import MotionClient, MotionError, scene_url  # noqa: F401  (scene_url: also read from here)
+from ._motion_client import (DEFAULT_SCENE_URL, MotionClient, MotionError,  # noqa: F401  (the address and
+                             scene_url)  # its default: also read from here)
 
 # an HTTP refusal of GET /rgbd -> failure code; any other one is a fault of the server or the camera
 RGBD_REFUSALS = {404: 'absent', 501: 'unsupported'}  # no such camera; this backend has no depth
