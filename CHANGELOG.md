@@ -11,6 +11,10 @@
   robot_body), test_terminate_port (a ready fake docker tests/ready_docker.sh instead of echo; the view-pid fake
   answers inspect), test_run_verdict (fake docker answers image and mounts; stop sentence).
 - Not updated yet: tests/data/run_sim_dryrun.txt (record again once the whole flow is merged).
+## fw-run: SIM=issac declares the hooks of the shared run flow
+- `mk/issac.mk`: setup, sim call, ports, model download, check and folder refusal for robot_body's flow. When the
+  Makefile puts `issac` in `SIM_FLOW_MODES`, its own run/terminate/status/logs recipes are left out; terminate,
+  status and logs still cover the one-shot view. Without it nothing changes.
 
 ## unify: no command is sent while stopped (safety)
 - `MotionClient` sends no `POST /command` while robot_agent's emergency stop is latched (reply `estopped` / `estop`)
