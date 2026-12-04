@@ -1,5 +1,13 @@
 # Changelog
 
+## fw-run: review findings
+- `SIM_CONTAINER` names the container of every step (`AIWORKER_SIM_CONTAINER` still works).
+- The Isaac pip lines come from robot_body's `mk/isaac/pip_lines.sh`; sizes are said before the image build, the
+  mujoco venv and the model download; `make install SIM=issac` refuses a robot_body outside the mounted folder.
+- `make run` refuses a stale container before the model download.
+- Old tests edited: `tests/data/run_sim_dryrun.txt` recorded again. New: `tests/test_make_review.py`, and
+  `RunNeverStartsTheView` in `tests/test_issac_hooks.py` (replaces the removed run-never-starts-the-view test).
+
 ## fw-run: the Isaac copies are gone (needs robot_body `fw-run`)
 - Removed `sim/isaac/setup_issac.sh`, `sim/isaac/gpu_free.sh`, the `ISSAC_*` lines of `jazzy.env`, the own
   `run|terminate|status|logs` recipes of `mk/issac.mk` and its EULA and pin code: all are robot_body's.

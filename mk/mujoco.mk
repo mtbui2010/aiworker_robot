@@ -28,7 +28,7 @@ SAVED_API_HOST = $(if $(GIVEN_API_HOST),,$(if $(API_ENFORCED),$(filter 0.0.0.0,$
 # said before a start: edits of an unseen file would not reach the running robot
 API_UNSEEN_NOTE = $(if $(and $(wildcard $(API_TOOL)),$(if $(API_FILE_SEEN),,unseen)),echo "WARNING: the container cannot read $(API_FILE) (outside AIWORKER_PARENT=$(AIWORKER_PARENT)): make api-* changes do not reach this robot" >&2)
 # one call of the scene script inside the container (cwd /sim = the sim/ folder)
-SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(AIWORKER_SIM_CONTAINER) bash scripts/run_scene.sh
+SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(SIM_CONTAINER) bash scripts/run_scene.sh
 # IS_RUNNING (the container is running: exit 0) and SIM_GUARDED come from robot_body's mk/sim_guard.mk (included by the Makefile)
 
 # The goals run|terminate|status|logs of this mode are the shared flow's (robot_body mk/sim_flow.mk); here: its hooks
@@ -46,7 +46,7 @@ check-mujoco: declared-robot
 
 build-mujoco: venv-mujoco ## the same as make install SIM=mujoco: container first, then mujoco_venv (and aiworker_venv when absent)
 
-# The robot model is a download (about 85 MB, Apache-2.0, into the git-ignored sim/third_party); the script clones it only when it is missing.
+# The robot model is a download (about 240 MB on disk, Apache-2.0, into the git-ignored sim/third_party); the script clones it only when it is missing.
 # FETCH_MODELS=0: `make run` does not download it (then the scene refuses to start without it). AUTO_INSTALL=0 skips it too.
 FETCH_MODELS ?= 1
 .PHONY: fetch-models
@@ -81,7 +81,7 @@ check=http http://$(RUN_API_HOST):$(PORT)/skills
 also=scene http://$(RUN_SCENE_HOST):$(SCENE_PORT)
 check=http http://$(RUN_SCENE_HOST):$(SCENE_PORT)/health
 note=$(RUN_MOTION_NOTE)
-log=$(AIWORKER_SIM_CONTAINER):/sim/out/api_$(PORT).log
+log=$(SIM_CONTAINER):/sim/out/api_$(PORT).log
 stop=$(call SIM_STOP_WORDS,mujoco)
 timeout=30
 $(if $(API_ENFORCED),$(call API_REPORT,$(or $(GIVEN_API_HOST),$(SAVED_API_HOST),127.0.0.1)))

@@ -98,6 +98,18 @@ class Hooks(unittest.TestCase):
         self.assertIn("issac_view.py", done.stdout)
 
 
+@unittest.skipUnless(HAS_SHARED, "robot_body with mk/isaac.mk not found: set ROBOT_BODY_DIR")
+class RunNeverStartsTheView(unittest.TestCase):
+    def test_run_calls_the_scene_script_and_never_the_view(self):
+        env = {k: v for k, v in os.environ.items() if k not in CLEAN and not k.startswith("ISSAC_")}
+        done = subprocess.run(
+            ["make", "--no-print-directory", "-n", "run", "SIM=issac", "DOCKER=echo",
+             "RUN_VERDICT=0", f"ROBOT_BODY_DIR={BODY}"],
+            cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("run_scene.sh start", done.stdout)
+        self.assertNotIn("issac_view.py", done.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,12 +11,13 @@
 # ROS_DISTRO, ROS_ID, DOCKER and the ROSENV_* values of sim/docker/ros/<ROS_DISTRO>.env come from mk/common.mk (included first)
 
 # --- the three names: image, container, compose project (one family, one name per release) -----------------------------------
-AIWORKER_SIM_CONTAINER ?= aiworker_$(ROS_DISTRO)
+# one name: SIM_CONTAINER (the shared flow's hook); AIWORKER_SIM_CONTAINER is its older spelling
+SIM_CONTAINER          ?= $(or $(AIWORKER_SIM_CONTAINER),aiworker_$(ROS_DISTRO))
+SIM_CONTAINER          := $(SIM_CONTAINER)
+override AIWORKER_SIM_CONTAINER := $(SIM_CONTAINER)
 IMAGE                  ?= aiworker:$(ROS_DISTRO)
 # the compose project = the container name made one that compose accepts (lowercase letters, digits, - and _)
 COMPOSE_PROJECT        := $(shell printf %s '$(AIWORKER_SIM_CONTAINER)' | tr A-Z a-z | tr -c a-z0-9_- _ | sed 's/^[^a-z0-9]*//')
-# the name both sims (mk/mujoco.mk, mk/issac.mk) and robot_body's sim_guard.mk use for the container
-SIM_CONTAINER          ?= $(AIWORKER_SIM_CONTAINER)
 
 # --- folders: the checkout's parent (read-only in the container), the data folder, the venv root -----------------------------
 AIWORKER_DATA_ROOT ?= $(abspath $(CURDIR)/../aiworker_data)
@@ -25,7 +26,7 @@ AIWORKER_PARENT    ?= $(abspath $(CURDIR)/..)
 VENV_ROOT          ?= /venv
 # AIWORKER_GPU: auto = the GPU overlay (docker-compose.gpu.yml) only when the host has the nvidia runtime; 1 = always; 0 = never
 AIWORKER_GPU       ?= auto
-# REBUILD=1 builds an image that exists again; RECREATE=1 recreates a container made before a mount existed
+# REBUILD=1 builds an image that exists again; RECREATE=1 recreates a container that mounts other code
 REBUILD            ?= 0
 RECREATE           ?= 0
 
@@ -42,12 +43,15 @@ SIM_MOUNTS = /sim:$(abspath $(CURDIR)/sim) /aiworker_parent:$(abspath $(AIWORKER
 # setup scripts inside the container (setup | check): the robot software's venv first, then the sim's own
 SIM_SETUP = /sim/scripts/setup_api.sh
 SIM_SETUP_mujoco = /sim/scripts/setup_mujoco.sh
+# sizes said before a build or an install (on disk, measured 2026-12-04; Isaac: robot_body's pins)
+SIM_IMAGE_SIZE ?= about 3 GB
+SIM_SIZE_mujoco ?= about 0.5 GB (aiworker_venv and mujoco_venv)
 # what sim/scripts/aiworker_container.sh needs beyond the shared words
 SIM_CONTAINER_ENV = $(CONTAINER_ENV) $(if $(filter issac,$(SIM)),$(ISSAC_ENV))
 # USE_CURRENT=1 | PYTHON=<path>: the one pip list per kind, then this repo itself (no comment after a value)
 SIM_PIP = ROS_DISTRO=$(ROS_DISTRO) bash sim/scripts/install_pkgs.sh robot
 SIM_PIP_mujoco = ROS_DISTRO=$(ROS_DISTRO) bash sim/scripts/install_pkgs.sh mujoco
-SIM_PIP_issac = ROS_DISTRO=$(ROS_DISTRO) $(ISSAC_ENV) bash sim/scripts/install_pkgs.sh issac
+SIM_PIP_issac = ROS_DISTRO=$(ROS_DISTRO) ROBOT_BODY_DIR="$(ROBOT_BODY_DIR)" $(ISSAC_ENV) bash sim/scripts/install_pkgs.sh issac
 SIM_PIP_AFTER = @if [ -f pyproject.toml ]; then $(SIM_INSTALL_PY) -m pip install -q -e .; else echo "nothing to install yet: no pyproject.toml"; fi
 
 # what `make install` (the root Makefile) calls without USE_CURRENT: the venv that SIM names (no SIM = the robot's own); recursive on

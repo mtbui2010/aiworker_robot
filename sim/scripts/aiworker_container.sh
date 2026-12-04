@@ -1,7 +1,7 @@
 #!/bin/bash
 # aiworker_container.sh <verb>: what is the AI Worker's own about the container aiworker_<ROS_DISTRO> (docs/containers.md).
 # The work (image, container, venvs, stale-mount refusal) is robot_body's mk/sh/container.sh; this file sets its parameters and calls it.
-#   verbs of that script: up | image | check[-<mode>] | install[-<mode>] | ensure-<mode>
+#   verbs of that script: up | image | guard | check[-<mode>] | install[-<mode>] | ensure-<mode>
 #   older names kept: venv-aiworker (= install), venv-mujoco|venv-issac (= install-<mode>); old-note (read-only, here)
 # Every value comes from the environment (mk/container.mk), so a dry run or a test can read them:
 #   DOCKER (docker)  ROS_DISTRO  AIWORKER_SIM_CONTAINER  IMAGE  COMPOSE_PROJECT  AIWORKER_PARENT  AIWORKER_DATA_ROOT  VENV_ROOT (/venv, in the container)
@@ -45,8 +45,8 @@ case "$CMD" in
   old-note)      command -v "$DOCKER" >/dev/null 2>&1 || exit 0; old_note; exit 0 ;;
   venv-aiworker) CMD=install ;;
   venv-mujoco | venv-issac) CMD=install-${CMD#venv-} ;;
-  image | up | check | check-* | install | install-* | ensure-*) ;;
-  *) echo "usage: $0 image|up|check[-<mode>]|install[-<mode>]|ensure-<mode>|venv-aiworker|venv-mujoco|venv-issac|old-note"; exit 2 ;;
+  image | up | guard | check | check-* | install | install-* | ensure-*) ;;
+  *) echo "usage: $0 image|up|guard|check[-<mode>]|install[-<mode>]|ensure-<mode>|venv-aiworker|venv-mujoco|venv-issac|old-note"; exit 2 ;;
 esac
 case "$CMD" in install-issac | ensure-issac) need_issac_spec ;; esac
 case "$CMD" in up | install | install-* | ensure-*) ! command -v "$DOCKER" >/dev/null 2>&1 || old_note ;; esac

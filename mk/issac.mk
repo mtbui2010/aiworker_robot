@@ -60,6 +60,10 @@ ISSAC_LIVE_CALL = $(DOCKER) exec $(ISSAC_LIVE_ENV) $(SIM_CONTAINER) bash $(ISSAC
 ISSAC_FOLDERS_CHECK = for d in "$(ISSAC_REPO_IN)" "$(ISSAC_BODY_IN)" "$(ISSAC_AGENT_IN)"; do case "$$d" in $(ISSAC_CONTAINER_PARENT)/*) ;; \
   *) echo "run SIM=issac: $$d is not under $(AIWORKER_PARENT), the folder the container mounts (ROBOT_BODY_DIR, ROBOT_AGENT_DIR)"; exit 1;; esac; done
 
+# the install runs robot_body's setup script in the container: that folder must be a mounted one
+ISSAC_BODY_CHECK = case "$(ISSAC_BODY_IN)" in $(ISSAC_CONTAINER_PARENT)/*) ;; \
+  *) echo "install SIM=issac: $(ISSAC_BODY_IN) is not under $(AIWORKER_PARENT), the folder the container mounts (ROBOT_BODY_DIR)"; exit 1;; esac
+
 # ----- hooks of robot_body's shared run flow (its docs/run_contract.md); EULA, release, GPU check and size: its mk/isaac.mk
 ISSAC_BODY_IN_CONTAINER = $(ISSAC_BODY_IN)
 SIM_SETUP_issac = /sim/scripts/setup_api.sh $(ISSAC_SETUP_SCRIPT)
@@ -68,6 +72,7 @@ SIM_PORTS_issac = $(SCENE_PORT) $(PORT)
 SIM_PRE_issac = $(if $(filter 0,$(FETCH_MODELS)),,fetch-models)
 SIM_CHECK_issac = check-issac
 SIM_REFUSE_MORE_issac = $(ISSAC_FOLDERS_CHECK)
+SIM_REFUSE_INSTALL_issac = $(ISSAC_BODY_CHECK)
 SIM_WARN_issac = $(API_UNSEEN_NOTE)
 
 # every recipe line is one self-contained shell command, so it works with or without .ONESHELL
