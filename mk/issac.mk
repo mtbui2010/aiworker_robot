@@ -103,7 +103,7 @@ check-issac: $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac)
 	@$(ISSAC_REFUSE_EULA)
 	@[ -n "$(strip $(ISSAC_SPEC))" ] || { echo "check-issac: ISSAC_SPEC is not set (no default for ROS_DISTRO=$(ROS_DISTRO)): make install SIM=issac ISSAC_SPEC=... first, then make check SIM=issac ISSAC_SPEC=..."; exit 1; }
 	$(DOCKER) exec $(BOX_EXEC) -e ROS_DISTRO=$(ROS_DISTRO) $(SIM_CONTAINER) bash $(ISSAC_SETUP_SCRIPT) check
-	$(call PORT_GUARD,$(PORT),issac_view.py)
+	$(call SIM_PORT_GUARD,$(PORT),issac_view.py)
 	$(DOCKER) exec $(BOX_EXEC) -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=$(PORT) $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd $(BOX_CHECKOUT_IN)/sim && env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONDONTWRITEBYTECODE=1 setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
 	@echo "started issac_view.py in $(SIM_CONTAINER); result $(SIM_CONTAINER):$(ISSAC_OUT)/view.json; log: make logs SIM=issac; stop: make terminate-issac"
 

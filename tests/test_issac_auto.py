@@ -12,7 +12,6 @@ sys.path.insert(0, str(Path(__file__).parent))  # helpers next to the tests, als
 from body_needed import needs_body  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-INSTALL_PKGS = ROOT / "sim" / "scripts" / "install_pkgs.sh"
 # the shared defaults of jazzy (values with '=' and '[ ]' must survive make)
 SPEC = "isaacsim[all,extscache]==6.2.0.0"
 TORCH = "torch==2.11.0"
@@ -73,34 +72,6 @@ class Defaults(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("ISSAC_SPEC", r.stdout + r.stderr)
         self.assertNotIn("ensure-issac", r.stdout)  # the container script never ran
-
-
-class Pins(unittest.TestCase):
-    def pkgs(self, **env):
-        base = {k: v for k, v in os.environ.items() if not k.startswith("ISSAC_")}
-        return subprocess.run(["bash", str(INSTALL_PKGS), "issac", "python3"], capture_output=True, text=True,
-                              env={**base, "DRY_RUN": "1", "ROS_DISTRO": "jazzy", **env})
-
-    def test_install_pkgs_installs_torch_first_then_isaac_then_lab(self):
-        r = self.pkgs(**PINS)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        out = r.stdout
-        self.assertIn(TORCH, out)
-        self.assertIn(TORCH_INDEX, out)
-        self.assertLess(out.index(TORCH), out.index("isaacsim"))
-        self.assertLess(out.index("isaacsim"), out.index(LAB))
-
-    def test_install_pkgs_command_line_wins(self):
-        out = self.pkgs(ISSAC_SPEC="my==1", ISSAC_TORCH_SPEC="t==9", ISSAC_LAB_SPEC="").stdout
-        self.assertIn("my==1", out)
-        self.assertIn("t==9", out)
-        self.assertNotIn("isaacsim", out)
-
-    def test_install_pkgs_without_any_default_is_refused(self):
-        r = self.pkgs(ROS_DISTRO="humble")
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("ISSAC_SPEC", r.stdout)
-
 
 
 if __name__ == "__main__":

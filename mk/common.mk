@@ -54,13 +54,3 @@ ROS_ID  ?= $(ROSENV_RUN_DOMAIN_ID)
 DOCKER  ?= docker
 PY      ?= python3
 VENV    ?= .venv
-
-# "port busy" guard of the run flows (docs/commands.md): on the HOST, before the container starts a server, ask robot_body's owner tool who holds
-# the port. Free = exit 0 and run goes on; a stranger = it lists the process, asks on a tty (YES=1 stops it without asking); no tty = refuse.
-# A previous run of this repo is stopped before this (terminate-<mode>, pid files), so it never reaches this question. run_scene.sh refuses too.
-# $(call PORT_GUARD,<ports>,<what is not started>)
-PORT_ASK = env PYTHONPATH=$(ROBOT_BODY_DIR) $(PY) -m robot_body.ports.owner kill --ask --port
-PORT_GUARD = @for p in $(1); do $(PORT_ASK) $$p || { echo "port $$p is held by another process: $(2) not started (that process is left alone)" >&2; exit 1; }; done
-ifdef YES
-export YES
-endif

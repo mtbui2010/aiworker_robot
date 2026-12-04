@@ -1,6 +1,7 @@
 """The pip lists of the venvs are requirement files (robot_body docs/container_contract.md).
 
-robot_body's deps.sh installs them in the container; install_pkgs.sh reads the same files for USE_CURRENT=1.
+robot_body's deps.sh installs them in the container; its pip_into.sh and install_pkgs.sh (mujoco) read the same
+files for USE_CURRENT=1.
 """
 import re
 import unittest

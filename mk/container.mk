@@ -30,13 +30,14 @@ BOX_ENV  = MUJOCO_GL=egl RMW_IMPLEMENTATION=$(or $(ROSENV_RMW_IMPLEMENTATION),rm
   AIWORKER_DATA=/nas/datasets AIWORKER_CKPT=/nas/checkpoints HF_LEROBOT_HOME=/nas/datasets HF_HUB_CACHE=/hf_cache
 
 # --- USE_CURRENT=1 | PYTHON=<path>: install into a python you already have, then this repo itself ---
-SIM_PIP = ROS_DISTRO=$(ROS_DISTRO) bash sim/scripts/install_pkgs.sh robot
+# the robot list is robot_body's default SIM_PIP (BOX_PIP); the Isaac pins are its mk/isaac.mk
 SIM_PIP_mujoco = ROS_DISTRO=$(ROS_DISTRO) bash sim/scripts/install_pkgs.sh mujoco
-SIM_PIP_issac = ROS_DISTRO=$(ROS_DISTRO) $(ISSAC_ENV) bash sim/scripts/install_pkgs.sh issac
-SIM_PIP_AFTER = @if [ -f pyproject.toml ]; then $(SIM_INSTALL_PY) -m pip install -q -e .; else echo "nothing to install yet: no pyproject.toml"; fi
-# the Isaac pins of robot_body's mk/isaac.mk, for the install into a current python
-ISSAC_ENV = ISSAC_SPEC="$(ISSAC_SPEC)" ISSAC_PYTHON="$(ISSAC_PYTHON)" ISSAC_TORCH_SPEC="$(ISSAC_TORCH_SPEC)" \
-  ISSAC_TORCH_INDEX="$(ISSAC_TORCH_INDEX)" ISSAC_LAB_SPEC="$(ISSAC_LAB_SPEC)"
+SIM_PIP_issac = $(ISSAC_PIP_INTO)
+# two recipe lines: link the code folders the robot imports, then this repo itself
+define SIM_PIP_AFTER
+ROS_DISTRO=$(ROS_DISTRO) bash sim/scripts/install_pkgs.sh link $(SIM_INSTALL_PY)
+@if [ -f pyproject.toml ]; then $(SIM_INSTALL_PY) -m pip install -q -e .; else echo "nothing to install yet: no pyproject.toml"; fi
+endef
 
 # --- one-line targets over the shared script ---
 .PHONY: container-image container-up venv-aiworker venv-mujoco venv-issac container-check

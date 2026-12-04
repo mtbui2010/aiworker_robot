@@ -1,5 +1,12 @@
 # Changelog
 
+## fw-box: what was copied now comes from robot_body
+- `make install USE_CURRENT=1`: robot list by robot_body's `pip_into.sh`, Isaac by `setup_issac.sh into`;
+  `install_pkgs.sh` keeps `link` and `mujoco`. `check SIM=issac` uses `SIM_PORT_GUARD`.
+- Old tests changed or moved to robot_body: `test_install_current_sim.py` (kinds robot and issac),
+  `test_issac_auto.py` (class `Pins`), `test_install_visionserve.py` (removed),
+  `data/run_sim_dryrun.txt` (port guard line).
+
 ## fw-box: left-overs of the old container format
 - `UID1000_USER` and the Dockerfile wording are gone from `sim/docker/ros/*.env`; the site page
   `website/docs/containers.md` describes the shared format; `run_scene.sh` comments say the Isaac run folder is shared.

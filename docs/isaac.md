@@ -76,7 +76,7 @@ through as before. Dry run: `make -n check SIM=issac ROS_DISTRO=jazzy` shows the
 Sim, Isaac Lab). The command line or environment wins; otherwise robot_body's `mk/isaac/pins.env` applies (jazzy only; with the
 source written next to them). There are no humble pins on purpose (python 3.10): on humble
 `ISSAC_SPEC` stays required and the run stops with a message before any docker command. `sim/docker/ros/<distro>.env` may override a pin
-(none does). `install_pkgs.sh issac` takes the pins from make; run by hand it needs `ISSAC_SPEC` in the environment.
+(none does). `make install SIM=issac USE_CURRENT=1` installs the same pins with robot_body's `setup_issac.sh into`.
 
 ## Files
 
