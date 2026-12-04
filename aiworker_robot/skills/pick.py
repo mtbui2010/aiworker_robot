@@ -193,7 +193,7 @@ def _close_and_lift(robot, arm, body, tool_point, pitch, approach, lift_height, 
         moved = _move(robot, arm, _raised(tool_point, approach), _grasp.tool_down(pitch))
         if not moved['isdone']:  # no joint move from down there: it could sweep through the table
             raise _Failed('%s, and the %s arm could not get back above it: %s' % (message, arm, moved.get('msg')),
-                          'grasp_failed')
+                          moved.get('code') or 'grasp_failed')  # an e-stop or a cancel stays one
         _missed(robot, arm, rest, message)
     _held[arm] = body  # remembered before the lift: a failed lift may still leave it in the hand
     lifted = _move(robot, arm, _raised(tool_point, lift_height), _grasp.tool_down(pitch))
@@ -230,7 +230,9 @@ def _pick(inputs, arm, approach, lift_height, pitch, trials):
         except _Failed as gone:
             if miss is None:
                 raise
-            raise _Failed('%s; the new look: %s' % (miss, gone), miss.code) from gone  # the miss is the news
+            # the miss is the news, unless the look was stopped by an e-stop or a cancel
+            code = gone.code if gone.code in ('estop', 'cancelled') else miss.code
+            raise _Failed('%s; the new look: %s' % (miss, gone), code) from gone
         try:
             return _attempt(found, arm, approach, lift_height, pitches, data)
         except _Missed as err:

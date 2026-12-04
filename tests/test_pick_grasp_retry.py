@@ -129,6 +129,55 @@ class MissCodeTest(RetryCase):
         self.assertEqual(self.code(), 'grasp_failed')
 
 
+class StoppedAfterMissTest(RetryCase):
+    """An e-stop or a cancel that arrives while a miss is being handled stays the code of the pick."""
+
+    def refuse_way_back(self, code):
+        """The fingers never settle, and the way back above is refused with `code`."""
+        self.robot.creeping = 100
+        movel = self.robot.movel
+
+        def stopped_movel(node=None, arm='left', **params):
+            if ('grip', 'left', 'close') in self.robot.calls:
+                return {'isdone': False, 'code': code, 'msg': code}
+            return movel(node, arm, **params)
+        self.robot.movel = stopped_movel
+
+    def refuse_new_look(self, code):
+        """The first close is empty, and the look for the next attempt is refused with `code`."""
+        self.robot.close_stops_at = CLOSED_RAD
+        find = pick_module.find
+
+        def stopped_find(**kwargs):
+            if self.closes():
+                return {'isdone': False, 'code': code, 'msg': code}
+            return find(**kwargs)
+        patcher = mock.patch.object(pick_module, 'find', stopped_find)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def code(self):
+        out = pick(inputs='cube')
+        self.assertIn('could not grasp', out['msg'])
+        return out['code']
+
+    def test_estop_on_the_way_back_above(self):
+        self.refuse_way_back('estop')
+        self.assertEqual(self.code(), 'estop')
+
+    def test_cancel_on_the_way_back_above(self):
+        self.refuse_way_back('cancelled')
+        self.assertEqual(self.code(), 'cancelled')
+
+    def test_estop_at_the_new_look(self):
+        self.refuse_new_look('estop')
+        self.assertEqual(self.code(), 'estop')
+
+    def test_cancel_at_the_new_look(self):
+        self.refuse_new_look('cancelled')
+        self.assertEqual(self.code(), 'cancelled')
+
+
 class GraspHeightTest(unittest.TestCase):
     def test_an_object_may_declare_how_deep_below_its_top_it_is_gripped(self):
         self.assertAlmostEqual(_grasp.grasp_offset({'top_m': 0.05}, 0.035), 0.015)
