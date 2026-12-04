@@ -1,4 +1,5 @@
 """The scene manifest another engine builds its stage from: derived from the compiled model, stale means rebuilt."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
 import sys
 import tempfile

@@ -3,6 +3,7 @@
 No container, image, venv or docker command. Dry runs (`make -n`) plus the refusals, which exit before any pip.
 sim/scripts/install_pkgs.sh with DRY_RUN=1 prints the pip line of each kind.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import unittest

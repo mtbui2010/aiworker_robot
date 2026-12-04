@@ -1,4 +1,5 @@
 """One container name, one Isaac pip list, sizes said first, refusals before downloads (no docker)."""
+import offline_guard  # noqa: F401  (first: the suite must not reach a running sim)
 import os
 import shutil
 import subprocess

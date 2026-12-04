@@ -1,4 +1,5 @@
 """find with a declared detector: what it asks, what it answers, and that nothing ever falls back to the truth."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import sys
 import unittest
@@ -8,7 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fake_arm import HOLD_RAD, FakeArm  # noqa: E402
-from fake_detector import FakeDetector, seen  # noqa: E402
+from fake_detector import FIRST, RESERVE, FakeDetector, seen  # noqa: E402
 from test_find_identity import coloured_shot  # noqa: E402
 from test_locate3d import box_around, top  # noqa: E402
 
@@ -61,11 +62,38 @@ class FoundTest(VisionCase):
         self.assertEqual(out['camera'], 'head_cam')
         self.no_truth_and_no_motion()
 
-    def test_the_detector_gets_the_table_words_the_model_and_the_configured_thresholds(self):
+    def test_the_detector_gets_the_table_words_and_the_configured_thresholds(self):
         find(inputs='pick_cube', camera='wrist_l_cam')
         self.assertEqual(self.shots, ['wrist_l_cam'])
         self.assertEqual(self.detector.calls,
-                         [{'model': 'test-model', 'prompt': ALL_WORDS, 'box_threshold': 0.35, 'text_threshold': 0.3}])
+                         [{'prompt': ALL_WORDS, 'box_threshold': 0.35, 'text_threshold': 0.3}])
+        self.assertEqual(self.detector.asked, [('detector', 'visions')])
+
+    def test_the_result_names_the_line_that_served(self):
+        out = find(inputs='cube')
+        self.assertEqual(out['detector'], FIRST)
+        self.assertNotIn('reserve', out['msg'])
+
+    def test_a_reserve_line_is_said_in_the_result_also_when_nothing_is_seen(self):
+        self.detector.served = [RESERVE]
+        for inputs in ('cube', 'block'):
+            out = find(inputs=inputs)
+            self.assertEqual(out['detector'], RESERVE, out)
+            self.assertIn('reserve reserve-host:11435 (other-model)', out['msg'])
+
+    def test_a_reserve_that_served_any_of_the_pictures_is_the_one_reported(self):
+        self.detector.served = [RESERVE, FIRST]
+        self.detector.thresholds['trials'] = 2
+        self.assertEqual(find(inputs='block')['detector'], RESERVE)
+        self.assertEqual(len(self.detector.calls), 2)
+
+    def test_pick_reports_the_line_of_its_looks(self):
+        self.detector.served = [RESERVE]
+        out = pick(inputs='cube')
+        self.assertEqual(out['detector'], RESERVE, out)
+        self.assertIn('reserve', out['msg'])
+        self.boxes = {}  # a failed pick says it too
+        self.assertEqual(pick(inputs='cube')['detector'], RESERVE)
 
     def test_the_most_confident_of_several_is_taken_and_all_are_counted(self):
         self.boxes['red cube'] = [(box_around(LEFT), 0.5), (box_around(RIGHT), 0.8), (box_around(LEFT), 0.1)]
@@ -106,9 +134,9 @@ class RefusalTest(VisionCase):
         self.failed(find(inputs='banana'), 'unsupported', 'unknown object banana')
         self.assertEqual(self.shots, [])
 
-    def test_a_bad_role_is_an_error_not_ground_truth(self):
-        self.detector.broken = "SERVER_CONFIGS role 'detector': unknown connection 'visionserve'"
-        self.failed(find(inputs='cube'), 'perception_unavailable', 'unknown connection')
+    def test_an_unusable_card_is_an_error_not_ground_truth(self):
+        self.detector.broken = "AI card 'detector' has no enabled line"
+        self.failed(find(inputs='cube'), 'perception_unavailable', 'no enabled line')
 
     def test_a_server_failure_is_an_error_not_ground_truth(self):
         def down(words, image):
@@ -125,9 +153,9 @@ class RefusalTest(VisionCase):
         self.shot = {'isdone': False, 'msg': 'camera head_cam: HTTP 501: depth is not supported by the isaac backend'}
         self.failed(find(inputs='cube'), 'perception_unavailable', 'not supported by the isaac backend')
 
-    def test_a_robot_agent_without_server_configs_is_an_error(self):
-        with mock.patch.dict(sys.modules, {'robot_agent.core.server_configs': None}):
-            self.failed(find(inputs='cube'), 'unsupported', 'SERVER_CONFIGS')
+    def test_a_robot_agent_without_ai_cards_is_an_error(self):
+        with mock.patch.dict(sys.modules, {'robot_agent.core.ai_cards': None}):
+            self.failed(find(inputs='cube'), 'unsupported', 'AI cards')
 
     def test_a_cancelled_run_sends_no_picture_to_the_detector(self):
         with mock.patch.object(find_module._vision, 'cancel_requested', lambda: True):
@@ -171,12 +199,33 @@ class HeldObjectTest(VisionCase):
 
 
 class NotDeclaredTest(VisionCase):
-    def test_without_a_detector_role_the_scene_truth_answers_as_before(self):
+    def test_without_a_detector_card_the_scene_truth_answers_as_before(self):
         self.detector.declared = False
         out = find(inputs='cube')
         self.assertEqual(out['ins']['cube'], {'loc_3d': [9.0, 9.0, 9.0], 'pose_3d': [9.0, 9.0, 9.0, 0.0, 0.0, 0.0],
                                               'body': 'pick_cube', 'source': 'sim_ground_truth'})
         self.assertEqual((self.shots, self.detector.calls), ([], []))
+        # the answer says that no camera and no detector were used
+        self.assertIn('simulator ground truth, not the camera', out['msg'])
+
+
+class BareScriptTest(VisionCase):
+    """robot_agent is importable, but this process runs no robot: there can be no card, as there was no role."""
+
+    def test_without_an_agent_and_a_named_robot_the_truth_answers_and_no_card_is_asked(self):
+        self.detector.running = False
+        with mock.patch.dict(os.environ):
+            os.environ.pop('ROBOT_SKILLS_PKG', None)
+            out = find(inputs='cube')
+        self.assertEqual(out['ins']['cube']['source'], 'sim_ground_truth', out)
+        self.assertEqual(self.detector.asked, [])
+
+    def test_a_process_of_a_named_robot_asks_the_card_even_without_an_agent(self):
+        self.detector.running = False
+        self.detector.broken = 'No active AgentState'
+        with mock.patch.dict(os.environ, ROBOT_SKILLS_PKG='aiworker_robot'):
+            out = find(inputs='cube')
+        self.assertEqual((out['isdone'], out['code']), (False, 'perception_unavailable'), out)
 
 
 class DeclaredCodesTest(VisionCase):
@@ -193,9 +242,16 @@ class DeclaredCodesTest(VisionCase):
 
 
 class RobotDataTest(unittest.TestCase):
-    def test_the_robot_declares_the_detector_and_its_thresholds(self):
-        self.assertEqual(tasks.SERVER_CONFIGS, {'detector': {'kind': 'visions', 'connection': 'visionserve',
-                                                             'model': 'grounded-sam'}})
+    def test_the_robot_declares_its_ai_cards_and_the_find_thresholds(self):
+        self.assertEqual(tasks.AI_CARDS, {
+            'llm': {'kind': 'vlms', 'servers': [{'provider': 'ollama', 'url': 'http://127.0.0.1:11434',
+                                                 'model': 'qwen3-vl:8b-instruct'}]},
+            'stt': {'kind': 'voices', 'servers': [{'url': 'http://127.0.0.1:8000',
+                                                   'model': 'deepdml/faster-whisper-large-v3-turbo-ct2'}]},
+            'detector': {'kind': 'visions', 'skills': ['find', 'pick'],
+                         'servers': [{'url': 'http://127.0.0.1:11435', 'model': 'grounded-sam'}]},
+        })
+        self.assertFalse(hasattr(tasks, 'SERVER_CONFIGS'))
         self.assertEqual(sorted(tasks.FIND_CONFIGS), ['box_threshold', 'colour_hues_deg', 'look_head_ry',
                                                       'text_threshold', 'trials'])
 
@@ -208,26 +264,40 @@ class RobotDataTest(unittest.TestCase):
 
 
 class RealCoreTest(unittest.TestCase):
-    """The real robot_agent look-up over this package's configs/tasks.py (skips without a core that has it)."""
+    """The real robot_agent card look-up (skips without a core that has it). Nothing is called: only look-ups."""
 
     def setUp(self):
         try:
-            from robot_agent.core import server_configs
+            from robot_agent.core import ai_cards
+            from robot_agent.core.ai_cards import declared  # noqa: F401  (needs requests)
             from robot_agent import state
         except ImportError:
-            self.skipTest('needs robot_agent with SERVER_CONFIGS')
-        self.assertTrue(server_configs.KINDS)
-        devices = SimpleNamespace(pools=lambda: [])  # a location with no connection at all
-        for patcher in (mock.patch.dict(os.environ, ROBOT_SKILLS_PKG='aiworker_robot'),
-                        mock.patch.object(state, 'current', lambda: SimpleNamespace(dm=devices, cm=None))):
-            patcher.start()
-            self.addCleanup(patcher.stop)
+            self.skipTest('needs robot_agent with AI cards')
+        self.entries = {}  # the connections of the location, by card name
+        devices = SimpleNamespace(card_entry=self.entries.get)
+        patcher = mock.patch.object(state, 'current', lambda: SimpleNamespace(dm=devices, cm=None))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.assertTrue(ai_cards.CardError)
 
-    def test_a_location_without_the_vision_connection_is_told_what_to_add(self):
+    def test_a_location_without_the_detector_card_has_no_detector(self):
+        self.assertIsNone(find_module._vision.declared_detector())
+
+    def test_a_detector_card_without_an_enabled_line_is_an_error(self):
+        self.entries['detector'] = SimpleNamespace(id='detector', type='visions', client=None, error='',
+                                                   pool=SimpleNamespace(enabled=lambda: []))
         out = find(inputs='cube')
         self.assertFalse(out['isdone'], out)
         self.assertEqual(out['code'], 'perception_unavailable')
-        self.assertIn("unknown connection 'visionserve'", out['msg'])
+        self.assertIn('no enabled line', out['msg'])
+
+    def test_the_core_takes_the_declared_cards_as_they_are(self):
+        from robot_agent.core.ai_cards import declared
+
+        cards = declared.declared_cards('aiworker_robot')
+        self.assertEqual(sorted(cards), sorted(tasks.AI_CARDS))
+        for name, card in cards.items():
+            self.assertEqual(card['kind'], tasks.AI_CARDS[name]['kind'])
 
 
 if __name__ == '__main__':

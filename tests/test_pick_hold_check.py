@@ -1,4 +1,5 @@
 """pick says "picked" only if the object is still in the hand a moment after the lift (a heavy one slides out late)."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 from unittest import mock
 

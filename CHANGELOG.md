@@ -13,6 +13,20 @@
   The recorder's made-up picture is now a real coloured one (find checks the colour).
 - Old tests edited: `test_run_scripts` (four linked repos), `test_install_current_sim` (robot_body listed),
   `test_serve` (`warmup_servers` is expected, it was subtracted). New: `test_make_test_path`, `MissCodeTest`.
+- Merged main again (ai-cards, no-live-sim guard): golden cases `find`, `find_absent`, `find_vision`,
+  `find_vision_absent`, `pick_absent` recorded again from MAIN's code; the recorder's "server down" address is now
+  a port it holds itself (the guard's refusal text would else be recorded); fw-int's test modules import the guard.
+
+## ai-cards: `find` and `pick` use the `detector` AI card (behaviour change)
+- `configs/tasks.py` declares `AI_CARDS` (`llm`, `stt`, `detector`, all on this machine); `SERVER_CONFIGS` is gone. A
+  saved `visionserve` connection is no longer what `find` reads: the card has its own lines.
+- `find` and `pick` results of a camera look add `detector` `{line, label, model, fallback}`; `msg` says when a reserve
+  line served. No card: the simulation's truth, as without a role before (**delete the card** to get that; disabling its
+  lines is an error). A card that cannot be used or whose lines all fail: `perception_unavailable`, as before.
+- Decision logic and thresholds unchanged. Manifest find 1.2, pick 1.2. Needs robot_agent with AI cards.
+- Tests changed for this: `fake_detector.py` (fakes `robot_agent.core.ai_cards`), `test_find_vision.py` (card instead
+  of role, no model in the request, new reporting tests), `test_site_connections.py` (one test added),
+  `test_serve.py` (`/connects` also lists the three cards; needs the new core).
 
 ## find-pick-fix: `find` checks what it sees, tilts the head; `pick` retries (behaviour changes)
 - **`find` now moves the head** (only the head) to `FIND_CONFIGS look_head_ry` before looking through `head_cam`;

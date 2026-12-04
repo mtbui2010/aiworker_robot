@@ -2,6 +2,7 @@
 
 The defaults of the Isaac pins are DATA in robot_body's mk/isaac/pins.env; make hands them on; the command line wins.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import sys

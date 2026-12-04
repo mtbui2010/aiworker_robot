@@ -1,5 +1,6 @@
 """Who the API listens to: `make api-set HOST=` is remembered (robot_agent's file), API_HOST= is for one run; the
 remembered host opens the API only. A stub stands for robot_agent's tool."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import sys

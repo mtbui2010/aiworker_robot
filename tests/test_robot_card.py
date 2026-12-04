@@ -1,4 +1,5 @@
 """docs/ROBOT_CARD.md answers every item of robot_body's catalogue (`make check-robot` judges them)."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import sys
 import unittest
 from pathlib import Path

@@ -3,6 +3,7 @@
 Found live: an import cycle left the pack without an adapter, so /robot/manifest answered 503 and the
 emergency stop never reached the robot service.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import subprocess
 import sys
 import unittest

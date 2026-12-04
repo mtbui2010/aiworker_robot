@@ -4,6 +4,7 @@ Allowed without an entry in skill_golden_changes.json: only the ADDED keys `ok` 
 with `ok` equal to `isdone` and `code` equal to what robot_agent read before. The one exception is
 UNKNOWN_NOW_SOFTWARE: those cases, each named in the CHANGELOG, read "unknown" before and "software" now.
 """
+import offline_guard  # noqa: F401  (first: the suite must not reach a running sim)
 import json
 import sys
 import unittest

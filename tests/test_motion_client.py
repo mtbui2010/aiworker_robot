@@ -1,4 +1,5 @@
 """MotionClient: the unified robot service over HTTP; a failed command is a result, anything else a MotionError."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import socket
 import threading
 import unittest

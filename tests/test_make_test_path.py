@@ -1,4 +1,5 @@
 """`make test` runs the tests against the robot_body of ROBOT_BODY_DIR, not the one next door."""
+import offline_guard  # noqa: F401  (first: the suite must not reach a running sim)
 import subprocess
 import tempfile
 import unittest

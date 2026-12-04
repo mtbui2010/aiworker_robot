@@ -1,4 +1,5 @@
 """MOTION=1 through run_scene.sh and the Makefile: the scene server gets it and everything listens on loopback only."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import sys
 import tempfile
 import unittest

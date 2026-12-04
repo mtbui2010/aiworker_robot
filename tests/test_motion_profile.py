@@ -1,4 +1,5 @@
 """The profile facts the motion skills and robot_body's motion layer rely on (speed caps, gripper mapping, head names)."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import math
 import unittest
 from pathlib import Path

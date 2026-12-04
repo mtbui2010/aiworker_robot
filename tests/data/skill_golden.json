@@ -120,7 +120,7 @@
     }
    },
    "isdone": true,
-   "msg": "found cube"
+   "msg": "found cube (simulator ground truth, not the camera: no detector card)"
   },
   "requests": [
    [
@@ -134,7 +134,7 @@
   "answer": {
    "ins": {},
    "isdone": false,
-   "msg": "find: banana not found; the scene has pick_cube"
+   "msg": "find: banana not found; the scene has pick_cube (simulator ground truth, not the camera: no detector card)"
   },
   "requests": [
    [
@@ -177,6 +177,12 @@
   "answer": {
    "camera": "head_cam",
    "code": "",
+   "detector": {
+    "fallback": false,
+    "label": "127.0.0.1:11435",
+    "line": 0,
+    "model": "test-model"
+   },
    "ins": {
     "cube": {
      "body": "pick_cube",
@@ -234,6 +240,12 @@
   "answer": {
    "camera": "head_cam",
    "code": "absent",
+   "detector": {
+    "fallback": false,
+    "label": "127.0.0.1:11435",
+    "line": 0,
+    "model": "test-model"
+   },
    "ins": {},
    "isdone": false,
    "msg": "find (head_cam): cube not found"
@@ -1293,7 +1305,7 @@
   "agent_code": "absent",
   "answer": {
    "isdone": false,
-   "msg": "pick: find failed: find: banana not found; the scene has pick_cube"
+   "msg": "pick: find failed: find: banana not found; the scene has pick_cube (simulator ground truth, not the camera: no detector card)"
   },
   "requests": [
    [

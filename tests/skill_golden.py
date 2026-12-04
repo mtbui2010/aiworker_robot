@@ -11,6 +11,7 @@ import importlib
 import io
 import json
 import os
+import socket
 import sys
 import threading
 from array import array
@@ -30,7 +31,9 @@ from test_rgbd_math import reply as small_rgbd  # noqa: E402
 GOLDEN = HERE / 'data' / 'skill_golden.json'
 CHANGES = HERE / 'data' / 'skill_golden_changes.json'
 URL_VARIABLE = 'AIWORKER_SCENE_URL'
-DOWN = 'http://127.0.0.1:1'  # nothing listens there
+_unheard = socket.socket()
+_unheard.bind(('127.0.0.1', 0))  # held, never listening: refused by the system, not by the test guard
+DOWN = 'http://127.0.0.1:%d' % _unheard.getsockname()[1]
 CUBE = {'mass_kg': 0.1, 'pos': [0.68, 0.22, 0.74]}
 LEFT_FINGER = 'gripper_l_joint1'
 HELD = 0.6  # finger angle with an object between the fingers

@@ -1,4 +1,5 @@
 """place releases at the height the object really hangs at (the grasp is not always where pick aimed)."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 from unittest import mock
 

@@ -5,6 +5,7 @@ robot_body's FakeDriver stands for the robot, so only robot_body is needed: no m
 declared tool position shifted by the first three joints of the arm. The rules themselves (limits, timeout,
 cancel, estop) are the core's and are tested by the shared behaviour suite (tests/behaviour).
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import sys
 import threading
 import time

@@ -1,4 +1,5 @@
 """make check-robot starts this repo's own service (card_service), built as the sim runs it."""
+import offline_guard  # noqa: F401  (first: the suite must not reach a running sim)
 import sys
 import unittest
 from pathlib import Path

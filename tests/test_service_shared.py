@@ -1,4 +1,5 @@
 """The service, launcher and site folder on robot_body (its docs/api_contract.md, S and V rows)."""
+import offline_guard  # noqa: F401  (first: the suite must not reach a running sim)
 import sys
 import unittest
 import urllib.error

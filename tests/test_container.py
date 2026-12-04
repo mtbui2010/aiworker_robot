@@ -2,6 +2,7 @@
 
 The fake keeps its state in a folder (image, container, venvs) and logs every call, so the tests read what would have been run, in order.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import re
 import stat

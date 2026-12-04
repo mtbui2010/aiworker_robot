@@ -234,7 +234,7 @@ skills:
 
   - name: find
     action: Find
-    description: "Where objects are (3D centre): by the head camera and the detector when one is declared (the head tilts down first), else the simulation's truth."
+    description: "Where objects are (3D centre): by the head camera and the detector AI card when there is one (the head tilts down first), else the simulation's truth."
     params:
       type: object
       properties:
@@ -248,7 +248,7 @@ skills:
     verify: [{kind: symbolic}]
     interruptible: true
     errors: [absent, perception_unavailable, unsupported, cancelled, estop, hw_fault, software]
-    version: "1.1"
+    version: "1.2"
 
   - name: pick
     action: Pick
@@ -269,7 +269,7 @@ skills:
     verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed}]
     interruptible: false
     errors: [absent, perception_unavailable, unreachable, grasp_failed, blocked, hw_fault, timeout, software]
-    version: "1.1"
+    version: "1.2"
 
   - name: place
     action: Place

@@ -2,6 +2,7 @@
 
 Dry runs with DOCKER=echo and the container script against the fake docker: no docker, no GPU.
 """
+import offline_guard  # noqa: F401  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import sys

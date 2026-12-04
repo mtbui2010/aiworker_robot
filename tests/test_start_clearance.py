@@ -4,6 +4,7 @@ Real MuJoCo (python of env kcare_mujoco); skips without mujoco, the robot model 
 The rule and its tolerance are robot_body.card.clearance: every colliding robot geom keeps 1 mm from
 every scene geom, at the start and after 3 s of physics. The fixed base has no support geom to excuse.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import sys
 import unittest

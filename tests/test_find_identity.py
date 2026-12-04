@@ -3,6 +3,7 @@
 The fake detector answers as the real one was seen to: it puts a box on whatever looks nearest to the words, so a
 box for a name proves nothing by itself.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
 import os
 import sys
