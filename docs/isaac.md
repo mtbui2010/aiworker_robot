@@ -17,7 +17,7 @@ make run SIM=issac ROS_DISTRO=jazzy AUTO_INSTALL=0 PORT=8171 SCENE_PORT=8172 ROS
 python3 tests/live_smoke.py --url http://127.0.0.1:<SCENE_PORT> --agent http://127.0.0.1:<PORT>     # MOVES the sim robot
 ```
 
-- One Isaac at a time: `run` stops the previous live service and view OF THIS CHECKOUT, then `sim/isaac/gpu_free.sh`
+- One Isaac at a time: `run` stops the previous live service and view OF THIS CHECKOUT, then robot_body's `mk/isaac/gpu_free.sh`
   refuses to start while another compute process than speaches/ollama uses the GPU (`GPU_SHARE=1` overrides); another
   checkout's service is never stopped, stop it from its own checkout.
 - The scripts run from THIS checkout as the container sees it (`/aiworker_parent/<folder>`), not from `/sim`. Pid files,
@@ -62,7 +62,7 @@ Our names are spelled `issac`; NVIDIA's package, module and products keep their 
 ```bash
 make check SIM=issac ROS_DISTRO=jazzy [SCENE=bin_sorting]            # installs what is missing, then loads the MJCF scene (default shelf_to_cart_box) headless; result $ISSAC_RUN_OUT/view/view.json in the container
 make check SIM=issac ISSAC_URDF=/sim/<model>.urdf                     # a URDF instead of the scene (no scene, no name check)
-make check SIM=issac ... AUTO_INSTALL=0                              # only checks (setup_issac.sh check); installs nothing
+make check SIM=issac ... AUTO_INSTALL=0                              # only checks (robot_body's setup_issac.sh check); installs nothing
 make install SIM=issac ROS_DISTRO=jazzy                            # the install alone: container (if missing), then issac_venv; make build-issac is the same
 make status SIM=issac | make logs SIM=issac | make terminate-issac   (stops the headless view by its pid file; it has no listening port, so `make terminate 8212` does nothing)
 ```
@@ -75,17 +75,17 @@ switches it off and `run` then starts nothing). `OMNI_KIT_ACCEPT_EULA` is passed
 through as before. Dry run: `make -n check SIM=issac ROS_DISTRO=jazzy` shows the step and runs no docker command.
 
 **Pins** (`ISSAC_TORCH_SPEC` + `ISSAC_TORCH_INDEX`, `ISSAC_SPEC`, `ISSAC_LAB_SPEC`, `ISSAC_PYTHON`): installed in that order (torch, Isaac
-Sim, Isaac Lab). The command line or environment wins; otherwise the recorded defaults in `sim/docker/ros/jazzy.env` apply (data, with the
-source written next to them: verified on kcare, NOT yet verified for aiworker). `humble.env` has none on purpose (python 3.10): on humble
-`ISSAC_SPEC` stays required and the run stops with a message before any docker command. The Makefile reads `KEY=value` lines into
-`ROSENV_<KEY>` (values with `=`, `[` and `]` survive: tested), `install_pkgs.sh` and `setup_issac.sh` read the same file when the variable is unset.
+Sim, Isaac Lab). The command line or environment wins; otherwise robot_body's `mk/isaac/pins.env` applies (jazzy only; with the
+source written next to them). There are no humble pins on purpose (python 3.10): on humble
+`ISSAC_SPEC` stays required and the run stops with a message before any docker command. `sim/docker/ros/<distro>.env` may override a pin
+(none does). `install_pkgs.sh issac` takes the pins from make; run by hand it needs `ISSAC_SPEC` in the environment.
 
 ## Files
 
 | file | what |
 |---|---|
-| `mk/issac.mk` | targets `build-issac`, `run-issac` (fails: no live service yet), `check-issac`, `terminate-issac`, `status-issac`, `logs-issac`; variables the root Makefile must set are listed at its top (`DOCKER`, `SIM_CONTAINER`) |
-| `sim/isaac/setup_issac.sh` | in the container: checks python, glibc >= 2.35, GPU, Vulkan/EGL; creates `/venv/issac_venv` (inside the container, not a mount) and runs pip (`install_pkgs.sh issac`) only when `import isaaclab` fails |
+| `mk/issac.mk` | this robot's hooks of the shared run flow, `build-issac`, `check-issac` and the one-shot view's part of `terminate|status|logs`; variables the root Makefile must set are listed at its top (`DOCKER`, `SIM_CONTAINER`) |
+| robot_body `mk/isaac/setup_issac.sh` | in the container: makes or checks `/venv/issac_venv` (inside the container, not a mount), the shared setup script of every robot; `mk/isaac.mk` there holds the EULA, pins, GPU check and install size |
 | `sim/isaac/issac_view.py` | `--scene NAME` / `--mjcf FILE` / `--urdf FILE`: converts to USD, spawns on a ground plane, steps headless, writes `view.json` to `--out` (make: `$ISSAC_RUN_OUT/view/`); Isaac is imported inside `main()` only |
 | `sim/isaac/scene_source.py` | pure python: joint and item names an MJCF scene promises (includes resolved); the Isaac run and the tests compare against it |
 

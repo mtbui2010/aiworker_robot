@@ -53,8 +53,8 @@ SIM_PIP_AFTER = @if [ -f pyproject.toml ]; then $(SIM_INSTALL_PY) -m pip install
 # what `make install` (the root Makefile) calls without USE_CURRENT: the venv that SIM names (no SIM = the robot's own); recursive on
 # purpose, SIM is only final after robot_body's robot.mk
 INSTALL_VENV = $(if $(strip $(SIM)),$(or $(filter $(SIM),mujoco issac),$(error unknown SIM=$(SIM): valid: mujoco issac)),aiworker)
-# the Isaac pins (mk/issac.mk: command line, else the release file) handed to the script; empty = the script reads the release file itself
-ISSAC_ENV = ISSAC_SPEC="$(ISSAC_SPEC)" ISSAC_PYTHON="$(ISSAC_PYTHON)" ISSAC_TORCH_SPEC="$(ISSAC_TORCH_SPEC)" \
+# the Isaac pins, setup list and size (robot_body mk/isaac.mk) handed to the script, also for the targets that run without SIM
+ISSAC_ENV = SIM_SETUP_issac="$(SIM_SETUP_issac)" SIM_SIZE_issac="$(SIM_SIZE_issac)" ISSAC_SPEC="$(ISSAC_SPEC)" ISSAC_PYTHON="$(ISSAC_PYTHON)" ISSAC_TORCH_SPEC="$(ISSAC_TORCH_SPEC)" \
   ISSAC_TORCH_INDEX="$(ISSAC_TORCH_INDEX)" ISSAC_LAB_SPEC="$(ISSAC_LAB_SPEC)"
 INSTALL_CALL = $(if $(filter issac,$(INSTALL_VENV)),$(ISSAC_ENV) )$(CONTAINER_SH) venv-$(INSTALL_VENV)
 

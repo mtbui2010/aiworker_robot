@@ -62,7 +62,7 @@ make check SIM=issac ROS_DISTRO=jazzy   # one-shot view: load, step, write view.
 
 ### Gaps
 
-- The version pins in `sim/docker/ros/jazzy.env` were verified on kcare and are **not yet verified for aiworker** (`docs/isaac.md`).
-- `humble.env` has no pins on purpose (python 3.10), so on humble the run stops without `ISSAC_SPEC`.
+- The version pins (robot_body `mk/isaac/pins.env`) were verified on kcare and are **not yet verified for aiworker** (`docs/isaac.md`).
+- There are no humble pins on purpose (python 3.10), so on humble the run stops without `ISSAC_SPEC`.
 - No ROS camera topics: the API polls the cameras over HTTP.
 - Isaac Lab shares the GPU with the MuJoCo sim: run one at a time.

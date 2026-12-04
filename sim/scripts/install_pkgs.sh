@@ -2,8 +2,8 @@
 # sim/scripts/install_pkgs.sh <kind> <python>   install the pip packages of one kind into the given python (no venv, no docker here).
 #   kind = robot   the robot software: what setup_api.sh pip-installs for the API, plus the code folders linked with one .pth file
 #          mujoco  the MuJoCo sim tools: what sim/docker/Dockerfile.sim pip-installs (pins from sim/docker/ros/<ROS_DISTRO>.env)
-#          issac   Isaac Lab (torch, Isaac Sim, Isaac Lab), by the rules of sim/isaac/setup_issac.sh: ISSAC_SPEC (+ ISSAC_TORCH_SPEC,
-#                  ISSAC_TORCH_INDEX, ISSAC_LAB_SPEC): given, else the recorded defaults of the release file (jazzy.env); see the notes below
+#          issac   Isaac Lab (torch, Isaac Sim, Isaac Lab), for `make install SIM=issac USE_CURRENT=1`: ISSAC_SPEC (+ ISSAC_TORCH_SPEC,
+#                  ISSAC_TORCH_INDEX, ISSAC_LAB_SPEC): from make (robot_body mk/isaac.mk); see the notes below
 # The caller (make install, or the container steps) chooses the python and creates any venv; this script only installs into it.
 # This file is the ONE source of the package lists (the Makefile and the container venv steps call it).
 # Env: ROS_DISTRO (humble), DRY_RUN=1 (print the commands, run nothing, touch nothing), AIWORKER_CODE (folder that holds the
@@ -65,14 +65,6 @@ install_mujoco() {
         "scipy<$(env_value SCIPY_PIN)" lxml pyyaml imageio imageio-ffmpeg rtree
 }
 
-# the Isaac pins: a value given (command line, environment) wins, else the recorded default of the release file (jazzy.env, with its source)
-load_issac_pins() {
-    local k
-    for k in ISSAC_SPEC ISSAC_PYTHON ISSAC_TORCH_SPEC ISSAC_TORCH_INDEX ISSAC_LAB_SPEC; do
-        [ -n "${!k:-}" ] || printf -v "$k" '%s' "$(env_value "$k")"
-    done
-}
-
 # one pip line per package group, in the order Isaac Lab needs: torch (its own index), Isaac Sim, then Isaac Lab (both with the NVIDIA index)
 pip_issac_lines() {
     if [ -n "$ISSAC_TORCH_SPEC" ] && [ -n "$ISSAC_TORCH_INDEX" ]; then pip_run "$ISSAC_TORCH_SPEC" --index-url "$ISSAC_TORCH_INDEX"
@@ -82,9 +74,8 @@ pip_issac_lines() {
 }
 
 install_issac() {
-    load_issac_pins
     if [ -z "$ISSAC_SPEC" ]; then
-        echo "[install_pkgs] issac: ISSAC_SPEC is not set and $ENV_FILE has no default (Isaac Lab is jazzy only): nothing installed"; exit 1
+        echo "[install_pkgs] issac: ISSAC_SPEC is not set (make fills it from robot_body's pins; Isaac Lab is jazzy only): nothing installed"; exit 1
     fi
     if [ "$DRY" = 1 ]; then
         echo "[install_pkgs] check: python is ${ISSAC_PYTHON:-any version} and does not see system site packages (else refused)"

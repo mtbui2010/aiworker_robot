@@ -94,7 +94,7 @@ def live(args):
 
 def behaviour(args):
     """Run the suite on its own live service in the container, then take its report."""
-    subprocess.run(["bash", str(ROOT / "sim" / "isaac" / "gpu_free.sh")], check=True)
+    subprocess.run(["bash", str(Path(args.robot_body) / "mk" / "isaac" / "gpu_free.sh")], check=True)
     args.run_dir = "%s/%d" % (args.run_dir, time.time())  # a new folder: never a report of an earlier run
     parent = ROOT.parent  # the folder the container mounts at /aiworker_parent
     repo = "/aiworker_parent/%s" % ROOT.name

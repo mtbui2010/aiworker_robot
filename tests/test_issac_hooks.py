@@ -97,9 +97,6 @@ class Hooks(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("issac_view.py", done.stdout)
 
-    def test_without_the_flow_the_robot_keeps_its_own_recipes(self):
-        text = (ROOT / "mk" / "issac.mk").read_text()
-        self.assertRegex(text, r"(?m)^ifeq \(\$\(filter issac,\$\(SIM_FLOW_MODES\)\),\)$")
 
 
 if __name__ == "__main__":

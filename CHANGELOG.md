@@ -1,5 +1,16 @@
 # Changelog
 
+## fw-run: the Isaac copies are gone (needs robot_body `fw-run`)
+- Removed `sim/isaac/setup_issac.sh`, `sim/isaac/gpu_free.sh`, the `ISSAC_*` lines of `jazzy.env`, the own
+  `run|terminate|status|logs` recipes of `mk/issac.mk` and its EULA and pin code: all are robot_body's.
+- `make check SIM=issac`, `build-issac` and `run SIM=issac` now use the same shared setup script (it also installs
+  mujoco, pyyaml and Pillow into `issac_venv`); robot_body must lie under `AIWORKER_PARENT`.
+- `install_pkgs.sh issac` run by hand (not through make) no longer has default pins.
+- Tests edited: test_issac_hooks (guard for the own recipes removed), test_isaac_files (targets, setup path; setup
+  script and run tests removed, covered by robot_body tests/isaac_mk and test_issac_live), test_issac_auto (pins are
+  passed in by hand runs; the setup script's own default test removed), test_issac_live (GpuFree runs the shared
+  script), tests/data/run_sim_dryrun.txt re-recorded.
+
 ## fw-run: integration of the three lanes
 - `make run SIM=issac` stops a left-over one-shot view again (it holds the GPU); `make check SIM=issac` has its
   recipe on the shared flow.
@@ -51,7 +62,6 @@
   of the world (docs/api.md). MuJoCo only; Isaac answers 501. The existing routes reply as before.
 - Skills: `scene.rgbd_shot()` (client, not a plan step), `_rgbd.depth_at()` and `_rgbd.back_project()`.
 - Test first: `tests/test_rgbd_math.py` (stdlib), `tests/test_rgbd_sim.py` (MuJoCo, EGL).
->>>>>>> main
 
 ## unify: no command is sent while stopped (safety)
 - `MotionClient` sends no `POST /command` while robot_agent's emergency stop is latched (reply `estopped` / `estop`)

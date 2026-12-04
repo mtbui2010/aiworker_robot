@@ -6,7 +6,7 @@
 # Every value comes from the environment (mk/container.mk), so a dry run or a test can read them:
 #   DOCKER (docker)  ROS_DISTRO  AIWORKER_SIM_CONTAINER  IMAGE  COMPOSE_PROJECT  AIWORKER_PARENT  AIWORKER_DATA_ROOT  VENV_ROOT (/venv, in the container)
 #   RUN_DOMAIN_ID RMW_IMPLEMENTATION (the container's ROS settings: sim/docker/ros/<distro>.env, ROS_ID overrides)
-#   UID1000_USER (image build)  ISSAC_SPEC ISSAC_PYTHON ... (issac_venv)  (the pins of mujoco_venv are read by install_pkgs.sh from the release file)
+#   UID1000_USER (image build)  ISSAC_SPEC ISSAC_PYTHON ... (issac_venv)  (from make: robot_body mk/isaac.mk; mujoco_venv's pins: the release file)
 #   AIWORKER_GPU (auto|1|0)  REBUILD=1  RECREATE=1
 #   ROBOT_BODY_DIR (the folder that holds robot_body; else the importable one, else next to this checkout)
 set -eo pipefail
@@ -34,19 +34,10 @@ old_note() {
 # value of KEY in the release file sim/docker/ros/<ROS_DISTRO>.env (empty when missing); only jazzy.env has the Isaac pins
 env_value() { grep -h -E "^$1=" "$SIM_DIR/docker/ros/$ROS_DISTRO.env" 2>/dev/null | head -n 1 | cut -d= -f2- || true; }
 
-# the Isaac pins: a value given (command line, environment) wins, else the recorded default of the release file, else empty
-load_issac_pins() {
-  local k
-  for k in ISSAC_SPEC ISSAC_PYTHON ISSAC_TORCH_SPEC ISSAC_TORCH_INDEX ISSAC_LAB_SPEC; do
-    [ -n "${!k:-}" ] || printf -v "$k" '%s' "$(env_value "$k")"
-    export "$k"
-  done
-}
-
 # Isaac Lab is version-specific and its wheels are several GB: the spec is checked before any docker command; it is never
-# guessed here (command line, or the recorded default of the release file with its source)
+# guessed here (make gives the command line's, else robot_body's pins)
 need_issac_spec() {
-  [ -n "$ISSAC_SPEC" ] || { say "ISSAC_SPEC is not set and sim/docker/ros/$ROS_DISTRO.env has no default (Isaac Lab is jazzy only): make install SIM=issac ISSAC_SPEC='<spec>' (docs/isaac.md)"; exit 1; }
+  [ -n "${ISSAC_SPEC:-}" ] || { say "ISSAC_SPEC is not set (make fills it from robot_body's pins; Isaac Lab is jazzy only): make install SIM=issac ISSAC_SPEC='<spec>' (docs/isaac.md)"; exit 1; }
 }
 
 # the older verb names are the shared ones
@@ -57,7 +48,6 @@ case "$CMD" in
   image | up | check | check-* | install | install-* | ensure-*) ;;
   *) echo "usage: $0 image|up|check[-<mode>]|install[-<mode>]|ensure-<mode>|venv-aiworker|venv-mujoco|venv-issac|old-note"; exit 2 ;;
 esac
-case "$CMD" in *-issac) load_issac_pins ;; esac
 case "$CMD" in install-issac | ensure-issac) need_issac_spec ;; esac
 case "$CMD" in up | install | install-* | ensure-*) ! command -v "$DOCKER" >/dev/null 2>&1 || old_note ;; esac
 
@@ -88,7 +78,8 @@ export SIM_MOUNTS=${SIM_MOUNTS:-"/sim:$SIM_DIR /aiworker_parent:$AIWORKER_PARENT
 # the robot software's venv comes first; each sim adds its own (setup_api.sh and setup_mujoco.sh call install_pkgs.sh)
 export SIM_SETUP=${SIM_SETUP:-/sim/scripts/setup_api.sh}
 export SIM_SETUP_mujoco=${SIM_SETUP_mujoco:-/sim/scripts/setup_mujoco.sh}
-export SIM_SETUP_issac=${SIM_SETUP_issac:-/sim/isaac/setup_issac.sh}
-export SIM_SIZE_issac=${SIM_SIZE_issac:-"about 29 GB into $VENV_ROOT/issac_venv, with the NVIDIA GPU driver (${ISSAC_SPEC:-no spec}, ${ISSAC_TORCH_SPEC:-no torch pin}, ${ISSAC_LAB_SPEC:-no lab pin})"}
+# Isaac: robot_body's setup script (as the container sees it) after the robot's venv, and its size; make passes both
+export SIM_SETUP_issac=${SIM_SETUP_issac:-/aiworker_parent/robot_body/mk/isaac/setup_issac.sh}
+export SIM_SIZE_issac=${SIM_SIZE_issac:-$(sed -n 's/^ISSAC_SIZE=//p' "${SHARED%/sh/container.sh}/isaac/pins.env")}
 
 exec bash "$SHARED" "$CMD"
