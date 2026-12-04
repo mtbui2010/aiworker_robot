@@ -18,7 +18,9 @@ ROS_DISTRO=${ROS_DISTRO:-humble}
 ENV_FILE=$HERE/../docker/ros/$ROS_DISTRO.env
 DRY=${DRY_RUN:-0}
 CODE=${AIWORKER_CODE:-$(cd "$HERE/../../.." && pwd)}
-REPOS=(robot_agent embodiplan aiworker_robot)     # each repo folder holds the package of the same name
+# each repo folder holds the package of the same name; the skills and the e-stop hook import
+# robot_body
+REPOS=(robot_agent embodiplan aiworker_robot robot_body)
 # the lines of one list of sim/requirements/, comments dropped
 listed() { sed -E 's/(^|[[:space:]])#.*//; /^[[:space:]]*$/d' "$HERE/../requirements/$1.txt"; }
 

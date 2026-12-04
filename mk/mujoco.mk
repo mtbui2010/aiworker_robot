@@ -48,7 +48,7 @@ check-mujoco: declared-robot
 
 build-mujoco: venv-mujoco ## the same as make install SIM=mujoco: container first, then mujoco_venv (and aiworker_venv when absent)
 
-# The robot model is a download (about 85 MB, Apache-2.0, into the git-ignored sim/third_party); the script clones it only when it is missing.
+# The robot model is a download (about 240 MB on disk, Apache-2.0, into the git-ignored sim/third_party); the script clones it only when it is missing.
 # FETCH_MODELS=0: `make run` does not download it (then the scene refuses to start without it). AUTO_INSTALL=0 skips it too.
 FETCH_MODELS ?= 1
 .PHONY: fetch-models

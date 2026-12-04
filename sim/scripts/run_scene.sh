@@ -113,9 +113,10 @@ start_scene() {
 
 start_api() {
     # PYTHONDONTWRITEBYTECODE: the code folders are mounted read-only; AIWORKER_SCENE_URL: where the skills find the scene server
-    local code_path=${PYTHONPATH:-} cameras=auto
+    # the skills import robot_body: the one both servers read goes before the venv's link
+    local code_path="$ROBOT_BODY_DIR${PYTHONPATH:+:$PYTHONPATH}" cameras=auto
     if [ "$BACKEND" = issac ]; then
-        code_path="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${code_path:+:$code_path}"
+        code_path="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}"
         cameras=http                                     # Isaac publishes no ROS image topics: the frames are polled
     fi
     PROBE=$PROBE_HOST start_one API "$PORT" "$API_PIDFILE" "$API_LOG" /skills \

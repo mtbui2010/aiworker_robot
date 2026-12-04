@@ -10,11 +10,13 @@
 # ROS_DISTRO, DOCKER and the ROSENV_* values of sim/docker/ros/<ROS_DISTRO>.env come from mk/common.mk (included first).
 
 # --- the names: image and container (one family, one name per release) ---
-AIWORKER_SIM_CONTAINER ?= aiworker_$(ROS_DISTRO)
+# one name: SIM_CONTAINER (the shared flow's hook); AIWORKER_SIM_CONTAINER is its older spelling.
+# A typed one is kept by the printed stop line (SIM_STOP_ALSO, robot_body mk/sim_flow.mk)
+SIM_CONTAINER          ?= $(or $(AIWORKER_SIM_CONTAINER),aiworker_$(ROS_DISTRO))
+# resolved once: the two names would refer to each other
+SIM_CONTAINER          := $(SIM_CONTAINER)
+AIWORKER_SIM_CONTAINER ?= $(SIM_CONTAINER)
 IMAGE                  ?= aiworker:$(ROS_DISTRO)
-# the name both sims (mk/mujoco.mk, mk/issac.mk) and robot_body's sim_guard.mk use for the container
-SIM_CONTAINER          ?= $(AIWORKER_SIM_CONTAINER)
-# the printed stop line keeps this name too when it was typed (robot_body mk/sim_flow.mk)
 SIM_STOP_ALSO           = AIWORKER_SIM_CONTAINER
 
 # --- what the shared image and venvs get ---
@@ -30,6 +32,10 @@ AIWORKER_DATA_ROOT ?= $(BOX_WORKDIR)/aiworker_data
 BOX_DATA = $(AIWORKER_DATA_ROOT):/nas $(AIWORKER_DATA_ROOT)/hf_cache:/hf_cache
 BOX_ENV  = MUJOCO_GL=egl RMW_IMPLEMENTATION=$(or $(ROSENV_RMW_IMPLEMENTATION),rmw_fastrtps_cpp) \
   AIWORKER_DATA=/nas/datasets AIWORKER_CKPT=/nas/checkpoints HF_LEROBOT_HOME=/nas/datasets HF_HUB_CACHE=/hf_cache
+
+# sizes said before a build or an install (on disk; Isaac's: robot_body's pins)
+SIM_IMAGE_SIZE ?= about 3 GB
+SIM_SIZE_mujoco ?= about 0.5 GB (aiworker_venv and mujoco_venv)
 
 # --- USE_CURRENT=1 | PYTHON=<path>: install into a python you already have, then this repo itself ---
 # the robot list is robot_body's default SIM_PIP (BOX_PIP); the Isaac pins are its mk/isaac.mk

@@ -36,7 +36,8 @@ def init_arm(node=None, speed=1.0):
     state = joint_positions(client, grippers + [LIFT_JOINT])
     full = _full_hand(state)
     if full:  # nothing may move: the last step would drop it
-        return fail('init_arm refused: the %s gripper holds something (place it, or open it with grip)' % full)
+        return fail('software',  # stop and report, never retried
+                    'init_arm refused: the %s gripper holds something (place it, or open it with grip)' % full)
     steps = [('arms', {name: ready[name] for arm in ARM_SIDES for name in joint_names(arm)}),
              ('lift and head', {name: ready[name] for name in (LIFT_JOINT, PITCH_JOINT, YAW_JOINT)})]
     if state[LIFT_JOINT] < ready[LIFT_JOINT] - LOW_M:
@@ -44,10 +45,10 @@ def init_arm(node=None, speed=1.0):
     for what, targets in steps:
         result = move_result(client.move_joints(targets, scale), what)
         if not result['isdone']:
-            return fail('init_arm: %s' % result['msg'])
+            return fail(result['code'], 'init_arm: %s' % result['msg'])
     # last, open both grippers
     for arm in ARM_SIDES:
         result = grip(node, arm=arm, inputs='open', speed=scale)
         if not result['isdone']:
-            return fail('init_arm: %s' % result['msg'])
+            return fail(result['code'], 'init_arm: %s' % result['msg'])
     return {'isdone': True, 'msg': 'init_arm done: arms, lift and head ready, grippers open'}

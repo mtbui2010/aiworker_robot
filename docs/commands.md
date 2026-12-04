@@ -27,7 +27,7 @@ The dispatch is thin: the `Makefile` sets `SIM_DEFAULT=mujoco` and `SIM_OWN_MODE
   With `SIM=mujoco|issac` (and `USE_CURRENT=1` or `PYTHON=`) the robot packages AND that sim's packages go into that python: no container,
   image, venv or docker command. The robot list (`sim/requirements/robot.txt`) goes in with robot_body's
   `mk/sh/pip_into.sh`, then `sim/scripts/install_pkgs.sh link` writes `aiworker_code.pth` (links `robot_agent`,
-  `embodiplan`, `aiworker_robot` from the folder next to this checkout, or `AIWORKER_CODE`); `SIM=mujoco` adds
+  `embodiplan`, `aiworker_robot`, `robot_body` from the folder next to this checkout, or `AIWORKER_CODE`); `SIM=mujoco` adds
   `install_pkgs.sh mujoco` (`sim/requirements/mujoco.txt`); `DRY_RUN=1` only prints.
   `SIM=issac` uses robot_body's `mk/isaac/setup_issac.sh into`: the shared pins (jazzy; elsewhere give `ISSAC_SPEC`),
   a python of the version `ISSAC_PYTHON` in an isolated venv (no system site packages), otherwise refused with the

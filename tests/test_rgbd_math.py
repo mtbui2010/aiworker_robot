@@ -9,6 +9,8 @@ import urllib.error
 import zlib
 from unittest import mock
 
+from robot_body.skill import client as shared_client
+
 from aiworker_robot.skills import _rgbd, scene
 from aiworker_robot.skills._rgbd import back_project, depth_at
 
@@ -62,9 +64,9 @@ class DepthAt(unittest.TestCase):
 
 class Client(unittest.TestCase):
     def test_the_shot_is_decoded_into_metres_and_picture_bytes(self):
-        with mock.patch.object(scene, '_call', return_value=reply([1.0, 2.0, 3.0, 4.0, 0.0, 6.0])) as call:
+        with mock.patch.object(scene.MotionClient, '_request', return_value=reply([1.0, 2.0, 3.0, 4.0, 0.0, 6.0])) as call:
             shot = scene.rgbd_shot(camera='head_cam')
-        call.assert_called_once_with('/rgbd?camera=head_cam')
+        call.assert_called_once_with('/rgbd?camera=head_cam', None)
         self.assertTrue(shot['isdone'], shot)
         self.assertEqual(list(shot['depth_m']), [1.0, 2.0, 3.0, 4.0, 0.0, 6.0])
         self.assertEqual(shot['rgb_jpeg'], b'jpeg')
@@ -72,7 +74,7 @@ class Client(unittest.TestCase):
         self.assertEqual((shot['intrinsics'], shot['camera_pose']), (INTRINSICS, IDENTITY))
 
     def test_a_depth_that_does_not_fit_the_picture_fails(self):
-        with mock.patch.object(scene, '_call', return_value=reply([1.0, 2.0])):
+        with mock.patch.object(scene.MotionClient, '_request', return_value=reply([1.0, 2.0])):
             shot = scene.rgbd_shot()
         self.assertFalse(shot['isdone'])
         self.assertIn('depth', shot['msg'])
@@ -80,7 +82,7 @@ class Client(unittest.TestCase):
     def test_an_unknown_encoding_fails(self):
         body = reply([1.0] * 6)
         body['depth']['encoding'] = 'png16'
-        with mock.patch.object(scene, '_call', return_value=body):
+        with mock.patch.object(scene.MotionClient, '_request', return_value=body):
             shot = scene.rgbd_shot()
         self.assertFalse(shot['isdone'])
         self.assertIn('png16', shot['msg'])
@@ -88,15 +90,17 @@ class Client(unittest.TestCase):
     def test_the_servers_reason_for_a_refusal_is_passed_on(self):
         refusal = urllib.error.HTTPError('u', 501, 'Not Implemented', {},
                                          io.BytesIO(json.dumps({'error': 'not supported: isaac'}).encode()))
-        with mock.patch.object(scene, '_call', side_effect=refusal):
+        with mock.patch.object(shared_client._OPENER, 'open', side_effect=refusal):
             shot = scene.rgbd_shot()
-        self.assertEqual(shot, {'isdone': False, 'msg': 'camera head_cam: HTTP 501: not supported: isaac'})
+        self.assertEqual(shot, {'isdone': False, 'ok': False, 'code': 'unsupported',
+                                'msg': 'camera head_cam: HTTP 501: not supported: isaac'})
 
     def test_a_server_that_is_down_fails_without_raising(self):
-        with mock.patch.object(scene, '_call', side_effect=urllib.error.URLError('refused')):
+        with mock.patch.object(shared_client._OPENER, 'open', side_effect=urllib.error.URLError('refused')):
             shot = scene.rgbd_shot()
         self.assertFalse(shot['isdone'])
         self.assertIn('not reachable', shot['msg'])
+        self.assertEqual(shot['code'], 'hw_fault')
 
     def test_decode_depth_reads_little_endian_float32(self):
         packed = reply([0.25] * 6)['depth']

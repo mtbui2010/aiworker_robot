@@ -1,16 +1,20 @@
 """Where is an object: `find` follows the configuration. Stdlib only.
 
-`find(node=None, inputs='cube,block', camera='head_cam')` returns {'isdone', 'msg', 'ins': {asked name:
+`find(node=None, inputs='cube,block', camera='head_cam', look_down=True)` returns {'isdone', 'ok', 'code', 'msg', 'ins':
+{asked name:
 {'loc_3d', 'pose_3d', 'body', 'source'}}}: loc_3d = the object centre in metres in the base frame, body = the key of
 the object's grasp data. A `detector` role in SERVER_CONFIGS = vision on `camera` (_vision.py; entries also have box,
 score, count). No detector role = the scene server's GET /scene (simulation ground truth, `camera` not used). A
 detector that cannot be used is an error, never answered from the truth. Orientation is not reported (angles zero).
 """
 from aiworker_robot.skills import _vision
+from aiworker_robot.skills._common import skill
 from aiworker_robot.skills.scene import scene_info
 
 SOURCE = 'sim_ground_truth'  # tells the reader that no perception was involved
 PREFIX = 'pick_'             # scene convention: graspable bodies are named pick_*
+# errors of our own code (robot_agent's list of skill bugs); any other one means find could not look
+BUGS = (TypeError, NameError, AttributeError, ImportError, SyntaxError)
 
 
 def _body_for(name, items):
@@ -36,20 +40,30 @@ def _from_truth(names, camera):
     missing = [name for name, body in bodies.items() if not body]
     if missing:
         msg = 'find: %s not found; the scene has %s' % (', '.join(missing), ', '.join(sorted(items)) or 'no items')
-        return {'isdone': False, 'msg': msg, 'ins': ins}
+        return {'isdone': False, 'code': 'absent', 'msg': msg, 'ins': ins}
     return {'isdone': True, 'msg': 'found %s' % ', '.join(names), 'ins': ins, 'camera': camera}
 
 
-def _find(inputs, camera):
+def _flag(value, name):
+    """True / False, also as the text a command line gives."""
+    word = str(value).strip().lower()
+    if word in ('true', '1', 'yes', 'on'):
+        return True
+    if word in ('false', '0', 'no', 'off'):
+        return False
+    raise _vision.VisionError('%s must be true or false, got %r' % (name, value), 'software')
+
+
+def _find(inputs, camera, look_down):
     """Check the names, then answer by vision when a detector is declared, else from the truth."""
     asked = inputs.split(',') if isinstance(inputs, str) else list(inputs or [])
     names = [str(n).strip() for n in asked if str(n).strip()]
     if not names:
-        return {'isdone': False, 'msg': 'find: no object name given (inputs="cube,block")'}
+        return {'isdone': False, 'code': 'software', 'msg': 'find: no object name given (inputs="cube,block")'}
     detector = _vision.declared_detector()
     if detector is None:
         return _from_truth(names, camera)
-    return _vision.look(names, camera, detector)
+    return _vision.look(names, camera, detector, _flag(look_down, 'look_down'))
 
 
 def body_of_held(name):
@@ -63,11 +77,15 @@ def body_of_held(name):
         return None  # find itself reports what is wrong
 
 
-def find(node=None, inputs=None, camera='head_cam', **params):
-    """Locate the named objects; never raises and never moves."""
+@skill
+def find(node=None, inputs=None, camera='head_cam', look_down=True, **params):
+    """Locate the named objects; never raises. A vision look through the head camera tilts the head down first
+    (the head only; look_down=false leaves it)."""
     try:
-        return _find(inputs, camera)
+        return _find(inputs, camera, look_down)
     except _vision.VisionError as exc:
         return {'isdone': False, 'code': exc.code, 'msg': 'find: %s' % exc}
     except Exception as exc:  # a skill reports, it does not crash the run
-        return {'isdone': False, 'msg': 'find failed: %s: %s' % (type(exc).__name__, exc)}
+        # bad data from the camera, the detector or the scene is "could not look", never "not there"
+        code = 'software' if isinstance(exc, BUGS) else 'perception_unavailable'
+        return {'isdone': False, 'code': code, 'msg': 'find failed: %s: %s' % (type(exc).__name__, exc)}

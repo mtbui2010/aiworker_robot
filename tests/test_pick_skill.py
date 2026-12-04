@@ -52,9 +52,9 @@ class PickSuccessTest(PickCase):
         self.assertEqual({c[1] for c in self.robot.motions}, {'right'})
 
     def test_tall_object_is_grasped_below_its_top_not_at_its_origin(self):
-        pick(inputs='block')  # top is 0.05 above the origin, the fingers reach 0.035 deep
+        pick(inputs='block')  # top is 0.05 above the origin; the block declares a grip 0.015 below it
         heights = [c[2][2] for c in self.robot.motions if c[0] == 'movel']
-        self.assertEqual(heights, [0.885, 0.785, 0.885])
+        self.assertEqual(heights, [0.905, 0.805, 0.905])
 
     def test_a_tilted_gripper_reaches_further_so_the_pads_meet_the_object(self):
         pick(inputs='cube', pitch='30')

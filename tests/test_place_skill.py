@@ -29,9 +29,9 @@ class PlaceSuccessTest(PlaceCase):
     def test_calls_the_primitives_in_order_keeping_the_tool_orientation(self):
         out = place(inputs='0.7,0.1,0.8')
         self.assertTrue(out['isdone'], out)
-        # x + 0.012*sin45 (pads behind a tilted tool point); z + 0.015 offset (unknown object) + 0.01 clearance
-        above = (0.7085, 0.1, 0.925, 180.0, -45.0, 0.0)
-        down = (0.7085, 0.1, 0.825, 180.0, -45.0, 0.0)
+        # x + 0.012*sin45 (pads behind a tilted tool point); z + 0.035 offset (unknown object) + 0.01 clearance
+        above = (0.7085, 0.1, 0.945, 180.0, -45.0, 0.0)
+        down = (0.7085, 0.1, 0.845, 180.0, -45.0, 0.0)
         self.assertEqual(self.robot.calls, [
             ('joints',), ('joints',),                          # which arm holds (both are read)
             ('arm_pose', 'left'),                              # keep the orientation of the grasp
@@ -67,13 +67,13 @@ class PlaceSuccessTest(PlaceCase):
         self.robot.calls.clear()
         out = place(inputs='cylinder')
         self.assertTrue(out['isdone'], out)
-        # cylinder top 0.80 + block half 0.05 + grasp offset 0.015 + 0.01
-        self.assertEqual(self.poses()[1][:3], (0.7585, 0.08, 0.875))
+        # cylinder top 0.80 + block half 0.05 + grasp offset 0.035 + 0.01
+        self.assertEqual(self.poses()[1][:3], (0.7585, 0.08, 0.895))
         self.assertEqual(pick_module._held, {})  # forgotten once it is put down
 
     def test_unknown_held_object_is_released_from_the_safe_side(self):
-        place(inputs='cylinder')  # largest graspable: half height 0.05, offset 0.015
-        self.assertEqual(self.poses()[1][:3], (0.7585, 0.08, 0.875))
+        place(inputs='cylinder')  # largest graspable: half height 0.05, offset 0.035
+        self.assertEqual(self.poses()[1][:3], (0.7585, 0.08, 0.895))
 
     def test_with_both_hands_full_the_named_object_picks_the_arm(self):
         self.robot.gripper['right'] = HOLD_RAD

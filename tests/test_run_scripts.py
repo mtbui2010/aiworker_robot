@@ -139,6 +139,17 @@ class RunSceneTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('/some/parent/aiworker_robot', note.read_text().split(':'))
 
+    def test_the_api_loads_the_robot_body_named_for_both_servers(self):
+        """The skills and the e-stop hook import robot_body: without it on the path the API has neither."""
+        note = self.sim / 'api_pythonpath.txt'
+        self.make_venv()
+        venv_python = self.sim / 'venv' / 'aiworker_venv' / 'bin' / 'python'
+        venv_python.write_text('#!/bin/sh\nprintf %%s "$PYTHONPATH" > %s\nexec %s %s "$@"\n'
+                               % (note, sys.executable, self.fake))
+        result = run('run_scene.sh', 'start', env=dict(self.env, ROBOT_BODY_DIR='/some/body'))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('/some/body', note.read_text().split(':'))
+
     def test_the_scene_server_runs_with_mujoco_venv_and_refuses_without_it(self):
         self.make_venv()
         env = {k: v for k, v in self.env.items() if k != 'PYTHON'}  # no override: the default interpreter is mujoco_venv's

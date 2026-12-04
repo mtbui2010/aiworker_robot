@@ -7,39 +7,15 @@ needs no hook: the motion client (skills/_motion_client.py) watches it and sends
 from pathlib import Path
 
 from robot_agent.contract import Manifest, NamemapAdapter
+from robot_body.skill.hooks import HOOK_TIMEOUT_S, RobotHooks
 
-from ..skills._motion_client import MotionClient, MotionError
+from ..skills._motion_client import MotionClient
 from . import sage_namemap
 
-HOOK_HTTP_TIMEOUT_S = 4  # below robot_agent's own wait for a hook (5 s)
 
-
-class Adapter(NamemapAdapter):
+class Adapter(RobotHooks, NamemapAdapter):
     def __init__(self):
         super().__init__(sage_namemap, Manifest.from_yaml(Path(__file__).with_name('manifest.yaml')))
 
-    def estop(self, node=None):
-        return self._call(lambda client: client.estop())
-
-    def estop_clear(self, node=None):
-        return self._call(lambda client: client.estop_clear())
-
-    def body_capabilities(self, node=None):
-        """{backend, provides, unsupported} of the running service; {} when it cannot be asked."""
-        try:
-            client = MotionClient(read_timeout_s=HOOK_HTTP_TIMEOUT_S)
-            capabilities = client.capabilities()
-            return {'backend': capabilities['backend'], 'provides': capabilities['provides'],
-                    'unsupported': client.health()['unsupported']}
-        except MotionError:
-            return {}
-
-    @staticmethod
-    def _call(ask):
-        """One stop or clear as the legacy result robot_agent reads."""
-        try:
-            reply = ask(MotionClient(read_timeout_s=HOOK_HTTP_TIMEOUT_S))
-        except MotionError as exc:
-            return {'isdone': False, 'code': 'hw_fault', 'msg': str(exc)}
-        done = {'isdone': reply['success'], 'msg': reply['message']}
-        return done if reply['success'] else dict(done, code=reply['code'] or 'hw_fault')
+    def hook_client(self):
+        return MotionClient(read_timeout_s=HOOK_TIMEOUT_S)  # the same server the skills move

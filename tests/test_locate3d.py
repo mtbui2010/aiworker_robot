@@ -1,6 +1,8 @@
 """The object centre from the depth points inside a box: made-up scenes seen by a camera looking straight down."""
 import unittest
+from unittest import mock
 
+from aiworker_robot.skills import _locate3d
 from aiworker_robot.skills._locate3d import NotSeen, centre_of
 
 CUBE = {'width_m': 0.04, 'top_m': 0.02, 'bottom_m': 0.02}
@@ -13,17 +15,23 @@ INTRINSICS = {'fx': FOCAL, 'fy': FOCAL, 'cx': 99.5, 'cy': 99.5}
 WHOLE = [0, 0, WIDTH, HEIGHT]
 
 
+def _in_circle(x, y, x_low, x_high, y_low):
+    """Inside the circle that fills the square footprint starting at (x_low, y_low)."""
+    radius = (x_high - x_low) / 2
+    return (x - x_low - radius) ** 2 + (y - y_low - radius) ** 2 <= radius ** 2
+
+
 def shot_of(tops):
-    """A shot of flat tops [(x_low, x_high, y_low, y_high, z)] above the table; the highest one wins a pixel."""
+    """A shot of flat tops [(x_low, x_high, y_low, y_high, z[, 'round'])] above the table; the highest one wins."""
     depth = []
     for v in range(HEIGHT):
         for u in range(WIDTH):
             seen = CAMERA_Z - TABLE_Z
-            for x_low, x_high, y_low, y_high, z in tops:
+            for x_low, x_high, y_low, y_high, z, *shape in tops:
                 away = CAMERA_Z - z
                 x = POSE['pos'][0] + (u - 99.5) / FOCAL * away
                 y = POSE['pos'][1] - (v - 99.5) / FOCAL * away
-                if x_low <= x <= x_high and y_low <= y <= y_high:
+                if x_low <= x <= x_high and y_low <= y <= y_high and (not shape or _in_circle(x, y, x_low, x_high, y_low)):
                     seen = min(seen, away)
             depth.append(seen)
     return {'width': WIDTH, 'height': HEIGHT, 'depth_m': depth, 'intrinsics': INTRINSICS, 'camera_pose': POSE}
@@ -83,6 +91,16 @@ class CentreTest(unittest.TestCase):
         slab = top(0.52, 0.12, 0.76, size_x=0.12, size_y=0.12)
         with self.assertRaises(NotSeen):
             centre_of(shot_of([slab]), box_around(slab), CUBE)
+
+    def test_a_thin_top_that_the_coarser_wide_sampling_misses_is_not_seen_not_a_crash(self):
+        box = [int(v) for v in box_around(top(0.52, 0.12, 0.76))]
+        for parity in (0, 1):  # the wide sampling takes every second pixel: one of the two is missed whole
+            shot = shot_of([])
+            for column in (box[0] + 10 + parity, box[0] + 14 + parity):
+                for v in range(box[1], box[3] + 1):
+                    shot['depth_m'][v * WIDTH + column] = CAMERA_Z - 0.76
+            with mock.patch.object(_locate3d, 'MAX_PIXELS', 3000), self.assertRaises(NotSeen):
+                centre_of(shot, box, CUBE)
 
 
 if __name__ == '__main__':

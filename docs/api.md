@@ -82,12 +82,15 @@ running motion (`POST /cancel`). There is no collision check.
 | What | File |
 |---|---|
 | skill table, manifest, adapter | `aiworker_robot/configs/` (`manifest.yaml` follows `profile/ffw_bg2.yaml`; `tests/test_robot_pack.py` keeps them equal) |
-| the skills | `aiworker_robot/skills/` (table in `configs/skills_config.py`; the scene server address is `AIWORKER_SCENE_URL`, default `http://127.0.0.1:9011`) |
+| the skills | `aiworker_robot/skills/` (table in `configs/skills_config.py`; the scene server address is `AIWORKER_SCENE_URL`, default `http://127.0.0.1:9011`; the launcher sets it from `--scene-port` when that flag is given) |
 | site folder (active location, camera connections) | `aiworker_robot/site.py` |
 | camera topic names, rate | `aiworker_robot/configs/camera_topics.yaml`, read by `aiworker_robot/camera_topics.py` |
 | ROS camera publisher (scene server side) | `sim/scripts/camera_publisher.py` |
 | launcher | `python -m aiworker_robot.serve [--port 8211] [--scene-port 9011] [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]`; sets `ROBOT_AGENT_ROS` itself (on for ros_topic cameras, off for http) |
 | API environment in the container | `sim/requirements/robot.txt`, installed by robot_body's `mk/sh/deps.sh` (`make install`): `/venv/aiworker_venv` |
+
+**Needs `robot_body`.** The skills, the adapter, the service and the launcher import it, so whatever imports them
+(robot_agent too) needs it on its python path. The skills use only `robot_body.skill` (standard library only).
 
 ## Run without docker (what was tested)
 
