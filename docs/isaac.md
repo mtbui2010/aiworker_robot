@@ -83,7 +83,7 @@ source written next to them). There are no humble pins on purpose (python 3.10):
 | file | what |
 |---|---|
 | `mk/issac.mk` | this robot's hooks of the shared run flow, `build-issac`, `check-issac` and the one-shot view's part of `terminate|status|logs`; variables the root Makefile must set are listed at its top (`DOCKER`, `SIM_CONTAINER`) |
-| robot_body `mk/isaac/setup_issac.sh` | in the container: makes or checks `/venv/issac_venv` (inside the container, not a mount), the shared setup script of every robot; `mk/isaac.mk` there holds the EULA, pins, GPU check and install size |
+| robot_body `mk/isaac/setup_issac.sh` | in the container: makes or checks `/venv/issac_venv` (a named volume shared by robots with the same pins), the shared setup script of every robot; `mk/isaac.mk` there holds the EULA, pins, GPU check and install size |
 | `sim/isaac/issac_view.py` | `--scene NAME` / `--mjcf FILE` / `--urdf FILE`: converts to USD, spawns on a ground plane, steps headless, writes `view.json` to `--out` (make: `$ISSAC_RUN_OUT/view/`); Isaac is imported inside `main()` only |
 | `sim/isaac/scene_source.py` | pure python: joint and item names an MJCF scene promises (includes resolved); the Isaac run and the tests compare against it |
 
@@ -112,6 +112,9 @@ What `issac_view.py` adds to make the result match MuJoCo:
 
 Not shared yet in this one-shot view (the live service has all of it, from the compiled model): the gripper-item contact and friction (not tuned for either simulator), the cameras (MuJoCo adds `head_cam`, `wrist_*_cam` in
 `scene_loader.py`; Isaac has none), the light and floor look, and the robot_agent bridge (the view has no API, only `view.json`).
+
+In the shared container format (container `aiworker_jazzy`, 2026-12-04) `make run SIM=issac` ended `RUNNING`; the
+numbers above were not measured again there.
 
 ## Not run
 

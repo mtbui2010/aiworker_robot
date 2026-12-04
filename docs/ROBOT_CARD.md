@@ -40,7 +40,7 @@ items:
       - "does not drive (no mobile base)"
       - "motion skills do not check for collisions"
       - "find by camera is measured with a fake detector only; without a detector card it reads the simulation's ground truth"
-      - "no real robot launcher; no live Isaac service"
+      - "no real robot launcher; Isaac in the shared container format: only its start was checked"
       - "variants ffw_sg2 and ffw_sh5 are skeletons"
   safety.limits: required
   safety.estop: required

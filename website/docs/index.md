@@ -114,5 +114,5 @@ Code: `sim/scripts/scene_loader.py`, `load_scene` (this version is not yet on Gi
 | 16 skills, 4 camera connections, shortcut buttons (`docs/api.md`) | no stop route, no collision check (`docs/motion_sim.md`) |
 | `pick` and `place` measured in MuJoCo, not on every item (`docs/pick_place.md`) | `tote` and `load` are wider than the gripper; no force or contact sensing |
 | profile of 19 joints, `sourced` / `assumed` labels | real-robot topics and camera poses are `assumed` |
-| container family `aiworker_<distro>` (`docs/containers.md`) | Isaac is view only: no API, no control (`docs/isaac.md`) |
+| container family `aiworker_<distro>` (`docs/containers.md`) | Isaac: live service `make run SIM=issac`; `make check SIM=issac` is view only (`docs/isaac.md`) |
 | | no VLA skill, no training data; see [Roadmap](roadmap.md) |

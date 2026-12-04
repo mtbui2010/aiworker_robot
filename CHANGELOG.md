@@ -1,5 +1,9 @@
 # Changelog
 
+## fw-design: stale statements
+- Docs only: a live Isaac service exists (card, site index), `issac_venv` is a named volume, the make dispatch is
+  robot_body's shared flow.
+
 ## fw-box: fw-int and main merged (needs robot_body `fw-box`)
 - `terminate`/`status`/`logs` end 1 with Docker's own words when Docker does not answer (robot_body `sim_guard.mk`).
 - Tests changed: `test_run_split.py` and `test_terminate_port.py` used `DOCKER=false` for "no container"; they now use
