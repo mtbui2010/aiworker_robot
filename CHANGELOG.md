@@ -1,5 +1,9 @@
 # Changelog
 
+## fw-api: make check-robot starts this service (not merged)
+- `aiworker_robot.service.card_service`; `scene_info` / `look` and the service use robot_body's public
+  `ServiceClient.fetch` and `loopback`. Tests added: `tests/test_card_service.py`.
+
 ## fw-api: service, launcher and site folder come from robot_body (not merged)
 - **Needs robot_body in the API's python** (the same blocker B1 as below: `serve.py` and `site.py` import it).
 - Repo copies removed: `HoldingGate` and the gripper holding (core), the service's own dispatcher and `POST /camera`

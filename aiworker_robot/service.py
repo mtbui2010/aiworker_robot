@@ -6,13 +6,15 @@ AiworkerService adds the routes this repo had before the unified API, as thin ad
   GET /health keeps `scene` and `sim_time` next to the unified keys.
 POST /camera/<name> (a JPEG) and holding still the lift under a straight line are robot_body's.
 """
+import sys
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from robot_body.backend.mujoco import RgbFrame
 from robot_body.door import motion_routes
 from robot_body.door.http_door import DEFAULT_CAMERA, pil_encode
 from robot_body.unified.api import RobotAPI
-from robot_body.unified.service import HttpError, RobotService, _loopback
+from robot_body.unified.service import HttpError, RobotService, loopback
 
 AiworkerAPI = RobotAPI  # gripper holding (held-still lift, commanded_width) is the core's
 
@@ -47,7 +49,7 @@ class AiworkerService(RobotService):
     CAMERA_FORMAT = 'jpeg'  # the picture inside POST /camera/<name>
 
     def __init__(self, api, world, motion=None, host='127.0.0.1', port=0):
-        if motion is not None and not _loopback(host):  # these routes command the robot
+        if motion is not None and not loopback(host):  # these routes command the robot
             raise ValueError('motion on the non-loopback host %r is refused: use 127.0.0.1' % host)
         self.world, self.motion = world, motion
         # without motion nothing can be commanded, so the cameras may be served to the network
@@ -85,3 +87,15 @@ class AiworkerService(RobotService):
         # motion_routes reads the body itself, with its own limit and content type rule
         body, status = motion_routes.post_reply(self.motion, path, request.headers, request.rfile)
         return status, body
+
+
+def card_service(api):
+    """The service as sim/scripts/scene_server.py builds it with MOTION=1, for make check-robot."""
+    scripts = str(Path(__file__).resolve().parents[1] / 'sim' / 'scripts')  # motion_provider lives there
+    if scripts not in sys.path:
+        sys.path.append(scripts)
+    import motion_provider  # noqa: PLC0415  (only the card needs it from here)
+
+    scene_file = getattr(api.driver, 'scene_file', None)  # the fake driver has no scene
+    world = SceneWorld(api.driver, Path(scene_file).stem if scene_file else '', api.declaration.variant)
+    return AiworkerService(api, world, motion_provider.MotionProvider(api))

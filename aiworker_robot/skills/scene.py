@@ -16,7 +16,7 @@ def scene_info(node=None, **params):
     """Read the scene: its name, cameras and graspable items."""
     client = _client()
     try:
-        info = client._expect(client._request('/scene'), ())  # any object will do
+        info = client.fetch('/scene')  # any object will do
     except MotionError as exc:  # down, refused, timeout, bad reply
         return fail('hw_fault', str(exc))
     return dict(info, isdone=True, msg='scene %s' % info.get('scene', '?'))
@@ -27,7 +27,7 @@ def look(node=None, camera='head_cam', **params):
     """Render one camera and report the image size (the picture itself is read via the camera API)."""
     client = _client()
     try:
-        frame = client._expect(client._request('/camera/%s' % camera, {}), ())  # the server reads a JSON body
+        frame = client.fetch('/camera/%s' % camera, {})  # the server reads a JSON body
     except MotionError as exc:
         if exc.status is None:  # no answer at all
             return fail('hw_fault', str(exc))
