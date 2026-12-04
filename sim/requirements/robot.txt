@@ -1,5 +1,7 @@
 # aiworker_venv: robot_agent's API and the robot software. The AI clients are added by robot_body's deps.sh.
 fastapi
+# fastapi 0.162+ imports opentelemetry-api and takes any newer one; with 1.46 every request fails (get_logger TypeError)
+opentelemetry-api>=1.44,<1.46
 uvicorn[standard]
 pydantic
 numpy

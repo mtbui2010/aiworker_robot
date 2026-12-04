@@ -39,6 +39,11 @@ class Requirements(unittest.TestCase):
                          f"setuptools<{pins['SETUPTOOLS_PIN']}"):
                 self.assertIn(line, text.splitlines(), distro)
 
+    def test_the_api_list_caps_opentelemetry(self):
+        # fastapi takes any newer opentelemetry-api; with 1.46 every request ends in a TypeError (HTTP 500)
+        lines = (REQUIREMENTS / "robot.txt").read_text().splitlines()
+        self.assertIn("opentelemetry-api>=1.44,<1.46", lines)
+
     def test_no_script_holds_a_list_or_a_setup_of_its_own(self):
         scripts = ROOT / "sim" / "scripts"
         for name in ("setup_api.sh", "setup_mujoco.sh"):
