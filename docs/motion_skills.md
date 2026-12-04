@@ -25,7 +25,9 @@ A target over a limit is rejected by the service (`code: unreachable`); nothing 
   facts in `profile/ffw_bg2.yaml`.
 - `blocked` cannot tell an object from another cause of a stop (the service only measures that the fingers stopped):
   check what is held (`grasp_succeed`). Closing again on a held object does not move, so it is reported as failed.
-- Collisions are not checked by these skills.
+- Collisions are not checked by these skills. The service aborts a move (`blocked`, "held joint ... was pushed")
+  when contact pushes a joint it does not command (robot_body docs/contract.md): from `ready`, lowering the lift
+  below about -0.23 m stops with the hands on the workbench (MuJoCo; `tests/test_lift_contact.py`).
 - `ready` (lift -0.1) is clear of every scene (`tests/test_start_clearance.py`); its arm joints at a LOWER lift are not:
   `movej ready` while the lift is down can push or knock over what is there (`init_arm` raises the lift first).
   `pick_ready` is the pose that is clear of the benches at every lift height.
