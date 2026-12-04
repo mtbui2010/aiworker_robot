@@ -1,4 +1,5 @@
 """connections.json across API starts: the site refreshes its own camera entries and keeps all others."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
 import tempfile
 import unittest
@@ -35,6 +36,18 @@ class SiteConnectionsTest(unittest.TestCase):
         self.assertEqual({entry['type'] for entry in ours}, {'http'})  # no ROS entry is left
         self.assertIn(':9222/', ours[0]['config']['url'])
         self.assertEqual(self.start(port=9222), again)  # nothing piles up
+
+    def test_the_ai_cards_and_their_dismissals_survive_a_restart(self):
+        card = {'type': 'visions', 'name': 'detector',  # as robot_agent saves a card: no agent name
+                'config': {'servers': [{'url': 'http://vision:1', 'model': 'grounded-sam'}]}}
+        legacy = [{'type': 'llm', 'name': 'llm_old', 'config': {'url': 'http://llm:1', 'model': 'm'}},
+                  {'type': 'stt', 'name': 'stt', 'config': {'url': 'http://stt:1'}}]
+        first = self.start()
+        self.path.write_text(json.dumps(first + [card] + legacy))
+        dismissed = self.path.with_name('ai_cards.json')
+        dismissed.write_text('{"migrated": true, "dismissed": ["stt"]}')
+        self.assertEqual(self.start()[len(first):], [card] + legacy)  # the site converts nothing
+        self.assertEqual(dismissed.read_text(), '{"migrated": true, "dismissed": ["stt"]}')
 
     def test_a_camera_entry_saved_without_an_agent_name_is_still_ours(self):
         old = [{'type': 'http', 'name': 'head_cam', 'config': {'url': 'http://old/camera/head_cam'}}]

@@ -1,4 +1,5 @@
 """The agent's Stop button reaches a running service command: the motion client sends POST /cancel."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import threading
 import unittest
 from unittest import mock

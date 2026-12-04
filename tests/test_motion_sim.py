@@ -2,6 +2,7 @@
 
 Needs mujoco, the robot model and robot_body (python of env kcare_mujoco or sim); skips elsewhere.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
 import math
 import os

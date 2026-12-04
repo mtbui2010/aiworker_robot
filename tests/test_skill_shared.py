@@ -1,4 +1,5 @@
 """The AI Worker on robot_body.skill (robot_body docs/api_contract.md): codes, W2, H5."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import sys
 import unittest

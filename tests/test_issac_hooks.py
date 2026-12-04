@@ -2,6 +2,7 @@
 
 A tiny Makefile includes mk/issac.mk and robot_body's mk/isaac.mk; the flow's own recipes are stubs.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import sys

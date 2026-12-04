@@ -2,6 +2,7 @@
 
 Same words as kcare_robot (USE_CURRENT, PYTHON, FORCE). Dry runs (`make -n`) plus the refusals, which exit before any pip.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import sys

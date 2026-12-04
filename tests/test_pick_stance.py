@@ -1,4 +1,5 @@
 """pick on a robot with a lift: it works from a declared stance (hands clear of the table), never from `ready`."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 
 from fake_arm import CLOSED_RAD, HOLD_RAD, FakeArm

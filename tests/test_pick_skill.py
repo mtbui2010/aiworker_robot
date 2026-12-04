@@ -1,4 +1,5 @@
 """pick and grasp_succeed against a fake robot: the call order, the grasp geometry and every failure path."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import math
 import sys
 import types

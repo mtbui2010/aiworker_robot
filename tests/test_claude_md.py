@@ -1,4 +1,5 @@
 """CLAUDE.md points to robot_body's design page, stays short and holds no outdated setup step."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 from pathlib import Path
 

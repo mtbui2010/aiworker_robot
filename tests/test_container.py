@@ -3,6 +3,7 @@
 The image, the compose file and the container script are robot_body's and are tested there; here: what this robot
 declares and what make hands to the shared script. Dry runs only: no docker.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import sys

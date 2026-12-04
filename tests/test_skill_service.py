@@ -3,6 +3,7 @@
 This is the wire contract end to end, without mujoco: codes come from the service, over-limit is rejected, the
 emergency stop reaches the service and is said by the next skill.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import sys
 import unittest

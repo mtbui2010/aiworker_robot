@@ -3,11 +3,18 @@
 Plain data, no imports: it loads without robot_agent.
 """
 
-# Which model on which AI-server connection, by role (robot_agent docs/server_warmup.md). `find` looks with the camera
-# when `detector` is declared; leave the role out and it answers from the simulation's ground truth.
-# assumed: the owner's choice for this robot (open vocabulary words)
-SERVER_CONFIGS = {
-    'detector': {'kind': 'visions', 'connection': 'visionserve', 'model': 'grounded-sam'},
+# The AI server cards of this robot (robot_agent docs/ai_cards.md): created at a location that does not have them; the
+# user then edits the lines in the dashboard. All on this machine. `find` looks with the camera while the `detector`
+# card exists; delete the card and it answers from the simulation's ground truth.
+# assumed: the owner's choice of models for this robot; the ports are the servers' usual ones
+AI_CARDS = {
+    'llm': {'kind': 'vlms', 'servers': [{'provider': 'ollama', 'url': 'http://127.0.0.1:11434',
+                                         'model': 'qwen3-vl:8b-instruct'}]},
+    'stt': {'kind': 'voices', 'servers': [{'url': 'http://127.0.0.1:8000',
+                                           'model': 'deepdml/faster-whisper-large-v3-turbo-ct2'}]},
+    # open vocabulary words
+    'detector': {'kind': 'visions', 'skills': ['find', 'pick'],
+                 'servers': [{'url': 'http://127.0.0.1:11435', 'model': 'grounded-sam'}]},
 }
 
 # What a vision `find` does and counts as seen (docs/pick_place.md, "find"). Only the two thresholds are required: an

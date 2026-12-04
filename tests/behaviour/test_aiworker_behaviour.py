@@ -6,9 +6,12 @@ The moved part is the left wrist roll. The world starts as the robot does, in th
 import sys
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests"))
+import offline_guard  # noqa: E402, F401  (first: the suite must not reach a running sim)
+
+import pytest  # noqa: E402
+
 sys.path.insert(0, str(ROOT))
 pytest.importorskip("mujoco")  # these need the engine
 pytest.importorskip("robot_body.unified")

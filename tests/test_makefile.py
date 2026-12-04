@@ -1,4 +1,5 @@
 """The Makefile picks the sim, ROS release and robot correctly and fails clearly (dry runs with DOCKER=echo: no docker)."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import tempfile

@@ -1,4 +1,5 @@
 """The motion and pick/place skills as robot_agent sees them: registered, declared, and verifiable by the core."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import importlib
 import unittest
 from pathlib import Path

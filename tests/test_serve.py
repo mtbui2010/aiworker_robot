@@ -1,4 +1,5 @@
 """The launcher: python -m aiworker_robot.serve starts robot_agent's API with the two skills and four cameras."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
 import os
 import socket
@@ -95,7 +96,8 @@ class ServeTest(unittest.TestCase):
 
     def test_connects_lists_the_four_cameras(self):
         names = {c['name'] for c in get(self.base + '/connects')}
-        self.assertEqual(names, {'overview', 'head_cam', 'wrist_l_cam', 'wrist_r_cam'})
+        cards = {'llm', 'stt', 'detector'}  # the declared AI cards are connections of the location too
+        self.assertEqual(names, {'overview', 'head_cam', 'wrist_l_cam', 'wrist_r_cam'} | cards)
 
 
 if __name__ == '__main__':

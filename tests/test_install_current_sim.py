@@ -4,6 +4,7 @@ No container, image, venv or docker command. Dry runs (`make -n`) plus the refus
 The robot list and the Isaac pins go through robot_body's pip_into.sh and setup_issac.sh (tested there);
 sim/scripts/install_pkgs.sh keeps what is the AI Worker's own: the MuJoCo list and the code link.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import unittest

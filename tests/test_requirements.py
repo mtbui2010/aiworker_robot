@@ -3,6 +3,7 @@
 robot_body's deps.sh installs them in the container; its pip_into.sh and install_pkgs.sh (mujoco) read the same
 files for USE_CURRENT=1.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import re
 import unittest
 from pathlib import Path

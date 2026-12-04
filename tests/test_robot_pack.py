@@ -1,4 +1,5 @@
 """The robot package for robot_agent: skill table, manifest (matches the profile), adapter, and the two real skills."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
 import threading
 import unittest

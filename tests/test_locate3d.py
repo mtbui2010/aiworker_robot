@@ -1,4 +1,5 @@
 """The object centre from the depth points inside a box: made-up scenes seen by a camera looking straight down."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 from unittest import mock
 

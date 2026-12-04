@@ -1,4 +1,5 @@
 """After a way down that failed, pick gets back above the object before it tries another tilt."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 
 from fake_arm import FakeArm

@@ -1,4 +1,5 @@
 """`make run` ends with RUNNING or FAILED (robot_body mk/run_verdict.mk); real make, a fake docker, short-lived listeners."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import signal
 import socket

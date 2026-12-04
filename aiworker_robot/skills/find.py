@@ -3,15 +3,18 @@
 `find(node=None, inputs='cube,block', camera='head_cam', look_down=True)` returns {'isdone', 'ok', 'code', 'msg', 'ins':
 {asked name:
 {'loc_3d', 'pose_3d', 'body', 'source'}}}: loc_3d = the object centre in metres in the base frame, body = the key of
-the object's grasp data. A `detector` role in SERVER_CONFIGS = vision on `camera` (_vision.py; entries also have box,
-score, count). No detector role = the scene server's GET /scene (simulation ground truth, `camera` not used). A
-detector that cannot be used is an error, never answered from the truth. Orientation is not reported (angles zero).
+the object's grasp data. A `detector` AI card = vision on `camera` (_vision.py; entries also have box, score, count;
+the result has `detector`, the card line that served). No detector card = the scene server's GET /scene (simulation
+ground truth, `camera` not used). A detector that cannot be used is an error, never answered from the truth.
+Orientation is not reported (angles zero).
 """
 from aiworker_robot.skills import _vision
 from aiworker_robot.skills._common import skill
 from aiworker_robot.skills.scene import scene_info
 
 SOURCE = 'sim_ground_truth'  # tells the reader that no perception was involved
+# said in every such answer, so an operator who deleted the card sees that no camera looked
+TRUTH_NOTE = ' (simulator ground truth, not the camera: no detector card)'
 PREFIX = 'pick_'             # scene convention: graspable bodies are named pick_*
 # errors of our own code (robot_agent's list of skill bugs); any other one means find could not look
 BUGS = (TypeError, NameError, AttributeError, ImportError, SyntaxError)
@@ -40,8 +43,9 @@ def _from_truth(names, camera):
     missing = [name for name, body in bodies.items() if not body]
     if missing:
         msg = 'find: %s not found; the scene has %s' % (', '.join(missing), ', '.join(sorted(items)) or 'no items')
-        return {'isdone': False, 'code': 'absent', 'msg': msg, 'ins': ins}
-    return {'isdone': True, 'msg': 'found %s' % ', '.join(names), 'ins': ins, 'camera': camera}
+        return {'isdone': False, 'code': 'absent', 'msg': msg + TRUTH_NOTE, 'ins': ins}
+    msg = 'found %s' % ', '.join(names) + TRUTH_NOTE
+    return {'isdone': True, 'msg': msg, 'ins': ins, 'camera': camera}
 
 
 def _flag(value, name):

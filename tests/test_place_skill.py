@@ -1,4 +1,5 @@
 """place against a fake robot: the call order, the release height and every failure path."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 
 from fake_arm import CLOSED_RAD, HOLD_RAD, FakeArm
