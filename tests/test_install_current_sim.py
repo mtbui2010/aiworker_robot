@@ -72,6 +72,7 @@ class InstallPkgsScript(unittest.TestCase):
         for pkg in ('fastapi', 'msgpack', 'Pillow'):
             self.assertIn(pkg, out)
         self.assertIn('aiworker_code.pth', out)
+        self.assertIn('robot_body', out)  # the skills and the e-stop hook import it
 
     def test_mujoco_lists_mujoco_with_the_pins_of_the_release_file(self):
         out = script('mujoco', 'ROS_DISTRO=humble').stdout

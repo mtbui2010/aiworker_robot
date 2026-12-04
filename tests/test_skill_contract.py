@@ -46,10 +46,17 @@ class Contract(FakeMotionTest):
 
 class Imports(unittest.TestCase):
     def test_importing_the_skills_loads_only_the_standard_library(self):
+        # robot_body is the one package outside the standard library: only its stdlib part, robot_body.skill
         code = ('import sys\n'
+                'before = set(sys.modules)\n'
                 'from aiworker_robot.skills import arm, grip, head, init, lift\n'
-                'extra = {"yaml", "numpy", "robot_agent", "robot_body", "mujoco"} & set(sys.modules)\n'
-                'assert not extra, extra\n')
+                'new = set(sys.modules) - before\n'
+                'ours = {"aiworker_robot", "robot_body"}\n'
+                'extra = {name.split(".")[0] for name in new} - set(sys.stdlib_module_names) - ours\n'
+                'assert not extra, extra\n'
+                'body = {name for name in new if name.startswith("robot_body.")}\n'
+                'wider = {name for name in body if name.split(".")[1] != "skill"}\n'
+                'assert not wider, wider\n')
         done = subprocess.run([sys.executable, '-c', code], cwd=str(ROOT), capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
 

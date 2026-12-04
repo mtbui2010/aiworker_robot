@@ -268,7 +268,7 @@ skills:
     effects: ["holding(?inputs)", "not found(?inputs)", "not hand_empty()"]
     verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed}]
     interruptible: false
-    errors: [absent, unreachable, grasp_failed, blocked, hw_fault, timeout, software]
+    errors: [absent, perception_unavailable, unreachable, grasp_failed, blocked, hw_fault, timeout, software]
     version: "1.1"
 
   - name: place
@@ -287,7 +287,7 @@ skills:
     # the gripper being empty does not prove the object is where it was wanted
     verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed, expect: false}]
     interruptible: false
-    errors: [absent, dropped, unreachable, blocked, hw_fault, timeout, software]
+    errors: [absent, perception_unavailable, dropped, grasp_failed, unreachable, blocked, hw_fault, timeout, software]
     version: "1.0"
 
   - name: grasp_succeed
@@ -299,5 +299,5 @@ skills:
     effects: []
     verify: []
     interruptible: true
-    errors: [hw_fault, software]
+    errors: [grasp_failed, hw_fault, software]
     version: "1.0"

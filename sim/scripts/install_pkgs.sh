@@ -24,7 +24,8 @@ ROS_DISTRO=${ROS_DISTRO:-humble}
 ENV_FILE=$HERE/../docker/ros/$ROS_DISTRO.env
 DRY=${DRY_RUN:-0}
 CODE=${AIWORKER_CODE:-$(cd "$HERE/../../.." && pwd)}
-REPOS=(robot_agent embodiplan aiworker_robot)     # each repo folder holds the package of the same name
+# each repo folder holds the package of the same name; the skills and the e-stop hook import robot_body
+REPOS=(robot_agent embodiplan aiworker_robot robot_body)
 # the packages robot_agent's API needs (the same list as setup_api.sh API_PIP)
 ROBOT_PKGS=(fastapi "uvicorn[standard]" pydantic numpy msgpack pyyaml Pillow requests
             "visionserve>=0.3,<0.4")  # the detector client a vision `find` calls through robot_agent

@@ -105,6 +105,30 @@ class TrialsTest(RetryCase):
         self.assertEqual(self.closes(), 1)
 
 
+class MissCodeTest(RetryCase):
+    """Every way a missed grasp ends carries the code robot_agent used to read off the words: grasp_failed, never
+    `software` (which would stop the run instead of recovering)."""
+
+    def code(self):
+        out = pick(inputs='cube')
+        self.assertIn('could not grasp', out['msg'])
+        return out['code']
+
+    def test_empty_after_every_lift(self):
+        self.robot.close_stops_at = CLOSED_RAD
+        self.assertEqual(self.code(), 'grasp_failed')
+
+    def test_fingers_that_never_settle(self):
+        self.robot.creeping = 100
+        self.assertEqual(self.code(), 'grasp_failed')
+
+    def test_never_settling_and_no_way_back_above(self):
+        self.robot.creeping = 100
+        self.robot.fail = lambda c: ('in the way' if c[0] == 'movel' and ('grip', 'left', 'close') in self.robot.calls
+                                     else None)
+        self.assertEqual(self.code(), 'grasp_failed')
+
+
 class GraspHeightTest(unittest.TestCase):
     def test_an_object_may_declare_how_deep_below_its_top_it_is_gripped(self):
         self.assertAlmostEqual(_grasp.grasp_offset({'top_m': 0.05}, 0.035), 0.015)
