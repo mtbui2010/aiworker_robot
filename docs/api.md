@@ -41,6 +41,31 @@ In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy).
   (`scene_loader.CachedRenderer`, about 1 ms a frame instead of 200 ms for a new renderer per frame); the HTTP routes still make
   a renderer per request, exactly as before.
 
+## RGB-D: `GET /rgbd?camera=<name>` (scene server)
+
+Colour, depth and camera model of **one** simulation instant (default `head_cam`; every camera of `/scene`):
+
+```
+{"camera": "head_cam", "width": 640, "height": 480, "sim_time": 12.34, "frame": "base_link",
+ "rgb": "<base64 JPEG>",
+ "depth": {"encoding": "zlib+float32le", "unit": "m", "data": "<base64>"},
+ "intrinsics": {"fx": 415.69, "fy": 415.69, "cx": 319.5, "cy": 239.5},
+ "camera_pose": {"pos": [x, y, z], "rot": [[..], [..], [..]]}}
+```
+
+- depth: row-major, top row first, metres along the optical axis (not along the ray); 0 = nothing there (sky).
+- pixel: u right, v down, whole numbers are pixel centres.
+- `camera_pose`: the camera in the base frame; the columns of `rot` are picture-right, picture-down and forward.
+- base frame: the one of tool poses, `movel` and `find`. `robot.yaml` names no base body, so it is the scene's world
+  (origin on the floor under the robot), the frame of `GET /scene` positions; `frame` is only its name.
+- errors, `{"error": ...}`: 404 unknown camera, 503 no frame (lost camera, renderer), 501 backend without depth.
+- skills: `scene.rgbd_shot(camera=...)`, then `_rgbd.depth_at(shot, u, v)` and
+  `_rgbd.back_project(u, v, depth_m, shot['intrinsics'], shot['camera_pose'])`.
+- a back-projected pixel is a point on the **visible surface**, not the object's centre that `/scene` and today's
+  `find` report (measured on `workbench_pick_place`: within 0.9 mm of the surface, 20 to 66 mm from the centre).
+- not for `SIM=issac` (501): its pictures come from RTX, and robot_body's Isaac world reads colour only. Support needs
+  a depth reader per render product in robot_body (`robot_body/unified/isaac/world.py`) and a live check.
+
 ## Dashboard buttons
 
 `configs/buttons.json` and `configs/button_groups.json` are the default shortcut buttons (groups Ready, Head, Lift, Arm L,

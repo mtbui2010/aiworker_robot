@@ -1,5 +1,11 @@
 # Changelog
 
+## vision-find: RGB-D shot of a sim camera (new route; `find` is unchanged)
+- Scene server `GET /rgbd?camera=`: colour, depth (m), intrinsics and camera pose in the base frame, all from one copy
+  of the world (docs/api.md). MuJoCo only; Isaac answers 501. The existing routes reply as before.
+- Skills: `scene.rgbd_shot()` (client, not a plan step), `_rgbd.depth_at()` and `_rgbd.back_project()`.
+- Test first: `tests/test_rgbd_math.py` (stdlib), `tests/test_rgbd_sim.py` (MuJoCo, EGL).
+
 ## unify: no command is sent while stopped (safety)
 - `MotionClient` sends no `POST /command` while robot_agent's emergency stop is latched (reply `estopped` / `estop`)
   or its run is cancelled (`canceled` / `cancelled`); before, the command went out and was cancelled after.
