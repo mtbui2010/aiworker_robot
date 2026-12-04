@@ -133,8 +133,8 @@ class PortBusyGuard(unittest.TestCase):
     """A stranger on the API or scene port of a run: asked on the host before the container starts a server."""
 
     def run_args(self, port, scene_port, *extra):
-        # DOCKER=echo and no install/download: only the host-side steps run, nothing touches a container
-        return ["run", "SIM=mujoco", "DOCKER=echo", "AUTO_INSTALL=0", "FETCH_MODELS=0", f"PORT={port}", f"SCENE_PORT={scene_port}", *extra]
+        # a fake ready container and no install/download: only the host-side steps run, nothing touches a container
+        return ["run", "SIM=mujoco", f"DOCKER={ROOT / 'tests' / 'ready_docker.sh'}", "AUTO_INSTALL=0", "FETCH_MODELS=0", f"PORT={port}", f"SCENE_PORT={scene_port}", *extra]
 
     def stranger(self, port=None):
         port = port or free_port()
@@ -200,8 +200,10 @@ class IsaacViewHasNoPort(unittest.TestCase):
     def test_terminate_issac_kills_the_pid_of_its_pid_file(self):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
-            fake_docker = Path(tmp) / "docker"  # `docker exec <container> bash -c CMD` -> runs CMD on the host
-            fake_docker.write_text('#!/bin/bash\nshift 2\nexec "$@"\n')
+            # the container runs; `docker exec <container> bash -c CMD` runs CMD on the host, other calls do nothing
+            fake_docker = Path(tmp) / "docker"
+            fake_docker.write_text('#!/bin/bash\n[ "$1" = container ] && { echo running; exit 0; }\n'
+                                   '[ "$1 $3 $4" = "exec bash -c" ] || exit 0\nshift 2\nexec "$@"\n')
             fake_docker.chmod(0o755)
             view = subprocess.Popen(["sleep", "60"])  # stands for issac_view.py
             self.addCleanup(view.wait)

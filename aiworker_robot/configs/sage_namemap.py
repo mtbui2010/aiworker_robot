@@ -1,4 +1,5 @@
 """Name map of the planner's abstract actions onto this robot's skills (read by NamemapAdapter)."""
+from ..skills._motion_client import MotionClient, MotionError
 
 SKILL_MAP = {  # abstract action -> skill name; the manifest wins when it names the action too
     'Observe': 'scene_info',
@@ -22,3 +23,11 @@ OBJECTS = {
     'red cylinder': {'words': 'red cylinder', 'body': 'pick_red_cyl_1'},
     'blue box': {'words': 'blue box', 'body': 'pick_blue_box_1'},
 }
+
+
+def health(node):
+    """The /health answer of the robot service."""
+    try:
+        return MotionClient().health()
+    except MotionError as exc:
+        return {'ok': False, 'error': str(exc)}

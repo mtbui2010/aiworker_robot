@@ -1,6 +1,6 @@
 """`make check SIM=issac` installs what is missing (like SIM=mujoco): dry runs with DOCKER=echo, the container script against a FAKE docker.
 
-The defaults of the Isaac pins are DATA in sim/docker/ros/jazzy.env (with their source); the command line wins over them.
+The defaults of the Isaac pins are DATA in robot_body's mk/isaac/pins.env; make hands them on; the command line wins.
 """
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
@@ -15,12 +15,13 @@ from test_container import FAKE_DOCKER, Fake  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTALL_PKGS = ROOT / "sim" / "scripts" / "install_pkgs.sh"
-SETUP = ROOT / "sim" / "isaac" / "setup_issac.sh"
-# the recorded defaults of jazzy.env (values with '=' and '[ ]' must survive the Makefile's env reader)
+# the shared defaults of jazzy (values with '=' and '[ ]' must survive make)
 SPEC = "isaacsim[all,extscache]==6.2.0.0"
 TORCH = "torch==2.11.0"
 TORCH_INDEX = "https://download.pytorch.org/whl/cu128"
 LAB = "isaaclab==3.0.0"
+PINS = {"ISSAC_SPEC": SPEC, "ISSAC_TORCH_SPEC": TORCH, "ISSAC_TORCH_INDEX": TORCH_INDEX, "ISSAC_LAB_SPEC": LAB,
+        "ISSAC_PYTHON": "3.12"}  # what make exports on jazzy
 
 
 def make(*args):
@@ -39,7 +40,7 @@ class EnsureStep(unittest.TestCase):
     def test_auto_install_0_drops_the_ensure_step(self):
         out = make("check", "SIM=issac", "ROS_DISTRO=jazzy", "AUTO_INSTALL=0").stdout
         self.assertNotIn("ensure-issac", out)
-        self.assertIn("setup_issac.sh check", out)  # the old check-only behaviour stays
+        self.assertIn("setup_issac.sh check", out)  # the check-only behaviour stays
 
     def test_the_dry_run_runs_no_docker(self):
         out = make("check", "SIM=issac", "ROS_DISTRO=jazzy").stdout
@@ -51,7 +52,7 @@ class EnsureStep(unittest.TestCase):
 
 @needs_body
 class Defaults(unittest.TestCase):
-    def test_jazzy_pins_come_from_the_release_file_with_equals_and_brackets_intact(self):
+    def test_jazzy_pins_come_from_the_shared_pins_with_equals_and_brackets_intact(self):
         out = make("check", "SIM=issac", "ROS_DISTRO=jazzy").stdout
         for text in (f'ISSAC_SPEC="{SPEC}"', f'ISSAC_TORCH_SPEC="{TORCH}"', f'ISSAC_TORCH_INDEX="{TORCH_INDEX}"',
                      f'ISSAC_LAB_SPEC="{LAB}"', 'ISSAC_PYTHON="3.12"'):
@@ -103,18 +104,18 @@ class EnsureScript(unittest.TestCase):
         fake = Fake(self, have=("image", "container", "venv_aiworker_venv", "venv_issac_venv"))
         r = fake.run("ensure-issac", ISSAC_SPEC="pkg==1")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(fake.first("setup_issac.sh"), -1)
-        self.assertEqual(fake.first("setup_api.sh"), -1)
+        self.assertEqual(fake.first("setup_issac.sh setup"), -1)
+        self.assertEqual(fake.first("setup_api.sh setup"), -1)
         self.assertNotIn("29 GB", r.stdout)
 
     def test_a_venv_where_import_isaaclab_fails_is_installed_again(self):
         fake = Fake(self, have=("image", "container", "venv_aiworker_venv", "venv_issac_venv", "isaaclab_broken"))
         fake.run("ensure-issac", ISSAC_SPEC="pkg==1")
-        self.assertNotEqual(fake.first("setup_issac.sh"), -1)
+        self.assertNotEqual(fake.first("setup_issac.sh setup"), -1)
 
-    def test_the_default_pins_come_from_the_release_file_when_unset(self):
+    def test_every_pin_given_by_make_reaches_the_setup_script(self):
         fake = Fake(self)
-        r = fake.run("ensure-issac")
+        r = fake.run("ensure-issac", **PINS)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         call = next(c for c in fake.calls if "setup_issac.sh" in c)
         for text in (f"ISSAC_SPEC={SPEC}", f"ISSAC_TORCH_SPEC={TORCH}", f"ISSAC_LAB_SPEC={LAB}", "ISSAC_PYTHON=3.12"):
@@ -141,8 +142,8 @@ class Pins(unittest.TestCase):
         return subprocess.run(["bash", str(INSTALL_PKGS), "issac", "python3"], capture_output=True, text=True,
                               env={**base, "DRY_RUN": "1", "ROS_DISTRO": "jazzy", **env})
 
-    def test_install_pkgs_uses_the_file_defaults_torch_first_then_isaac_then_lab(self):
-        r = self.pkgs()
+    def test_install_pkgs_installs_torch_first_then_isaac_then_lab(self):
+        r = self.pkgs(**PINS)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         out = r.stdout
         self.assertIn(TORCH, out)
@@ -161,11 +162,6 @@ class Pins(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("ISSAC_SPEC", r.stdout)
 
-    def test_setup_script_takes_the_python_default_from_the_file(self):
-        base = {k: v for k, v in os.environ.items() if not k.startswith("ISSAC_")}
-        r = subprocess.run(["bash", str(SETUP), "check"], capture_output=True, text=True,
-                           env={**base, "ROS_DISTRO": "jazzy", "SIM_ROOT": str(ROOT / "sim"), "VENV_ROOT": "/nonexistent_venv_root"})
-        self.assertIn("3.12", r.stdout)  # either "python 3.12 (= ISSAC_PYTHON)" or "ISSAC_PYTHON=3.12 but ..."
 
 
 if __name__ == "__main__":

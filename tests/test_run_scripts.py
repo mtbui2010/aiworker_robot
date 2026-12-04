@@ -13,6 +13,10 @@ import unittest
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent))  # the helper next to the tests
+from body_needed import body_folder  # noqa: E402
+
+
 def _can_make_venv():
     """True when `python3 -m venv` works here (Debian needs the python3-venv package)."""
     probe = subprocess.run(['python3', '-c', 'import ensurepip'], capture_output=True)  # same python the script uses
@@ -43,9 +47,15 @@ def port_open(port):
         return s.connect_ex(('127.0.0.1', port)) == 0
 
 
+def shared_lifecycle():
+    """run_scene.sh sources robot_body's sim_proc.sh. The tests give it fake container paths, so name the real file."""
+    body = body_folder()
+    return {'SIM_PROC_SH': str(body / 'mk' / 'sh' / 'sim_proc.sh')} if body else {}
+
+
 def run(script, *args, env=None):
     return subprocess.run(['bash', str(SCRIPTS / script), *args], capture_output=True, text=True,
-                          env=dict(os.environ, **(env or {})), timeout=120)
+                          env=dict(os.environ, **shared_lifecycle(), **(env or {})), timeout=120)
 
 
 class SetupApiTest(unittest.TestCase):
@@ -55,7 +65,7 @@ class SetupApiTest(unittest.TestCase):
         self.sim = Path(self.tmp.name) / 'sim'
         self.code = Path(self.tmp.name) / 'parent'  # stands for /aiworker_parent
         self.sim.mkdir()
-        for repo in ('robot_agent', 'embodiplan', 'aiworker_robot'):
+        for repo in ('robot_agent', 'embodiplan', 'aiworker_robot', 'robot_body'):
             (self.code / repo).mkdir(parents=True)
         self.env = {'SIM_ROOT': str(self.sim), 'VENV_ROOT': str(self.sim / 'venv'), 'AIWORKER_CODE': str(self.code), 'API_PIP': ''}  # '' = no pip, no network
 
@@ -65,13 +75,13 @@ class SetupApiTest(unittest.TestCase):
         self.assertIn('setup_api.sh setup', result.stdout)
 
     @unittest.skipUnless(_can_make_venv(), 'host python3 has no ensurepip (apt install python3-venv)')  # environment, not code
-    def test_setup_links_the_three_repos_with_a_pth_file_and_writes_nothing_into_them(self):
+    def test_setup_links_the_four_repos_with_a_pth_file_and_writes_nothing_into_them(self):
         result = run('setup_api.sh', 'setup', env=self.env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         pth = list((self.sim / 'venv' / 'aiworker_venv').glob('lib/python*/site-packages/aiworker_code.pth'))
         self.assertEqual(len(pth), 1)
         lines = pth[0].read_text().split()
-        self.assertEqual(sorted(Path(l).name for l in lines), ['aiworker_robot', 'embodiplan', 'robot_agent'])
+        self.assertEqual(sorted(Path(l).name for l in lines), ['aiworker_robot', 'embodiplan', 'robot_agent', 'robot_body'])
         for repo in self.code.iterdir():
             self.assertEqual(list(repo.iterdir()), [], 'nothing may be written into the code folders (no pip -e)')
 
@@ -201,6 +211,17 @@ class RunSceneTest(unittest.TestCase):
         result = run('run_scene.sh', 'start', env=dict(self.env, AIWORKER_CODE='/some/parent'))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('/some/parent/aiworker_robot', note.read_text().split(':'))
+
+    def test_the_api_loads_the_robot_body_named_for_both_servers(self):
+        """The skills and the e-stop hook import robot_body: without it on the path the API has neither."""
+        note = self.sim / 'api_pythonpath.txt'
+        self.make_venv()
+        venv_python = self.sim / 'venv' / 'aiworker_venv' / 'bin' / 'python'
+        venv_python.write_text('#!/bin/sh\nprintf %%s "$PYTHONPATH" > %s\nexec %s %s "$@"\n'
+                               % (note, sys.executable, self.fake))
+        result = run('run_scene.sh', 'start', env=dict(self.env, ROBOT_BODY_DIR='/some/body'))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('/some/body', note.read_text().split(':'))
 
     def test_the_scene_server_runs_with_mujoco_venv_and_refuses_without_it(self):
         self.make_venv()

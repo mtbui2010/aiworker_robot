@@ -33,13 +33,14 @@ class MujocoRun(unittest.TestCase):
         self.assertTrue((ROOT / "sim" / "scripts" / "run_scene.sh").is_file())
 
     def test_make_run_names_scripts_and_a_launcher_that_exist(self):
-        out = make_dry("ensure-mujoco", "run", "SIM=mujoco", "ROS_DISTRO=humble").stdout
+        out = make_dry("run", "SIM=mujoco", "ROS_DISTRO=humble").stdout
         self.assertIn("scripts/aiworker_container.sh", out)
         container = (ROOT / "sim" / "scripts" / "aiworker_container.sh").read_text()
         for script in ("setup_api.sh", "setup_mujoco.sh", "install_pkgs.sh"):  # the container script runs them inside the container
             self.assertTrue((ROOT / "sim" / "scripts" / script).is_file(), script)
-        for script in ("setup_api.sh", "setup_mujoco.sh"):
-            self.assertIn(script, container)
+        self.assertIn("setup", container)
+        for script in ("setup_api.sh", "setup_mujoco.sh"):  # the hooks name them (mk/container.mk)
+            self.assertIn(script, (ROOT / "mk" / "container.mk").read_text())
         self.assertIn("install_pkgs.sh robot", (ROOT / "sim" / "scripts" / "setup_api.sh").read_text())  # the one pip list
         self.assertIn("install_pkgs.sh", (ROOT / "sim" / "scripts" / "setup_mujoco.sh").read_text())
         self.assertTrue((ROOT / "aiworker_robot" / "serve.py").is_file())  # run_scene.sh starts python -m aiworker_robot.serve

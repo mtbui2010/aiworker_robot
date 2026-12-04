@@ -33,7 +33,15 @@ def background(command, pid_name):
 
 
 if args[:2] == ['container', 'inspect']:
-    print('running')
+    # a ready container: running, the release's image, the mounts of this checkout (the shared stale-mount check)
+    if '.Config.Image' in line:
+        print('aiworker:' + args[-1].rsplit('_', 1)[1])
+    elif '"/sim"' in line:
+        print(os.environ['FAKE_REPO'] + '/sim')
+    elif '"/aiworker_parent"' in line:
+        print(os.environ['FAKE_PARENT'])
+    else:
+        print('running')
 elif 'run_scene.sh start' in line and fake == 'ok':
     for name in ('PORT', 'SCENE_PORT'):
         port = [a for a in args if a.startswith(name + '=')][0].split('=')[1]
@@ -89,7 +97,8 @@ class RunVerdictTest(unittest.TestCase):
         """(exit code, output, the last line that is not make's own error line)."""
         skip = ('MAKEFLAGS', 'MAKELEVEL', 'ROBOT_RUN_SPEC', 'SIM', 'MOTION', 'API_HOST', 'RUN_VERDICT', 'OMNI_KIT_ACCEPT_EULA')
         env = {k: v for k, v in os.environ.items() if k not in skip}
-        env.update(FAKE=fake, FAKE_SIM=str(self.sim))
+        parent = next((w.split('=', 1)[1] for w in words if w.startswith('AIWORKER_PARENT=')), str(self.sim))
+        env.update(FAKE=fake, FAKE_SIM=str(self.sim), FAKE_REPO=str(ROOT), FAKE_PARENT=parent)
         command = ['make', *words, 'DOCKER=' + str(self.docker), 'AUTO_INSTALL=0', 'PY=' + sys.executable,
                    *([] if any(w.startswith('AIWORKER_PARENT=') for w in words) else ['AIWORKER_PARENT=' + str(self.sim)]),
                    'RUN_VERDICT_LOG_DIR=' + str(self.sim / 'logs')]
@@ -107,7 +116,7 @@ class RunVerdictTest(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertTrue(last.startswith('RUNNING aiworker mujoco: API http://127.0.0.1:%d, scene http://127.0.0.1:%d' % self.ports), output)
         self.assertIn('motion on (loopback only)', last)
-        self.assertIn('stop: make terminate %d %d' % self.ports, last)
+        self.assertIn('stop: make terminate-mujoco', last)
 
     def test_mujoco_motion_off_is_loopback_only_unless_a_host_is_given(self):
         _, output, last = self.mujoco('ok', 'MOTION=0')

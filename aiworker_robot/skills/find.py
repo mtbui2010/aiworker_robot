@@ -1,6 +1,7 @@
 """Where is an object: `find` follows the configuration. Stdlib only.
 
-`find(node=None, inputs='cube,block', camera='head_cam', look_down=True)` returns {'isdone', 'msg', 'ins': {asked name:
+`find(node=None, inputs='cube,block', camera='head_cam', look_down=True)` returns {'isdone', 'ok', 'code', 'msg', 'ins':
+{asked name:
 {'loc_3d', 'pose_3d', 'body', 'source'}}}: loc_3d = the object centre in metres in the base frame, body = the key of
 the object's grasp data. A running robot looks with `camera` and the `detector` AI card (_vision.py; entries also have
 box, score, count; the result has `detector`, the card line that served). A missing or unusable card is an error, never
@@ -8,12 +9,15 @@ answered from the truth. Only a bare script or test (no agent, no named robot) r
 (simulation ground truth, `camera` not used). Orientation is not reported (angles zero).
 """
 from aiworker_robot.skills import _vision
+from aiworker_robot.skills._common import skill
 from aiworker_robot.skills.scene import scene_info
 
 SOURCE = 'sim_ground_truth'  # tells the reader that no perception was involved
 # said in every such answer, so that the reader sees that no camera looked
 TRUTH_NOTE = ' (simulator ground truth, not the camera: no robot is running here)'
 PREFIX = 'pick_'             # scene convention: graspable bodies are named pick_*
+# errors of our own code (robot_agent's list of skill bugs); any other one means find could not look
+BUGS = (TypeError, NameError, AttributeError, ImportError, SyntaxError)
 
 
 def _body_for(name, items):
@@ -39,7 +43,7 @@ def _from_truth(names, camera):
     missing = [name for name, body in bodies.items() if not body]
     if missing:
         msg = 'find: %s not found; the scene has %s' % (', '.join(missing), ', '.join(sorted(items)) or 'no items')
-        return {'isdone': False, 'msg': msg + TRUTH_NOTE, 'ins': ins}
+        return {'isdone': False, 'code': 'absent', 'msg': msg + TRUTH_NOTE, 'ins': ins}
     msg = 'found %s' % ', '.join(names) + TRUTH_NOTE
     return {'isdone': True, 'msg': msg, 'ins': ins, 'camera': camera}
 
@@ -59,7 +63,7 @@ def _find(inputs, camera, look_down):
     asked = inputs.split(',') if isinstance(inputs, str) else list(inputs or [])
     names = [str(n).strip() for n in asked if str(n).strip()]
     if not names:
-        return {'isdone': False, 'msg': 'find: no object name given (inputs="cube,block")'}
+        return {'isdone': False, 'code': 'software', 'msg': 'find: no object name given (inputs="cube,block")'}
     detector = _vision.declared_detector()
     if detector is None:
         return _from_truth(names, camera)
@@ -77,6 +81,7 @@ def body_of_held(name):
         return None  # find itself reports what is wrong
 
 
+@skill
 def find(node=None, inputs=None, camera='head_cam', look_down=True, **params):
     """Locate the named objects; never raises. A vision look through the head camera tilts the head down first
     (the head only; look_down=false leaves it)."""
@@ -85,4 +90,6 @@ def find(node=None, inputs=None, camera='head_cam', look_down=True, **params):
     except _vision.VisionError as exc:
         return {'isdone': False, 'code': exc.code, 'msg': 'find: %s' % exc}
     except Exception as exc:  # a skill reports, it does not crash the run
-        return {'isdone': False, 'msg': 'find failed: %s: %s' % (type(exc).__name__, exc)}
+        # bad data from the camera, the detector or the scene is "could not look", never "not there"
+        code = 'software' if isinstance(exc, BUGS) else 'perception_unavailable'
+        return {'isdone': False, 'code': code, 'msg': 'find failed: %s: %s' % (type(exc).__name__, exc)}

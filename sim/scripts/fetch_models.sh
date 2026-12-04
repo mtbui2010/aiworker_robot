@@ -11,6 +11,7 @@ if [ "${1:-}" = "--check" ]; then
     [ -d "$DEST" ] && { echo "present: $DEST"; exit 0; } || { echo "missing: $DEST"; exit 1; }
 fi
 if [ ! -d "$DEST/.git" ]; then
+    echo "NOTICE: downloading the robot models: about 240 MB on disk, needs the network"
     mkdir -p "$SIM_DIR/third_party"
     git clone --depth 1 "$URL" "$DEST"                          # shallow: only the newest commit
 fi

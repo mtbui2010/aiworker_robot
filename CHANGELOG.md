@@ -11,6 +11,25 @@
 - Tests first: `test_find_vision.py` (`NotDeclaredTest`, one test in `BareScriptTest`). Existing tests changed there:
   `test_without_a_detector_card_the_scene_truth_answers_as_before` (replaced by the refusal tests) and
   `RealCoreTest.test_a_location_without_the_detector_card_has_no_detector` (now `..._is_not_configured`).
+- Golden traces `find`, `find_absent`, `pick_absent`: only the message changed, "no detector card" is now
+  "no robot is running here" (the one case left that answers from the truth).
+
+## fw-int: fw-run and fw-api together, on top of today's main (needs robot_body `fw-int`)
+- The API's venv links `robot_body` too (`setup_api.sh`, `install_pkgs.sh`), `run_scene.sh` puts
+  `ROBOT_BODY_DIR` first on the API's path, `make test` uses `ROBOT_BODY_DIR`. Without it the API had no skills
+  adapter and no e-stop hook. An existing container is relinked by the next `make run`.
+- `find` and `pick` keep main's behaviour inside the shared wrapper; `find` still accepts extra parameters;
+  every missed grasp carries `grasp_failed`; `pick` lists `perception_unavailable`; `find` lists no new code.
+- The user's dashboard connections are kept by robot_body's `launch.site.write_folder` (the copy here is gone).
+- Golden traces: seven cases changed on main (head tilt before a look, pick retries, higher block grip) were
+  recorded again from MAIN's code, not from the merged tree: `find_vision`, `find_vision_absent`,
+  `find_vision_bad_detection`, `find_vision_down`, `find_vision_no_depth`, `pick_empty_after_lift`, `place`.
+  The recorder's made-up picture is now a real coloured one (find checks the colour).
+- Old tests edited: `test_run_scripts` (four linked repos), `test_install_current_sim` (robot_body listed),
+  `test_serve` (`warmup_servers` is expected, it was subtracted). New: `test_make_test_path`, `MissCodeTest`.
+- Merged main again (ai-cards, no-live-sim guard): golden cases `find`, `find_absent`, `find_vision`,
+  `find_vision_absent`, `pick_absent` recorded again from MAIN's code; the recorder's "server down" address is now
+  a port it holds itself (the guard's refusal text would else be recorded); fw-int's test modules import the guard.
 
 ## ai-cards: `find` and `pick` use the `detector` AI card (behaviour change)
 - `configs/tasks.py` declares `AI_CARDS` (`llm`, `stt`, `detector`, all on this machine); `SERVER_CONFIGS` is gone. A
@@ -39,6 +58,96 @@
   head tilt stubbed), `test_locate3d.py` and `fake_detector.py` (round tops, joint prompt), `test_find_sim.py`
   (unknown bodies, no tilt without motion, block pick, hold judged 4 s later), `test_pick_skill.py` /
   `test_place_skill.py` (block grip height), `test_pick_hold_check.py` (one trial).
+## fw-run: review findings
+- `SIM_CONTAINER` names the container of every step (`AIWORKER_SIM_CONTAINER` still works).
+- The Isaac pip lines come from robot_body's `mk/isaac/pip_lines.sh`; sizes are said before the image build, the
+  mujoco venv and the model download; `make install SIM=issac` refuses a robot_body outside the mounted folder.
+- `make run` refuses a stale container before the model download.
+- Old tests edited: `tests/data/run_sim_dryrun.txt` recorded again. New: `tests/test_make_review.py`, and
+  `RunNeverStartsTheView` in `tests/test_issac_hooks.py` (replaces the removed run-never-starts-the-view test).
+
+## fw-run: the Isaac copies are gone (needs robot_body `fw-run`)
+- Removed `sim/isaac/setup_issac.sh`, `sim/isaac/gpu_free.sh`, the `ISSAC_*` lines of `jazzy.env`, the own
+  `run|terminate|status|logs` recipes of `mk/issac.mk` and its EULA and pin code: all are robot_body's.
+- `make check SIM=issac`, `build-issac` and `run SIM=issac` now use the same shared setup script (it also installs
+  mujoco, pyyaml and Pillow into `issac_venv`); robot_body must lie under `AIWORKER_PARENT`.
+- `install_pkgs.sh issac` run by hand (not through make) no longer has default pins.
+- Tests edited: test_issac_hooks (guard for the own recipes removed), test_isaac_files (targets, setup path; setup
+  script and run tests removed, covered by robot_body tests/isaac_mk and test_issac_live), test_issac_auto (pins are
+  passed in by hand runs; the setup script's own default test removed), test_issac_live (GpuFree runs the shared
+  script), tests/data/run_sim_dryrun.txt re-recorded.
+
+## fw-run: integration of the three lanes
+- `make run SIM=issac` stops a left-over one-shot view again (it holds the GPU); `make check SIM=issac` has its
+  recipe on the shared flow.
+- `make status SIM=issac` no longer prints the container state line or runs the Isaac setup check.
+- Tests edited: tests/data/run_sim_dryrun.txt re-recorded (new flow); test_run_split pins robot_body and drops the
+  caller's PYTHONPATH and ROS_DISTRO, and names this checkout `<REPO>`; test_run_scripts names the shared
+  sim_proc.sh for scripts run with made-up container paths.
+
+## fw-run-a: make run|terminate|status|logs|check come from robot_body's shared run flow
+- Behaviour: `SIM=issac` picks jazzy; `make check` without SIM runs the MuJoCo one-shot; the stop sentence is
+  `make terminate-<mode>`; `AUTO_INSTALL=0` only looks (a stopped container is not started); our previous sim is
+  stopped after the container step, before the port guard. `make install` is robot_body's recipe.
+- The target `ensure-mujoco` is gone (`make run` calls the container script).
+- Old tests edited: test_makefile (AUTO_INSTALL=0 looks with check-mujoco; the missing-container sentence is the
+  container script's; install verbs install[-mode]), test_install_env (same verb), test_integration (no
+  ensure-mujoco; setup script names are in mk/container.mk), test_sim_ctl_shared (guarded recipes moved to
+  robot_body), test_terminate_port (a ready fake docker tests/ready_docker.sh instead of echo; the view-pid fake
+  answers inspect), test_run_verdict (fake docker answers image and mounts; stop sentence).
+- Not updated yet: tests/data/run_sim_dryrun.txt (record again once the whole flow is merged).
+## fw-run: SIM=issac declares the hooks of the shared run flow
+- `mk/issac.mk`: setup, sim call, ports, model download, check and folder refusal for robot_body's flow. When the
+  Makefile puts `issac` in `SIM_FLOW_MODES`, its own run/terminate/status/logs recipes are left out; terminate,
+  status and logs still cover the one-shot view. Without it nothing changes.
+## fw-run (c): the container and server scripts are robot_body's (needs robot_body `fw-run`)
+- `sim/scripts/aiworker_container.sh` only sets this robot's values and calls robot_body's `mk/sh/container.sh`;
+  `run_scene.sh` uses `mk/sh/sim_proc.sh`.
+- Behaviour change: a container that mounts another checkout (or lacks `/aiworker_parent`) is now refused, not warned
+  about; `RECREATE=1` recreates it, also when nothing is stale. A venv is judged by its setup script's `check`.
+- A server that hangs at start is stopped (it stayed behind without a pid file).
+## fw-api: main merged in, review findings fixed (not merged)
+- Main's `GET /rgbd` and vision `find` are in. `/rgbd` is a `routes()` entry; `scene.rgbd_shot()` uses the shared
+  client (so: no environment proxy, no redirects) and, like every answer, has `ok` and `code`. Its messages stay.
+- Every failure of `find` has a code (api_contract.md R10): data it cannot read from the camera, detector or scene is
+  `perception_unavailable` (robot_agent waits and tries again; main read many of these as "not seen"); a
+  programming error is `software`. `rgbd_shot` failures: api_contract.md R11. Manifest `errors` of `pick` and
+  `place` add `perception_unavailable` (they pass on `find`'s code).
+- **robot_agent reads "unknown" before, "software" now**, so it ends the run instead of checking and replanning, for:
+  `arm_joints_bad_arm`, `dlift_no_inputs`, `find_nothing_asked`, `grip_no_inputs`, `init_arm_full_hand`,
+  `moveh_unknown_name`, `movej_misspelt`, `movej_nothing`, `pick_bad_arm` (cases of `tests/skill_golden.py`). So
+  `InitArm` refused while a hand is full now ends the run (R6).
+- Decided: the skills may import `robot_body` at load time, its stdlib part `robot_body.skill` only. Whatever imports
+  an aiworker skill (robot_agent too) needs `robot_body` importable; the venv link is still open (blocker B1 below).
+- Tests edited: `test_skill_contract.py` `Imports` (allows `robot_body.skill`; now refuses every other package
+  outside the standard library, not just five names, and the rest of `robot_body`); `test_rgbd_math.py` `Client`
+  (mocks the shared client; the refusal answer has `ok` and `code`); `test_skill_golden.py` ("unknown" may become
+  "software" only for the cases above); `test_skill_shared.py` `FailureCodes` leaves out the `rgbd_shot` cases (not
+  a manifest skill). Golden cases added for `/rgbd` and vision `find`, recorded from main.
+
+## fw-api: make check-robot starts this service (not merged)
+- `aiworker_robot.service.card_service`; `scene_info` / `look` and the service use robot_body's public
+  `ServiceClient.fetch` and `loopback`. Tests added: `tests/test_card_service.py`.
+
+## fw-api: service, launcher and site folder come from robot_body (not merged)
+- **Needs robot_body in the API's python** (the same blocker B1 as below: `serve.py` and `site.py` import it).
+- Repo copies removed: `HoldingGate` and the gripper holding (core), the service's own dispatcher and `POST /camera`
+  code (core `routes()`), the camera-kind / ROS switch / uvicorn and site-folder code (`robot_body.launch`).
+- Behaviour changes (api_contract.md): a foreign `Origin` may not POST for a picture while motion is on (S4);
+  `/snapshot.png` and `POST /camera` refuse a frame older than declared (S3); `--scene-port` wins, else
+  `AIWORKER_SCENE_URL`, else 9011, and the http cameras follow that address (V2); http camera connections carry
+  `agent_name` (V4).
+- Tests added: `tests/test_service_shared.py`. No existing test edited.
+
+## fw-api: skill client, wrapper, result and stop hooks come from robot_body (not merged)
+- **Do not merge before the venv links robot_body** (`sim/scripts/setup_api.sh`, `install_pkgs.sh`; robot_body
+  docs/api_contract.md B1): without it the skills and the adapter (e-stop hook) do not load.
+- Behaviour changes (api_contract.md): every result and hook answer has `ok` and `code`; `pick` / `place` refuse a
+  misspelt parameter; no environment proxy, no redirects; a command that fails after it may have left is cancelled;
+  a failed cancel after a timeout is said so; an empty hand in `grasp_succeed` is `grasp_failed`; the namemap has
+  `health()`; manifest `errors`: `grasp_failed` (grasp_succeed, place), `hw_fault` (find).
+- Tests edited: `tests/test_skill_golden.py` loses the expected-failure mark.
+- `tests/test_skill_contract.py` `Imports` was red on this commit; decided in the top entry.
 
 ## vision-find: `find` looks with the camera when a detector is declared (behaviour change)
 - New `configs/tasks.py`: `SERVER_CONFIGS` role `detector` (visions, connection `visionserve`, model

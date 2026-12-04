@@ -353,15 +353,16 @@ class MakeRun(unittest.TestCase):
             self.assertIn('run_scene.sh %s' % word, out, goal)
 
 
+@needs_body
 class GpuFree(unittest.TestCase):
-    """sim/isaac/gpu_free.sh: Isaac starts only when no other compute process (than speaches, ollama) holds the GPU."""
+    """robot_body's mk/isaac/gpu_free.sh: Isaac starts only when no other compute process (than speaches, ollama) holds the GPU."""
 
     def check(self, listed, **env):
         with tempfile.TemporaryDirectory() as folder:
             tool = Path(folder) / 'nvidia-smi'
             tool.write_text('#!/bin/sh\nprintf "%s"\n' % listed)
             tool.chmod(0o755)
-            return subprocess.run(['bash', str(ROOT / 'sim' / 'isaac' / 'gpu_free.sh')], capture_output=True, text=True,
+            return subprocess.run(['bash', str(body_folder() / 'mk' / 'isaac' / 'gpu_free.sh')], capture_output=True, text=True,
                                   env={**os.environ, 'NVIDIA_SMI': str(tool), **env})
 
     def test_speaches_and_ollama_are_allowed(self):

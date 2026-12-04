@@ -1,10 +1,10 @@
 #!/bin/bash
 # sim/scripts/setup_api.sh [setup|check]   inside the container: make (setup) or only check (check) aiworker_venv, the Python
-# environment of the robot software (robot_agent, aiworker_robot, embodiplan): the sim API runs in it (the scene server uses mujoco_venv).
+# environment of the robot software (robot_agent, aiworker_robot, embodiplan, robot_body): the sim API runs in it (the scene server uses mujoco_venv).
 # It lives in the container's own filesystem: $VENV_ROOT/aiworker_venv (VENV_ROOT, default /venv), never in a mounted folder.
 #
 # setup: create the venv (with the system packages visible: rclpy), pip install the robot packages with install_pkgs.sh robot (the ONE
-#        list of pip packages; it also links the three code folders found in $AIWORKER_CODE, default /aiworker_parent, the parent of the
+#        list of pip packages; it also links the four code folders found in $AIWORKER_CODE, default /aiworker_parent, the parent of the
 #        checkout mounted read-only, into the venv with one .pth file: nothing is written into the repos).
 # check: exit 0 when the venv exists, imports what the API needs and links the code; else 1 with the command that fixes it.
 # Needs the network for pip only (API_PIP="" skips pip). Idempotent: what exists is kept.
@@ -20,7 +20,7 @@ VENV=${VENV_ROOT:-/venv}/aiworker_venv
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 INSTALL_PKGS=$HERE/install_pkgs.sh                       # the one source of the pip lists (kind robot)
 VENV_PY=$VENV/bin/python
-REPOS=(robot_agent embodiplan aiworker_robot)            # the repo folders; each holds the package of the same name
+REPOS=(robot_agent embodiplan aiworker_robot robot_body) # the repo folders; each holds the package of the same name
 PIP_ON=1; [ -z "${API_PIP-unset}" ] && PIP_ON=0          # API_PIP set to an empty value = no pip (tests, offline)
 IMPORTS=${API_IMPORTS:-fastapi uvicorn pydantic msgpack yaml PIL visionserve}
 MISS=()

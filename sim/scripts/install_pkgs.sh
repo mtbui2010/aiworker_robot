@@ -2,10 +2,11 @@
 # sim/scripts/install_pkgs.sh <kind> <python>   install the pip packages of one kind into the given python (no venv, no docker here).
 #   kind = robot   the robot software: what setup_api.sh pip-installs for the API, plus the code folders linked with one .pth file
 #          mujoco  the MuJoCo sim tools: what sim/docker/Dockerfile.sim pip-installs (pins from sim/docker/ros/<ROS_DISTRO>.env)
-#          issac   Isaac Lab (torch, Isaac Sim, Isaac Lab), by the rules of sim/isaac/setup_issac.sh: ISSAC_SPEC (+ ISSAC_TORCH_SPEC,
-#                  ISSAC_TORCH_INDEX, ISSAC_LAB_SPEC): given, else the recorded defaults of the release file (jazzy.env); see the notes below
+#          issac   Isaac Lab (torch, Isaac Sim, Isaac Lab), for `make install SIM=issac USE_CURRENT=1`: ISSAC_SPEC (+ ISSAC_TORCH_SPEC,
+#                  ISSAC_TORCH_INDEX, ISSAC_LAB_SPEC): from make (robot_body mk/isaac.mk); see the notes below
 # The caller (make install, or the container steps) chooses the python and creates any venv; this script only installs into it.
-# This file is the ONE source of the package lists (the Makefile and the container venv steps call it).
+# This file is the ONE source of the robot and mujoco lists (the Makefile and the container venv steps call it);
+# the Isaac pip lines are robot_body's mk/isaac/pip_lines.sh (ROBOT_BODY_DIR, else importable, else next door).
 # Env: ROS_DISTRO (humble), DRY_RUN=1 (print the commands, run nothing, touch nothing), AIWORKER_CODE (folder that holds the
 #      repos robot_agent, embodiplan, aiworker_robot; default the parent folder of this checkout), ISSAC_SPEC, ISSAC_PYTHON.
 # The robot repos are linked with aiworker_code.pth in the python's site-packages (same mechanism as setup_api.sh): nothing is
@@ -23,8 +24,8 @@ ROS_DISTRO=${ROS_DISTRO:-humble}
 ENV_FILE=$HERE/../docker/ros/$ROS_DISTRO.env
 DRY=${DRY_RUN:-0}
 CODE=${AIWORKER_CODE:-$(cd "$HERE/../../.." && pwd)}
-REPOS=(robot_agent embodiplan aiworker_robot)     # each repo folder holds the package of the same name
-NV_INDEX=https://pypi.nvidia.com
+# each repo folder holds the package of the same name; the skills and the e-stop hook import robot_body
+REPOS=(robot_agent embodiplan aiworker_robot robot_body)
 # the packages robot_agent's API needs (the same list as setup_api.sh API_PIP)
 ROBOT_PKGS=(fastapi "uvicorn[standard]" pydantic numpy msgpack pyyaml Pillow requests
             "visionserve>=0.3,<0.4")  # the detector client a vision `find` calls through robot_agent
@@ -65,30 +66,25 @@ install_mujoco() {
         "scipy<$(env_value SCIPY_PIN)" lxml pyyaml imageio imageio-ffmpeg rtree
 }
 
-# the Isaac pins: a value given (command line, environment) wins, else the recorded default of the release file (jazzy.env, with its source)
-load_issac_pins() {
-    local k
-    for k in ISSAC_SPEC ISSAC_PYTHON ISSAC_TORCH_SPEC ISSAC_TORCH_INDEX ISSAC_LAB_SPEC; do
-        [ -n "${!k:-}" ] || printf -v "$k" '%s' "$(env_value "$k")"
+# the shared list of the Isaac pip lines, from the robot_body given, else the importable one, else next door
+load_isaac_pip_lines() {
+    local found dir
+    found=$(python3 -c 'import os, importlib.util as u; s = u.find_spec("robot_body"); print(os.path.dirname(os.path.dirname(s.origin)) if s and s.origin else "")' 2>/dev/null || true)
+    for dir in "${ROBOT_BODY_DIR:-}" "$found" "$HERE/../../../robot_body"; do
+        # shellcheck disable=SC1091
+        if [ -n "$dir" ] && [ -f "$dir/mk/isaac/pip_lines.sh" ]; then . "$dir/mk/isaac/pip_lines.sh"; return 0; fi
     done
-}
-
-# one pip line per package group, in the order Isaac Lab needs: torch (its own index), Isaac Sim, then Isaac Lab (both with the NVIDIA index)
-pip_issac_lines() {
-    if [ -n "$ISSAC_TORCH_SPEC" ] && [ -n "$ISSAC_TORCH_INDEX" ]; then pip_run "$ISSAC_TORCH_SPEC" --index-url "$ISSAC_TORCH_INDEX"
-    elif [ -n "$ISSAC_TORCH_SPEC" ]; then pip_run "$ISSAC_TORCH_SPEC"; fi
-    pip_run "$ISSAC_SPEC" --extra-index-url "$NV_INDEX"
-    if [ -n "$ISSAC_LAB_SPEC" ]; then pip_run "$ISSAC_LAB_SPEC" --extra-index-url "$NV_INDEX"; fi
+    echo "[install_pkgs] issac: robot_body's mk/isaac/pip_lines.sh not found: set ROBOT_BODY_DIR"; exit 1
 }
 
 install_issac() {
-    load_issac_pins
+    load_isaac_pip_lines
     if [ -z "$ISSAC_SPEC" ]; then
-        echo "[install_pkgs] issac: ISSAC_SPEC is not set and $ENV_FILE has no default (Isaac Lab is jazzy only): nothing installed"; exit 1
+        echo "[install_pkgs] issac: ISSAC_SPEC is not set (make fills it from robot_body's pins; Isaac Lab is jazzy only): nothing installed"; exit 1
     fi
     if [ "$DRY" = 1 ]; then
         echo "[install_pkgs] check: python is ${ISSAC_PYTHON:-any version} and does not see system site packages (else refused)"
-        pip_issac_lines; return 0
+        isaac_pip_lines pip_run; return 0
     fi
     local have sys
     have=$("$PYBIN" -c 'import sys; print("%d.%d" % sys.version_info[:2])')
@@ -101,7 +97,7 @@ install_issac() {
         echo "[install_pkgs] issac: $PYBIN is not an isolated venv (system site packages visible, or not a venv): Isaac Lab must not share them"
         echo "                make one first: python$have -m venv <dir>, then PYTHON=<dir>/bin/python make install SIM=issac ISSAC_SPEC=..."; exit 1
     fi
-    pip_issac_lines
+    isaac_pip_lines pip_run
 }
 
 "install_$KIND"

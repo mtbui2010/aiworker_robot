@@ -165,6 +165,17 @@ class RefusalTest(VisionCase):
             self.failed(find(inputs='cube'), 'cancelled', 'cancelled')
         self.assertEqual(self.detector.calls, [])
 
+    def test_a_detection_that_cannot_be_read_means_find_could_not_look(self):
+        found = seen('red cube', [0, 0, 1, 1], 0.9)
+        found.bbox = [1.0, 2.0]  # two numbers, not four
+        self.detector.answer = lambda words, image: [found]
+        # not 'software' (robot_agent would stop the run) and not "not seen" (nothing was judged)
+        self.failed(find(inputs='cube'), 'perception_unavailable', 'find failed: ValueError')
+
+    def test_a_programming_error_inside_find_is_software(self):
+        with mock.patch.object(find_module._vision, 'look', side_effect=AttributeError('no such thing')):
+            self.failed(find(inputs='cube'), 'software', 'find failed: AttributeError')
+
     def test_pick_does_not_move_when_nothing_is_seen(self):
         self.boxes = {}
         out = pick(inputs='cube')
@@ -265,6 +276,19 @@ class BareScriptTest(VisionCase):
         with mock.patch.dict(os.environ, ROBOT_SKILLS_PKG='aiworker_robot'):
             out = find(inputs='cube')
         self.assertEqual((out['isdone'], out['code']), (False, 'perception_unavailable'), out)
+
+
+class DeclaredCodesTest(VisionCase):
+    def test_pick_and_place_declare_the_code_a_failed_look_gives_them(self):
+        import yaml  # noqa: PLC0415  (only this test reads the manifest)
+
+        manifest = yaml.safe_load((Path(find_module.__file__).parents[1] / 'configs' / 'manifest.yaml').read_text())
+        errors = {spec['name']: spec['errors'] for spec in manifest['skills']}
+        self.detector.broken = 'unknown connection'
+        self.robot.gripper['right'] = 0.0
+        self.assertIn(pick(inputs='cube')['code'], errors['pick'])
+        self.robot.gripper['left'] = HOLD_RAD
+        self.assertIn(place(inputs='block>>cube')['code'], errors['place'])
 
 
 class RobotDataTest(unittest.TestCase):
