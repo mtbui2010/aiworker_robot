@@ -335,12 +335,23 @@ def _lower_and_release(robot, arm, release, angles, approach, data):
         raise _Failed('the object is still in the gripper of the %s arm' % arm)
 
 
+def _need_detector():
+    """End a skill when the robot has no `detector` card, also where it would not have to look."""
+    try:
+        _vision.declared_detector()
+    except _vision.NotConfigured as err:
+        raise _Failed('find: %s' % err, err.code) from err
+    except _vision.VisionError:
+        pass  # another card trouble: find reports it where a look is needed
+
+
 def _place(inputs, arm, approach):
     """The place sequence; the target is resolved before anything moves."""
     data = _grasp.facts()
     arm = _check_arm(arm, _grasp.ARMS + ('auto',))
     approach = _grasp.number('approach', approach, 0.0, 0.5)
     obj, target = _grasp.parse_place_inputs(inputs)
+    _need_detector()  # before anything moves
     obj_body = (body_of_held(obj) or _locate(obj)['body']) if obj else None
     robot = _primitives()
     side = _holding_arm(robot, arm, obj_body, data)

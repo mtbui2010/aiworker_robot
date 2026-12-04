@@ -234,12 +234,12 @@ skills:
 
   - name: find
     action: Find
-    description: "Where objects are (3D centre): by the head camera and the detector AI card when there is one (the head tilts down first), else the simulation's truth."
+    description: "Where objects are (3D centre), by the head camera and the detector AI card (the head tilts down first); without the card: not configured."
     params:
       type: object
       properties:
         inputs: {type: string, description: "object name(s), comma separated (cube, cylinder, block, red cylinder, blue box)"}
-        camera: {type: string, default: head_cam, description: "the camera looked through; not used by ground truth"}
+        camera: {type: string, default: head_cam, description: "the camera looked through"}
         look_down: {type: boolean, default: true, description: "tilt the head (head only) before looking through head_cam"}
       required: [inputs]
     pre: []
@@ -248,7 +248,7 @@ skills:
     verify: [{kind: symbolic}]
     interruptible: true
     errors: [absent, perception_unavailable, unsupported, cancelled, estop, hw_fault, software]
-    version: "1.2"
+    version: "1.3"
 
   - name: pick
     action: Pick
@@ -268,8 +268,8 @@ skills:
     effects: ["holding(?inputs)", "not found(?inputs)", "not hand_empty()"]
     verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed}]
     interruptible: false
-    errors: [absent, unreachable, grasp_failed, blocked, hw_fault, timeout, software]
-    version: "1.2"
+    errors: [absent, unsupported, unreachable, grasp_failed, blocked, hw_fault, timeout, software]
+    version: "1.3"
 
   - name: place
     action: Place
@@ -287,8 +287,8 @@ skills:
     # the gripper being empty does not prove the object is where it was wanted
     verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed, expect: false}]
     interruptible: false
-    errors: [absent, dropped, unreachable, blocked, hw_fault, timeout, software]
-    version: "1.0"
+    errors: [absent, unsupported, dropped, unreachable, blocked, hw_fault, timeout, software]
+    version: "1.1"
 
   - name: grasp_succeed
     action: Verify

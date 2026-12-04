@@ -21,7 +21,7 @@
 |---|---|---|
 | `scene_info` | scene name, cameras, graspable items | scene server |
 | `look` (`camera`, default `head_cam`) | renders one camera, reports the image size only; the picture comes through the camera streams | scene server |
-| `find` (`inputs=cube,cylinder`) | object centres: by the head camera and the `detector` AI card (visionserve) when that card exists (the default), else the simulator's ground truth; no orientation | scene server |
+| `find` (`inputs=cube,cylinder`) | object centres: by the head camera and the `detector` AI card (visionserve) (declared by default; without it the skill answers "not configured"); no orientation | scene server |
 | `arm_joints`, `arm_pose` | read 7 joint angles, or the tool pose | motion on |
 | `movej`, `movel`, `movet` | move joints; move the tool on a straight line in the base or tool frame | motion on |
 | `grip`, `lift`, `dlift`, `moveh` | gripper, lift height, lift by a step, head | motion on |
@@ -113,6 +113,6 @@ The door needs `robot_body` on the path (`ROBOT_BODY_DIR`). With motion on, the 
 
 - **No real robot.** `make run` without `SIM` refuses.
 - **No ROS bridge for the joints.** ROS carries the camera images only; joint states and moves go over HTTP. `GET /scene` says `"ros_bridge": false`.
-- **No vision.** `find` reads the simulator.
+- **Vision is MuJoCo only.** `find` needs the `detector` AI card and depth; it does not read the simulator's positions.
 - **Isaac has no API**: [Containers and Isaac](containers.md).
 - The names of the camera topics are `assumed`; the real robot's topics are not in the repo's documents.

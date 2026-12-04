@@ -52,7 +52,7 @@ The skill table (`aiworker_robot/configs/skills_config.py`, newer entries not ye
 |---|---|
 | look at the scene | `scene_info`, `look` |
 | move the robot | `arm_joints`, `arm_pose` (read only), `movej`, `movel`, `movet`, `grip`, `lift`, `dlift`, `moveh`, `init_arm` |
-| find | `find` (positions from the simulator itself, not vision) |
+| find | `find` (head camera and the `detector` AI card) |
 | handle objects | `pick`, `place`, `grasp_succeed` |
 
 Each is a plain function that returns `{'isdone': bool, 'msg': str, ...}`. They use only the Python standard library and talk HTTP to the scene server. One of the first two:

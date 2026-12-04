@@ -2,8 +2,7 @@
 
 Needs the scene server with `MOTION=1` (docs/motion_sim.md).
 
-- `find::inputs=cube,cylinder`: where the objects are; with a detector card by the camera, else from the sim's truth
-  ("find" below).
+- `find::inputs=cube,cylinder`: where the objects are, by the camera and the `detector` card ("find" below).
 - `pick::inputs=cube` (`arm=auto|left|right`, `approach`, `lift_height`, `pitch=auto|0..90`): stance (a robot with a lift:
   pose `pick_ready`, lift at the bottom; without a lift: `ready`), open, above, down, close, lift, wait `hold_check_s`, check.
   `grasp_succeed` = a close command stopped short on something (`arm=auto` asks both hands). When the way down fails,
@@ -16,20 +15,21 @@ Needs the scene server with `MOTION=1` (docs/motion_sim.md).
   The release height follows where the held object is seen to hang, when that is near the aimed grasp.
 - Numbers and their sources: `aiworker_robot/configs/grasp.json` (object sizes follow the scene files).
 
-## find: vision or sim truth (the configuration decides)
+## find: the camera and the `detector` card
 
-The AI card `detector` (robot_agent `docs/ai_cards.md`; declared in `AI_CARDS`, `configs/tasks.py`, and edited in the
-dashboard) decides:
+A running robot (an agent runs, or `ROBOT_SKILLS_PKG` names the robot) finds only with the AI card `detector`
+(robot_agent `docs/ai_cards.md`; declared in `AI_CARDS`, `configs/tasks.py`, edited in the dashboard):
 
-| `detector` card | `find` answers from | entry |
+| `detector` card | `find` answers | entry |
 |---|---|---|
-| exists (the default) | the camera (`head_cam`, parameter `camera`) and the card's server; `source: vision` | `loc_3d`, `pose_3d`, `body`, `source`, `box` [x0, y0, x1, y1], `score`, `count` |
-| deleted in the dashboard | the scene server's `/scene`; `source: sim_ground_truth` | `loc_3d`, `pose_3d`, `body`, `source` |
+| exists (the default) | from the camera (`head_cam`, parameter `camera`) and the card's server; `source: vision` | `loc_3d`, `pose_3d`, `body`, `source`, `box` [x0, y0, x1, y1], `score`, `count` |
+| not configured (deleted) | nothing: code `unsupported`, "create it in Connections → AI" | none |
 
-A card that cannot be used (no enabled line, wrong kind, every line failed, a bad threshold, no picture, a robot_agent
-without AI cards) is an error; it is never answered from the truth. Disabling the lines is therefore not a way back to
-the truth: delete the card. A bare script or test (no robot_agent, or no running agent and no
-`ROBOT_SKILLS_PKG`) has no card: the truth answers.
+`pick` and `place` (also at `x,y,z`) then fail with the same reason before anything moves. A card that cannot be used
+(no enabled line, wrong kind, every line failed, a bad threshold, no picture) is `perception_unavailable` or `software`;
+a robot_agent without AI cards, or none that can be imported, is `unsupported`. The simulator's ground truth
+(`source: sim_ground_truth`) answers only a bare script or test: no running agent and no `ROBOT_SKILLS_PKG`.
+`scene_info` reads the scene as before.
 
 A vision result has `detector` = `{line, label, model, fallback}`: the card line that served (a reserve line if any of
 the pictures needed one, and then `msg` says so). `pick` reports the same of its looks. Every line uses the same
@@ -38,7 +38,7 @@ thresholds.
 **A vision find moves the head** (only the head; arms and lift never): before looking through `head_cam` it pitches to
 `FIND_CONFIGS look_head_ry` (35 deg down) and leaves it there. `find::inputs=cube,look_down=false` looks as the head is.
 While stopped or cancelled nothing is sent (`estop` / `cancelled`); if the head does not get there, the find fails. A
-truth find never moves.
+truth find (bare script) never moves.
 
 **What a vision find needs**
 1. A robot_agent with AI cards (`robot_agent.core.ai_cards`).
@@ -73,8 +73,8 @@ says how many were seen. Anything that does not fit is "not found" (`absent`), w
 held object, or one hidden in a tray wall, can be missed); the whole top must be in view, so an item too near, too far
 or to the side is not found. Two known objects alike in size, height, shape and colour cannot be told apart. A held
 object is covered by the hand: `place` takes its name from the table and does not measure how it hangs, so it releases
-at the aimed height. MuJoCo only (`GET /rgbd`; Isaac answers "not supported", so `SIM=issac` needs the `detector` card
-deleted).
+at the aimed height. MuJoCo only (`GET /rgbd`; Isaac answers "not supported", so on `SIM=issac` a running robot cannot
+`find`, `pick` or `place`).
 
 **Measured, real `grounded-sam`** (visionserve, headless MuJoCo, through the API, 2026-12-04; not on a robot):
 - Live: 19 layouts of three scenes, all five names asked each time: 33 of 33 present name cases found, at most 1.8 mm

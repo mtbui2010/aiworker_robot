@@ -1,5 +1,17 @@
 # Changelog
 
+## cards-fixes: without a `detector` card `find` answers "not configured" (behaviour change)
+- A running robot (an agent runs, or `ROBOT_SKILLS_PKG` names the robot) no longer answers `find` from the simulator's
+  ground truth: `isdone: false`, code `unsupported` (as mir_robot), "create it in Connections → AI". Also when
+  robot_agent cannot be imported there.
+- `pick` and `place` fail with the same reason and code before anything moves; `place` also at `x,y,z`.
+- The truth is left only to a bare script or test (no running agent, no `ROBOT_SKILLS_PKG`); `scene_info` is unchanged.
+- `SIM=issac` has no depth, so vision `find`, and with it `pick` / `place`, cannot be done there by a running robot.
+- Manifest find 1.3, pick 1.3, place 1.1 (`unsupported` added to the errors of `pick` and `place`).
+- Tests first: `test_find_vision.py` (`NotDeclaredTest`, one test in `BareScriptTest`). Existing tests changed there:
+  `test_without_a_detector_card_the_scene_truth_answers_as_before` (replaced by the refusal tests) and
+  `RealCoreTest.test_a_location_without_the_detector_card_has_no_detector` (now `..._is_not_configured`).
+
 ## ai-cards: `find` and `pick` use the `detector` AI card (behaviour change)
 - `configs/tasks.py` declares `AI_CARDS` (`llm`, `stt`, `detector`, all on this machine); `SERVER_CONFIGS` is gone. A
   saved `visionserve` connection is no longer what `find` reads: the card has its own lines.

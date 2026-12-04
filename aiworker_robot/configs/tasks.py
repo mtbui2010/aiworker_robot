@@ -4,8 +4,8 @@ Plain data, no imports: it loads without robot_agent.
 """
 
 # The AI server cards of this robot (robot_agent docs/ai_cards.md): created at a location that does not have them; the
-# user then edits the lines in the dashboard. All on this machine. `find` looks with the camera while the `detector`
-# card exists; delete the card and it answers from the simulation's ground truth.
+# user then edits the lines in the dashboard. All on this machine. `find` looks with the camera and the `detector`
+# card; delete the card and find, pick and place answer "not configured".
 # assumed: the owner's choice of models for this robot; the ports are the servers' usual ones
 AI_CARDS = {
     'llm': {'kind': 'vlms', 'servers': [{'provider': 'ollama', 'url': 'http://127.0.0.1:11434',

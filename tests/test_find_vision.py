@@ -7,6 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fake_arm import HOLD_RAD, FakeArm  # noqa: E402
 from fake_detector import FIRST, RESERVE, FakeDetector, seen  # noqa: E402
@@ -15,6 +17,7 @@ from test_locate3d import box_around, top  # noqa: E402
 
 from aiworker_robot.configs import sage_namemap, tasks  # noqa: E402
 from aiworker_robot.skills import find as find_module  # noqa: E402
+from aiworker_robot.skills import pick as pick_module  # noqa: E402
 from aiworker_robot.skills.find import find  # noqa: E402
 from aiworker_robot.skills.pick import pick, place  # noqa: E402
 
@@ -188,14 +191,47 @@ class HeldObjectTest(VisionCase):
 
 
 class NotDeclaredTest(VisionCase):
-    def test_without_a_detector_card_the_scene_truth_answers_as_before(self):
+    """A running robot without the `detector` card: "not configured", never the truth, and nothing moves."""
+
+    def setUp(self):
+        super().setUp()
         self.detector.declared = False
-        out = find(inputs='cube')
-        self.assertEqual(out['ins']['cube'], {'loc_3d': [9.0, 9.0, 9.0], 'pose_3d': [9.0, 9.0, 9.0, 0.0, 0.0, 0.0],
-                                              'body': 'pick_cube', 'source': 'sim_ground_truth'})
-        self.assertEqual((self.shots, self.detector.calls), ([], []))
-        # the answer says that no camera and no detector were used
-        self.assertIn('simulator ground truth, not the camera', out['msg'])
+
+    def refused(self, out):
+        self.assertFalse(out['isdone'], out)
+        self.assertEqual(out.get('code'), 'unsupported', out)  # mir_robot's code for a missing card
+        self.assertIn("'detector' is not configured", out['msg'])
+        self.assertIn('create it in Connections → AI', out['msg'])
+        self.assertNotIn('ins', out)
+        self.assertEqual((self.shots, self.tilts, self.detector.calls), ([], [], []))
+        self.no_truth_and_no_motion()  # not even the scene or the joints are read
+
+    def test_find_says_not_configured_instead_of_the_truth(self):
+        self.refused(find(inputs='cube'))
+
+    def test_pick_does_not_move(self):
+        self.refused(pick(inputs='cube'))
+
+    def test_place_of_a_named_object_does_not_move(self):
+        self.robot.gripper['left'] = HOLD_RAD
+        for inputs in ('cube>>0.6,0.2,0.74', 'cube>>block', 'block'):
+            self.refused(place(inputs=inputs))
+
+    def test_place_at_a_point_does_not_move_whatever_pick_remembers(self):
+        self.robot.gripper['left'] = HOLD_RAD
+        self.refused(place(inputs='0.6,0.2,0.74'))
+        pick_module._held['left'] = 'pick_cube'
+        self.refused(place(inputs='0.6,0.2,0.74'))
+
+    def test_a_held_name_has_no_body_so_find_gives_the_reason(self):
+        self.assertIsNone(find_module.body_of_held('cube'))
+
+    def test_the_manifest_declares_the_code_for_the_three_skills(self):
+        path = Path(find_module.__file__).parents[1] / 'configs' / 'manifest.yaml'
+        skills = {entry['name']: entry for entry in yaml.safe_load(path.read_text())['skills']}
+        for name, version in (('find', '1.3'), ('pick', '1.3'), ('place', '1.1')):
+            self.assertIn('unsupported', skills[name]['errors'], name)
+            self.assertEqual(skills[name]['version'], version, name)
 
 
 class BareScriptTest(VisionCase):
@@ -208,6 +244,20 @@ class BareScriptTest(VisionCase):
             out = find(inputs='cube')
         self.assertEqual(out['ins']['cube']['source'], 'sim_ground_truth', out)
         self.assertEqual(self.detector.asked, [])
+
+    def test_a_named_robot_without_robot_agent_gets_no_truth(self):
+        def absent(name, path=None, target=None):  # importing it fails as when it is not installed
+            if name == 'robot_agent':
+                raise ModuleNotFoundError('No module named %r' % name, name=name)
+
+        finder = SimpleNamespace(find_spec=absent)
+        with mock.patch.dict(os.environ, ROBOT_SKILLS_PKG='aiworker_robot'), mock.patch.dict(sys.modules), \
+                mock.patch.object(sys, 'meta_path', [finder] + sys.meta_path):
+            for name in [name for name in sys.modules if name.split('.')[0] == 'robot_agent']:
+                del sys.modules[name]
+            out = find(inputs='cube')
+        self.assertEqual((out['isdone'], out.get('code')), (False, 'unsupported'), out)
+        self.no_truth_and_no_motion()
 
     def test_a_process_of_a_named_robot_asks_the_card_even_without_an_agent(self):
         self.detector.running = False
@@ -256,8 +306,11 @@ class RealCoreTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.assertTrue(ai_cards.CardError)
 
-    def test_a_location_without_the_detector_card_has_no_detector(self):
-        self.assertIsNone(find_module._vision.declared_detector())
+    def test_a_location_without_the_detector_card_is_not_configured(self):
+        out = find(inputs='cube')
+        self.assertEqual((out['isdone'], out.get('code')), (False, 'unsupported'), out)
+        self.assertIn('create it in Connections → AI', out['msg'])
+        self.assertNotIn('ins', out)
 
     def test_a_detector_card_without_an_enabled_line_is_an_error(self):
         self.entries['detector'] = SimpleNamespace(id='detector', type='visions', client=None, error='',

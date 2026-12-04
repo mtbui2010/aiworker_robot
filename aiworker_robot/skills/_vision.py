@@ -30,6 +30,13 @@ class VisionError(Exception):
         self.code = code
 
 
+class NotConfigured(VisionError):
+    """There is no `detector` card: the robot is not set up to find (the code mir_robot uses)."""
+
+    def __init__(self):
+        super().__init__("the AI card '%s' is not configured; create it in Connections → AI" % CARD, 'unsupported')
+
+
 def _runs_a_robot():
     """False for a bare script or test: no robot is named and no agent runs, so there can be no card."""
     if os.environ.get('ROBOT_SKILLS_PKG'):  # set by robot_agent for the robot it runs
@@ -45,20 +52,18 @@ def _runs_a_robot():
 
 
 def declared_detector():
-    """The `detector` AI card, or None when there is none. A card that cannot be used raises."""
+    """The `detector` AI card; None only for a bare script or test. A missing or unusable card raises."""
     if not _runs_a_robot():
         return None
     try:
         from robot_agent.core.ai_cards import CardNotConfigured, ai  # noqa: PLC0415
     except ImportError as err:
-        if err.name == 'robot_agent':  # no agent at all: nothing can have a card
-            return None
-        # an older agent cannot read the declaration: answering from the truth would be a silent fallback
+        # no agent, or an older one, cannot read the cards: answering from the truth would be a silent fallback
         raise VisionError('needs a robot_agent with AI cards (%s)' % err, 'unsupported') from err
     try:
         return ai(CARD, kind='visions')
-    except CardNotConfigured:  # no such card: the truth answers, as without a declared detector
-        return None
+    except CardNotConfigured as err:  # a running robot never answers from the truth
+        raise NotConfigured() from err
     except Exception as err:  # a card that cannot serve, no running agent, a damaged location
         raise VisionError(str(err), 'perception_unavailable') from err
 

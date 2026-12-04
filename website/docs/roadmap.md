@@ -17,7 +17,7 @@ The building blocks exist: motion skills, `pick` and `place` in MuJoCo (not yet 
 |---|---|
 | `pick` and `place` do not work on every item (the block slides out; `tote` and `load` are too wide) | `docs/pick_place.md` |
 | no whole-task script and no episode recording in this repo | not found in the repo |
-| a vision `find` is measured with a fake detector only; without a detector card it reads the simulator's ground truth | `docs/motion_skills.md`, `docs/pick_place.md` |
+| a vision `find` is measured with a fake detector only; without a detector card `find`, `pick` and `place` answer "not configured" | `docs/motion_skills.md`, `docs/pick_place.md` |
 | no collision check, no force or contact sensing | `docs/pick_place.md` |
 | the policy layout is unconfirmed: action dim 17 (assumed) against 19 actuators | `docs/profiles.md` |
 | camera poses are assumptions | `docs/scenes.md` |

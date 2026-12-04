@@ -2,17 +2,17 @@
 
 `find(node=None, inputs='cube,block', camera='head_cam', look_down=True)` returns {'isdone', 'msg', 'ins': {asked name:
 {'loc_3d', 'pose_3d', 'body', 'source'}}}: loc_3d = the object centre in metres in the base frame, body = the key of
-the object's grasp data. A `detector` AI card = vision on `camera` (_vision.py; entries also have box, score, count;
-the result has `detector`, the card line that served). No detector card = the scene server's GET /scene (simulation
-ground truth, `camera` not used). A detector that cannot be used is an error, never answered from the truth.
-Orientation is not reported (angles zero).
+the object's grasp data. A running robot looks with `camera` and the `detector` AI card (_vision.py; entries also have
+box, score, count; the result has `detector`, the card line that served). A missing or unusable card is an error, never
+answered from the truth. Only a bare script or test (no agent, no named robot) reads the scene server's GET /scene
+(simulation ground truth, `camera` not used). Orientation is not reported (angles zero).
 """
 from aiworker_robot.skills import _vision
 from aiworker_robot.skills.scene import scene_info
 
 SOURCE = 'sim_ground_truth'  # tells the reader that no perception was involved
-# said in every such answer, so an operator who deleted the card sees that no camera looked
-TRUTH_NOTE = ' (simulator ground truth, not the camera: no detector card)'
+# said in every such answer, so that the reader sees that no camera looked
+TRUTH_NOTE = ' (simulator ground truth, not the camera: no robot is running here)'
 PREFIX = 'pick_'             # scene convention: graspable bodies are named pick_*
 
 
@@ -55,7 +55,7 @@ def _flag(value, name):
 
 
 def _find(inputs, camera, look_down):
-    """Check the names, then answer by vision when a detector is declared, else from the truth."""
+    """Check the names, then answer by vision; a bare script or test is answered from the truth."""
     asked = inputs.split(',') if isinstance(inputs, str) else list(inputs or [])
     names = [str(n).strip() for n in asked if str(n).strip()]
     if not names:

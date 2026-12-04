@@ -19,7 +19,7 @@ In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy).
   | Skills | Needs |
   |---|---|
   | `scene_info`, `look` (parameter `camera`, default `head_cam`) | the scene server |
-  | `find` (by camera and the `detector` AI card, or the simulation's ground truth; docs/pick_place.md) | the scene server; vision: the `detector` AI card's server |
+  | `find` (by camera and the `detector` AI card; without the card "not configured"; docs/pick_place.md) | the scene server, the `detector` AI card's server |
   | `arm_joints`, `arm_pose`, `movej`, `movel`, `movet`, `grip`, `lift`, `dlift`, `moveh`, `init_arm` (docs/motion_skills.md) | `MOTION=1` (docs/motion_sim.md) |
   | `pick`, `place`, `grasp_succeed` (docs/pick_place.md) | `MOTION=1` |
 - 4 cameras (`GET /connects`): `head_cam`, `wrist_l_cam`, `wrist_r_cam`, `overview` (the robot seen from outside). They are
