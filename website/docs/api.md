@@ -21,7 +21,7 @@
 |---|---|---|
 | `scene_info` | scene name, cameras, graspable items | scene server |
 | `look` (`camera`, default `head_cam`) | renders one camera, reports the image size only; the picture comes through the camera streams | scene server |
-| `find` (`inputs=cube,cylinder`) | object positions from the simulator's ground truth, **not vision**; no orientation | scene server |
+| `find` (`inputs=cube,cylinder`) | object centres: by the head camera and visionserve when a detector is declared (the default), else the simulator's ground truth; no orientation | scene server |
 | `arm_joints`, `arm_pose` | read 7 joint angles, or the tool pose | motion on |
 | `movej`, `movel`, `movet` | move joints; move the tool on a straight line in the base or tool frame | motion on |
 | `grip`, `lift`, `dlift`, `moveh` | gripper, lift height, lift by a step, head | motion on |

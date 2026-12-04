@@ -19,7 +19,7 @@ In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy).
   | Skills | Needs |
   |---|---|
   | `scene_info`, `look` (parameter `camera`, default `head_cam`) | the scene server |
-  | `find` (positions from the simulation's ground truth, not vision) | the scene server |
+  | `find` (by camera and detector, or the simulation's ground truth; docs/pick_place.md) | the scene server; vision: a `visionserve` connection |
   | `arm_joints`, `arm_pose`, `movej`, `movel`, `movet`, `grip`, `lift`, `dlift`, `moveh`, `init_arm` (docs/motion_skills.md) | `MOTION=1` (docs/motion_sim.md) |
   | `pick`, `place`, `grasp_succeed` (docs/pick_place.md) | `MOTION=1` |
 - 4 cameras (`GET /connects`): `head_cam`, `wrist_l_cam`, `wrist_r_cam`, `overview` (the robot seen from outside). They are
@@ -40,6 +40,9 @@ In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy).
   Humble) gets only about 1-3 Hz of them (measured, see CHANGELOG). The camera node renders with one long-lived renderer
   (`scene_loader.CachedRenderer`, about 1 ms a frame instead of 200 ms for a new renderer per frame); the HTTP routes still make
   a renderer per request, exactly as before.
+
+Connections you add in the dashboard (AI servers) stay across API starts: only the four camera entries are written anew
+(`aiworker_robot/site.py`). A damaged `connections.json` stops the start and is left as it is.
 
 ## RGB-D: `GET /rgbd?camera=<name>` (scene server)
 

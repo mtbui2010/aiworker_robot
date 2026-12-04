@@ -9,7 +9,7 @@ import time
 from types import SimpleNamespace
 
 from aiworker_robot.skills import _grasp, _robot_data, _stance
-from aiworker_robot.skills.find import find
+from aiworker_robot.skills.find import body_of_held, find
 
 # arm -> body pick took with it; only used to size a later place, never to decide whether a hand is full
 _held = {}
@@ -237,7 +237,8 @@ def _measured_hang(tool_z, body, data):
     The fingers of a low object press on the table while closing and push the hand up, so the grasp is not always
     where pick aimed. A reading far from the aimed grasp means find does not see the held object: ignore it."""
     sizes = data['objects'].get(body)
-    found = find(inputs=body) if sizes else None  # unknown body: nothing to compare a reading with
+    # unknown body: nothing to compare a reading with; a camera does not see what the hand covers
+    found = find(inputs=body) if sizes and body_of_held(body) is None else None
     if not (found and found['isdone']):
         return None
     hang = tool_z - next(iter(found['ins'].values()))['loc_3d'][2]
@@ -289,7 +290,7 @@ def _place(inputs, arm, approach):
     arm = _check_arm(arm, _grasp.ARMS + ('auto',))
     approach = _grasp.number('approach', approach, 0.0, 0.5)
     obj, target = _grasp.parse_place_inputs(inputs)
-    obj_body = _locate(obj)['body'] if obj else None
+    obj_body = (body_of_held(obj) or _locate(obj)['body']) if obj else None
     robot = _primitives()
     side = _holding_arm(robot, arm, obj_body, data)
     held_body = obj_body or _held.get(side)  # None = unknown, sized from the safe side

@@ -1,5 +1,6 @@
 """Write and read the site folder robot_agent needs: configs/common/active_location and
-configs/locations/<SITE>/connections.json (the four cameras served by the scene server)."""
+configs/locations/<SITE>/connections.json (the four cameras served by the scene server).
+Connections the user added stay across starts."""
 import json
 from pathlib import Path
 
@@ -27,7 +28,7 @@ def _ros_topic_camera(name):
 def _http_camera(name, scene_port, host):
     """A camera without ROS: robot_agent POSTs to the scene server for a frame, 5 a second while somebody watches."""
     return {'type': 'http', 'name': name,
-            'config': {'url': 'http://%s:%d/camera/%s' % (host, scene_port, name),
+            'config': {'url': 'http://%s:%d/camera/%s' % (host, scene_port, name), 'agent_name': name,
                        'method': 'POST', 'is_camera': True, 'timeout': 10, 'stream_hz': 5}}
 
 
@@ -40,6 +41,24 @@ def camera_connections(scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ro
     return [_ros_topic_camera(name) for name in CAMERAS]
 
 
+def _kept_connections(path):
+    """The entries of an existing connections.json that the site did not write; its own are told by their camera name.
+
+    ValueError, the file untouched, when it cannot be read as a list of connections."""
+    if not path.exists():
+        return []
+    try:
+        saved = json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(saved, list):
+            raise ValueError('not a list')
+        # an http camera of an earlier version has no agent name: go by the entry's name then
+        return [entry for entry in saved
+                if ((entry.get('config') or {}).get('agent_name') or entry.get('name')) not in CAMERAS]
+    except (OSError, ValueError, AttributeError) as err:  # AttributeError: an entry is no object
+        raise ValueError('%s is damaged (%s): it is left as it is; repair it (a copy may be in %s.bak) or move it away'
+                         % (path, err, path.name)) from err
+
+
 def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic'):
     """Write <run_dir>/configs/...; return the config dir to hand to robot_agent."""
     config_dir = Path(run_dir) / 'configs'
@@ -47,8 +66,10 @@ def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='r
     site_dir.mkdir(parents=True, exist_ok=True)
     (config_dir / 'common').mkdir(parents=True, exist_ok=True)
     (config_dir / 'common' / 'active_location').write_text(SITE + '\n')  # which site folder is live
-    (site_dir / 'connections.json').write_text(
-        json.dumps(camera_connections(scene_port, host, kind), indent=2) + '\n')
+    path = site_dir / 'connections.json'
+    # the cameras are made anew; the connections the user added in the dashboard (AI servers ...) stay
+    made = camera_connections(scene_port, host, kind) + _kept_connections(path)
+    path.write_text(json.dumps(made, indent=2) + '\n')
     _add_default_buttons(config_dir / 'common')
     return config_dir
 

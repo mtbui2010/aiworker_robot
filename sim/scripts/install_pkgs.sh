@@ -26,7 +26,8 @@ CODE=${AIWORKER_CODE:-$(cd "$HERE/../../.." && pwd)}
 REPOS=(robot_agent embodiplan aiworker_robot)     # each repo folder holds the package of the same name
 NV_INDEX=https://pypi.nvidia.com
 # the packages robot_agent's API needs (the same list as setup_api.sh API_PIP)
-ROBOT_PKGS=(fastapi "uvicorn[standard]" pydantic numpy msgpack pyyaml Pillow requests)
+ROBOT_PKGS=(fastapi "uvicorn[standard]" pydantic numpy msgpack pyyaml Pillow requests
+            "visionserve>=0.3,<0.4")  # the detector client a vision `find` calls through robot_agent
 
 # value of KEY in the release file (empty when the key or the file is missing)
 env_value() { grep -h -E "^$1=" "$ENV_FILE" 2>/dev/null | head -n 1 | cut -d= -f2-; }
