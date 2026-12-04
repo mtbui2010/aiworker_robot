@@ -8,9 +8,12 @@ AiworkerService adds the routes this repo had before the unified API, as thin ad
   GET /scene, GET /snapshot.png?camera=, POST /camera/<name>; with motion on also GET /joint_states,
   GET /tool_pose, POST /move_joints, POST /move_cartesian (sim/scripts/motion_provider.py answers them).
   GET /health keeps `scene` and `sim_time` next to the unified keys.
+and GET /rgbd?camera=: colour, depth, intrinsics and camera pose of one instant (docs/api.md); 501 on a backend
+without depth.
 """
 import base64
 import json
+import zlib
 from urllib.parse import parse_qs, urlsplit
 
 from robot_body.backend.mujoco import RgbFrame
@@ -20,6 +23,8 @@ from robot_body.unified.api import RobotAPI
 from robot_body.unified.execute import Gate
 from robot_body.unified.service import LOG, HttpError, RobotService, _loopback
 from robot_body.unified.tasks import LinearTask
+
+from aiworker_robot.skills._rgbd import DEPTH_ENCODING
 
 
 def _still(task):
@@ -86,6 +91,12 @@ class SceneWorld:
         frame = self.driver.frame(camera)
         return RgbFrame(frame.data, frame.width, frame.height)
 
+    def rgbd(self, camera):
+        """The driver's RGB-D shot; KeyError for a camera the scene does not list."""
+        if camera not in self.driver.camera_names():
+            raise KeyError(camera)
+        return self.driver.rgbd(camera)
+
     def sim_time(self):
         return float(self.driver.now())
 
@@ -138,6 +149,9 @@ class AiworkerService(RobotService):
         if url.path == '/snapshot.png':
             camera = parse_qs(url.query).get('camera', [DEFAULT_CAMERA])[0]
             return lambda request: (200, self.encode(self._frame(camera), 'PNG'))
+        if url.path == '/rgbd':
+            camera = parse_qs(url.query).get('camera', [DEFAULT_CAMERA])[0]
+            return lambda request: (200, self._rgbd(camera))
         if self.motion is not None and url.path in motion_routes.GET_ROUTES:
             return lambda request: self._swap(motion_routes.get_reply(self.motion, url.path, url.query))
         return None
@@ -163,6 +177,21 @@ class AiworkerService(RobotService):
             return self.world.frame(camera)
         except KeyError as err:
             raise HttpError(404, 'unknown camera %r' % camera) from err
+
+    def _rgbd(self, camera):
+        """The /rgbd body: the picture as JPEG, the depth packed, both base64."""
+        try:
+            shot = self.world.rgbd(camera)
+        except KeyError as err:
+            raise HttpError(404, 'unknown camera %r' % camera) from err
+        except NotImplementedError as err:
+            raise HttpError(501, str(err)) from err
+        jpeg = self.encode(RgbFrame(shot.rgb, shot.width, shot.height), 'JPEG')
+        depth = zlib.compress(shot.depth, 1)  # level 1: fast, and flat surfaces still shrink well
+        return {'camera': shot.camera, 'width': shot.width, 'height': shot.height, 'sim_time': round(shot.t, 6),
+                'frame': self.api.driver.base_name, 'rgb': base64.b64encode(jpeg).decode('ascii'),
+                'depth': {'encoding': DEPTH_ENCODING, 'unit': 'm', 'data': base64.b64encode(depth).decode('ascii')},
+                'intrinsics': shot.intrinsics, 'camera_pose': shot.pose}
 
     def _camera_json(self, request, camera):
         self._body(request)  # the body is not used; unread it would break the reply

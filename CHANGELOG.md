@@ -30,6 +30,29 @@
   about; `RECREATE=1` recreates it, also when nothing is stale. A venv is judged by its setup script's `check`.
 - A server that hangs at start is stopped (it stayed behind without a pid file).
 
+## vision-find: `find` looks with the camera when a detector is declared (behaviour change)
+- New `configs/tasks.py`: `SERVER_CONFIGS` role `detector` (visions, connection `visionserve`, model
+  `rfdetr-gdino-sam-etri`) and `FIND_CONFIGS` thresholds. **Because it is declared, `find` (and so `pick` / `place`) now
+  needs a `visionserve` connection**; leave the role out (Global Configs) for the old ground-truth answers. `SIM=issac`
+  has no depth: leave the role out there.
+- `find` by vision: 3D object centre from `head_cam` depth and robot data, entries add `box`, `score`, `count`; names in
+  `configs/sage_namemap.OBJECTS` (unknown = error); a broken detector is an error, never ground truth (docs/pick_place.md).
+- Vision mode: `place` takes the held object's name from the table and does not measure its hang.
+- `connections.json`: the user's connections stay across API starts (only the camera entries are rewritten; the http
+  camera entries now carry `agent_name`).
+- Install: `visionserve>=0.3,<0.4` in the robot packages (`make install`). Needs robot_agent with `SERVER_CONFIGS`.
+- Tests first: `test_locate3d.py`, `test_find_vision.py`, `test_find_sim.py` (MuJoCo, fake detector),
+  `test_site_connections.py`, `test_install_visionserve.py`.
+- Existing test changed: `tests/test_serve.py` skill list leaves out the core's `warmup_servers` (robot_agent now lists
+  it on every robot).
+
+## vision-find: RGB-D shot of a sim camera (new route; `find` is unchanged)
+- Scene server `GET /rgbd?camera=`: colour, depth (m), intrinsics and camera pose in the base frame, all from one copy
+  of the world (docs/api.md). MuJoCo only; Isaac answers 501. The existing routes reply as before.
+- Skills: `scene.rgbd_shot()` (client, not a plan step), `_rgbd.depth_at()` and `_rgbd.back_project()`.
+- Test first: `tests/test_rgbd_math.py` (stdlib), `tests/test_rgbd_sim.py` (MuJoCo, EGL).
+>>>>>>> main
+
 ## unify: no command is sent while stopped (safety)
 - `MotionClient` sends no `POST /command` while robot_agent's emergency stop is latched (reply `estopped` / `estop`)
   or its run is cancelled (`canceled` / `cancelled`); before, the command went out and was cancelled after.

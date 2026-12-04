@@ -22,7 +22,7 @@ INSTALL_PKGS=$HERE/install_pkgs.sh                       # the one source of the
 VENV_PY=$VENV/bin/python
 REPOS=(robot_agent embodiplan aiworker_robot)            # the repo folders; each holds the package of the same name
 PIP_ON=1; [ -z "${API_PIP-unset}" ] && PIP_ON=0          # API_PIP set to an empty value = no pip (tests, offline)
-IMPORTS=${API_IMPORTS:-fastapi uvicorn pydantic msgpack yaml PIL}
+IMPORTS=${API_IMPORTS:-fastapi uvicorn pydantic msgpack yaml PIL visionserve}
 MISS=()
 
 miss() { MISS+=("$1"); }

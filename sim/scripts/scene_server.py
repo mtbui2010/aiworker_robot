@@ -3,6 +3,7 @@
 
   Unified API (robot_body docs/contract.md): GET /health, /capabilities, /state, /camera/<name>.png, /map,
     POST /command, /cancel, /estop, /estop/clear
+  Colour + depth + camera model of one instant: GET /rgbd?camera= (MuJoCo only; docs/api.md)
   Kept routes (aiworker_robot/service.py): GET /scene, GET /snapshot.png?camera=, POST /camera/<name>;
     with MOTION=1 also GET /joint_states, /tool_pose, POST /move_joints, /move_cartesian (motion_provider.py)
 
