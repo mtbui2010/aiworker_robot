@@ -1,5 +1,10 @@
 # Changelog
 
+## fw-box: review and new-user findings
+- `SIM_CONTAINER=<name>` now reaches run/status/logs/terminate and the `RUNNING` line (they used `aiworker_<distro>`).
+- A robot_body without `mk/container.mk` is refused as too old; `make check` without mujoco is one line.
+- Docs: stop with `make terminate-mujoco`; install step, needs and own names.
+
 ## fw-box: what was copied now comes from robot_body
 - `make install USE_CURRENT=1`: robot list by robot_body's `pip_into.sh`, Isaac by `setup_issac.sh into`;
   `install_pkgs.sh` keeps `link` and `mujoco`. `check SIM=issac` uses `SIM_PORT_GUARD`.

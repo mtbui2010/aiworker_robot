@@ -29,7 +29,7 @@ SAVED_API_HOST = $(if $(GIVEN_API_HOST),,$(if $(API_ENFORCED),$(filter 0.0.0.0,$
 API_UNSEEN_NOTE = $(if $(and $(wildcard $(API_TOOL)),$(if $(API_FILE_SEEN),,unseen)),echo "WARNING: the container cannot read $(API_FILE) (outside BOX_WORKDIR=$(BOX_WORKDIR)): make api-* changes do not reach this robot" >&2)
 # one call of the scene script inside the container, with the code of THIS checkout (robot_body's BOX_EXEC)
 SCENE_CODE_ENV = -e AIWORKER_REPO=$(BOX_CHECKOUT_IN) -e ROBOT_BODY_DIR=$(BOX_BODY_IN) -e ROBOT_AGENT_DIR=$(call in_box,$(ROBOT_AGENT_DIR))
-SCENE_CALL = $(DOCKER) exec $(BOX_EXEC) $(SCENE_CODE_ENV) $(SCENE_ENV) $(AIWORKER_SIM_CONTAINER) bash sim/scripts/run_scene.sh
+SCENE_CALL = $(DOCKER) exec $(BOX_EXEC) $(SCENE_CODE_ENV) $(SCENE_ENV) $(SIM_CONTAINER) bash sim/scripts/run_scene.sh
 # IS_RUNNING (the container is running: exit 0) and SIM_GUARDED come from robot_body's mk/sim_guard.mk (included by the Makefile)
 
 # The goals run|terminate|status|logs of this mode are the shared flow's (robot_body mk/sim_flow.mk); here: its hooks
@@ -43,7 +43,8 @@ declared-robot:
 # one move, one rejected move, cancel, stop it (tests/live_smoke.py). CHECK_PORT=0 takes any free port.
 CHECK_PORT ?= 0
 check-mujoco: declared-robot
-	env PYTHONPATH=$(CURDIR):$(ROBOT_BODY_DIR) $(PY) tests/live_smoke.py --port $(CHECK_PORT)
+	$(call SIM_NEED_MODULE,$(PY),mujoco,check)
+	envPYTHONPATH=$(CURDIR):$(ROBOT_BODY_DIR) $(PY) tests/live_smoke.py --port $(CHECK_PORT)
 
 build-mujoco: venv-mujoco ## the same as make install SIM=mujoco: container first, then mujoco_venv (and aiworker_venv when absent)
 
@@ -82,7 +83,7 @@ check=http http://$(RUN_API_HOST):$(PORT)/skills
 also=scene http://$(RUN_SCENE_HOST):$(SCENE_PORT)
 check=http http://$(RUN_SCENE_HOST):$(SCENE_PORT)/health
 note=$(RUN_MOTION_NOTE)
-log=$(AIWORKER_SIM_CONTAINER):$(BOX_SIM_OUT)/api_$(PORT).log
+log=$(SIM_CONTAINER):$(BOX_SIM_OUT)/api_$(PORT).log
 stop=$(call SIM_STOP_WORDS,mujoco)
 timeout=30
 $(if $(API_ENFORCED),$(call API_REPORT,$(or $(GIVEN_API_HOST),$(SAVED_API_HOST),127.0.0.1)))

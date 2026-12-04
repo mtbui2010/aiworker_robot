@@ -14,6 +14,8 @@ AIWORKER_SIM_CONTAINER ?= aiworker_$(ROS_DISTRO)
 IMAGE                  ?= aiworker:$(ROS_DISTRO)
 # the name both sims (mk/mujoco.mk, mk/issac.mk) and robot_body's sim_guard.mk use for the container
 SIM_CONTAINER          ?= $(AIWORKER_SIM_CONTAINER)
+# the printed stop line keeps this name too when it was typed (robot_body mk/sim_flow.mk)
+SIM_STOP_ALSO           = AIWORKER_SIM_CONTAINER
 
 # --- what the shared image and venvs get ---
 BOX_APT         = sim/docker/ros/common.apt sim/docker/ros/$(ROS_DISTRO).apt

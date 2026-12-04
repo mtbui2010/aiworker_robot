@@ -36,3 +36,14 @@ make run                                          refused: aiworker has no real-
 refused: `make install [ROS_DISTRO=jazzy] RECREATE=1` makes it again (venv volumes are kept).
 Ports and ROS domains are unchanged: API 8210 real / 8211 mujoco / 8212 issac; scene port 9011 humble / 9012 jazzy;
 domain 51 / 52.
+
+## A second copy with names of your own
+
+Docker needs your user in the `docker` group. To run beside another user's or branch's sim, give on every make line:
+
+```
+SIM_CONTAINER=<name> IMAGE=<repo>:<tag> BOX_VOLUME_PREFIX=<prefix>_ PORT=<n> SCENE_PORT=<n> ROS_ID=<n>
+```
+
+`SIM_CONTAINER` is the container, `IMAGE` its image (else the shared tag `aiworker:<distro>` is built again),
+`BOX_VOLUME_PREFIX` its venv and pip volumes (default `rb_`). The `RUNNING` line's `stop:` keeps the name and ports.

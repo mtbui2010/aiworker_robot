@@ -6,6 +6,7 @@ declares and what make hands to the shared script. Dry runs only: no docker.
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -92,6 +93,65 @@ class NoLeftOversOfTheOldFormat(unittest.TestCase):
             self.assertNotIn(old, text)
         for new in ("robot_body", "/workdir", "named volume"):
             self.assertIn(new, text)
+
+
+def make(*words):
+    """A real make (no dry run) without anything of the caller's make or shell settings."""
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("MAKELEVEL", "MAKEFLAGS", "MFLAGS", "ROS_DISTRO", "SIM", "PORT")}
+    return subprocess.run(["make", "--no-print-directory", "RUN_VERDICT=0", *words], cwd=ROOT,
+                          capture_output=True, text=True, env=env, timeout=120)
+
+
+def fake_python_without(folder, module):
+    """A `python` that does everything except importing `module`."""
+    tool = Path(folder) / "python"
+    tool.write_text(f'#!/bin/sh\ncase "$*" in *"import {module}"*) exit 1 ;; esac\nexit 0\n')
+    tool.chmod(0o755)
+    return tool
+
+
+@needs_body
+class AnotherContainerName(unittest.TestCase):
+    """SIM_CONTAINER=<name> on the make line must reach every call, not only the install."""
+
+    def test_run_status_logs_and_terminate_use_the_given_name(self):
+        for words in (("run", "SIM=mujoco"), ("status", "SIM=mujoco"), ("logs", "SIM=mujoco"),
+                      ("terminate-mujoco",)):
+            out = dry(*words, "SIM_CONTAINER=mine")
+            self.assertIn(" mine bash sim/scripts/run_scene.sh", out, words)
+            self.assertNotIn("aiworker_humble", out, words)
+
+    def test_the_verdict_names_that_container_in_its_log_and_stop_words(self):
+        for name in ("SIM_CONTAINER", "AIWORKER_SIM_CONTAINER"):
+            spec = make("--eval", "show-spec:;$(info $(RUN_SPEC_mujoco))", "show-spec",
+                        "SIM=mujoco", f"{name}=mine").stdout.splitlines()
+            self.assertIn(f"stop=make terminate-mujoco {name}=mine", spec)
+            self.assertTrue(any(line.startswith("log=mine:") for line in spec), spec)
+
+
+class Messages(unittest.TestCase):
+    def test_a_robot_body_without_the_container_format_is_named_as_too_old(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "mk").mkdir()
+            (Path(folder) / "mk" / "robot.mk").write_text("")
+            for goal in ("install", "check", "run"):
+                done = make(goal, f"ROBOT_BODY_DIR={folder}", "SIM=mujoco")
+                self.assertNotEqual(done.returncode, 0, goal)
+                self.assertIn("too old", done.stderr, goal)
+
+    @needs_body
+    def test_check_with_a_python_without_mujoco_is_one_line_that_says_the_fix(self):
+        with tempfile.TemporaryDirectory() as folder:
+            done = make("check", f"PY={fake_python_without(folder, 'mujoco')}")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("cannot import mujoco", done.stdout)
+        self.assertIn("PY=<", done.stdout)
+
+    @needs_body
+    def test_help_lists_install_once(self):
+        lines = make("help").stdout.splitlines()
+        self.assertEqual(len([line for line in lines if line.startswith("  install\t")]), 1)
 
 
 if __name__ == "__main__":
