@@ -17,21 +17,19 @@ make run SIM=issac ROS_DISTRO=jazzy AUTO_INSTALL=0 PORT=8171 SCENE_PORT=8172 ROS
 python3 tests/live_smoke.py --url http://127.0.0.1:<SCENE_PORT> --agent http://127.0.0.1:<PORT>     # MOVES the sim robot
 ```
 
-- One Isaac at a time: `run` stops the previous live service and view OF THIS CHECKOUT, then robot_body's `mk/isaac/gpu_free.sh`
-  refuses to start while another compute process than speaches/ollama uses the GPU (`GPU_SHARE=1` overrides); another
-  checkout's service is never stopped, stop it from its own checkout.
-- The scripts run from THIS checkout as the container sees it (`/aiworker_parent/<folder>`), not from `/sim`. Pid files,
-  logs, `parity.json`, `perf.json` and the scene manifest are in `ISSAC_RUN_OUT`, inside the container (gone when it is
-  recreated), not in `sim/out`. Default: `/tmp/aiworker_issac/<checkout path with "/" as "_">`; the view writes to its
-  `view/` folder. Nothing is written under `/sim`. A view started by an older Makefile (pid in `/sim/out/issac`) is not
-  seen: stop it by hand.
+- One Isaac at a time: `run` stops the previous live service and view, then robot_body's `mk/isaac/gpu_free.sh`
+  refuses to start while another compute process than speaches/ollama uses the GPU (`GPU_SHARE=1` overrides).
+- The scripts run from the checkout `make` was called in, as the container sees it (`/workdir/<folder>`). Pid files,
+  logs, `parity.json`, `perf.json` and the scene manifest are in `ISSAC_RUN_OUT`, default `$SIM_OUT/issac`: ONE folder
+  of the repo for every checkout, so `status` and `terminate` of any checkout see the same service. The view writes to
+  its `view/` folder.
 - No ROS camera topics: the API polls the cameras over HTTP (`--camera-kind http`).
 - The first start in a new container compiles shaders for minutes; `run` waits up to 900 s.
 
 Evidence files (every number from a file the live process wrote):
 
 ```bash
-RUN_OUT=/tmp/aiworker_issac/$(pwd | tr / _)      # ISSAC_RUN_OUT of this checkout
+RUN_OUT=sim/out/issac      # ISSAC_RUN_OUT, in the main checkout
 python3 sim/isaac/evidence.py live --dest <dir> --url http://127.0.0.1:<SCENE_PORT> --run-dir $RUN_OUT/issac_<SCENE_PORT>
 make terminate-issac && python3 sim/isaac/evidence.py behaviour --dest <dir> --run-dir $RUN_OUT/suite --port 8173 --robot-body <..>
 ```
@@ -61,13 +59,13 @@ Our names are spelled `issac`; NVIDIA's package, module and products keep their 
 
 ```bash
 make check SIM=issac ROS_DISTRO=jazzy [SCENE=bin_sorting]            # installs what is missing, then loads the MJCF scene (default shelf_to_cart_box) headless; result $ISSAC_RUN_OUT/view/view.json in the container
-make check SIM=issac ISSAC_URDF=/sim/<model>.urdf                     # a URDF instead of the scene (no scene, no name check)
+make check SIM=issac ISSAC_URDF=/workdir/aiworker_robot/sim/<model>.urdf                     # a URDF instead of the scene (no scene, no name check)
 make check SIM=issac ... AUTO_INSTALL=0                              # only checks (robot_body's setup_issac.sh check); installs nothing
 make install SIM=issac ROS_DISTRO=jazzy                            # the install alone: container (if missing), then issac_venv; make build-issac is the same
 make status SIM=issac | make logs SIM=issac | make terminate-issac   (stops the headless view by its pid file; it has no listening port, so `make terminate 8212` does nothing)
 ```
 
-**`make check SIM=issac` installs by itself** (like `SIM=mujoco`), step `ensure-issac` (`aiworker_container.sh ensure-issac`): the container
+**`make check SIM=issac` installs by itself** (like `SIM=mujoco`), step `ensure-issac` (robot_body `mk/sh/container.sh ensure-issac`): the container
 `aiworker_<distro>` (made when missing, as `make install` does), `aiworker_venv`, then `issac_venv`, installed ONLY when it is missing
 or `import isaaclab` fails in it (so a second run installs nothing). When the install starts it prints one notice: about 29 GB, long,
 needs the network and the NVIDIA GPU driver, skip with `AUTO_INSTALL=0`. NVIDIA's Omniverse EULA is accepted by default (the owner's standing choice, as in kcare_robot; `OMNI_KIT_ACCEPT_EULA=NO`

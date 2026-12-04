@@ -22,7 +22,7 @@ include mk/container.mk
 # the shared robot commands (run|status|logs, SIM, sim*, refusals; terminate PORT=<n>) are robot_body's mk/robot.mk.
 ROBOT_BODY_MK ?= $(ROBOT_BODY_DIR)/mk/robot.mk
 # only the goals that use it need robot_body (`make help`, `test` work without it)
-ifneq ($(filter install run check terminate status logs sim sim-terminate sim-status sim-logs %-mujoco %-issac,$(MAKECMDGOALS)),)
+ifneq ($(filter install run check check-deps container-% terminate status logs sim sim-terminate sim-status sim-logs %-aiworker %-mujoco %-issac,$(MAKECMDGOALS)),)
   ifeq ($(wildcard $(ROBOT_BODY_MK)),)
     $(error mk/robot.mk not found in ROBOT_BODY_DIR=$(ROBOT_BODY_DIR): set ROBOT_BODY_DIR=<folder that holds the package robot_body>)
   endif

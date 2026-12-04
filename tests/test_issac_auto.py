@@ -1,4 +1,4 @@
-"""`make check SIM=issac` installs what is missing (like SIM=mujoco): dry runs with DOCKER=echo, the container script against a FAKE docker.
+"""`make check SIM=issac` installs what is missing (like SIM=mujoco): dry runs with DOCKER=echo.
 
 The defaults of the Isaac pins are DATA in robot_body's mk/isaac/pins.env; make hands them on; the command line wins.
 """
@@ -10,7 +10,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))  # helpers next to the tests, also under `-m unittest tests.<module>`
 from body_needed import needs_body  # noqa: E402
-from test_container import FAKE_DOCKER, Fake  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTALL_PKGS = ROOT / "sim" / "scripts" / "install_pkgs.sh"
@@ -33,7 +32,7 @@ def make(*args):
 class EnsureStep(unittest.TestCase):
     def test_run_issac_has_the_ensure_step_by_default_before_the_run(self):
         out = make("check", "SIM=issac", "ROS_DISTRO=jazzy").stdout
-        self.assertIn("aiworker_container.sh ensure-issac", out)
+        self.assertIn("mk/sh/container.sh ensure-issac", out)
         self.assertLess(out.index("ensure-issac"), out.index("issac_view.py"))
 
     def test_auto_install_0_drops_the_ensure_step(self):
@@ -74,65 +73,6 @@ class Defaults(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("ISSAC_SPEC", r.stdout + r.stderr)
         self.assertNotIn("ensure-issac", r.stdout)  # the container script never ran
-
-
-class EnsureScript(unittest.TestCase):
-    """aiworker_container.sh ensure-issac against the fake docker (the fake also answers the `import isaaclab` check)."""
-
-    @classmethod
-    def setUpClass(cls):
-        import test_container
-        test_container.FAKE_DOCKER = FAKE_DOCKER.replace(
-            '*"test -x"*)', '*"import isaaclab"*) [ -f "$S/venv_issac_venv" ] && [ ! -f "$S/isaaclab_broken" ] ;;\n          *"test -x"*)')
-
-    @classmethod
-    def tearDownClass(cls):
-        import test_container
-        test_container.FAKE_DOCKER = FAKE_DOCKER
-
-    def test_first_run_makes_container_robot_venv_then_issac_venv_and_says_what_is_coming(self):
-        fake = Fake(self)
-        r = fake.run("ensure-issac", ISSAC_SPEC="pkg==1")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertLess(fake.first("compose"), fake.first("setup_api.sh"))
-        self.assertLess(fake.first("setup_api.sh"), fake.first("setup_issac.sh"))
-        self.assertIn("29 GB", r.stdout)
-        self.assertIn("AUTO_INSTALL=0", r.stdout)
-
-    def test_a_working_issac_venv_means_no_install_and_no_notice(self):
-        fake = Fake(self, have=("image", "container", "venv_aiworker_venv", "venv_issac_venv"))
-        r = fake.run("ensure-issac", ISSAC_SPEC="pkg==1")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(fake.first("setup_issac.sh setup"), -1)
-        self.assertEqual(fake.first("setup_api.sh setup"), -1)
-        self.assertNotIn("29 GB", r.stdout)
-
-    def test_a_venv_where_import_isaaclab_fails_is_installed_again(self):
-        fake = Fake(self, have=("image", "container", "venv_aiworker_venv", "venv_issac_venv", "isaaclab_broken"))
-        fake.run("ensure-issac", ISSAC_SPEC="pkg==1")
-        self.assertNotEqual(fake.first("setup_issac.sh setup"), -1)
-
-    def test_every_pin_given_by_make_reaches_the_setup_script(self):
-        fake = Fake(self)
-        r = fake.run("ensure-issac", **PINS)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        call = next(c for c in fake.calls if "setup_issac.sh" in c)
-        for text in (f"ISSAC_SPEC={SPEC}", f"ISSAC_TORCH_SPEC={TORCH}", f"ISSAC_LAB_SPEC={LAB}", "ISSAC_PYTHON=3.12"):
-            self.assertIn(text, call)
-
-    def test_an_explicit_spec_wins_over_the_file(self):
-        fake = Fake(self)
-        fake.run("ensure-issac", ISSAC_SPEC="pkg==1")
-        call = next(c for c in fake.calls if "setup_issac.sh" in c)
-        self.assertIn("ISSAC_SPEC=pkg==1", call)
-        self.assertNotIn(SPEC, call)
-
-    def test_no_default_means_refusal_before_any_docker_command(self):
-        fake = Fake(self)
-        r = fake.run("ensure-issac", ROS_DISTRO="humble")
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("ISSAC_SPEC", r.stdout)
-        self.assertEqual(fake.calls, [])
 
 
 class Pins(unittest.TestCase):

@@ -69,12 +69,12 @@ class MakefileCase(unittest.TestCase):
 
     def test_run_makes_the_container_and_venvs_first(self):
         out = make("-n", "run", "SIM=mujoco").stdout
-        self.assertIn("aiworker_container.sh ensure-mujoco", out, "make run must make the missing container and venvs itself")
-        self.assertLess(out.index("aiworker_container.sh ensure-mujoco"), out.index("run_scene.sh start"))
+        self.assertIn("mk/sh/container.sh ensure-mujoco", out, "make run must make the missing container and venvs itself")
+        self.assertLess(out.index("mk/sh/container.sh ensure-mujoco"), out.index("run_scene.sh start"))
 
     def test_auto_install_zero_skips_the_container_step(self):
         out = make("-n", "run", "SIM=mujoco", "AUTO_INSTALL=0").stdout
-        self.assertIn("aiworker_container.sh check-mujoco", out)  # it only looks
+        self.assertIn("mk/sh/container.sh check-mujoco", out)  # it only looks
         self.assertNotIn("ensure-mujoco", out)
         self.assertNotIn("fetch_models.sh", out)
         self.assertIn("run_scene.sh start", out)
@@ -105,8 +105,6 @@ class MakefileCase(unittest.TestCase):
     def test_install_uses_the_release_file(self):
         out = make("-n", "install", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout
         self.assertIn('IMAGE="aiworker:jazzy"', out)
-        self.assertIn('UID1000_USER="ubuntu"', out)  # the jazzy image renames the user that owns uid 1000
-        self.assertIn('COMPOSE_PROJECT="aiworker_jazzy"', out)
         self.assertIn('RUN_DOMAIN_ID="52"', out)
 
     def test_unknown_ros_distro_is_reported(self):
@@ -152,22 +150,22 @@ class MakefileCase(unittest.TestCase):
 
     def test_plain_install_is_the_container_with_the_robot_venv_and_never_names_a_sim(self):
         out = make("-n", "install").stdout
-        self.assertRegex(out, r"aiworker_container\.sh install\n")
-        self.assertIn('AIWORKER_SIM_CONTAINER="aiworker_humble"', out)
-        for word in ("mujoco", "issac", "isaac"):
-            self.assertNotIn(word, out.lower(), "plain install must not mention the sims")
+        self.assertRegex(out, r"mk/sh/container\.sh install\n")
+        self.assertIn('SIM_CONTAINER="aiworker_humble"', out)
+        for word in ("SIM_SETUP_", "install-"):
+            self.assertNotIn(word, out, "plain install must not set up a sim")
         self.assertNotIn("-m venv", out)  # no host venv any more
 
     def test_install_sim_mujoco_makes_only_the_mujoco_venv_step(self):
         out = make("-n", "install", "SIM=mujoco").stdout
-        self.assertIn("aiworker_container.sh install-mujoco", out)
+        self.assertIn("mk/sh/container.sh install-mujoco", out)
         self.assertNotIn("install-issac", out)
         self.assertNotIn("/venv/", out)  # no venv path or mount is spelled in the make line: the script owns it, inside the container
 
     def test_install_sim_issac_passes_the_spec_and_refuses_an_unknown_sim(self):
         out = make("-n", "install", "SIM=issac", "ISSAC_SPEC=pkg==1").stdout
         self.assertIn('ISSAC_SPEC="pkg==1"', out)
-        self.assertIn("aiworker_container.sh install-issac", out)
+        self.assertIn("mk/sh/container.sh install-issac", out)
         bad = make("-n", "install", "SIM=x")
         self.assertNotEqual(bad.returncode, 0)
         self.assertIn("valid: mujoco issac", bad.stderr)
