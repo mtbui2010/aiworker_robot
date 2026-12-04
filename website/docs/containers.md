@@ -4,14 +4,14 @@ None of this page was run for this site (2026-12-03). It repeats what the repo d
 
 ## One container family per ROS 2 release
 
-One image, one container and three venvs per release (`docs/containers.md`). The robot repos own their containers; the pattern is the same as in kcare_robot with its own names.
+One image, one container and three venvs per release (`docs/containers.md`). The Dockerfile, compose file and container script are robot_body's; this repo only declares what the AI Worker needs (`mk/container.mk`).
 
 | What | Name |
 |---|---|
-| image | `aiworker:<distro>`: `ros:<distro>-ros-base` + apt libs; no mujoco, torch or Isaac inside |
-| container | `aiworker_<distro>` (override `AIWORKER_SIM_CONTAINER`) |
-| compose | `sim/docker-compose.yml`, plus `sim/docker-compose.gpu.yml` only with the nvidia runtime or `AIWORKER_GPU=1` |
-| venvs | `/venv/aiworker_venv`, `/venv/mujoco_venv`, `/venv/issac_venv`, inside the container |
+| image | `aiworker:<distro>`: robot_body's one image on `ros:<distro>-ros-base` + this repo's apt lists; no mujoco, torch or Isaac inside |
+| container | `aiworker_<distro>` (override `AIWORKER_SIM_CONTAINER`), user `admin` with the host's UID |
+| GPU | `BOX_GPU` = `auto` (default: when the nvidia runtime is there), `1` or `0` |
+| venvs | `/venv/aiworker_venv`, `/venv/mujoco_venv`, `/venv/issac_venv`, each in a named volume |
 
 `distro` is `humble` or `jazzy` (default humble). The container uses the host network.
 
@@ -23,9 +23,9 @@ One image, one container and three venvs per release (`docs/containers.md`). The
 | `mujoco_venv` | mujoco, trimesh, coacd, ... | `make install SIM=mujoco` |
 | `issac_venv` | torch, Isaac Sim, Isaac Lab | `make install SIM=issac` or `make check SIM=issac` |
 
-The pip lists live in one script, `sim/scripts/install_pkgs.sh <robot|mujoco|issac> <python>`. Because the venvs are in the container's own filesystem, recreating the container means running `make install` again. The real robot never gets `mujoco_venv` or `issac_venv`.
+The pip lists are `sim/requirements/robot.txt` and `mujoco.txt`; the Isaac pins are robot_body's. A recreated container keeps its venvs (named volumes), and a venv is installed again only when its list changed. `make check-deps [SIM=<mode>]` lists what is present and missing. The real robot never gets `mujoco_venv` or `issac_venv`.
 
-Mounts: `sim/` to `/sim`; the parent folder of the checkout, read-only, to `/aiworker_parent` (it holds `robot_agent`, `aiworker_robot`, `embodiplan`, `robot_body`); no hardware devices.
+Mounts: the parent folder of the repos, read-only, to `/workdir` (everything under it is readable inside the container); this repo's main checkout, writable, to `/workdir/<repo>`; no hardware devices. A run from a worktree uses that worktree's code without a recreate.
 
 ### Commands
 
@@ -38,7 +38,7 @@ make check SIM=issac               installs what is missing, then the one-shot I
 make run                           refused: no real-robot launcher yet (port 8210)
 ```
 
-`make install USE_CURRENT=1` (or `PYTHON=<path>`) installs into a python you already have, with no container. Tests use a fake docker: `tests/test_container.py`.
+`make install USE_CURRENT=1` (or `PYTHON=<path>`) installs into a python you already have, with no container. A container made with another configuration is refused until `make install RECREATE=1`. The tests of the declaration are dry runs: `tests/test_container.py`.
 
 ## Isaac Lab {#isaac}
 
@@ -53,7 +53,7 @@ make check SIM=issac ROS_DISTRO=jazzy   # one-shot view: load, step, write view.
 
 - It installs by itself when `import isaaclab` fails: about 29 GB, long, needs the network and the NVIDIA GPU driver. `AUTO_INSTALL=0` only checks.
 - **NVIDIA's Omniverse EULA is accepted by default** by this Makefile. `OMNI_KIT_ACCEPT_EULA=NO` switches that off, and then nothing starts. Read the EULA before you run it.
-- One Isaac at a time per checkout; it refuses to start while another compute process holds the GPU (`GPU_SHARE=1` overrides).
+- One Isaac service for all checkouts (a second checkout stops or replaces the first one's); it refuses to start while another compute process holds the GPU (`GPU_SHARE=1` overrides).
 - `make check SIM=issac` stops a running live service first and ends with `FINISHED` or `FAILED` (`RUNNING` only with a window, `ISSAC_ARGS=--gui`).
 
 ### What was run, by the repo

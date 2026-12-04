@@ -1,5 +1,10 @@
 # Changelog
 
+## fw-box: left-overs of the old container format
+- `UID1000_USER` and the Dockerfile wording are gone from `sim/docker/ros/*.env`; the site page
+  `website/docs/containers.md` describes the shared format; `run_scene.sh` comments say the Isaac run folder is shared.
+- `tests/test_run_scripts.py`: the scripts no longer inherit an exported `ROBOT_BODY_DIR` (one test failed with it).
+
 ## fw-box (a): robot_body's one container format (needs robot_body `fw-box`)
 - Removed `sim/docker/Dockerfile`, `sim/docker-compose*.yml`, `sim/scripts/aiworker_container.sh`: robot_body owns
   them. `mk/container.mk` is now a declaration (`BOX_*`).

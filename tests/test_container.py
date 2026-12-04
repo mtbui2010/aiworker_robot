@@ -77,5 +77,22 @@ class RunSceneWrites(unittest.TestCase):
             self.assertNotIn(old, text)
 
 
+class NoLeftOversOfTheOldFormat(unittest.TestCase):
+    """What the release files and the site say must not describe a container format this repo no longer has."""
+
+    def test_the_release_files_name_no_dockerfile_or_image_user(self):
+        for name in ("humble.env", "jazzy.env"):
+            text = (ROOT / "sim" / "docker" / "ros" / name).read_text()
+            for old in ("Dockerfile", "UID1000_USER"):  # the user is made by robot_body's one image
+                self.assertNotIn(old, text, name)
+
+    def test_the_site_describes_the_shared_format(self):
+        text = (ROOT / "website" / "docs" / "containers.md").read_text()
+        for old in ("docker-compose", "/aiworker_parent", "AIWORKER_GPU", "inside the container |"):
+            self.assertNotIn(old, text)
+        for new in ("robot_body", "/workdir", "named volume"):
+            self.assertIn(new, text)
+
+
 if __name__ == "__main__":
     unittest.main()

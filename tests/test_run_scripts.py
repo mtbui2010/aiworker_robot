@@ -47,8 +47,10 @@ def shared_lifecycle():
 
 
 def run(script, *args, env=None):
+    # the caller's ROBOT_BODY_DIR (exported for make) must not decide what the script finds by itself
+    inherited = {k: v for k, v in os.environ.items() if k != 'ROBOT_BODY_DIR'}
     return subprocess.run(['bash', str(SCRIPTS / script), *args], capture_output=True, text=True,
-                          env=dict(os.environ, **shared_lifecycle(), **(env or {})), timeout=120)
+                          env=dict(inherited, **shared_lifecycle(), **(env or {})), timeout=120)
 
 
 class RunSceneTest(unittest.TestCase):
