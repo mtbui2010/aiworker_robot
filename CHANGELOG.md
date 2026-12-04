@@ -1,5 +1,13 @@
 # Changelog
 
+## fw-run: integration of the three lanes
+- `make run SIM=issac` stops a left-over one-shot view again (it holds the GPU); `make check SIM=issac` has its
+  recipe on the shared flow.
+- `make status SIM=issac` no longer prints the container state line or runs the Isaac setup check.
+- Tests edited: tests/data/run_sim_dryrun.txt re-recorded (new flow); test_run_split pins robot_body and drops the
+  caller's PYTHONPATH and ROS_DISTRO, and names this checkout `<REPO>`; test_run_scripts names the shared
+  sim_proc.sh for scripts run with made-up container paths.
+
 ## fw-run-a: make run|terminate|status|logs|check come from robot_body's shared run flow
 - Behaviour: `SIM=issac` picks jazzy; `make check` without SIM runs the MuJoCo one-shot; the stop sentence is
   `make terminate-<mode>`; `AUTO_INSTALL=0` only looks (a stopped container is not started); our previous sim is

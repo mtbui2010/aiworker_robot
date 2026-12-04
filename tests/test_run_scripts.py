@@ -12,6 +12,10 @@ import unittest
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent))  # the helper next to the tests
+from body_needed import body_folder  # noqa: E402
+
+
 def _can_make_venv():
     """True when `python3 -m venv` works here (Debian needs the python3-venv package)."""
     probe = subprocess.run(['python3', '-c', 'import ensurepip'], capture_output=True)  # same python the script uses
@@ -42,9 +46,15 @@ def port_open(port):
         return s.connect_ex(('127.0.0.1', port)) == 0
 
 
+def shared_lifecycle():
+    """run_scene.sh sources robot_body's sim_proc.sh. The tests give it fake container paths, so name the real file."""
+    body = body_folder()
+    return {'SIM_PROC_SH': str(body / 'mk' / 'sh' / 'sim_proc.sh')} if body else {}
+
+
 def run(script, *args, env=None):
     return subprocess.run(['bash', str(SCRIPTS / script), *args], capture_output=True, text=True,
-                          env=dict(os.environ, **(env or {})), timeout=120)
+                          env=dict(os.environ, **shared_lifecycle(), **(env or {})), timeout=120)
 
 
 class SetupApiTest(unittest.TestCase):

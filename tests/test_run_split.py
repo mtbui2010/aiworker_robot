@@ -15,6 +15,7 @@ NO_LAUNCHER = "real robot: no launcher wired yet (needs robot_body HardwareBacke
 RECORDED_PARENT = "/media/cwroh-b/ws/workdir"  # checkout parent on the machine where the golden was recorded
 BODY_TOKEN = "<ROBOT_BODY>"  # where robot_body is (ROBOT_BODY_DIR differs per machine and worktree)
 PARENT_TOKEN = "<PARENT>"  # placeholder compared on both sides, so the test passes in any location
+REPO_TOKEN = "<REPO>"  # this checkout's folder, whatever a worktree calls it
 KEY_TOKEN = "<CHECKOUT_KEY>"  # the checkout's path with "_" for "/": names its Isaac run folder
 CONTAINER_PARENT = "/aiworker_parent"  # where the container mounts the folder that holds the checkouts
 CHECKOUT_TOKEN = CONTAINER_PARENT + "/<CHECKOUT>"  # this checkout as the container sees it, whatever its folder is called
@@ -23,10 +24,26 @@ SIM_CASES =[["run", "SIM=mujoco"], ["run", "SIM=mujoco", "ROS_DISTRO=jazzy"], ["
             ["check", "SIM=issac"], ["check", "SIM=issac", "ROS_DISTRO=jazzy"]]
 
 
-def make(*args: str) -> subprocess.CompletedProcess:
+def make(*args: str, drop: tuple = ()) -> subprocess.CompletedProcess:
     """Dry run with DOCKER=echo; the variables of an outer `make test` are dropped so this is a top-level make."""
-    env = {k: v for k, v in os.environ.items() if k not in ("MAKELEVEL", "MAKEFLAGS", "MFLAGS")}
+    env = {k: v for k, v in os.environ.items() if k not in ("MAKELEVEL", "MAKEFLAGS", "MFLAGS", *drop)}
     return subprocess.run(["make", "--no-print-directory", "-n", "DOCKER=echo", *args], cwd=ROOT, capture_output=True, text=True, env=env)
+
+
+def sim_dry_runs() -> str:
+    """The dry runs of SIM_CASES with every machine-dependent path replaced: what the golden file holds."""
+    # robot_agent and robot_body are pinned; the caller's PYTHONPATH (the recipes show it) and ROS_DISTRO (an outer
+    # `make ci` exports its own, which would win over SIM=issac's jazzy) are dropped
+    pins = (f"ROBOT_AGENT_DIR={ROOT.parent / 'robot_agent'}", f"ROBOT_BODY_DIR={body_folder()}")
+    blocks = []
+    for args in SIM_CASES:
+        r = make(*args, *pins, drop=("PYTHONPATH", "ROS_DISTRO"))
+        blocks.append(f"### {' '.join(args)}\n{r.stdout}{r.stderr}")
+    text = "".join(blocks).replace(str(ROOT).replace("/", "_"), KEY_TOKEN)  # this checkout's own run folder
+    text = text.replace(str(body_folder()), BODY_TOKEN).replace(str(ROOT), REPO_TOKEN)  # robot_body and this checkout
+    text = text.replace(str(ROOT.parent), PARENT_TOKEN)  # normalise this checkout's parent
+    text = text.replace(f"{CONTAINER_PARENT}/{ROOT.name}", CHECKOUT_TOKEN)  # folder names differ per worktree
+    return text.replace(f"{CONTAINER_PARENT}/{Path(body_folder()).name}", BODY_CHECKOUT_TOKEN)
 
 
 @needs_body  # the refusal text comes from robot_body's mk/robot.mk
@@ -56,17 +73,8 @@ class RealRobotRefusal(unittest.TestCase):
 @needs_body  # the sim targets include robot_body's guard fragment
 class SimUnchanged(unittest.TestCase):
     def test_explicit_sim_dry_runs_equal_the_recorded_ones(self):
-        blocks = []
-        for args in SIM_CASES:
-            # robot_agent is pinned to the sibling folder: make would otherwise take the one on this machine's PYTHONPATH
-            r = make(*args, f"ROBOT_AGENT_DIR={ROOT.parent / 'robot_agent'}")
-            blocks.append(f"### {' '.join(args)}\n{r.stdout}{r.stderr}")
-        actual = "".join(blocks).replace(str(ROOT).replace("/", "_"), KEY_TOKEN)  # this checkout's own run folder
-        actual = actual.replace(str(body_folder()), BODY_TOKEN).replace(str(ROOT.parent), PARENT_TOKEN)  # normalise this checkout's parent
-        actual = actual.replace(f"{CONTAINER_PARENT}/{ROOT.name}", CHECKOUT_TOKEN)  # folder names differ per worktree
-        actual = actual.replace(f"{CONTAINER_PARENT}/{Path(body_folder()).name}", BODY_CHECKOUT_TOKEN)
         recorded = GOLDEN.read_text().replace(RECORDED_PARENT, PARENT_TOKEN)  # normalise the recorded parent
-        self.assertEqual(actual, recorded)
+        self.assertEqual(sim_dry_runs(), recorded)
 
     def test_make_sim_equals_run_with_sim_mujoco(self):
         for sim_goal, goal in (("sim", "run"), ("sim-status", "status"), ("sim-logs", "logs")):  # sim-terminate: see test_terminate_port.py

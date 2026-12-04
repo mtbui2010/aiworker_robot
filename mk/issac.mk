@@ -122,15 +122,6 @@ run-issac: declared-robot-issac $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac $
 	@$(API_UNSEEN_NOTE)
 	$(ISSAC_LIVE_CALL) start
 
-# the one-shot: load the scene in Isaac, write view.json and keep the view until terminate. AUTO_INSTALL=0 only checks the install.
-check-issac: $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac)
-	$(ISSAC_EULA_CHECK)
-	@[ -n "$(strip $(ISSAC_SPEC))" ] || { echo "check-issac: ISSAC_SPEC is not set (no default in sim/docker/ros/$(ROS_DISTRO).env): make install SIM=issac ISSAC_SPEC=... first, then make check SIM=issac ISSAC_SPEC=..."; exit 1; }
-	$(DOCKER) exec $(SIM_CONTAINER) bash /sim/isaac/setup_issac.sh check
-	$(call PORT_GUARD,$(PORT),issac_view.py)
-	$(DOCKER) exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=$(PORT) $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONDONTWRITEBYTECODE=1 setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
-	@echo "started issac_view.py in $(SIM_CONTAINER); result $(SIM_CONTAINER):$(ISSAC_OUT)/view.json; log: make logs SIM=issac; stop: make terminate-issac"
-
 # the leading '-' (not shown by make -n): a stopped or missing container means nothing runs, which is not an error
 terminate-issac:
 	-$(ISSAC_LIVE_CALL) stop
@@ -152,8 +143,12 @@ terminate-issac: stop-issac-view
 status-issac: status-issac-view
 logs-issac: logs-issac-view
 
+ISSAC_STOP_VIEW = if $(IS_RUNNING); then $(DOCKER) exec $(SIM_CONTAINER) bash -c 'f=$(ISSAC_PID); [ -f $$f ] || exit 0; p=$$(cat $$f); kill $$p 2>/dev/null && echo "stopped the view, pid $$p"; rm -f $$f'; fi
+# `make run SIM=issac` stops a left-over view too: it holds the GPU the live service needs
+SIM_STOP_MORE_issac = $(ISSAC_STOP_VIEW)
+
 stop-issac-view:
-	@if $(IS_RUNNING); then $(DOCKER) exec $(SIM_CONTAINER) bash -c 'f=$(ISSAC_PID); [ -f $$f ] || exit 0; p=$$(cat $$f); kill $$p 2>/dev/null && echo "stopped the view, pid $$p"; rm -f $$f'; fi
+	@$(ISSAC_STOP_VIEW)
 
 status-issac-view:
 	@if $(IS_RUNNING); then $(DOCKER) exec $(SIM_CONTAINER) bash -c 'if [ -f $(ISSAC_PID) ] && kill -0 $$(cat $(ISSAC_PID)) 2>/dev/null; then echo "issac_view.py: running"; else echo "issac_view.py: not running"; fi'; fi
@@ -161,6 +156,15 @@ status-issac-view:
 logs-issac-view:
 	@if $(IS_RUNNING); then $(DOCKER) exec $(SIM_CONTAINER) bash -c 'if [ -f $(ISSAC_LOG) ]; then tail -n 40 $(ISSAC_LOG); fi'; fi
 endif
+
+# the one-shot: load the scene in Isaac, write view.json and keep the view until terminate. AUTO_INSTALL=0 only checks the install.
+check-issac: $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac)
+	$(ISSAC_EULA_CHECK)
+	@[ -n "$(strip $(ISSAC_SPEC))" ] || { echo "check-issac: ISSAC_SPEC is not set (no default in sim/docker/ros/$(ROS_DISTRO).env): make install SIM=issac ISSAC_SPEC=... first, then make check SIM=issac ISSAC_SPEC=..."; exit 1; }
+	$(DOCKER) exec $(SIM_CONTAINER) bash /sim/isaac/setup_issac.sh check
+	$(call PORT_GUARD,$(PORT),issac_view.py)
+	$(DOCKER) exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=$(PORT) $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONDONTWRITEBYTECODE=1 setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
+	@echo "started issac_view.py in $(SIM_CONTAINER); result $(SIM_CONTAINER):$(ISSAC_OUT)/view.json; log: make logs SIM=issac; stop: make terminate-issac"
 
 # what `make run` checks before it says RUNNING: the API and the Isaac scene server answer
 ifeq ($(filter check,$(MAKECMDGOALS)),)

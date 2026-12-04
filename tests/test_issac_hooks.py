@@ -84,10 +84,18 @@ class Hooks(unittest.TestCase):
             self.assertIn(f"FLOW {goal}", done.stdout, goal)  # and the flow's own recipe
             self.assertNotIn("overriding recipe", done.stderr)
 
+    def test_a_run_also_stops_a_left_over_view(self):
+        self.assertIn("view.pid", self.value("SIM_STOP_MORE_issac"))
+
     def test_the_old_recipes_are_gone_when_the_flow_serves_issac(self):
         done = self.make("-n", "run-issac")
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("No rule to make target", done.stderr)
+
+    def test_the_one_shot_check_keeps_its_recipe_on_the_shared_flow(self):
+        done = self.make("-n", "check-issac")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("issac_view.py", done.stdout)
 
     def test_without_the_flow_the_robot_keeps_its_own_recipes(self):
         text = (ROOT / "mk" / "issac.mk").read_text()
