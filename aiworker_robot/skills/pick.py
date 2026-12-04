@@ -1,9 +1,9 @@
 """pick, place and the gripper check, built on find and the motion primitives.
 
 Each skill is `skill(node=None, **params) -> {'isdone', 'ok', 'code', 'msg', ...}` and never raises. Distances are
-metres in the base
-frame, angles degrees. The grasp geometry and its assumptions are data (configs/grasp.json) read by _grasp.py. There is
-no force or contact sensing: "holding" means a close command stopped short on something (_grasp.holds).
+metres in the base frame, angles degrees. The grasp geometry and its assumptions are data (configs/grasp.json) read by
+_grasp.py. There is no force or contact sensing: "holding" means a close command stopped short on something
+(_grasp.holds).
 """
 import importlib
 import time
