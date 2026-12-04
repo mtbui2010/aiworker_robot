@@ -1,5 +1,14 @@
 # Changelog
 
+## fw-box: fw-int and main merged (needs robot_body `fw-box`)
+- `terminate`/`status`/`logs` end 1 with Docker's own words when Docker does not answer (robot_body `sim_guard.mk`).
+- Tests changed: `test_run_split.py` and `test_terminate_port.py` used `DOCKER=false` for "no container"; they now use
+  `tests/docker_without_container.sh`. Dry runs `run_sim_dryrun.txt`, `sim_ctl_dryrun.txt` recorded again (guard lines).
+- Golden traces: the "down" cases and `test_skill_shared.py` use a dead port of their own (the offline guard changes the
+  refusal for `:1`); the test side removes main's ground-truth note and allows `detector` on `find_vision*` (AI cards).
+- `test_container.py` (message test) names `ROBOT_BODY_DIR`; `test_offline_guard.py` imports `DEFAULT_SCENE_URL` from
+  `_motion_client`.
+
 ## fw-box: review and new-user findings
 - `SIM_CONTAINER=<name>` now reaches run/status/logs/terminate and the `RUNNING` line (they used `aiworker_<distro>`).
 - A robot_body without `mk/container.mk` is refused as too old; `make check` without mujoco is one line.

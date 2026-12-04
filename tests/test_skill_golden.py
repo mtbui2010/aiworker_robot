@@ -21,6 +21,10 @@ except ImportError:
 
 ADDED_KEYS = {'ok', 'code', 'isdone'}
 CHANGELOG = Path(__file__).resolve().parents[1] / 'CHANGELOG.md'
+# the AI cards (CHANGELOG "ai-cards"), recorded after the golden file: a camera answer names the card line
+# that served, and an answer from the simulator's ground truth says so
+CARD_KEY = 'detector'
+TRUTH_NOTE = ' (simulator ground truth, not the camera: no detector card)'
 # robot_agent checks once and replans after "unknown", but ends the run after "software" (contract/recovery.py)
 UNKNOWN_NOW_SOFTWARE = frozenset({
     'arm_joints_bad_arm', 'dlift_no_inputs', 'find_nothing_asked', 'grip_no_inputs', 'init_arm_full_hand',
@@ -58,9 +62,13 @@ class SkillGolden(unittest.TestCase):
             self.assertEqual(new, {'requests': change['requests'], 'answer': change['answer']})
             return
         self.assertEqual(new['requests'], old['requests'])
-        before, after = old['answer'], new['answer']
+        before, after = old['answer'], dict(new['answer'])
+        if 'msg' in after:  # a hook may answer without one
+            after['msg'] = after['msg'].replace(TRUTH_NOTE, '')
         self.assertEqual({key: after.get(key) for key in before}, before)
         added = set(after) - set(before)
+        if name.startswith('find_vision'):
+            added.discard(CARD_KEY)
         self.assertLessEqual(added, ADDED_KEYS)
         done = before.get('isdone', before.get('ok'))
         for key in added & {'ok', 'isdone'}:

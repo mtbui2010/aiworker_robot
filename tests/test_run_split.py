@@ -104,8 +104,8 @@ class SimUnchanged(unittest.TestCase):
 
     def test_terminate_issac_is_harmless_when_the_container_is_not_there(self):
         env = {k: v for k, v in os.environ.items() if k not in ("MAKELEVEL", "MAKEFLAGS", "MFLAGS")}
-        # DOCKER=false: every docker call fails, as `docker exec` does on a stopped container; "nothing runs" must not be an error
-        result = subprocess.run(["make", "--no-print-directory", "terminate-issac", "SIM=issac", "DOCKER=false"], cwd=ROOT, capture_output=True, text=True, env=env)
+        # docker answers, there is no container: "nothing runs" must not be an error
+        result = subprocess.run(["make", "--no-print-directory", "terminate-issac", "SIM=issac", "DOCKER=sh tests/docker_without_container.sh"], cwd=ROOT, capture_output=True, text=True, env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_make_sim_can_still_name_issac(self):

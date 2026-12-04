@@ -125,7 +125,8 @@ class RunKeepsItsOwnRestart(unittest.TestCase):
 
     def test_the_internal_stop_targets_still_work_as_goals(self):
         self.assertEqual(make("-n", "terminate-mujoco", "DOCKER=echo").returncode, 0)
-        self.assertEqual(make("terminate-issac", "DOCKER=false").returncode, 0)  # no container = nothing runs, not an error
+        # docker answers, there is no container: nothing runs, not an error
+        self.assertEqual(make("terminate-issac", "DOCKER=sh tests/docker_without_container.sh").returncode, 0)
 
 
 @needs_body

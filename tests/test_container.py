@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))  # helpers next to the tests, also under `-m unittest tests.<module>`
-from body_needed import needs_body  # noqa: E402
+from body_needed import body_folder, needs_body  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -144,7 +144,7 @@ class Messages(unittest.TestCase):
     @needs_body
     def test_check_with_a_python_without_mujoco_is_one_line_that_says_the_fix(self):
         with tempfile.TemporaryDirectory() as folder:
-            done = make("check", f"PY={fake_python_without(folder, 'mujoco')}")
+            done = make("check", f"ROBOT_BODY_DIR={body_folder()}", f"PY={fake_python_without(folder, 'mujoco')}")
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("cannot import mujoco", done.stdout)
         self.assertIn("PY=<", done.stdout)

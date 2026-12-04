@@ -19,7 +19,8 @@ sys.path.insert(0, str(ROOT))  # the package, also when started from tests/ or a
 
 from aiworker_robot.skills._motion_client import MotionClient, MotionError  # noqa: E402
 from aiworker_robot.skills.head import moveh  # noqa: E402
-from aiworker_robot.skills.scene import DEFAULT_SCENE_URL, rgbd_shot, scene_info, scene_url  # noqa: E402
+from aiworker_robot.skills._motion_client import DEFAULT_SCENE_URL  # noqa: E402
+from aiworker_robot.skills.scene import rgbd_shot, scene_info, scene_url  # noqa: E402
 # API ports (real, mujoco, isaac), scene ports of both releases, a second slot's pair, ollama
 SERVICE_PORTS = (8210, 8211, 8212, 8221, 9011, 9012, 9021, 11434)
 ALLOWED_BEFORE_GUARD = {'__future__', 'sys', 'pathlib'}  # enough to put tests/ on sys.path
