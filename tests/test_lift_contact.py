@@ -71,6 +71,34 @@ class LiftContact(unittest.TestCase):
         for was, now in zip(start, self.elbows()):
             self.assertLess(abs(now - was), 0.04)
 
+    def test_twenty_retries_do_not_dig_deeper(self):
+        self.assertFalse(self.lift(-0.4).ok)
+        elbows, height = self.elbows(), self.driver.state().joints['lift_joint']
+        for attempt in range(20):
+            if attempt % 2:  # every other retry goes up first
+                self.assertTrue(self.lift(-0.1).ok)
+            result = self.lift(-0.4)
+            self.assertEqual((result.status, result.code), ('aborted', 'blocked'), result.msg)
+        for was, now in zip(elbows, self.elbows()):
+            self.assertLess(abs(now - was), 0.01)  # one tolerance in all (was 3 mrad per retry)
+        self.assertGreater(self.driver.state().joints['lift_joint'], height - 0.003)
+
+    def test_a_reset_forgets_the_push(self):
+        self.assertFalse(self.lift(-0.4).ok)
+        self.driver.reset()
+        result = self.lift(-0.2)  # clear of the bench, a pose a stale place would still judge
+        self.assertTrue(result.ok, result.msg)
+        self.assertIn('held joint arm_', self.lift(-0.4).msg)
+
+    def test_moving_the_arms_back_opens_the_way(self):
+        self.assertFalse(self.lift(-0.4).ok)
+        self.assertTrue(self.lift(-0.1).ok)
+        self.assertIn('nothing was sent', self.lift(-0.4).msg)
+        ready = {name: -1.3 for name in ELBOWS}
+        self.assertTrue(self.api.command('joints', 'move', {'targets': ready}).ok)
+        result = self.lift(-0.2)
+        self.assertTrue(result.ok, result.msg)
+
     def test_a_lift_move_clear_of_the_bench_succeeds(self):
         for height in (-0.2, 0.0, -0.1):
             result = self.lift(height)
