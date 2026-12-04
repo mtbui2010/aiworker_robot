@@ -16,6 +16,54 @@
   head tilt stubbed), `test_locate3d.py` and `fake_detector.py` (round tops, joint prompt), `test_find_sim.py`
   (unknown bodies, no tilt without motion, block pick, hold judged 4 s later), `test_pick_skill.py` /
   `test_place_skill.py` (block grip height), `test_pick_hold_check.py` (one trial).
+## fw-run: review findings
+- `SIM_CONTAINER` names the container of every step (`AIWORKER_SIM_CONTAINER` still works).
+- The Isaac pip lines come from robot_body's `mk/isaac/pip_lines.sh`; sizes are said before the image build, the
+  mujoco venv and the model download; `make install SIM=issac` refuses a robot_body outside the mounted folder.
+- `make run` refuses a stale container before the model download.
+- Old tests edited: `tests/data/run_sim_dryrun.txt` recorded again. New: `tests/test_make_review.py`, and
+  `RunNeverStartsTheView` in `tests/test_issac_hooks.py` (replaces the removed run-never-starts-the-view test).
+
+## fw-run: the Isaac copies are gone (needs robot_body `fw-run`)
+- Removed `sim/isaac/setup_issac.sh`, `sim/isaac/gpu_free.sh`, the `ISSAC_*` lines of `jazzy.env`, the own
+  `run|terminate|status|logs` recipes of `mk/issac.mk` and its EULA and pin code: all are robot_body's.
+- `make check SIM=issac`, `build-issac` and `run SIM=issac` now use the same shared setup script (it also installs
+  mujoco, pyyaml and Pillow into `issac_venv`); robot_body must lie under `AIWORKER_PARENT`.
+- `install_pkgs.sh issac` run by hand (not through make) no longer has default pins.
+- Tests edited: test_issac_hooks (guard for the own recipes removed), test_isaac_files (targets, setup path; setup
+  script and run tests removed, covered by robot_body tests/isaac_mk and test_issac_live), test_issac_auto (pins are
+  passed in by hand runs; the setup script's own default test removed), test_issac_live (GpuFree runs the shared
+  script), tests/data/run_sim_dryrun.txt re-recorded.
+
+## fw-run: integration of the three lanes
+- `make run SIM=issac` stops a left-over one-shot view again (it holds the GPU); `make check SIM=issac` has its
+  recipe on the shared flow.
+- `make status SIM=issac` no longer prints the container state line or runs the Isaac setup check.
+- Tests edited: tests/data/run_sim_dryrun.txt re-recorded (new flow); test_run_split pins robot_body and drops the
+  caller's PYTHONPATH and ROS_DISTRO, and names this checkout `<REPO>`; test_run_scripts names the shared
+  sim_proc.sh for scripts run with made-up container paths.
+
+## fw-run-a: make run|terminate|status|logs|check come from robot_body's shared run flow
+- Behaviour: `SIM=issac` picks jazzy; `make check` without SIM runs the MuJoCo one-shot; the stop sentence is
+  `make terminate-<mode>`; `AUTO_INSTALL=0` only looks (a stopped container is not started); our previous sim is
+  stopped after the container step, before the port guard. `make install` is robot_body's recipe.
+- The target `ensure-mujoco` is gone (`make run` calls the container script).
+- Old tests edited: test_makefile (AUTO_INSTALL=0 looks with check-mujoco; the missing-container sentence is the
+  container script's; install verbs install[-mode]), test_install_env (same verb), test_integration (no
+  ensure-mujoco; setup script names are in mk/container.mk), test_sim_ctl_shared (guarded recipes moved to
+  robot_body), test_terminate_port (a ready fake docker tests/ready_docker.sh instead of echo; the view-pid fake
+  answers inspect), test_run_verdict (fake docker answers image and mounts; stop sentence).
+- Not updated yet: tests/data/run_sim_dryrun.txt (record again once the whole flow is merged).
+## fw-run: SIM=issac declares the hooks of the shared run flow
+- `mk/issac.mk`: setup, sim call, ports, model download, check and folder refusal for robot_body's flow. When the
+  Makefile puts `issac` in `SIM_FLOW_MODES`, its own run/terminate/status/logs recipes are left out; terminate,
+  status and logs still cover the one-shot view. Without it nothing changes.
+## fw-run (c): the container and server scripts are robot_body's (needs robot_body `fw-run`)
+- `sim/scripts/aiworker_container.sh` only sets this robot's values and calls robot_body's `mk/sh/container.sh`;
+  `run_scene.sh` uses `mk/sh/sim_proc.sh`.
+- Behaviour change: a container that mounts another checkout (or lacks `/aiworker_parent`) is now refused, not warned
+  about; `RECREATE=1` recreates it, also when nothing is stale. A venv is judged by its setup script's `check`.
+- A server that hangs at start is stopped (it stayed behind without a pid file).
 
 ## vision-find: `find` looks with the camera when a detector is declared (behaviour change)
 - New `configs/tasks.py`: `SERVER_CONFIGS` role `detector` (visions, connection `visionserve`, model

@@ -22,7 +22,7 @@ def make(*args, dry=True):
 class InstallEnv(unittest.TestCase):
     def test_default_is_the_container_with_its_venv_not_a_host_venv(self):
         out = make().stdout
-        self.assertIn('aiworker_container.sh venv-aiworker', out)  # nothing asked: container first, then aiworker_venv in it
+        self.assertRegex(out, r'aiworker_container\.sh install\n')  # nothing asked: container first, then aiworker_venv in it
         self.assertNotIn('-m venv', out)
         self.assertNotIn('.venv/bin/python', out)
 

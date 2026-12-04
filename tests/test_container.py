@@ -27,11 +27,15 @@ case "$1" in
              case "$*" in
                *State.Status*) echo running ;;
                *Config.Image*) echo "${FAKE_CONTAINER_IMAGE:-aiworker:jazzy}" ;;
+               *'"/aiworker_parent"'*) echo "${FAKE_PARENT_DIR:-$AIWORKER_PARENT}" ;;
                *Destination*"/sim"*) echo "$FAKE_SIM_DIR" ;;
                *Mounts*) echo "/sim /aiworker_parent /nas /hf_cache " ;;
              esac ;;
   compose) touch "$S/container" ;;
   exec) case "$*" in
+          *"setup_api.sh check") [ -f "$S/venv_aiworker_venv" ] ;;
+          *"setup_mujoco.sh check") [ -f "$S/venv_mujoco_venv" ] ;;
+          *"setup_issac.sh check") [ -f "$S/venv_issac_venv" ] && [ ! -f "$S/isaaclab_broken" ] ;;
           *"test -x"*) v=$(echo "$*" | sed -E 's|.*/venv/([a-z_]+)/bin/python.*|\1|'); [ -f "$S/venv_$v" ] ;;
           *setup_api.sh*) touch "$S/venv_aiworker_venv" ;;
           *setup_mujoco.sh*) touch "$S/venv_mujoco_venv" ;;
@@ -123,7 +127,7 @@ class Venvs(unittest.TestCase):
     def test_the_robot_venv_is_kept_when_it_exists(self):
         fake = Fake(self, have=("image", "container", "venv_aiworker_venv"))
         fake.run("venv-mujoco")
-        self.assertEqual(fake.first("setup_api.sh"), -1)
+        self.assertEqual(fake.first("setup_api.sh setup"), -1)
         self.assertNotEqual(fake.first("setup_mujoco.sh"), -1)
 
     def test_the_venv_root_is_inside_the_container_and_passed_on(self):
@@ -135,7 +139,7 @@ class Venvs(unittest.TestCase):
 
     def test_issac_needs_its_spec_and_runs_no_docker_without_it(self):
         fake = Fake(self)
-        result = fake.run("venv-issac", ROS_DISTRO="humble")   # humble.env has no Isaac default (jazzy.env has: tests/test_issac_auto.py)
+        result = fake.run("venv-issac", ROS_DISTRO="humble")   # no Isaac default by hand or on humble (see tests/test_issac_auto.py)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("ISSAC_SPEC", result.stdout)
         self.assertEqual(fake.calls, [], "the spec is checked before any docker command")
@@ -147,6 +151,38 @@ class Venvs(unittest.TestCase):
         self.assertNotEqual(fake.first("setup_issac.sh"), -1)
         self.assertEqual(fake.first("setup_mujoco"), -1)
         self.assertTrue(any("ISSAC_SPEC=pkg==1" in c for c in fake.calls))
+
+
+class StaleMounts(unittest.TestCase):
+    """A container that mounts other code is refused before anything changes; only RECREATE=1 replaces it."""
+
+    def test_another_checkout_is_refused(self):
+        for verb in ("up", "venv-aiworker", "ensure-mujoco", "check", "check-mujoco"):
+            fake = Fake(self, have=("image", "container"))
+            result = fake.run(verb, FAKE_SIM_DIR="/elsewhere/sim")
+            self.assertNotEqual(result.returncode, 0, verb)
+            self.assertIn("RECREATE=1", result.stdout)
+            self.assertIn("/elsewhere/sim", result.stdout)
+            self.assertEqual((fake.first("compose"), fake.first("exec")), (-1, -1), verb)
+
+    def test_another_parent_folder_is_refused(self):
+        fake = Fake(self, have=("image", "container"))
+        result = fake.run("up", FAKE_PARENT_DIR="/elsewhere")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("/aiworker_parent", result.stdout)
+
+    def test_recreate_makes_it_again(self):
+        fake = Fake(self, have=("image", "container"))
+        result = fake.run("up", FAKE_SIM_DIR="/elsewhere/sim", RECREATE="1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotEqual(fake.first("up -d --force-recreate"), -1)
+
+    def test_check_creates_nothing_on_a_bare_machine(self):
+        fake = Fake(self)
+        result = fake.run("check-mujoco")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("make install SIM=mujoco", result.stdout)
+        self.assertEqual((fake.first("build"), fake.first("compose"), fake.first("exec")), (-1, -1, -1))
 
 
 class Gpu(unittest.TestCase):

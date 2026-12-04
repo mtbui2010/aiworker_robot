@@ -28,10 +28,11 @@ SAVED_API_HOST = $(if $(GIVEN_API_HOST),,$(if $(API_ENFORCED),$(filter 0.0.0.0,$
 # said before a start: edits of an unseen file would not reach the running robot
 API_UNSEEN_NOTE = $(if $(and $(wildcard $(API_TOOL)),$(if $(API_FILE_SEEN),,unseen)),echo "WARNING: the container cannot read $(API_FILE) (outside AIWORKER_PARENT=$(AIWORKER_PARENT)): make api-* changes do not reach this robot" >&2)
 # one call of the scene script inside the container (cwd /sim = the sim/ folder)
-SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(AIWORKER_SIM_CONTAINER) bash scripts/run_scene.sh
+SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(SIM_CONTAINER) bash scripts/run_scene.sh
 # IS_RUNNING (the container is running: exit 0) and SIM_GUARDED come from robot_body's mk/sim_guard.mk (included by the Makefile)
 
-.PHONY: build-mujoco run-mujoco terminate-mujoco status-mujoco logs-mujoco check-mujoco declared-robot
+# The goals run|terminate|status|logs of this mode are the shared flow's (robot_body mk/sim_flow.mk); here: its hooks
+.PHONY: build-mujoco check-mujoco declared-robot
 
 # robot.yaml with the variant ROBOT must load and be supported, or nothing is touched (a skeleton is a FAILED line)
 declared-robot:
@@ -45,44 +46,26 @@ check-mujoco: declared-robot
 
 build-mujoco: venv-mujoco ## the same as make install SIM=mujoco: container first, then mujoco_venv (and aiworker_venv when absent)
 
-# Only what is missing is made (the script skips what exists).
-# AUTO_INSTALL=0: `make run SIM=mujoco` skips it and only checks that the container exists.
-AUTO_INSTALL ?= 1
-# The robot model is a download (about 85 MB, Apache-2.0, into the git-ignored sim/third_party); the script clones it only when it is missing.
-# FETCH_MODELS=0: ensure-mujoco does not download it (then the scene refuses to start without it).
+# The robot model is a download (about 240 MB on disk, Apache-2.0, into the git-ignored sim/third_party); the script clones it only when it is missing.
+# FETCH_MODELS=0: `make run` does not download it (then the scene refuses to start without it). AUTO_INSTALL=0 skips it too.
 FETCH_MODELS ?= 1
-.PHONY: ensure-mujoco fetch-models
+.PHONY: fetch-models
 
 fetch-models: ## download the ROBOTIS MuJoCo robot models once (needs git and the network)
 	bash sim/scripts/fetch_models.sh
 
-ensure-mujoco: $(if $(filter 0,$(FETCH_MODELS)),,fetch-models)
-	@$(CONTAINER_SH) ensure-mujoco
-	@echo "[ensure-mujoco] ready: image $(IMAGE), container $(AIWORKER_SIM_CONTAINER)"
+# hooks of the shared run flow: one action of the scene script, the host ports it serves on, the host download before the
+# container step, the warning before the start and the target of `make check` (mounts and setup scripts: mk/container.mk)
+SIM_CALL_mujoco = $(SCENE_CALL)
+SIM_PORTS_mujoco = $(SCENE_PORT) $(PORT)
+SIM_PRE_mujoco = $(if $(filter 0,$(FETCH_MODELS)),,fetch-models)
+SIM_WARN_mujoco = $(API_UNSEEN_NOTE)
+SIM_CHECK_mujoco = check-mujoco
 
 # MOTION: `make run` serves joint states and moves (loopback only: run_scene.sh binds 127.0.0.1 unless API_HOST is given);
 # MOTION=0 turns it off. Only this target: run_scene.sh and scene_server.py called by hand keep their default (off).
 RUN_MOTION = $(if $(filter undefined,$(origin MOTION)),1,$(MOTION))
 run-mujoco: private SCENE_MOTION = $(RUN_MOTION)
-
-# start (or restart) the scene in the container; the missing container and venvs are made first (AUTO_INSTALL=0 skips that); a stopped container is started
-run-mujoco: declared-robot terminate-mujoco $(if $(filter 0,$(AUTO_INSTALL)),,ensure-mujoco)
-	@$(IS_RUNNING) || { $(DOCKER) container inspect $(AIWORKER_SIM_CONTAINER) >/dev/null 2>&1 \
-	  && $(DOCKER) start $(AIWORKER_SIM_CONTAINER) \
-	  || { echo "no container $(AIWORKER_SIM_CONTAINER): run make install SIM=mujoco ROS_DISTRO=$(ROS_DISTRO) first, or AUTO_INSTALL=1 (the default) makes it"; exit 1; }; }
-	$(call PORT_GUARD,$(SCENE_PORT) $(PORT),the scene and the API)
-	@$(API_UNSEEN_NOTE)
-	@$(SCENE_CALL) start
-
-# stop only the scene this Makefile started (the script's pid file inside the container); the container is left alone
-terminate-mujoco:
-	@$(call SIM_GUARDED,stop,container $(AIWORKER_SIM_CONTAINER) is not running: nothing to stop)
-
-status-mujoco:
-	@$(call SIM_GUARDED,status,container $(AIWORKER_SIM_CONTAINER) is not running)
-
-logs-mujoco:
-	@$(call SIM_GUARDED,logs,container $(AIWORKER_SIM_CONTAINER) is not running)
 
 # what `make run` checks before it says RUNNING: the API and the scene server answer (the addresses run_scene.sh binds)
 RUN_API_HOST = $(or $(filter-out 0.0.0.0,$(GIVEN_API_HOST)),127.0.0.1)
@@ -98,8 +81,8 @@ check=http http://$(RUN_API_HOST):$(PORT)/skills
 also=scene http://$(RUN_SCENE_HOST):$(SCENE_PORT)
 check=http http://$(RUN_SCENE_HOST):$(SCENE_PORT)/health
 note=$(RUN_MOTION_NOTE)
-log=$(AIWORKER_SIM_CONTAINER):/sim/out/api_$(PORT).log
-stop=make terminate $(PORT) $(SCENE_PORT)
+log=$(SIM_CONTAINER):/sim/out/api_$(PORT).log
+stop=$(call SIM_STOP_WORDS,mujoco)
 timeout=30
 $(if $(API_ENFORCED),$(call API_REPORT,$(or $(GIVEN_API_HOST),$(SAVED_API_HOST),127.0.0.1)))
 endef
