@@ -21,7 +21,7 @@ class HoldCheck(unittest.TestCase):
             self.robot.gripper['left'] = CLOSED_RAD
 
         with mock.patch.object(pick_module.time, 'sleep', slips):
-            out = pick(inputs='cube')
+            out = pick(inputs='cube', trials=1)  # one attempt: one wait (more: test_pick_grasp_retry)
         self.assertFalse(out['isdone'], out)
         self.assertIn('could not grasp', out['msg'])
         self.assertEqual(waits, [_grasp.facts()['hold_check_s']])

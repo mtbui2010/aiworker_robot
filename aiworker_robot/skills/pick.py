@@ -33,6 +33,10 @@ class _Failed(Exception):
         self.code = code
 
 
+class _Missed(_Failed):
+    """The hand came up empty or never closed; it is open and back at rest, so another attempt may follow."""
+
+
 def _need(result, what):
     """Pass on a successful primitive result, else end the skill saying which step failed."""
     if not result.get('isdone'):
@@ -157,11 +161,34 @@ def _approach(robot, arm, grasp_point, approach, pitches, data, rest):
     raise _Failed('cannot reach the object with the %s arm (pitches tried: %s deg): %s' % (arm, tried, reason), code)
 
 
-def _close_and_lift(robot, arm, body, tool_point, pitch, lift_height, data, rest):
+def _closed(robot, arm, data):
+    """Close the hand, again while the service says the fingers are still moving; False when they never settle."""
+    for _ in range(data['close_tries']):
+        closed = robot.grip(None, arm=arm, inputs='close')
+        if closed['isdone'] or _holding(robot, arm, data):  # a close that stalls ON the object is a grasp
+            return True
+        if closed.get('code') != 'blocked':  # not "still on the way": a real failure, squeeze no more
+            _need(closed, 'grip close')
+    return False
+
+
+def _missed(robot, arm, rest, message):
+    """With the empty hand already open and clear, go to the rest pose and report the miss (pick may try again)."""
+    moved = robot.movej(None, arm=arm, inputs=rest)
+    if not moved.get('isdone'):  # stopped, cancelled or stuck: no further attempt from an unknown pose
+        raise _Failed('%s; then the move to %s failed: %s' % (message, rest, moved.get('msg')), moved.get('code', ''))
+    raise _Missed(message)
+
+
+def _close_and_lift(robot, arm, body, tool_point, pitch, approach, lift_height, data, rest):
     """Close on the object, lift it, and confirm it is still there."""
-    closed = robot.grip(None, arm=arm, inputs='close')
-    if not closed['isdone'] and not _holding(robot, arm, data):
-        _need(closed, 'grip close')  # a close that stalls ON the object is a grasp, not a failure
+    if not _closed(robot, arm, data):
+        message = 'could not grasp %s: the fingers were still moving after %d closes' % (body, data['close_tries'])
+        robot.grip(None, arm=arm, inputs='open')
+        moved = _move(robot, arm, _raised(tool_point, approach), _grasp.tool_down(pitch))
+        if not moved['isdone']:  # no joint move from down there: it could sweep through the table
+            raise _Failed('%s, and the %s arm could not get back above it: %s' % (message, arm, moved.get('msg')))
+        _missed(robot, arm, rest, message)
     _held[arm] = body  # remembered before the lift: a failed lift may still leave it in the hand
     lifted = _move(robot, arm, _raised(tool_point, lift_height), _grasp.tool_down(pitch))
     if not lifted['isdone']:
@@ -173,22 +200,39 @@ def _close_and_lift(robot, arm, body, tool_point, pitch, lift_height, data, rest
     if _grasp.holds(state, arm, data):
         return reading
     _held.pop(arm, None)  # the hand is empty after all
-    robot.grip(None, arm=arm, inputs='open')  # tidy up after a miss; the failure below stands anyway
-    robot.movej(None, arm=arm, inputs=rest)
-    raise _Failed('could not grasp %s: the gripper is empty after the lift (joint %.3f rad)' % (body, reading))
+    robot.grip(None, arm=arm, inputs='open')
+    _missed(robot, arm, rest, 'could not grasp %s: the gripper is empty after the lift (joint %.3f rad)'
+            % (body, reading))
 
 
-def _pick(inputs, arm, approach, lift_height, pitch):
-    """The pick sequence; every refusal that needs no motion comes first."""
+def _pick(inputs, arm, approach, lift_height, pitch, trials):
+    """Up to `trials` attempts, each with a new look; only a missed grasp is tried again."""
     data = _grasp.facts()
     arm = _check_arm(arm, _grasp.ARMS + ('auto',))
     approach = _grasp.number('approach', approach, 0.0, 0.5)
     lift_height = _grasp.number('lift_height', lift_height, 0.0, 0.5)
     pitches = _grasp.pitch_list(pitch, data['pitch_deg_candidates'])
+    trials = int(_grasp.number('trials', data['pick_trials'] if trials is None else trials, 1, 5))
     name = str(inputs or '').strip()
     if not name or ',' in name:
         raise ValueError('inputs must name one object, got %r' % inputs)
-    found = _locate(name)
+    miss = None
+    for _ in range(trials):
+        try:
+            found = _locate(name)
+        except _Failed as gone:
+            if miss is None:
+                raise
+            raise _Failed('%s; the new look: %s' % (miss, gone), miss.code) from gone  # the miss is the news
+        try:
+            return _attempt(found, arm, approach, lift_height, pitches, data)
+        except _Missed as err:
+            miss = err
+    raise miss
+
+
+def _attempt(found, arm, approach, lift_height, pitches, data):
+    """One grasp of the object `found`; every refusal that needs no motion comes first."""
     body, obj = found['body'], data['objects'].get(found['body'])
     if obj is None:  # size unknown: do not guess a grasp
         raise _Failed('no grasp data for %s in configs/grasp.json' % body)
@@ -204,17 +248,18 @@ def _pick(inputs, arm, approach, lift_height, pitch):
     _need(robot.grip(None, arm=side, inputs='open'), 'grip open')
     grasp_point = _raised(found['loc_3d'], _grasp.grasp_offset(obj, data['finger_depth_m']))
     used, tool_point = _approach(robot, side, grasp_point, approach, pitches, data, rest)
-    reading = _close_and_lift(robot, side, body, tool_point, used, lift_height, data, rest)
+    reading = _close_and_lift(robot, side, body, tool_point, used, approach, lift_height, data, rest)
     return {'isdone': True, 'msg': 'picked %s with the %s arm' % (body, side), 'arm': side, 'object': body,
             'pitch_deg': used, 'gripper_rad': reading}
 
 
-def pick(node=None, inputs=None, arm='auto', approach=0.10, lift_height=0.10, pitch='auto', **params):
+def pick(node=None, inputs=None, arm='auto', approach=0.10, lift_height=0.10, pitch='auto', trials=None, **params):
     """Pick one object: find, ready (a robot with a lift: its stance), open, above, down, close, lift, check.
 
     pitch='auto' tries top-down first and then forward tilts; a number forces that tilt (0..90 degrees).
+    trials = grasp attempts, each with a new find (default: configs/grasp.json pick_trials).
     """
-    return _result('pick', lambda: _pick(inputs, arm, approach, lift_height, pitch))
+    return _result('pick', lambda: _pick(inputs, arm, approach, lift_height, pitch, trials))
 
 
 def _holding_arm(robot, arm, obj_body, data):

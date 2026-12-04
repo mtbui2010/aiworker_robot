@@ -1,8 +1,11 @@
 """The centre of an object from the depth points inside its detection box; pure functions, stdlib only.
 
 A camera sees only the surface, so the centre comes from the TOP face, which a camera above sees whole: its middle
-gives x and y, its height minus the declared `top_m` gives z. The object is assumed to stand upright; its footprint
-is the declared `width_m` on both sides (square or round). What does not fit those sizes is "not seen", never guessed.
+gives x and y, its height minus the declared `top_m` gives z. The object is assumed to stand upright. What is seen
+must fit the declared facts, else it is "not seen", never guessed:
+  size    the top is `width_m` across (a square one up to its diagonal, turned)
+  height  the top is `top_m + bottom_m` above the surface seen around it
+  shape   `round` or `box`, when declared: how much of its circle the top fills
 """
 import math
 from statistics import median
@@ -15,8 +18,13 @@ TOP_BAND_M = 0.004      # points this close to the top height belong to the top 
 TRIM = 0.01             # share of the top points dropped at each end of x and y (stray depth)
 MIN_TOP_POINTS = 20     # fewer than this is no surface
 SIZE_TOL_M = 0.012      # the seen top may differ this much from the declared size
+HEIGHT_TOL_M = 0.008    # the seen height may differ this much from the declared one
 MARGIN_M = 0.01         # slack around the declared size when picking the points of one object
 GROW = 0.5              # also look this share of the box outside it: does the top surface go on?
+AROUND_M = 0.06         # the surface the object stands on is looked for this far beyond its half diagonal
+BELOW_M = 0.05          # and at most this much lower than where it should be
+MIN_SUPPORT_POINTS = 20  # fewer than this is no surface to measure a height from
+ROUND_FILL = 0.9        # a disc fills about 1.0 of its circle, a square about 0.64
 
 
 class NotSeen(ValueError):
@@ -26,22 +34,31 @@ class NotSeen(ValueError):
 def centre_of(shot, box, size):
     """[x, y, z] of the centre of the object in `box` ([x0, y0, x1, y1] pixels) of an rgbd_shot.
 
-    `size` = the robot's declared facts of the object: width_m, top_m, bottom_m (configs/grasp.json)."""
+    `size` = the robot's declared facts of the object: width_m, top_m, bottom_m, shape (configs/grasp.json)."""
+    return seen_top(shot, box, size)[0]
+
+
+def seen_top(shot, box, size):
+    """(centre as centre_of gives it, the (u, v) pixels of the top face); NotSeen when the facts do not fit."""
     seed = _seed(shot, box)
     top_z, inside = _top_face(_object_points(shot, box, seed, size))
     grown = _grown(box, GROW)
     around = [p for p in _object_points(shot, grown, seed, size) if abs(p[2] - top_z) <= TOP_BAND_M]
+    if len(around) < MIN_TOP_POINTS:  # the wider box is sampled more coarsely: a sliver can drop out of it
+        raise NotSeen('too few points on the top around it (%d)' % len(around))
     centre = []
     for axis, name in ((0, 'x'), (1, 'y')):
         low, high = _ends(around, axis)
         in_low, in_high = _ends(inside, axis)
-        _check_extent(name, high - low, in_high - in_low, size['width_m'])
+        _check_extent(name, high - low, in_high - in_low, size)
         centre.append((low + high) / 2)
-    return centre + [top_z - size['top_m']]
+    _check_height(shot, grown, centre, top_z, size)
+    _check_shape(around, centre, size.get('shape'))
+    return centre + [top_z - size['top_m']], [(p[3], p[4]) for p in inside]
 
 
 def _points(shot, box):
-    """The base-frame points of the pixels in `box` that have a depth."""
+    """[x, y, z, u, v] of the pixels in `box` that have a depth: the base-frame point and its pixel."""
     left, upper = max(0, math.ceil(box[0])), max(0, math.ceil(box[1]))
     right, lower = min(shot['width'] - 1, math.floor(box[2])), min(shot['height'] - 1, math.floor(box[3]))
     area = max(0, right - left + 1) * max(0, lower - upper + 1)
@@ -51,7 +68,7 @@ def _points(shot, box):
         for u in range(left, right + 1, step):
             depth = depth_at(shot, u, v)
             if depth is not None:
-                points.append(back_project(u, v, depth, shot['intrinsics'], shot['camera_pose']))
+                points.append(back_project(u, v, depth, shot['intrinsics'], shot['camera_pose']) + [u, v])
     return points
 
 
@@ -99,10 +116,62 @@ def _top_face(points):
     return level, face
 
 
-def _check_extent(axis, around, inside, width):
-    """The top must have the declared size (up to turned by 45 degrees) and end where the box ends."""
+def _check_extent(axis, around, inside, size):
+    """The top must have the declared size (a square one up to turned by 45 degrees) and end where the box ends."""
     if around - inside > SIZE_TOL_M:
         raise NotSeen('the top surface goes on outside the box along %s' % axis)
-    if not width - SIZE_TOL_M <= around <= width * math.sqrt(2) + SIZE_TOL_M:
+    width = size['width_m']
+    widest = width if size.get('shape') == 'round' else width * math.sqrt(2)  # a disc looks alike however turned
+    if not width - SIZE_TOL_M <= around <= widest + SIZE_TOL_M:
         raise NotSeen('the top seen along %s is %.3f m, the object is %.3f m: hidden, cut off or not this object'
                       % (axis, around, width))
+
+
+def _support_height(shot, box, centre, top_z, size):
+    """The height of the surface around the object: the most common height below its top, near it."""
+    height = size['top_m'] + size['bottom_m']
+    reach = size['width_m'] * math.sqrt(2) / 2 + AROUND_M
+    below = [p[2] for p in _points(shot, box)
+             if math.hypot(p[0] - centre[0], p[1] - centre[1]) <= reach
+             and top_z - height - BELOW_M <= p[2] <= top_z - HEIGHT_TOL_M]
+    if len(below) < MIN_SUPPORT_POINTS:
+        raise NotSeen('no surface around it to measure its height from')
+    bins = {}  # 5 mm layers: the object's own sides spread over many, a surface fills one
+    for z in below:
+        bins.setdefault(round(z / 0.005), []).append(z)
+    return median(max(bins.values(), key=len))
+
+
+def _check_height(shot, box, centre, top_z, size):
+    seen = top_z - _support_height(shot, box, centre, top_z, size)
+    height = size['top_m'] + size['bottom_m']
+    if abs(seen - height) > HEIGHT_TOL_M:
+        raise NotSeen('it stands %.3f m high, the object is %.3f m' % (seen, height))
+
+
+def _hull_area(points):
+    """The area of the convex hull of [(x, y)] (monotone chain, then the shoelace formula)."""
+    ordered = sorted(set(points))
+
+    def half(sequence):
+        chain = []
+        for x, y in sequence:
+            while len(chain) > 1 and ((chain[-1][0] - chain[-2][0]) * (y - chain[-2][1])
+                                      <= (chain[-1][1] - chain[-2][1]) * (x - chain[-2][0])):
+                chain.pop()
+            chain.append((x, y))
+        return chain[:-1]
+
+    hull = half(ordered) + half(reversed(ordered))
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(hull, hull[1:] + hull[:1]))) / 2
+
+
+def _check_shape(face, centre, shape):
+    """A round top fills its circle, a square one does not; nothing declared = nothing checked."""
+    if shape not in ('round', 'box'):
+        return
+    radii = sorted(math.hypot(p[0] - centre[0], p[1] - centre[1]) for p in face)
+    radius = _percentile(radii, 1.0 - TRIM)
+    fill = _hull_area([(p[0], p[1]) for p in face]) / (math.pi * radius ** 2)
+    if (fill >= ROUND_FILL) != (shape == 'round'):
+        raise NotSeen('the top is %s, the object is %s' % (('round', 'box') if fill >= ROUND_FILL else ('box', 'round')))

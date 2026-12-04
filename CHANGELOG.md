@@ -1,5 +1,22 @@
 # Changelog
 
+## find-pick-fix: `find` checks what it sees, tilts the head; `pick` retries (behaviour changes)
+- **`find` now moves the head** (only the head) to `FIND_CONFIGS look_head_ry` before looking through `head_cam`;
+  `look_down=false` turns it off. Refused while stopped or cancelled (`estop` / `cancelled`); other failures of the
+  tilt fail the find. Manifest find 1.1.
+- Detector model `grounded-sam` (was `rfdetr-gdino-sam-etri`).
+- One detector request names every known object; a boxed thing is given to a name only if its top size, height above
+  what it stands on, shape and colour fit the declared data (`configs/grasp.json` `shape`, `colour`;
+  `FIND_CONFIGS colour_hues_deg`). Wrong or absent objects are no longer reported found. `trials` fresh pictures.
+- `pick`: the close is commanded again while the fingers still move (`close_tries`), a missed grasp is retried with a
+  new find (`trials`, default `pick_trials`), the tall block is gripped higher (`grasp_depth_m`; `place` releases it
+  2 cm higher accordingly). Manifest pick 1.1.
+- Tests first: `test_find_identity.py`, `test_find_head.py`, `test_pick_grasp_retry.py`.
+- Existing tests changed for these behaviours: `test_find_vision.py` (joint prompt, model, config keys, coloured shot,
+  head tilt stubbed), `test_locate3d.py` and `fake_detector.py` (round tops, joint prompt), `test_find_sim.py`
+  (unknown bodies, no tilt without motion, block pick, hold judged 4 s later), `test_pick_skill.py` /
+  `test_place_skill.py` (block grip height), `test_pick_hold_check.py` (one trial).
+
 ## vision-find: `find` looks with the camera when a detector is declared (behaviour change)
 - New `configs/tasks.py`: `SERVER_CONFIGS` role `detector` (visions, connection `visionserve`, model
   `rfdetr-gdino-sam-etri`) and `FIND_CONFIGS` thresholds. **Because it is declared, `find` (and so `pick` / `place`) now

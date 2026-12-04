@@ -9,7 +9,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fake_arm import HOLD_RAD, FakeArm  # noqa: E402
 from fake_detector import FakeDetector, seen  # noqa: E402
-from test_locate3d import shot_of, box_around, top  # noqa: E402
+from test_find_identity import coloured_shot  # noqa: E402
+from test_locate3d import box_around, top  # noqa: E402
 
 from aiworker_robot.configs import sage_namemap, tasks  # noqa: E402
 from aiworker_robot.skills import find as find_module  # noqa: E402
@@ -18,6 +19,7 @@ from aiworker_robot.skills.pick import pick, place  # noqa: E402
 
 LEFT = top(0.46, 0.12, 0.76)   # a cube
 RIGHT = top(0.54, 0.08, 0.76)  # another one
+ALL_WORDS = 'red cube. blue cylinder. yellow block. red cylinder. blue box.'  # every known object, every request
 
 
 class VisionCase(unittest.TestCase):
@@ -27,10 +29,14 @@ class VisionCase(unittest.TestCase):
             lambda words, image: [seen(words, box, score) for box, score in self.boxes.get(words, [])]).install(self)
         self.robot = FakeArm({'pick_cube': [9.0, 9.0, 9.0]}).install(self)  # the truth must never show up
         self.shots = []
-        self.shot = dict(shot_of([LEFT, RIGHT]), isdone=True, msg='ok', rgb_jpeg=b'jpeg')
-        patcher = mock.patch.object(find_module._vision, 'rgbd_shot', self.take)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        self.shot = coloured_shot([(LEFT, 'red'), (RIGHT, 'red')])
+        self.tilts = []  # head pitches asked before a look
+        # the URL guard: whatever a test misses must never reach a running sim on the default port
+        for patcher in (mock.patch.object(find_module._vision, 'rgbd_shot', self.take),
+                        mock.patch.object(find_module._vision, 'tilt_head', self.tilts.append),
+                        mock.patch.dict(os.environ, AIWORKER_SCENE_URL='http://127.0.0.1:1')):
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def take(self, node=None, camera='head_cam'):
         self.shots.append(camera)
@@ -59,7 +65,7 @@ class FoundTest(VisionCase):
         find(inputs='pick_cube', camera='wrist_l_cam')
         self.assertEqual(self.shots, ['wrist_l_cam'])
         self.assertEqual(self.detector.calls,
-                         [{'model': 'test-model', 'prompt': 'red cube.', 'box_threshold': 0.35, 'text_threshold': 0.3}])
+                         [{'model': 'test-model', 'prompt': ALL_WORDS, 'box_threshold': 0.35, 'text_threshold': 0.3}])
 
     def test_the_most_confident_of_several_is_taken_and_all_are_counted(self):
         self.boxes['red cube'] = [(box_around(LEFT), 0.5), (box_around(RIGHT), 0.8), (box_around(LEFT), 0.1)]
@@ -150,7 +156,7 @@ class HeldObjectTest(VisionCase):
         self.robot.gripper['left'] = HOLD_RAD
         out = place(inputs='block>>cube')
         self.assertTrue(out['isdone'], out)
-        self.assertEqual([call['prompt'] for call in self.detector.calls], ['red cube.'])
+        self.assertEqual([call['prompt'] for call in self.detector.calls], [ALL_WORDS])
 
 
 class NotDeclaredTest(VisionCase):
@@ -165,8 +171,9 @@ class NotDeclaredTest(VisionCase):
 class RobotDataTest(unittest.TestCase):
     def test_the_robot_declares_the_detector_and_its_thresholds(self):
         self.assertEqual(tasks.SERVER_CONFIGS, {'detector': {'kind': 'visions', 'connection': 'visionserve',
-                                                             'model': 'rfdetr-gdino-sam-etri'}})
-        self.assertEqual(sorted(tasks.FIND_CONFIGS), ['box_threshold', 'text_threshold'])
+                                                             'model': 'grounded-sam'}})
+        self.assertEqual(sorted(tasks.FIND_CONFIGS), ['box_threshold', 'colour_hues_deg', 'look_head_ry',
+                                                      'text_threshold', 'trials'])
 
     def test_every_object_name_has_words_and_grasp_data(self):
         from aiworker_robot.skills import _grasp

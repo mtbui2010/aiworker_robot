@@ -7,7 +7,8 @@ import types
 from types import SimpleNamespace
 from unittest import mock
 
-THRESHOLDS = {'box_threshold': 0.35, 'text_threshold': 0.3}
+THRESHOLDS = {'box_threshold': 0.35, 'text_threshold': 0.3, 'trials': 1, 'look_head_ry': 35,
+              'colour_hues_deg': {'red': [340, 15], 'yellow': [45, 75], 'blue': [200, 260]}}
 
 
 def seen(words, box, score):
@@ -46,7 +47,8 @@ class FakeDetector:
 
             def predict(self, model, image, prompt, **thresholds):
                 detector.calls.append(dict(thresholds, model=model, prompt=prompt))
-                return SimpleNamespace(detections=detector.answer(prompt.rstrip('.'), image))
+                asked = [words.strip() for words in prompt.split('.') if words.strip()]  # "a. b." = two names
+                return SimpleNamespace(detections=[found for words in asked for found in detector.answer(words, image)])
 
         modules = {name: types.ModuleType(name) for name in
                    ('robot_agent', 'robot_agent.core', 'robot_agent.core.server_configs', 'robot_agent.connect',

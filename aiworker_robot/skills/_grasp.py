@@ -33,8 +33,10 @@ def side_of(position):
 
 
 def grasp_offset(obj, finger_depth):
-    """How far above the object's origin the tool point goes, so the fingers do not run into its top."""
-    return max(0.0, obj['top_m'] - finger_depth)
+    """How far above the object's origin the tool point goes, so the fingers do not run into its top.
+
+    An object may declare `grasp_depth_m`, its own depth below the top, in place of the gripper's."""
+    return max(0.0, obj['top_m'] - obj.get('grasp_depth_m', finger_depth))
 
 
 def pitch_list(pitch, candidates):

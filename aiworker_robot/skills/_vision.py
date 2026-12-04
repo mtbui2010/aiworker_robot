@@ -1,18 +1,22 @@
-"""find with a camera: one RGB-D shot, the declared detector, the object centre from the depth; nothing moves.
+"""find with a camera: look down, RGB-D shot, the declared detector, and what of it really is the object asked.
 
-The detector is the `detector` role of SERVER_CONFIGS and its thresholds are FIND_CONFIGS (configs/tasks.py), the
-object names are configs/sage_namemap.OBJECTS, the object sizes configs/grasp.json. Nothing here reads /scene.
+The detector is the `detector` role of SERVER_CONFIGS, its settings are FIND_CONFIGS (configs/tasks.py), the object
+names are configs/sage_namemap.OBJECTS, the object facts configs/grasp.json. Only the HEAD moves (to the declared
+`look_head_ry`, before looking through the head camera); arms and lift never. Nothing here reads /scene.
 """
+import importlib
+
 from aiworker_robot.configs import sage_namemap
 from aiworker_robot.skills import _grasp
 from aiworker_robot.skills._common import SkillError, number
-from aiworker_robot.skills._locate3d import NotSeen, centre_of
+from aiworker_robot.skills._identify import identify
 from aiworker_robot.skills._motion_client import cancel_requested
 from aiworker_robot.skills.scene import rgbd_shot
 
 ROLE = 'detector'  # the SERVER_CONFIGS role asked for
 SOURCE = 'vision'
 THRESHOLDS = ('box_threshold', 'text_threshold')  # keys of FIND_CONFIGS
+HEAD_CAMERA = 'head_cam'  # the camera that moves with the head
 
 
 class VisionError(Exception):
@@ -38,27 +42,37 @@ def declared_detector():
         raise VisionError(str(err), 'perception_unavailable') from err
 
 
-def look(names, camera, detector):
+def look(names, camera, detector, look_down=True):
     """The find result of the asked `names` seen by `camera`."""
     asked = known(names)
-    thresholds = _thresholds()
+    settings = _settings()
     _stop_if_cancelled()
-    shot = rgbd_shot(camera=camera)
-    if not shot['isdone']:
-        raise VisionError(shot['msg'], 'perception_unavailable')
-    ins, missed = {}, {}
-    for name, thing in asked.items():
-        _stop_if_cancelled()  # before the picture goes to the server
-        matches = _matches(detector, thing['words'], shot['rgb_jpeg'], thresholds)
-        if not matches:
-            missed[name] = ''
-            continue
-        try:
-            ins[name] = _entry(shot, thing['body'], matches)
-        except NotSeen as why:
-            missed[name] = str(why)
+    if look_down and camera == HEAD_CAMERA and settings['look_head_ry'] is not None:
+        tilt_head(settings['look_head_ry'])
+    found, refused, pending = {}, {}, dict(asked)
+    for _ in range(settings['trials']):  # a fresh picture for what the last one missed
+        shot = _picture(camera)
+        won, why = _seen(detector, shot, settings)
+        refused.update(why)
+        for name, thing in list(pending.items()):
+            if thing['words'] in won:
+                found[name] = _entry(thing['body'], won[thing['words']])
+                del pending[name]
+        if not pending:
+            break
     _stop_if_cancelled()  # a stopped run gets no find
-    return _result(camera, ins, missed)
+    missed = {name: refused.get(thing['words'], '') for name, thing in pending.items()}
+    return _result(camera, {name: found[name] for name in asked if name in found}, missed)
+
+
+def tilt_head(pitch):
+    """Pitch the head to `pitch` (degrees or a name of moveh) before looking; the head only."""
+    _stop_if_cancelled()
+    head = importlib.import_module('aiworker_robot.skills.head')  # the motion skills are imported when first used
+    moved = head.moveh(ry=pitch)  # refuses by itself on a latched e-stop or a cancelled run
+    if not moved['isdone']:
+        raise VisionError('the head did not tilt down: %s (look_down=false looks without moving it)' % moved.get('msg'),
+                          moved.get('code') or 'hw_fault')
 
 
 def known(names):
@@ -77,19 +91,27 @@ def known(names):
     return asked
 
 
-def _thresholds():
-    """The two detector thresholds of FIND_CONFIGS, each a number from 0 to 1."""
+def _setting(config, name, low, high):
+    """One number of FIND_CONFIGS inside [low, high]."""
+    try:
+        value = number(config.get(name), 'FIND_CONFIGS %s' % name)
+    except SkillError as err:
+        raise VisionError(str(err), 'software') from err
+    if not low <= value <= high:
+        raise VisionError('FIND_CONFIGS %s must be from %g to %g, got %s' % (name, low, high, value), 'software')
+    return value
+
+
+def _settings():
+    """FIND_CONFIGS, checked. The thresholds are required; without the other entries that feature does nothing."""
     from robot_agent import skill_configs  # noqa: PLC0415  (declared_detector has shown it is there)
 
-    values = {}
-    for name in THRESHOLDS:
-        try:
-            values[name] = number(skill_configs.FIND_CONFIGS.get(name), 'FIND_CONFIGS %s' % name)
-        except SkillError as err:
-            raise VisionError(str(err), 'software') from err
-        if not 0.0 <= values[name] <= 1.0:
-            raise VisionError('FIND_CONFIGS %s must be from 0 to 1, got %s' % (name, values[name]), 'software')
-    return values
+    config = skill_configs.FIND_CONFIGS
+    settings = {name: _setting(config, name, 0.0, 1.0) for name in THRESHOLDS}
+    settings['trials'] = int(_setting(config, 'trials', 1, 5)) if config.get('trials') is not None else 1
+    settings['look_head_ry'] = config.get('look_head_ry')
+    settings['colour_hues_deg'] = config.get('colour_hues_deg') or {}
+    return settings
 
 
 def _stop_if_cancelled():
@@ -97,33 +119,40 @@ def _stop_if_cancelled():
         raise VisionError('cancelled', 'cancelled')
 
 
-def _same_thing(label, words):
-    """Is a detection's label the thing asked for? (its words, or a part / a longer form of them)"""
-    label = ' '.join(str(label).lower().split())
-    return bool(label) and (label in words or words in label)
+def _picture(camera):
+    _stop_if_cancelled()
+    shot = rgbd_shot(camera=camera)
+    if not shot['isdone']:
+        raise VisionError(shot['msg'], 'perception_unavailable')
+    return shot
 
 
-def _matches(detector, words, picture, thresholds):
-    """The detections of `words` in the picture that reach the box threshold."""
+def _seen(detector, shot, settings):
+    """identify() of one picture: EVERY known object is asked in one request, so that the names compete."""
+    table = {thing['words']: thing['body'] for thing in sage_namemap.OBJECTS.values()}
+    thresholds = {name: settings[name] for name in THRESHOLDS}
+    _stop_if_cancelled()  # before the picture goes to the server
     try:
         from robot_agent.connect.pool import PoolProxy  # noqa: PLC0415
 
-        result = PoolProxy(detector.pool).predict(model=detector.model, image=picture,
-                                                  prompt='%s.' % words, **thresholds)
+        prompt = ' '.join('%s.' % words for words in table)
+        result = PoolProxy(detector.pool).predict(model=detector.model, image=shot['rgb_jpeg'], prompt=prompt,
+                                                  **thresholds)
     except Exception as err:  # the server, the network or the client library
         raise VisionError('the detector %s failed: %s' % (detector.model, err), 'perception_unavailable') from err
-    return [seen for seen in result.detections
-            if seen.conf >= thresholds['box_threshold'] and _same_thing(seen.cls, words)]
+    try:
+        return identify(shot, result.detections, table, _grasp.facts()['objects'], settings['colour_hues_deg'],
+                        settings['box_threshold'])
+    except ImportError as err:  # no Pillow in this python
+        raise VisionError('cannot read the picture: %s' % err, 'software') from err
 
 
-def _entry(shot, body, matches):
-    """The result entry of one name, from its most confident match."""
-    best = max(matches, key=lambda seen: seen.conf)
-    left, upper, width, height = (float(value) for value in best.bbox)  # corner and size
-    box = [left, upper, left + width, upper + height]
-    position = [round(v, 4) for v in centre_of(shot, box, _grasp.facts()['objects'][body])]
+def _entry(body, matches):
+    """The result entry of one name, from its most confident thing."""
+    best = max(matches, key=lambda one: one['score'])
+    position = [round(value, 4) for value in best['centre']]
     return {'loc_3d': position, 'pose_3d': position + [0.0, 0.0, 0.0], 'body': body, 'source': SOURCE,
-            'box': box, 'score': round(float(best.conf), 3), 'count': len(matches)}
+            'box': best['box'], 'score': round(best['score'], 3), 'count': len(matches)}
 
 
 def _words_of(name, entry):

@@ -234,20 +234,21 @@ skills:
 
   - name: find
     action: Find
-    description: "Where objects are (3D centre): by the head camera and the detector when one is declared, else the simulation's truth."
+    description: "Where objects are (3D centre): by the head camera and the detector when one is declared (the head tilts down first), else the simulation's truth."
     params:
       type: object
       properties:
         inputs: {type: string, description: "object name(s), comma separated (cube, cylinder, block, red cylinder, blue box)"}
         camera: {type: string, default: head_cam, description: "the camera looked through; not used by ground truth"}
+        look_down: {type: boolean, default: true, description: "tilt the head (head only) before looking through head_cam"}
       required: [inputs]
     pre: []
     hold: []
     effects: ["found(?inputs)"]
     verify: [{kind: symbolic}]
     interruptible: true
-    errors: [absent, perception_unavailable, unsupported, cancelled, software]
-    version: "1.0"
+    errors: [absent, perception_unavailable, unsupported, cancelled, estop, hw_fault, software]
+    version: "1.1"
 
   - name: pick
     action: Pick
@@ -260,6 +261,7 @@ skills:
         approach: {type: number, default: 0.1, description: "m above the object before going down"}
         lift_height: {type: number, default: 0.1, description: "m to raise after closing"}
         pitch: {type: string, default: auto, description: "auto or a forward tilt in degrees, 0..90"}
+        trials: {type: integer, description: "grasp attempts, each with a new find (default configs/grasp.json pick_trials)"}
       required: [inputs]
     pre: ["found(?inputs)", "hand_empty()"]
     hold: []
@@ -267,7 +269,7 @@ skills:
     verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed}]
     interruptible: false
     errors: [absent, unreachable, grasp_failed, blocked, hw_fault, timeout, software]
-    version: "1.0"
+    version: "1.1"
 
   - name: place
     action: Place

@@ -54,6 +54,8 @@ def segmentation_detector(driver, camera='head_cam'):
     bodies = {thing['words']: thing['body'] for thing in sage_namemap.OBJECTS.values()}
 
     def answer(words, picture):
+        if mujoco.mj_name2id(driver.model, mujoco.mjtObj.mjOBJ_BODY, bodies[words]) < 0:
+            return []  # find asks for every known name; this one is not in the scene
         renderer = mujoco.Renderer(driver.model, height=480, width=640)
         try:
             renderer.enable_segmentation_rendering()
@@ -92,7 +94,7 @@ class VisionFindPosition(unittest.TestCase):
             for name, (x, y) in layout.items():
                 put(self.driver, BODIES[name], x, y)
             self.driver.step(0.5)  # settle
-            out = find(inputs=','.join(BODIES))
+            out = find(inputs=','.join(BODIES), look_down=False)  # no motion here: look from the start head pose
             self.assertTrue(out['isdone'], 'layout %d: %s' % (number, out))
             truth = get(self.url + '/scene')[1]['items']
             for name, body in BODIES.items():
@@ -137,6 +139,7 @@ class VisionFindThenPick(unittest.TestCase):
         out = pick(inputs=name)
         self.assertTrue(out['isdone'], out)
         self.assertEqual(out['object'], BODIES[name])
+        time.sleep(4.0)  # still up a few seconds later: the block used to rotate out of the fingers after the lift
         self.assertGreater(float(driver.data.body(BODIES[name]).xpos[2]), start + 0.05, out)  # it went up with the hand
 
     def test_find_then_pick_lifts_the_cube(self):
@@ -144,6 +147,9 @@ class VisionFindThenPick(unittest.TestCase):
 
     def test_find_then_pick_lifts_the_cylinder(self):
         self.pick_up('cylinder')
+
+    def test_find_then_pick_lifts_the_heavy_tall_block(self):
+        self.pick_up('block')  # the 0.6 kg one: gripped high and squeezed again while the fingers still move
 
 
 if __name__ == '__main__':
