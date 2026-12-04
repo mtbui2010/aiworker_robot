@@ -1,0 +1,9 @@
+# aiworker_venv: robot_agent's API and the robot software. The AI clients are added by robot_body's deps.sh.
+fastapi
+uvicorn[standard]
+pydantic
+numpy
+msgpack
+pyyaml
+Pillow
+requests

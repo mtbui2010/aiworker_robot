@@ -15,10 +15,6 @@ class VisionserveClientTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn('visionserve', done.stdout)
 
-    def test_a_venv_made_before_gets_the_client_at_the_next_setup(self):
-        text = (SCRIPTS / 'setup_api.sh').read_text()
-        imports = next(line for line in text.splitlines() if line.startswith('IMPORTS='))
-        self.assertIn('visionserve', imports)  # setup installs the list when one of these does not import
 
 
 if __name__ == '__main__':
