@@ -1,0 +1,1803 @@
+{
+ "arm_joints": {
+  "agent_code": "",
+  "answer": {
+   "isdone": true,
+   "joints": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "msg": "left arm joints [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]"
+  },
+  "requests": [
+   [
+    "GET",
+    "/state"
+   ]
+  ]
+ },
+ "arm_joints_bad_arm": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "arm_joints: unknown arm 'middle' (left or right)"
+  },
+  "requests": []
+ },
+ "arm_joints_down": {
+  "agent_code": "hw_fault",
+  "answer": {
+   "isdone": false,
+   "msg": "arm_joints: motion server not reachable at <url>: <urlopen error [Errno 111] Connection refused>"
+  },
+  "requests": []
+ },
+ "arm_pose": {
+  "agent_code": "",
+  "answer": {
+   "isdone": true,
+   "msg": "right tool pose [0.3, -0.2, 0.9, 0.0, 0.0, 0.0]",
+   "pose": [
+    0.3,
+    -0.2,
+    0.9,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "requests": [
+   [
+    "GET",
+    "/tool_pose?arm=right"
+   ]
+  ]
+ },
+ "dlift": {
+  "agent_code": "",
+  "answer": {
+   "isdone": true,
+   "msg": "dlift done",
+   "position": -0.1,
+   "status": "succeeded"
+  },
+  "requests": [
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "lift_joint": -0.1
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "dlift_no_inputs": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "dlift: inputs is required: metres to move"
+  },
+  "requests": []
+ },
+ "find": {
+  "agent_code": "",
+  "answer": {
+   "camera": "head_cam",
+   "ins": {
+    "cube": {
+     "body": "pick_cube",
+     "loc_3d": [
+      0.68,
+      0.22,
+      0.74
+     ],
+     "pose_3d": [
+      0.68,
+      0.22,
+      0.74,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "source": "sim_ground_truth"
+    }
+   },
+   "isdone": true,
+   "msg": "found cube"
+  },
+  "requests": [
+   [
+    "GET",
+    "/scene"
+   ]
+  ]
+ },
+ "find_absent": {
+  "agent_code": "absent",
+  "answer": {
+   "ins": {},
+   "isdone": false,
+   "msg": "find: banana not found; the scene has pick_cube"
+  },
+  "requests": [
+   [
+    "GET",
+    "/scene"
+   ]
+  ]
+ },
+ "find_down": {
+  "agent_code": "hw_fault",
+  "answer": {
+   "isdone": false,
+   "msg": "scene server not reachable at <url>: <urlopen error [Errno 111] Connection refused>"
+  },
+  "requests": []
+ },
+ "find_nothing_asked": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "find: no object name given (inputs=\"cube,block\")"
+  },
+  "requests": []
+ },
+ "grasp_succeed_down": {
+  "agent_code": "hw_fault",
+  "answer": {
+   "isdone": false,
+   "msg": "grasp_succeed failed: MotionError: motion server not reachable at <url>: <urlopen error [Errno 111] Connection refused>"
+  },
+  "requests": []
+ },
+ "grasp_succeed_empty": {
+  "agent_code": "grasp_failed",
+  "answer": {
+   "arm": "left",
+   "gripper_rad": 0.0,
+   "isdone": false,
+   "msg": "the left gripper is empty (joint 0.000 rad)"
+  },
+  "requests": [
+   [
+    "GET",
+    "/state"
+   ]
+  ]
+ },
+ "grasp_succeed_full": {
+  "agent_code": "",
+  "answer": {
+   "arm": "left",
+   "gripper_rad": 0.6,
+   "isdone": true,
+   "msg": "the left gripper holds something (joint 0.600 rad)"
+  },
+  "requests": [
+   [
+    "GET",
+    "/state"
+   ]
+  ]
+ },
+ "grip_blocked": {
+  "agent_code": "blocked",
+  "answer": {
+   "blocked": false,
+   "code": "blocked",
+   "isdone": false,
+   "msg": "grip left failed (aborted): something in the way",
+   "opening_mm": 107.6,
+   "status": "aborted"
+  },
+  "requests": [
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "left",
+      "speed_scale": 1.0,
+      "width": 0.0
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "grip_close_on_object": {
+  "agent_code": "",
+  "answer": {
+   "blocked": true,
+   "isdone": true,
+   "msg": "grip left stopped at 48.9 mm while closing (something in the way)",
+   "opening_mm": 48.9,
+   "status": "succeeded"
+  },
+  "requests": [
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "left",
+      "speed_scale": 1.0,
+      "width": 0.0
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "grip_no_inputs": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "grip: inputs is required: open, close or an opening in mm"
+  },
+  "requests": []
+ },
+ "grip_open": {
+  "agent_code": "",
+  "answer": {
+   "blocked": false,
+   "isdone": true,
+   "msg": "grip left at 107.6 mm",
+   "opening_mm": 107.6,
+   "status": "succeeded"
+  },
+  "requests": [
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "left",
+      "speed_scale": 1.0,
+      "width": 0.1076
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "hook_body_capabilities": {
+  "answer": {
+   "backend": "fake",
+   "provides": [
+    "joints",
+    "gripper"
+   ],
+   "unsupported": []
+  },
+  "requests": [
+   [
+    "GET",
+    "/capabilities"
+   ],
+   [
+    "GET",
+    "/health"
+   ]
+  ]
+ },
+ "hook_body_capabilities_down": {
+  "answer": {},
+  "requests": []
+ },
+ "hook_estop": {
+  "answer": {
+   "isdone": true,
+   "msg": "done"
+  },
+  "requests": [
+   [
+    "POST",
+    "/estop",
+    {}
+   ]
+  ]
+ },
+ "hook_estop_clear": {
+  "answer": {
+   "isdone": true,
+   "msg": "done"
+  },
+  "requests": [
+   [
+    "POST",
+    "/estop/clear",
+    {}
+   ]
+  ]
+ },
+ "hook_estop_down": {
+  "answer": {
+   "code": "hw_fault",
+   "isdone": false,
+   "msg": "motion server not reachable at <url>: <urlopen error [Errno 111] Connection refused>"
+  },
+  "requests": []
+ },
+ "init_arm": {
+  "agent_code": "",
+  "answer": {
+   "isdone": true,
+   "msg": "init_arm done: arms, lift and head ready, grippers open"
+  },
+  "requests": [
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint1": 0.0,
+       "arm_l_joint2": 0.15,
+       "arm_l_joint3": 0.0,
+       "arm_l_joint4": -1.3,
+       "arm_l_joint5": 0.0,
+       "arm_l_joint6": 0.0,
+       "arm_l_joint7": 0.0,
+       "arm_r_joint1": 0.0,
+       "arm_r_joint2": -0.15,
+       "arm_r_joint3": 0.0,
+       "arm_r_joint4": -1.3,
+       "arm_r_joint5": 0.0,
+       "arm_r_joint6": 0.0,
+       "arm_r_joint7": 0.0
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "head_joint1": 0.45,
+       "head_joint2": 0.0,
+       "lift_joint": -0.1
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "left",
+      "speed_scale": 1.0,
+      "width": 0.1076
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "right",
+      "speed_scale": 1.0,
+      "width": 0.1076
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "init_arm_blocked": {
+  "agent_code": "blocked",
+  "answer": {
+   "isdone": false,
+   "msg": "init_arm: arms failed (aborted): something in the way"
+  },
+  "requests": [
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint1": 0.0,
+       "arm_l_joint2": 0.15,
+       "arm_l_joint3": 0.0,
+       "arm_l_joint4": -1.3,
+       "arm_l_joint5": 0.0,
+       "arm_l_joint6": 0.0,
+       "arm_l_joint7": 0.0,
+       "arm_r_joint1": 0.0,
+       "arm_r_joint2": -0.15,
+       "arm_r_joint3": 0.0,
+       "arm_r_joint4": -1.3,
+       "arm_r_joint5": 0.0,
+       "arm_r_joint6": 0.0,
+       "arm_r_joint7": 0.0
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "init_arm_full_hand": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "init_arm refused: the left gripper holds something (place it, or open it with grip)"
+  },
+  "requests": [
+   [
+    "GET",
+    "/state"
+   ]
+  ]
+ },
+ "lift": {
+  "agent_code": "",
+  "answer": {
+   "isdone": true,
+   "msg": "lift done",
+   "position": -0.2,
+   "status": "succeeded"
+  },
+  "requests": [
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "lift_joint": -0.2
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "lift_over_limit": {
+  "agent_code": "unreachable",
+  "answer": {
+   "code": "unreachable",
+   "isdone": false,
+   "msg": "lift failed (rejected): lift_joint = 1.0000 is outside [-0.5, 0.0]",
+   "position": null,
+   "status": "rejected"
+  },
+  "requests": [
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "lift_joint": 1.0
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "look": {
+  "agent_code": "",
+  "answer": {
+   "camera": "head_cam",
+   "height": 480,
+   "isdone": true,
+   "msg": "looked through head_cam",
+   "width": 640
+  },
+  "requests": [
+   [
+    "POST",
+    "/camera/head_cam",
+    {}
+   ]
+  ]
+ },
+ "look_down": {
+  "agent_code": "hw_fault",
+  "answer": {
+   "isdone": false,
+   "msg": "scene server not reachable at <url>: <urlopen error [Errno 111] Connection refused>"
+  },
+  "requests": []
+ },
+ "look_unknown_camera": {
+  "agent_code": "absent",
+  "answer": {
+   "isdone": false,
+   "msg": "camera nope: HTTP Error 404: Not Found"
+  },
+  "requests": [
+   [
+    "POST",
+    "/camera/nope",
+    {}
+   ]
+  ]
+ },
+ "moveh": {
+  "agent_code": "",
+  "answer": {
+   "head_ry": 10.0,
+   "isdone": true,
+   "msg": "moveh done",
+   "status": "succeeded"
+  },
+  "requests": [
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "head_joint1": 0.174533
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "moveh_unknown_name": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "moveh: unknown head position 'sideways' (known: straight, down, up, front, left, right, ready, home)"
+  },
+  "requests": []
+ },
+ "movej_blocked": {
+  "agent_code": "blocked",
+  "answer": {
+   "code": "blocked",
+   "final_deg": {
+    "arm_l_joint1": 0.0
+   },
+   "isdone": false,
+   "msg": "movej left failed (aborted): something in the way",
+   "status": "aborted"
+  },
+  "requests": [
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint1": 0.087266
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "movej_cancelled_run": {
+  "agent_code": "cancelled",
+  "answer": {
+   "code": "cancelled",
+   "final_deg": {},
+   "isdone": false,
+   "msg": "movej left failed (canceled): not sent: cancelled",
+   "status": "canceled"
+  },
+  "requests": []
+ },
+ "movej_down": {
+  "agent_code": "hw_fault",
+  "answer": {
+   "isdone": false,
+   "msg": "movej: motion server not reachable at <url>: <urlopen error [Errno 111] Connection refused>"
+  },
+  "requests": []
+ },
+ "movej_estop": {
+  "agent_code": "estop",
+  "answer": {
+   "code": "estop",
+   "final_deg": {},
+   "isdone": false,
+   "msg": "movej left failed (estopped): not sent: the emergency stop is latched; clear it first",
+   "status": "estopped"
+  },
+  "requests": []
+ },
+ "movej_misspelt": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "movej: unknown parameter(s) rr0 (known: r0, r1, r2, r3, r4, r5, r6, dr0, dr1, dr2, dr3, dr4, dr5, dr6)"
+  },
+  "requests": []
+ },
+ "movej_nothing": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "movej: nothing to move: give inputs, r0..r6 or dr0..dr6"
+  },
+  "requests": []
+ },
+ "movej_offset": {
+  "agent_code": "",
+  "answer": {
+   "final_deg": {
+    "arm_l_joint1": 10.0
+   },
+   "isdone": true,
+   "msg": "movej left done",
+   "status": "succeeded"
+  },
+  "requests": [
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 0.5,
+      "targets": {
+       "arm_l_joint1": 0.174533
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "movej_over_limit": {
+  "agent_code": "unreachable",
+  "answer": {
+   "code": "unreachable",
+   "final_deg": {},
+   "isdone": false,
+   "msg": "movej left failed (rejected): arm_l_joint2 = -1.5708 is outside [0.0, 3.14]",
+   "status": "rejected"
+  },
+  "requests": [
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint2": -1.570796
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "movej_plan_step": {
+  "agent_code": "",
+  "answer": {
+   "final_deg": {
+    "arm_l_joint1": 5.0
+   },
+   "isdone": true,
+   "msg": "movej left done",
+   "status": "succeeded"
+  },
+  "requests": [
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint1": 0.087266
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "movej_pose": {
+  "agent_code": "",
+  "answer": {
+   "final_deg": {
+    "arm_l_joint1": 0.0,
+    "arm_l_joint2": 8.59,
+    "arm_l_joint3": 0.0,
+    "arm_l_joint4": -74.48,
+    "arm_l_joint5": 0.0,
+    "arm_l_joint6": 0.0,
+    "arm_l_joint7": 0.0
+   },
+   "isdone": true,
+   "msg": "movej left done",
+   "status": "succeeded"
+  },
+  "requests": [
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint1": 0.0,
+       "arm_l_joint2": 0.15,
+       "arm_l_joint3": 0.0,
+       "arm_l_joint4": -1.3,
+       "arm_l_joint5": 0.0,
+       "arm_l_joint6": 0.0,
+       "arm_l_joint7": 0.0
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "movej_server_error": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "movej: /command refused (500): boom"
+  },
+  "requests": [
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint1": 0.087266
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "movel": {
+  "agent_code": "",
+  "answer": {
+   "isdone": true,
+   "msg": "movel left done",
+   "status": "succeeded"
+  },
+  "requests": [
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.3,
+       0.2,
+       0.95
+      ],
+      "quaternion": [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "movet": {
+  "agent_code": "",
+  "answer": {
+   "isdone": true,
+   "msg": "movet left done",
+   "status": "succeeded"
+  },
+  "requests": [
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.35,
+       0.2,
+       0.9
+      ],
+      "quaternion": [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "pick": {
+  "agent_code": "",
+  "answer": {
+   "arm": "left",
+   "gripper_rad": 0.6,
+   "isdone": true,
+   "msg": "picked pick_cube with the left arm",
+   "object": "pick_cube",
+   "pitch_deg": 0.0
+  },
+  "requests": [
+   [
+    "GET",
+    "/scene"
+   ],
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint1": -0.749,
+       "arm_l_joint2": 0.925,
+       "arm_l_joint3": 0.13,
+       "arm_l_joint4": -2.239,
+       "arm_l_joint5": 2.345,
+       "arm_l_joint6": 1.122,
+       "arm_l_joint7": 1.505
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_r_joint1": -0.749,
+       "arm_r_joint2": -0.925,
+       "arm_r_joint3": -0.13,
+       "arm_r_joint4": -2.239,
+       "arm_r_joint5": -2.345,
+       "arm_r_joint6": 1.122,
+       "arm_r_joint7": -1.505
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "lift_joint": -0.5
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "left",
+      "speed_scale": 1.0,
+      "width": 0.1076
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.68,
+       0.22,
+       0.84
+      ],
+      "quaternion": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.68,
+       0.22,
+       0.74
+      ],
+      "quaternion": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "left",
+      "speed_scale": 1.0,
+      "width": 0.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.68,
+       0.22,
+       0.84
+      ],
+      "quaternion": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/state"
+   ]
+  ]
+ },
+ "pick_absent": {
+  "agent_code": "absent",
+  "answer": {
+   "isdone": false,
+   "msg": "pick: find failed: find: banana not found; the scene has pick_cube"
+  },
+  "requests": [
+   [
+    "GET",
+    "/scene"
+   ]
+  ]
+ },
+ "pick_bad_arm": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "pick: arm=middle is not one of left, right, auto"
+  },
+  "requests": []
+ },
+ "pick_blocked": {
+  "agent_code": "blocked",
+  "answer": {
+   "code": "blocked",
+   "isdone": false,
+   "msg": "pick: move to pick_ready failed: movej left failed (aborted): something in the way"
+  },
+  "requests": [
+   [
+    "GET",
+    "/scene"
+   ],
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint1": -0.749,
+       "arm_l_joint2": 0.925,
+       "arm_l_joint3": 0.13,
+       "arm_l_joint4": -2.239,
+       "arm_l_joint5": 2.345,
+       "arm_l_joint6": 1.122,
+       "arm_l_joint7": 1.505
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "pick_empty_after_lift": {
+  "agent_code": "grasp_failed",
+  "answer": {
+   "isdone": false,
+   "msg": "pick: could not grasp pick_cube: the gripper is empty after the lift (joint 1.100 rad)"
+  },
+  "requests": [
+   [
+    "GET",
+    "/scene"
+   ],
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint1": -0.749,
+       "arm_l_joint2": 0.925,
+       "arm_l_joint3": 0.13,
+       "arm_l_joint4": -2.239,
+       "arm_l_joint5": 2.345,
+       "arm_l_joint6": 1.122,
+       "arm_l_joint7": 1.505
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_r_joint1": -0.749,
+       "arm_r_joint2": -0.925,
+       "arm_r_joint3": -0.13,
+       "arm_r_joint4": -2.239,
+       "arm_r_joint5": -2.345,
+       "arm_r_joint6": 1.122,
+       "arm_r_joint7": -1.505
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "lift_joint": -0.5
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "left",
+      "speed_scale": 1.0,
+      "width": 0.1076
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.68,
+       0.22,
+       0.84
+      ],
+      "quaternion": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.68,
+       0.22,
+       0.74
+      ],
+      "quaternion": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "left",
+      "speed_scale": 1.0,
+      "width": 0.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.68,
+       0.22,
+       0.84
+      ],
+      "quaternion": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "left",
+      "speed_scale": 1.0,
+      "width": 0.1076
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint1": -0.749,
+       "arm_l_joint2": 0.925,
+       "arm_l_joint3": 0.13,
+       "arm_l_joint4": -2.239,
+       "arm_l_joint5": 2.345,
+       "arm_l_joint6": 1.122,
+       "arm_l_joint7": 1.505
+      }
+     }
+    },
+    "aiworker-skills"
+   ]
+  ]
+ },
+ "pick_estop": {
+  "agent_code": "estop",
+  "answer": {
+   "code": "estop",
+   "isdone": false,
+   "msg": "pick: move to pick_ready failed: movej left failed (estopped): not sent: the emergency stop is latched; clear it first"
+  },
+  "requests": [
+   [
+    "GET",
+    "/scene"
+   ],
+   [
+    "GET",
+    "/state"
+   ]
+  ]
+ },
+ "pick_misspelt": {
+  "agent_code": "",
+  "answer": {
+   "arm": "left",
+   "gripper_rad": 0.6,
+   "isdone": true,
+   "msg": "picked pick_cube with the left arm",
+   "object": "pick_cube",
+   "pitch_deg": 0.0
+  },
+  "requests": [
+   [
+    "GET",
+    "/scene"
+   ],
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint1": -0.749,
+       "arm_l_joint2": 0.925,
+       "arm_l_joint3": 0.13,
+       "arm_l_joint4": -2.239,
+       "arm_l_joint5": 2.345,
+       "arm_l_joint6": 1.122,
+       "arm_l_joint7": 1.505
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_r_joint1": -0.749,
+       "arm_r_joint2": -0.925,
+       "arm_r_joint3": -0.13,
+       "arm_r_joint4": -2.239,
+       "arm_r_joint5": -2.345,
+       "arm_r_joint6": 1.122,
+       "arm_r_joint7": -1.505
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "lift_joint": -0.5
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "left",
+      "speed_scale": 1.0,
+      "width": 0.1076
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.68,
+       0.22,
+       0.84
+      ],
+      "quaternion": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.68,
+       0.22,
+       0.74
+      ],
+      "quaternion": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "left",
+      "speed_scale": 1.0,
+      "width": 0.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.68,
+       0.22,
+       0.84
+      ],
+      "quaternion": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/state"
+   ]
+  ]
+ },
+ "pick_occupied": {
+  "agent_code": "blocked",
+  "answer": {
+   "isdone": false,
+   "msg": "pick: the left arm is occupied: its gripper already holds something"
+  },
+  "requests": [
+   [
+    "GET",
+    "/scene"
+   ],
+   [
+    "GET",
+    "/state"
+   ]
+  ]
+ },
+ "place": {
+  "agent_code": "",
+  "answer": {
+   "arm": "left",
+   "isdone": true,
+   "msg": "placed with the left arm",
+   "target": [
+    0.6,
+    0.2,
+    0.8
+   ]
+  },
+  "requests": [
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.6,
+       0.2,
+       0.925
+      ],
+      "quaternion": [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.6,
+       0.2,
+       0.825
+      ],
+      "quaternion": [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "gripper",
+     "command": "move",
+     "params": {
+      "name": "left",
+      "speed_scale": 1.0,
+      "width": 0.1076
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/tool_pose?arm=left"
+   ],
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move_linear",
+     "params": {
+      "arm": "left",
+      "position": [
+       0.6,
+       0.2,
+       0.925
+      ],
+      "quaternion": [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "speed_scale": 1.0
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/state"
+   ]
+  ]
+ },
+ "place_empty_hand": {
+  "agent_code": "grasp_failed",
+  "answer": {
+   "isdone": false,
+   "msg": "place: nothing in the gripper of the left or right arm"
+  },
+  "requests": [
+   [
+    "GET",
+    "/state"
+   ],
+   [
+    "GET",
+    "/state"
+   ]
+  ]
+ },
+ "scene_info": {
+  "agent_code": "",
+  "answer": {
+   "isdone": true,
+   "items": {
+    "pick_cube": {
+     "mass_kg": 0.1,
+     "pos": [
+      0.68,
+      0.22,
+      0.74
+     ]
+    }
+   },
+   "msg": "scene fake",
+   "scene": "fake"
+  },
+  "requests": [
+   [
+    "GET",
+    "/scene"
+   ]
+  ]
+ },
+ "scene_info_down": {
+  "agent_code": "hw_fault",
+  "answer": {
+   "isdone": false,
+   "msg": "scene server not reachable at <url>: <urlopen error [Errno 111] Connection refused>"
+  },
+  "requests": []
+ }
+}
