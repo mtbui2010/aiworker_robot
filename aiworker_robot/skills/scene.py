@@ -1,51 +1,37 @@
-"""Skills that talk to the MuJoCo scene server (sim/scripts/scene_server.py); stdlib only.
+"""Skills that talk to the MuJoCo scene server (sim/scripts/scene_server.py), through the shared skill client.
 
-Each skill is `skill(node, **params) -> {'isdone': bool, 'msg': str, ...}` as robot_agent expects.
+Each skill is `skill(node, **params) -> {'isdone', 'ok', 'code', 'msg', ...}` as robot_agent expects.
 """
-import json
-import os
-import urllib.error
-import urllib.request
-
-DEFAULT_SCENE_URL = 'http://127.0.0.1:9011'  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
-TIMEOUT_S = 10  # a render can take a few seconds on a busy GPU
+from ._common import fail, skill
+from ._motion_client import MotionClient, MotionError, scene_url  # noqa: F401  (scene_url: also read from here)
 
 
-def scene_url():
-    """Base URL of the scene server; AIWORKER_SCENE_URL overrides the default."""
-    return os.environ.get('AIWORKER_SCENE_URL', DEFAULT_SCENE_URL).rstrip('/')
+def _client():
+    """The scene routes' own words: this server also answers with motion off."""
+    return MotionClient(noun='scene server', hint_404='')
 
 
-def _call(path, method='GET'):
-    """Send one request to the scene server and return the decoded JSON body."""
-    data = b'{}' if method == 'POST' else None  # the scene server reads a JSON body on POST
-    request = urllib.request.Request(scene_url() + path, data=data, method=method,
-                                     headers={'Content-Type': 'application/json'})
-    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
-        return json.loads(response.read().decode('utf-8'))
-
-
-def _fail(msg):
-    """The failure result shape (the core maps the text to a failure code)."""
-    return {'isdone': False, 'msg': msg}
-
-
+@skill
 def scene_info(node=None, **params):
     """Read the scene: its name, cameras and graspable items."""
+    client = _client()
     try:
-        info = _call('/scene')
-    except (urllib.error.URLError, OSError, ValueError) as exc:  # down, refused, timeout, bad JSON
-        return _fail('scene server not reachable at %s: %s' % (scene_url(), exc))
+        info = client._expect(client._request('/scene'), ())  # any object will do
+    except MotionError as exc:  # down, refused, timeout, bad reply
+        return fail('hw_fault', str(exc))
     return dict(info, isdone=True, msg='scene %s' % info.get('scene', '?'))
 
 
+@skill
 def look(node=None, camera='head_cam', **params):
     """Render one camera and report the image size (the picture itself is read via the camera API)."""
+    client = _client()
     try:
-        frame = _call('/camera/%s' % camera, method='POST')
-    except urllib.error.HTTPError as exc:  # the server answers 404 for an unknown camera
-        return _fail('camera %s: %s' % (camera, exc))
-    except (urllib.error.URLError, OSError, ValueError) as exc:
-        return _fail('scene server not reachable at %s: %s' % (scene_url(), exc))
+        frame = client._expect(client._request('/camera/%s' % camera, {}), ())  # the server reads a JSON body
+    except MotionError as exc:
+        if exc.status is None:  # no answer at all
+            return fail('hw_fault', str(exc))
+        # the server answers 404 for an unknown camera; the cause holds the HTTP line
+        return fail('absent' if exc.status == 404 else 'hw_fault', 'camera %s: %s' % (camera, exc.__cause__))
     return {'isdone': True, 'msg': 'looked through %s' % camera, 'camera': camera,
             'width': frame.get('width'), 'height': frame.get('height')}
