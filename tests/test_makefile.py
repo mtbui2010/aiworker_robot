@@ -74,7 +74,9 @@ class MakefileCase(unittest.TestCase):
 
     def test_auto_install_zero_skips_the_container_step(self):
         out = make("-n", "run", "SIM=mujoco", "AUTO_INSTALL=0").stdout
-        self.assertNotIn("aiworker_container.sh", out)
+        self.assertIn("aiworker_container.sh check-mujoco", out)  # it only looks
+        self.assertNotIn("ensure-mujoco", out)
+        self.assertNotIn("fetch_models.sh", out)
         self.assertIn("run_scene.sh start", out)
 
     def test_run_fetches_the_robot_model_when_missing(self):
@@ -94,9 +96,11 @@ class MakefileCase(unittest.TestCase):
         script = (ROOT / "sim" / "scripts" / "run_scene.sh").read_text()
         self.assertIn("make fetch-models", script)  # the container has no git/network use: the host command is the one to run
 
-    def test_missing_container_message_names_the_switch(self):
-        out = make("-n", "run", "SIM=mujoco", "AUTO_INSTALL=0").stdout
-        self.assertIn("AUTO_INSTALL=1", out)  # the refusal tells how to get the automatic build back
+    def test_missing_container_message_names_the_install_line(self):
+        # AUTO_INSTALL=0 with no container: nothing is made, and the refusal says what to type
+        result = make("run", "SIM=mujoco", "AUTO_INSTALL=0", "RUN_VERDICT=0", "DOCKER=true")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("make install SIM=mujoco", result.stdout + result.stderr)
 
     def test_install_uses_the_release_file(self):
         out = make("-n", "install", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout
@@ -148,7 +152,7 @@ class MakefileCase(unittest.TestCase):
 
     def test_plain_install_is_the_container_with_the_robot_venv_and_never_names_a_sim(self):
         out = make("-n", "install").stdout
-        self.assertIn("aiworker_container.sh venv-aiworker", out)
+        self.assertRegex(out, r"aiworker_container\.sh install\n")
         self.assertIn('AIWORKER_SIM_CONTAINER="aiworker_humble"', out)
         for word in ("mujoco", "issac", "isaac"):
             self.assertNotIn(word, out.lower(), "plain install must not mention the sims")
@@ -156,14 +160,14 @@ class MakefileCase(unittest.TestCase):
 
     def test_install_sim_mujoco_makes_only_the_mujoco_venv_step(self):
         out = make("-n", "install", "SIM=mujoco").stdout
-        self.assertIn("aiworker_container.sh venv-mujoco", out)
-        self.assertNotIn("venv-issac", out)
+        self.assertIn("aiworker_container.sh install-mujoco", out)
+        self.assertNotIn("install-issac", out)
         self.assertNotIn("/venv/", out)  # no venv path or mount is spelled in the make line: the script owns it, inside the container
 
     def test_install_sim_issac_passes_the_spec_and_refuses_an_unknown_sim(self):
         out = make("-n", "install", "SIM=issac", "ISSAC_SPEC=pkg==1").stdout
         self.assertIn('ISSAC_SPEC="pkg==1"', out)
-        self.assertIn("venv-issac", out)
+        self.assertIn("aiworker_container.sh install-issac", out)
         bad = make("-n", "install", "SIM=x")
         self.assertNotEqual(bad.returncode, 0)
         self.assertIn("valid: mujoco issac", bad.stderr)
