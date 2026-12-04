@@ -47,7 +47,7 @@ ifneq ($(filter build-issac,$(MAKECMDGOALS)),)
 .NOTPARALLEL:
 endif
 
-.PHONY: build-issac issac-spec ensure-issac run-issac check-issac terminate-issac status-issac logs-issac declared-robot-issac
+.PHONY: build-issac issac-spec ensure-issac check-issac
 
 # ----- the live service -----
 # The scripts run from THIS checkout, as the container sees it: the folder that holds the checkouts is mounted at
@@ -68,9 +68,19 @@ ISSAC_LIVE_CALL = $(DOCKER) exec $(ISSAC_LIVE_ENV) $(SIM_CONTAINER) bash $(ISSAC
 NVIDIA_SMI ?= nvidia-smi
 ISSAC_EULA_CHECK = @case "$(OMNI_KIT_ACCEPT_EULA)" in YES|Y|1) echo "NVIDIA Omniverse EULA: accepted by this Makefile (OMNI_KIT_ACCEPT_EULA=$(OMNI_KIT_ACCEPT_EULA); =NO switches it off)";; *) echo "refused: Isaac Sim needs NVIDIA's Omniverse EULA accepted (OMNI_KIT_ACCEPT_EULA=YES); it is switched off here, nothing was started"; exit 1;; esac
 
-# as declared-robot of SIM=mujoco: the variant must load with backend issac and be supported, or nothing is touched
-declared-robot-issac:
-	@env PYTHONPATH=$(ROBOT_BODY_DIR) $(or $(PY),python3) -m robot_body.unified.declaration robot.yaml --robot $(ROBOT) --backend issac
+# the three folders the live service runs must be inside the folder the container mounts
+ISSAC_FOLDERS_CHECK = for d in "$(ISSAC_REPO_IN)" "$(ISSAC_BODY_IN)" "$(ISSAC_AGENT_IN)"; do case "$$d" in $(ISSAC_CONTAINER_PARENT)/*) ;; \
+  *) echo "run SIM=issac: $$d is not under $(AIWORKER_PARENT), the folder the container mounts (ROBOT_BODY_DIR, ROBOT_AGENT_DIR)"; exit 1;; esac; done
+
+# ----- hooks of robot_body's shared run flow (its docs/run_contract.md); EULA, release, GPU check and size: its mk/isaac.mk
+ISSAC_BODY_IN_CONTAINER = $(ISSAC_BODY_IN)
+SIM_SETUP_issac = /sim/scripts/setup_api.sh $(ISSAC_SETUP_SCRIPT)
+SIM_CALL_issac = $(ISSAC_LIVE_CALL)
+SIM_PORTS_issac = $(SCENE_PORT) $(PORT)
+SIM_PRE_issac = $(if $(filter 0,$(FETCH_MODELS)),,fetch-models)
+SIM_CHECK_issac = check-issac
+SIM_REFUSE_MORE_issac = $(ISSAC_FOLDERS_CHECK)
+SIM_WARN_issac = $(API_UNSEEN_NOTE)
 
 # every recipe line is one self-contained shell command, so it works with or without .ONESHELL
 build-issac: issac-spec venv-issac ## the same as make install SIM=issac: container first, then issac_venv (needs ISSAC_SPEC)
@@ -91,6 +101,14 @@ issac-spec:
 ensure-issac: issac-spec
 	@$(ISSAC_ENV) $(CONTAINER_SH) ensure-issac
 	@echo "[ensure-issac] ready: container $(SIM_CONTAINER), aiworker_venv and issac_venv in $(VENV_ROOT)"
+
+# Without the shared flow (SIM_FLOW_MODES) the robot brings its own run|terminate|status|logs.
+ifeq ($(filter issac,$(SIM_FLOW_MODES)),)
+.PHONY: run-issac terminate-issac status-issac logs-issac declared-robot-issac
+
+# as declared-robot of SIM=mujoco: the variant must load with backend issac and be supported, or nothing is touched
+declared-robot-issac:
+	@env PYTHONPATH=$(ROBOT_BODY_DIR) $(or $(PY),python3) -m robot_body.unified.declaration robot.yaml --robot $(ROBOT) --backend issac
 
 # `make run` is the live service: stop the previous one, one Isaac at a time on a free GPU, then the same two servers
 # and ports as SIM=mujoco (the API on PORT, the robot service on SCENE_PORT), both from this checkout.
@@ -127,6 +145,22 @@ status-issac:
 logs-issac:
 	$(ISSAC_LIVE_CALL) logs
 	-$(DOCKER) exec $(SIM_CONTAINER) tail -n 40 $(ISSAC_LOG)
+else
+# The flow's own recipes call the live service only; these add the one-shot view of `make check SIM=issac` to them.
+.PHONY: stop-issac-view status-issac-view logs-issac-view
+terminate-issac: stop-issac-view
+status-issac: status-issac-view
+logs-issac: logs-issac-view
+
+stop-issac-view:
+	@if $(IS_RUNNING); then $(DOCKER) exec $(SIM_CONTAINER) bash -c 'f=$(ISSAC_PID); [ -f $$f ] || exit 0; p=$$(cat $$f); kill $$p 2>/dev/null && echo "stopped the view, pid $$p"; rm -f $$f'; fi
+
+status-issac-view:
+	@if $(IS_RUNNING); then $(DOCKER) exec $(SIM_CONTAINER) bash -c 'if [ -f $(ISSAC_PID) ] && kill -0 $$(cat $(ISSAC_PID)) 2>/dev/null; then echo "issac_view.py: running"; else echo "issac_view.py: not running"; fi'; fi
+
+logs-issac-view:
+	@if $(IS_RUNNING); then $(DOCKER) exec $(SIM_CONTAINER) bash -c 'if [ -f $(ISSAC_LOG) ]; then tail -n 40 $(ISSAC_LOG); fi'; fi
+endif
 
 # what `make run` checks before it says RUNNING: the API and the Isaac scene server answer
 ifeq ($(filter check,$(MAKECMDGOALS)),)
