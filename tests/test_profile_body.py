@@ -3,6 +3,7 @@
 The MJCF checks need sim/third_party (git-ignored, made by `make fetch-models`); the robot_body checks need
 robot_body on PYTHONPATH. Each part skips with a clear message when its input is absent.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import ast
 import re
 import unittest

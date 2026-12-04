@@ -1,4 +1,5 @@
 """Pixel + depth -> base-frame point, and the skills' client of GET /rgbd. Stdlib only: no mujoco, no server."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import base64
 import io
 import json

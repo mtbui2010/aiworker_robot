@@ -1,4 +1,5 @@
 """The launcher: python -m aiworker_robot.serve starts robot_agent's API with the two skills and four cameras."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
 import os
 import socket

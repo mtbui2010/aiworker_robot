@@ -2,6 +2,7 @@
 
 The fake motion server here also reports what each resting gripper was commanded to ("commands"), as the sim does.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 from unittest import mock
 

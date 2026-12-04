@@ -1,4 +1,5 @@
 """The site folder robot_agent reads: the active location and a connections.json with the four scene cameras."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
 import tempfile
 import unittest

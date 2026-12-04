@@ -3,6 +3,7 @@
 Real MuJoCo rendering (python with mujoco, MUJOCO_GL=egl); skips without mujoco, the robot model or robot_body.
 The physics is stepped by the test (realtime=False).
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
 import math
 import os

@@ -1,4 +1,5 @@
 """find: object positions from the scene server (simulation ground truth)."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 from unittest import mock
 

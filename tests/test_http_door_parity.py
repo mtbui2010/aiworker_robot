@@ -7,6 +7,7 @@ scene server BEFORE it used the door (see docs/http_door.md):
 - tests/data/http_door_real_replies.json: the REAL scene (container run on port 9111), compared field by field:
   JSON bodies exactly (sim_time ignored), images by magic bytes and PNG size.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import importlib.util
 import json
 import os

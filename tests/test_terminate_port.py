@@ -1,4 +1,5 @@
 """`make terminate <port>` (PORT=<n> alias) is robot_body's one command: it stops whatever listens on PORT; no PORT = exit 2, nothing killed."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import socket
 import subprocess

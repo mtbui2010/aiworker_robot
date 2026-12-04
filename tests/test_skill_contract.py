@@ -1,4 +1,5 @@
 """What every motion skill promises: a dict and never an exception, only the motion routes, stdlib imports."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import subprocess
 import sys
 import unittest

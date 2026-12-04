@@ -1,4 +1,5 @@
 """find with a declared detector: what it asks, what it answers, and that nothing ever falls back to the truth."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import sys
 import unittest

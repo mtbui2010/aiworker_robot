@@ -1,4 +1,5 @@
 """Gripper, lift, head and init skills against the fake motion server."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import math
 import unittest
 

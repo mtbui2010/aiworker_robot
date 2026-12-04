@@ -1,4 +1,5 @@
 """The sim's docker files agree with each other and do not collide with kcare_sim (no docker, no network needed)."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import re
 import unittest
 from pathlib import Path

@@ -1,4 +1,5 @@
 """`make run|status|logs` without SIM mean the REAL robot (no launcher yet: refuse); the sim needs SIM=... or `make sim*`. `terminate` is by PORT."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import unittest

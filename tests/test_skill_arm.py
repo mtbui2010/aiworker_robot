@@ -1,4 +1,5 @@
 """Arm skills (degrees and metres) against the fake motion server: what is sent, what comes back, what is refused."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import math
 import unittest
 

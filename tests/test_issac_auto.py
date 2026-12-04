@@ -2,6 +2,7 @@
 
 The defaults of the Isaac pins are DATA in sim/docker/ros/jazzy.env (with their source); the command line wins over them.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import sys

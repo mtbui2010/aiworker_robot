@@ -3,6 +3,7 @@
 Real MuJoCo (python of env kcare_mujoco); skips without mujoco, the robot model or robot_body. Physics is
 stepped by the test (realtime=False), so no render and no wall clock is involved.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import sys
 import threading

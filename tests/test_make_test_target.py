@@ -1,4 +1,5 @@
 """`make test` must not hand its own command-line settings (AUTO_INSTALL=0) to the tests that run make themselves."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import unittest
