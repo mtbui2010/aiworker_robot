@@ -2,9 +2,10 @@
 
 `find(node=None, inputs='cube,block', camera='head_cam', look_down=True)` returns {'isdone', 'msg', 'ins': {asked name:
 {'loc_3d', 'pose_3d', 'body', 'source'}}}: loc_3d = the object centre in metres in the base frame, body = the key of
-the object's grasp data. A `detector` role in SERVER_CONFIGS = vision on `camera` (_vision.py; entries also have box,
-score, count). No detector role = the scene server's GET /scene (simulation ground truth, `camera` not used). A
-detector that cannot be used is an error, never answered from the truth. Orientation is not reported (angles zero).
+the object's grasp data. A `detector` AI card = vision on `camera` (_vision.py; entries also have box, score, count;
+the result has `detector`, the card line that served). No detector card = the scene server's GET /scene (simulation
+ground truth, `camera` not used). A detector that cannot be used is an error, never answered from the truth.
+Orientation is not reported (angles zero).
 """
 from aiworker_robot.skills import _vision
 from aiworker_robot.skills.scene import scene_info

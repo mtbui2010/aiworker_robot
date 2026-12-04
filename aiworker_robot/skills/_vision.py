@@ -1,10 +1,13 @@
 """find with a camera: look down, RGB-D shot, the declared detector, and what of it really is the object asked.
 
-The detector is the `detector` role of SERVER_CONFIGS, its settings are FIND_CONFIGS (configs/tasks.py), the object
-names are configs/sage_namemap.OBJECTS, the object facts configs/grasp.json. Only the HEAD moves (to the declared
-`look_head_ry`, before looking through the head camera); arms and lift never. Nothing here reads /scene.
+The detector is the AI card `detector` (configs/tasks.py AI_CARDS; its lines give server and model), its settings are
+FIND_CONFIGS, the object names are configs/sage_namemap.OBJECTS, the object facts configs/grasp.json. Only the HEAD
+moves (to the declared `look_head_ry`, before looking through the head camera); arms and lift never. Nothing here reads
+/scene.
 """
 import importlib
+import os
+import sys
 
 from aiworker_robot.configs import sage_namemap
 from aiworker_robot.skills import _grasp
@@ -13,7 +16,9 @@ from aiworker_robot.skills._identify import identify
 from aiworker_robot.skills._motion_client import cancel_requested
 from aiworker_robot.skills.scene import rgbd_shot
 
-ROLE = 'detector'  # the SERVER_CONFIGS role asked for
+CARD = 'detector'  # the AI card asked for
+# robot_agent's CardError says this of a card that does not exist; it has no other mark for that case
+NOT_CONFIGURED = 'is not configured'
 SOURCE = 'vision'
 THRESHOLDS = ('box_threshold', 'text_threshold')  # keys of FIND_CONFIGS
 HEAD_CAMERA = 'head_cam'  # the camera that moves with the head
@@ -27,19 +32,53 @@ class VisionError(Exception):
         self.code = code
 
 
-def declared_detector():
-    """robot_agent's ServerRole of the detector, or None when none is declared. Declared but unusable raises."""
+def _runs_a_robot():
+    """False for a bare script or test: no robot is named and no agent runs, so there can be no card."""
+    if os.environ.get('ROBOT_SKILLS_PKG'):  # set by robot_agent for the robot it runs
+        return True
+    state = sys.modules.get('robot_agent.state')  # whatever started an agent has imported it
+    if state is None:
+        return False
     try:
-        from robot_agent.core.server_configs import server_role  # noqa: PLC0415
+        state.current()
+    except RuntimeError:
+        return False
+    return True
+
+
+def declared_detector():
+    """The `detector` AI card, or None when there is none. A card that cannot be used raises."""
+    if not _runs_a_robot():
+        return None
+    try:
+        from robot_agent.core.ai_cards import CardError, ai  # noqa: PLC0415
     except ImportError as err:
-        if err.name == 'robot_agent':  # no agent at all (a bare script or test): nothing can declare a detector
+        if err.name == 'robot_agent':  # no agent at all: nothing can have a card
             return None
         # an older agent cannot read the declaration: answering from the truth would be a silent fallback
-        raise VisionError('needs a robot_agent with SERVER_CONFIGS (%s)' % err, 'unsupported') from err
+        raise VisionError('needs a robot_agent with AI cards (%s)' % err, 'unsupported') from err
     try:
-        return server_role(ROLE, 'visions')
-    except Exception as err:  # a bad entry, an unknown connection, no running agent
+        return ai(CARD, kind='visions')
+    except CardError as err:
+        if NOT_CONFIGURED in str(err):
+            return None
         raise VisionError(str(err), 'perception_unavailable') from err
+    except Exception as err:  # no running agent, a damaged location
+        raise VisionError(str(err), 'perception_unavailable') from err
+
+
+def reported_line(lines):
+    """Of the card lines that served several requests the one to report: a reserve if any, else the last."""
+    reserves = [line for line in lines if line['fallback']]
+    return (reserves or lines)[-1]
+
+
+def with_detector(result, used):
+    """`result` plus the line of the detector card that served; the message says when it was a reserve."""
+    result = dict(result, detector=dict(used))
+    if used['fallback']:
+        result['msg'] = '%s [%s: reserve %s (%s)]' % (result['msg'], CARD, used['label'], used['model'])
+    return result
 
 
 def look(names, camera, detector, look_down=True):
@@ -50,9 +89,11 @@ def look(names, camera, detector, look_down=True):
     if look_down and camera == HEAD_CAMERA and settings['look_head_ry'] is not None:
         tilt_head(settings['look_head_ry'])
     found, refused, pending = {}, {}, dict(asked)
+    lines = []  # the card line of each picture asked
     for _ in range(settings['trials']):  # a fresh picture for what the last one missed
         shot = _picture(camera)
         won, why = _seen(detector, shot, settings)
+        lines.append(detector.used)
         refused.update(why)
         for name, thing in list(pending.items()):
             if thing['words'] in won:
@@ -62,7 +103,8 @@ def look(names, camera, detector, look_down=True):
             break
     _stop_if_cancelled()  # a stopped run gets no find
     missed = {name: refused.get(thing['words'], '') for name, thing in pending.items()}
-    return _result(camera, {name: found[name] for name in asked if name in found}, missed)
+    result = _result(camera, {name: found[name] for name in asked if name in found}, missed)
+    return with_detector(result, reported_line(lines))
 
 
 def tilt_head(pitch):
@@ -133,13 +175,10 @@ def _seen(detector, shot, settings):
     thresholds = {name: settings[name] for name in THRESHOLDS}
     _stop_if_cancelled()  # before the picture goes to the server
     try:
-        from robot_agent.connect.pool import PoolProxy  # noqa: PLC0415
-
         prompt = ' '.join('%s.' % words for words in table)
-        result = PoolProxy(detector.pool).predict(model=detector.model, image=shot['rgb_jpeg'], prompt=prompt,
-                                                  **thresholds)
-    except Exception as err:  # the server, the network or the client library
-        raise VisionError('the detector %s failed: %s' % (detector.model, err), 'perception_unavailable') from err
+        result = detector.predict(image=shot['rgb_jpeg'], prompt=prompt, **thresholds)  # the model is the line's
+    except Exception as err:  # every line failed, or the client library
+        raise VisionError('the %s failed: %s' % (CARD, err), 'perception_unavailable') from err
     try:
         return identify(shot, result.detections, table, _grasp.facts()['objects'], settings['colour_hues_deg'],
                         settings['box_threshold'])

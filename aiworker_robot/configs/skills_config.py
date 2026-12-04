@@ -16,7 +16,7 @@ SKILL_CONFIGS = {
     'dlift': ('aiworker_robot.skills.lift', 'dlift'),
     'moveh': ('aiworker_robot.skills.head', 'moveh'),
     'init_arm': ('aiworker_robot.skills.init', 'init_arm'),
-    'find': ('aiworker_robot.skills.find', 'find'),  # vision when SERVER_CONFIGS declares a detector, else sim truth
+    'find': ('aiworker_robot.skills.find', 'find'),  # vision when there is a detector AI card, else sim truth
     'pick': ('aiworker_robot.skills.pick', 'pick'),
     'place': ('aiworker_robot.skills.pick', 'place'),
     'grasp_succeed': ('aiworker_robot.skills.pick', 'grasp_succeed'),

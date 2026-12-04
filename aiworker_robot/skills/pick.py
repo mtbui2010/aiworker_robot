@@ -8,7 +8,7 @@ import importlib
 import time
 from types import SimpleNamespace
 
-from aiworker_robot.skills import _grasp, _robot_data, _stance
+from aiworker_robot.skills import _grasp, _robot_data, _stance, _vision
 from aiworker_robot.skills.find import body_of_held, find
 
 # arm -> body pick took with it; only used to size a later place, never to decide whether a hand is full
@@ -109,9 +109,12 @@ def _raised(position, height):
     return [position[0], position[1], position[2] + height]
 
 
-def _locate(name):
-    """find one object; returns its record or ends the skill with find's message."""
+def _locate(name, lines=None):
+    """find one object; returns its record or ends the skill with find's message. `lines` collects the detector card
+    line of a look by camera."""
     found = find(inputs=name)
+    if lines is not None and 'detector' in found:
+        lines.append(found['detector'])
     _need(found, 'find')
     return next(iter(found['ins'].values()))  # one name asked, one record
 
@@ -205,7 +208,7 @@ def _close_and_lift(robot, arm, body, tool_point, pitch, approach, lift_height, 
             % (body, reading))
 
 
-def _pick(inputs, arm, approach, lift_height, pitch, trials):
+def _pick(inputs, arm, approach, lift_height, pitch, trials, lines):
     """Up to `trials` attempts, each with a new look; only a missed grasp is tried again."""
     data = _grasp.facts()
     arm = _check_arm(arm, _grasp.ARMS + ('auto',))
@@ -219,7 +222,7 @@ def _pick(inputs, arm, approach, lift_height, pitch, trials):
     miss = None
     for _ in range(trials):
         try:
-            found = _locate(name)
+            found = _locate(name, lines)
         except _Failed as gone:
             if miss is None:
                 raise
@@ -258,8 +261,11 @@ def pick(node=None, inputs=None, arm='auto', approach=0.10, lift_height=0.10, pi
 
     pitch='auto' tries top-down first and then forward tilts; a number forces that tilt (0..90 degrees).
     trials = grasp attempts, each with a new find (default: configs/grasp.json pick_trials).
+    After looks by camera the result has `detector`, the card line that served (a reserve is said in `msg`).
     """
-    return _result('pick', lambda: _pick(inputs, arm, approach, lift_height, pitch, trials))
+    lines = []
+    result = _result('pick', lambda: _pick(inputs, arm, approach, lift_height, pitch, trials, lines))
+    return _vision.with_detector(result, _vision.reported_line(lines)) if lines else result
 
 
 def _holding_arm(robot, arm, obj_body, data):

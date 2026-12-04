@@ -37,6 +37,16 @@ class SiteConnectionsTest(unittest.TestCase):
         self.assertIn(':9222/', ours[0]['config']['url'])
         self.assertEqual(self.start(port=9222), again)  # nothing piles up
 
+    def test_the_ai_cards_and_their_dismissals_survive_a_restart(self):
+        card = {'type': 'visions', 'name': 'detector',  # as robot_agent saves a card: no agent name
+                'config': {'servers': [{'url': 'http://vision:1', 'model': 'grounded-sam'}]}}
+        first = self.start()
+        self.path.write_text(json.dumps(first + [card]))
+        dismissed = self.path.with_name('ai_cards.json')
+        dismissed.write_text('{"dismissed": ["stt"]}')
+        self.assertEqual(self.start()[len(first):], [card])
+        self.assertEqual(dismissed.read_text(), '{"dismissed": ["stt"]}')
+
     def test_a_camera_entry_saved_without_an_agent_name_is_still_ours(self):
         old = [{'type': 'http', 'name': 'head_cam', 'config': {'url': 'http://old/camera/head_cam'}}]
         self.start()

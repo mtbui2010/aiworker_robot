@@ -1,5 +1,16 @@
 # Changelog
 
+## ai-cards: `find` and `pick` use the `detector` AI card (behaviour change)
+- `configs/tasks.py` declares `AI_CARDS` (`llm`, `stt`, `detector`, all on this machine); `SERVER_CONFIGS` is gone. A
+  saved `visionserve` connection is no longer what `find` reads: the card has its own lines.
+- `find` and `pick` results of a camera look add `detector` `{line, label, model, fallback}`; `msg` says when a reserve
+  line served. No card: the simulation's truth, as without a role before (**delete the card** to get that; disabling its
+  lines is an error). A card that cannot be used or whose lines all fail: `perception_unavailable`, as before.
+- Decision logic and thresholds unchanged. Manifest find 1.2, pick 1.2. Needs robot_agent with AI cards.
+- Tests changed for this: `fake_detector.py` (fakes `robot_agent.core.ai_cards`), `test_find_vision.py` (card instead
+  of role, no model in the request, new reporting tests), `test_site_connections.py` (one test added),
+  `test_serve.py` (`/connects` also lists the three cards; needs the new core).
+
 ## find-pick-fix: `find` checks what it sees, tilts the head; `pick` retries (behaviour changes)
 - **`find` now moves the head** (only the head) to `FIND_CONFIGS look_head_ry` before looking through `head_cam`;
   `look_down=false` turns it off. Refused while stopped or cancelled (`estop` / `cancelled`); other failures of the
