@@ -246,7 +246,7 @@ skills:
     effects: ["found(?inputs)"]
     verify: [{kind: symbolic}]
     interruptible: true
-    errors: [absent, perception_unavailable, software]
+    errors: [absent, perception_unavailable, hw_fault, software]
     version: "1.0"
 
   - name: pick
@@ -285,7 +285,7 @@ skills:
     # the gripper being empty does not prove the object is where it was wanted
     verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed, expect: false}]
     interruptible: false
-    errors: [absent, dropped, unreachable, blocked, hw_fault, timeout, software]
+    errors: [absent, dropped, grasp_failed, unreachable, blocked, hw_fault, timeout, software]
     version: "1.0"
 
   - name: grasp_succeed
@@ -297,5 +297,5 @@ skills:
     effects: []
     verify: []
     interruptible: true
-    errors: [hw_fault, software]
+    errors: [grasp_failed, hw_fault, software]
     version: "1.0"

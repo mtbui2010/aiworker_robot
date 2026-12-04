@@ -1,9 +1,10 @@
 """Where is an object: answered from the scene server's GET /scene (simulation ground truth, not vision).
 
-Stdlib only. `find(node=None, inputs='cup,bottle', camera='head_cam')` returns {'isdone', 'msg', 'ins': {asked name:
+`find(node=None, inputs='cup,bottle', camera='head_cam')` returns {'isdone', 'ok', 'code', 'msg', 'ins': {asked name:
 {'loc_3d', 'pose_3d', 'body', 'source'}}} in metres in the base frame. /scene reports no orientation, so the angles of
 pose_3d are assumed zero. `camera` is accepted for the common skill signature; ground truth does not depend on it.
 """
+from aiworker_robot.skills._common import skill
 from aiworker_robot.skills.scene import scene_info
 
 SOURCE = 'sim_ground_truth'  # tells the reader that no perception was involved
@@ -37,10 +38,11 @@ def _find(inputs, camera):
     missing = [name for name, body in bodies.items() if not body]
     if missing:
         msg = 'find: %s not found; the scene has %s' % (', '.join(missing), ', '.join(sorted(items)) or 'no items')
-        return {'isdone': False, 'msg': msg, 'ins': ins}
+        return {'isdone': False, 'code': 'absent', 'msg': msg, 'ins': ins}
     return {'isdone': True, 'msg': 'found %s' % ', '.join(names), 'ins': ins, 'camera': camera}
 
 
+@skill
 def find(node=None, inputs=None, camera='head_cam', **params):
     """Locate the named objects; never raises."""
     try:

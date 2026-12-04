@@ -1,5 +1,15 @@
 # Changelog
 
+## fw-api: skill client, wrapper, result and stop hooks come from robot_body (not merged)
+- **Do not merge before the venv links robot_body** (`sim/scripts/setup_api.sh`, `install_pkgs.sh`; robot_body
+  docs/api_contract.md B1): without it the skills and the adapter (e-stop hook) do not load.
+- Behaviour changes (api_contract.md): every result and hook answer has `ok` and `code`; `pick` / `place` refuse a
+  misspelt parameter; no environment proxy, no redirects; a command that fails after it may have left is cancelled;
+  a failed cancel after a timeout is said so; an empty hand in `grasp_succeed` is `grasp_failed`; the namemap has
+  `health()`; manifest `errors`: `grasp_failed` (grasp_succeed, place), `hw_fault` (find).
+- Tests edited: `tests/test_skill_golden.py` loses the expected-failure mark.
+- Red until decided: `tests/test_skill_contract.py` `Imports` forbids loading `robot_body` at all.
+
 ## unify: no command is sent while stopped (safety)
 - `MotionClient` sends no `POST /command` while robot_agent's emergency stop is latched (reply `estopped` / `estop`)
   or its run is cancelled (`canceled` / `cancelled`); before, the command went out and was cancelled after.

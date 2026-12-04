@@ -1,0 +1,19 @@
+{
+ "movej_server_error": {
+  "why": "api_contract.md C6, api_contract.md R5",
+  "requests": [
+   ["POST", "/command",
+    {"capability": "joints", "command": "move",
+     "params": {"speed_scale": 1.0, "targets": {"arm_l_joint1": 0.087266}}}, "aiworker-skills"],
+   ["POST", "/cancel", {}]
+  ],
+  "answer": {"isdone": false, "ok": false, "code": "hw_fault",
+             "msg": "movej: /command refused (500): boom"}
+ },
+ "pick_misspelt": {
+  "why": "api_contract.md W2",
+  "requests": [],
+  "answer": {"isdone": false, "ok": false, "code": "software",
+             "msg": "bad parameters for pick: got an unexpected keyword argument 'arn'"}
+ }
+}

@@ -66,9 +66,8 @@ class SkillGolden(unittest.TestCase):
 
 @unittest.skipUnless(READY, 'needs robot_agent (python of env sym)')
 class OneResultShape(unittest.TestCase):
-    """The goal of the adoption: remove `expectedFailure` when the shared result shape is in."""
+    """The goal of the adoption: every answer has the shared shape."""
 
-    @unittest.expectedFailure
     def test_every_answer_has_ok_and_code(self):
         for name, case in golden.CASES.items():
             if case[0] == 'adapter.body_capabilities':  # not a result
