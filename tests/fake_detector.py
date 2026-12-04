@@ -25,6 +25,10 @@ class CardError(Exception):
     pass
 
 
+class CardNotConfigured(CardError):
+    pass
+
+
 class FakeDetector:
     """`answer(words, image)` gives the detections; `calls` keeps what was asked."""
 
@@ -57,7 +61,7 @@ class FakeDetector:
             if detector.broken:
                 raise CardError(detector.broken)
             if not detector.declared:
-                raise CardError("AI card '%s' is not configured" % name)
+                raise CardNotConfigured("no card %s" % name)  # the type tells, not the words
             return Card()
 
         def current():
@@ -76,6 +80,7 @@ class FakeDetector:
         modules['robot_agent.state'].current = current
         modules['robot_agent.core.ai_cards'].ai = ai
         modules['robot_agent.core.ai_cards'].CardError = CardError
+        modules['robot_agent.core.ai_cards'].CardNotConfigured = CardNotConfigured
         modules['robot_agent.skill_configs'].FIND_CONFIGS = detector.thresholds
         patcher = mock.patch.dict(sys.modules, modules)
         patcher.start()

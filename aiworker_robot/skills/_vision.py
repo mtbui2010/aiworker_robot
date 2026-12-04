@@ -17,8 +17,6 @@ from aiworker_robot.skills._motion_client import cancel_requested
 from aiworker_robot.skills.scene import rgbd_shot
 
 CARD = 'detector'  # the AI card asked for
-# robot_agent's CardError says this of a card that does not exist; it has no other mark for that case
-NOT_CONFIGURED = 'is not configured'
 SOURCE = 'vision'
 THRESHOLDS = ('box_threshold', 'text_threshold')  # keys of FIND_CONFIGS
 HEAD_CAMERA = 'head_cam'  # the camera that moves with the head
@@ -51,7 +49,7 @@ def declared_detector():
     if not _runs_a_robot():
         return None
     try:
-        from robot_agent.core.ai_cards import CardError, ai  # noqa: PLC0415
+        from robot_agent.core.ai_cards import CardNotConfigured, ai  # noqa: PLC0415
     except ImportError as err:
         if err.name == 'robot_agent':  # no agent at all: nothing can have a card
             return None
@@ -59,11 +57,9 @@ def declared_detector():
         raise VisionError('needs a robot_agent with AI cards (%s)' % err, 'unsupported') from err
     try:
         return ai(CARD, kind='visions')
-    except CardError as err:
-        if NOT_CONFIGURED in str(err):
-            return None
-        raise VisionError(str(err), 'perception_unavailable') from err
-    except Exception as err:  # no running agent, a damaged location
+    except CardNotConfigured:  # no such card: the truth answers, as without a declared detector
+        return None
+    except Exception as err:  # a card that cannot serve, no running agent, a damaged location
         raise VisionError(str(err), 'perception_unavailable') from err
 
 
