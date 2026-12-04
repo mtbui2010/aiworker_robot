@@ -53,7 +53,12 @@ def sim_dry_runs() -> str:
     text = text.replace(str(ROOT.parent), PARENT_TOKEN)  # normalise this checkout's parent
     text = text.replace(f"{CONTAINER_PARENT}/{ROOT.name}", CHECKOUT_TOKEN)  # folder names differ per worktree
     text = text.replace(f"{CONTAINER_PARENT}/{main_checkout().name}", CHECKOUT_TOKEN)
-    return text.replace(f"{CONTAINER_PARENT}/{Path(body_folder()).name}", BODY_CHECKOUT_TOKEN)
+    return same_body_name(text.replace(f"{CONTAINER_PARENT}/{Path(body_folder()).name}", BODY_CHECKOUT_TOKEN))
+
+
+def same_body_name(text: str) -> str:
+    """The plain name robot_body and the tested checkout are one thing: from main they are the same folder."""
+    return text.replace(f"{CONTAINER_PARENT}/robot_body", BODY_CHECKOUT_TOKEN)
 
 
 @needs_body  # the refusal text comes from robot_body's mk/robot.mk
@@ -84,7 +89,7 @@ class RealRobotRefusal(unittest.TestCase):
 class SimUnchanged(unittest.TestCase):
     def test_explicit_sim_dry_runs_equal_the_recorded_ones(self):
         recorded = GOLDEN.read_text().replace(RECORDED_PARENT, PARENT_TOKEN)  # normalise the recorded parent
-        self.assertEqual(sim_dry_runs(), recorded)
+        self.assertEqual(sim_dry_runs(), same_body_name(recorded))
 
     def test_make_sim_equals_run_with_sim_mujoco(self):
         for sim_goal, goal in (("sim", "run"), ("sim-status", "status"), ("sim-logs", "logs")):  # sim-terminate: see test_terminate_port.py

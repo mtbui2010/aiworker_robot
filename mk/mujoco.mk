@@ -44,7 +44,7 @@ declared-robot:
 CHECK_PORT ?= 0
 check-mujoco: declared-robot
 	$(call SIM_NEED_MODULE,$(PY),mujoco,check)
-	envPYTHONPATH=$(CURDIR):$(ROBOT_BODY_DIR) $(PY) tests/live_smoke.py --port $(CHECK_PORT)
+	env PYTHONPATH=$(CURDIR):$(ROBOT_BODY_DIR) $(PY) tests/live_smoke.py --port $(CHECK_PORT)
 
 build-mujoco: venv-mujoco ## the same as make install SIM=mujoco: container first, then mujoco_venv (and aiworker_venv when absent)
 
