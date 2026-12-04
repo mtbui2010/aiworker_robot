@@ -21,6 +21,13 @@ items:
   run.live: required
   run.containers: required
   run.ports: required
+  run.auto_install: required
+  run.distro_default: required
+  run.stop_words: required
+  run.api_loopback: required
+  run.eula_first: required
+  run.check_goal: required
+  run.stale_mount: required
   configs.declaration: required
   configs.variants: required
   configs.pack: required
