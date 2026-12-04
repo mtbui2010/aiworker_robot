@@ -194,6 +194,8 @@ class NotDeclaredTest(VisionCase):
         self.assertEqual(out['ins']['cube'], {'loc_3d': [9.0, 9.0, 9.0], 'pose_3d': [9.0, 9.0, 9.0, 0.0, 0.0, 0.0],
                                               'body': 'pick_cube', 'source': 'sim_ground_truth'})
         self.assertEqual((self.shots, self.detector.calls), ([], []))
+        # the answer says that no camera and no detector were used
+        self.assertIn('simulator ground truth, not the camera', out['msg'])
 
 
 class BareScriptTest(VisionCase):

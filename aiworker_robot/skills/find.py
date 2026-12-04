@@ -11,6 +11,8 @@ from aiworker_robot.skills import _vision
 from aiworker_robot.skills.scene import scene_info
 
 SOURCE = 'sim_ground_truth'  # tells the reader that no perception was involved
+# said in every such answer, so an operator who deleted the card sees that no camera looked
+TRUTH_NOTE = ' (simulator ground truth, not the camera: no detector card)'
 PREFIX = 'pick_'             # scene convention: graspable bodies are named pick_*
 
 
@@ -37,8 +39,9 @@ def _from_truth(names, camera):
     missing = [name for name, body in bodies.items() if not body]
     if missing:
         msg = 'find: %s not found; the scene has %s' % (', '.join(missing), ', '.join(sorted(items)) or 'no items')
-        return {'isdone': False, 'msg': msg, 'ins': ins}
-    return {'isdone': True, 'msg': 'found %s' % ', '.join(names), 'ins': ins, 'camera': camera}
+        return {'isdone': False, 'msg': msg + TRUTH_NOTE, 'ins': ins}
+    msg = 'found %s' % ', '.join(names) + TRUTH_NOTE
+    return {'isdone': True, 'msg': msg, 'ins': ins, 'camera': camera}
 
 
 def _flag(value, name):
