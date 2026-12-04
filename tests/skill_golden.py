@@ -11,13 +11,18 @@ import json
 import os
 import sys
 import threading
+from array import array
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]  # the helpers next to the tests and the package
 
 import fake_motion_server as fake  # noqa: E402
+from fake_detector import FakeDetector, seen  # noqa: E402
+from test_locate3d import box_around, shot_of, top  # noqa: E402
+from test_rgbd_math import reply as small_rgbd  # noqa: E402
 
 GOLDEN = HERE / 'data' / 'skill_golden.json'
 CHANGES = HERE / 'data' / 'skill_golden_changes.json'
@@ -26,6 +31,7 @@ DOWN = 'http://127.0.0.1:1'  # nothing listens there
 CUBE = {'mass_kg': 0.1, 'pos': [0.68, 0.22, 0.74]}
 LEFT_FINGER = 'gripper_l_joint1'
 HELD = 0.6  # finger angle with an object between the fingers
+SEEN_CUBE = top(0.46, 0.12, 0.76)  # the top face the made-up head camera sees
 
 
 class Handler(fake._Handler):
@@ -37,8 +43,16 @@ class Handler(fake._Handler):
         replies = {'/scene': {'scene': 'fake', 'items': {'pick_cube': CUBE}},
                    '/capabilities': {'backend': 'fake', 'provides': ['joints', 'gripper']},
                    '/health': {'ok': True, 'unsupported': []}}
+        if robot.scene is not None:
+            replies['/scene'] = robot.scene
         if self.path in replies:
             return self._reply(replies[self.path])
+        url = urlsplit(self.path)
+        if url.path == '/rgbd':
+            camera = parse_qs(url.query)['camera'][0]
+            if camera != 'head_cam':
+                return self._reply({'error': 'unknown camera %r' % camera}, 404)
+            return self._reply(*robot.rgbd)
         return super().do_GET()
 
     def do_POST(self):
@@ -79,6 +93,49 @@ def obstacle(robot):
 
 def server_error(robot):
     robot.http_error = 500
+
+
+def no_depth(robot):
+    robot.rgbd = ({'error': 'depth is not supported by the isaac backend'}, 501)
+
+
+def short_depth(robot):
+    robot.rgbd = (small_rgbd([1.0, 2.0]), 200)
+
+
+def scene_without_positions(robot):
+    robot.scene = {'scene': 'fake', 'items': {'pick_cube': {'mass_kg': 0.1}}}
+
+
+def picture_of_cube(robot):
+    """GET /rgbd shows one cube seen from above."""
+    shot = shot_of([SEEN_CUBE])
+    body = small_rgbd(shot['depth_m'], shot['width'], shot['height'])
+    robot.rgbd = (dict(body, intrinsics=shot['intrinsics'], camera_pose=shot['camera_pose']), 200)
+
+
+def detector(answer=lambda words, image: [], broken=None):
+    """Setup: a declared detector over the cube picture."""
+    def setup(robot):
+        picture_of_cube(robot)
+        robot.detector = FakeDetector(answer)
+        robot.detector.broken = broken
+    return setup
+
+
+def detector_without_depth(robot):
+    detector()(robot)
+    no_depth(robot)
+
+
+def sees_cube(words, image):
+    return [seen(words, box_around(SEEN_CUBE), 0.9)]
+
+
+def sees_a_broken_box(words, image):
+    found = seen(words, [0, 0, 1, 1], 0.9)
+    found.bbox = [1.0, 2.0]  # two numbers, not four
+    return [found]
 
 
 # case name -> (skill 'module.function' or 'adapter.hook', parameters, setup of the fake, situation)
@@ -123,6 +180,19 @@ CASES = {
     'find_absent': ('find.find', {'inputs': 'banana'}, None, ''),
     'find_nothing_asked': ('find.find', {}, None, ''),
     'find_down': ('find.find', {'inputs': 'cube'}, None, 'down'),
+    'find_bad_scene': ('find.find', {'inputs': 'cube'}, scene_without_positions, ''),
+    'find_vision': ('find.find', {'inputs': 'cube'}, detector(sees_cube), ''),
+    'find_vision_absent': ('find.find', {'inputs': 'cube'}, detector(), ''),
+    'find_vision_unknown_name': ('find.find', {'inputs': 'banana'}, detector(), ''),
+    'find_vision_no_depth': ('find.find', {'inputs': 'cube'}, detector_without_depth, ''),
+    'find_vision_broken_role': ('find.find', {'inputs': 'cube'}, detector(broken='unknown connection'), ''),
+    'find_vision_bad_detection': ('find.find', {'inputs': 'cube'}, detector(sees_a_broken_box), ''),
+    'find_vision_down': ('find.find', {'inputs': 'cube'}, detector(sees_cube), 'down'),
+    'rgbd_shot': ('scene.rgbd_shot', {}, None, ''),
+    'rgbd_shot_unknown_camera': ('scene.rgbd_shot', {'camera': 'nope'}, None, ''),
+    'rgbd_shot_no_depth': ('scene.rgbd_shot', {}, no_depth, ''),
+    'rgbd_shot_bad_reply': ('scene.rgbd_shot', {}, short_depth, ''),
+    'rgbd_shot_down': ('scene.rgbd_shot', {}, None, 'down'),
     'pick': ('pick.pick', {'inputs': 'cube'}, object_between_fingers, ''),
     'pick_absent': ('pick.pick', {'inputs': 'banana'}, None, ''),
     'pick_bad_arm': ('pick.pick', {'inputs': 'cube', 'arm': 'middle'}, None, ''),
@@ -160,7 +230,9 @@ def _plain(value, url):
         return value.replace(url, '<url>')
     if isinstance(value, dict):
         return {key: _plain(item, url) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
+    if isinstance(value, bytes):  # the picture of a shot
+        return value.decode('ascii', 'replace')
+    if isinstance(value, (list, tuple, array)):  # array: the depth of a shot
         return [_plain(item, url) for item in value]
     return value
 
@@ -170,6 +242,20 @@ def _agent_code(answer):
     from robot_agent.contract import SkillResult
     code = SkillResult.from_legacy(answer).code
     return code.value if code else ''
+
+
+class Cleanups:
+    """What FakeDetector.install needs of a TestCase."""
+
+    def __init__(self):
+        self.waiting = []
+
+    def addCleanup(self, undo):
+        self.waiting.append(undo)
+
+    def run(self):
+        while self.waiting:
+            self.waiting.pop()()
 
 
 def run_case(name):
@@ -182,6 +268,8 @@ def run_case(name):
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     server.robot = robot = fake.FakeRobot()
     robot.trace, robot.http_error = [], None
+    robot.scene, robot.detector = None, None
+    robot.rgbd = (small_rgbd([1.0, 2.0, 3.0, 4.0, 0.0, 6.0]), 200)
     if setup:
         setup(robot)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -191,7 +279,10 @@ def run_case(name):
     estop.reset()
     run_control.begin_run(None)
     pick_module._held.clear()
+    stand_in = Cleanups()
     try:
+        if robot.detector:
+            robot.detector.install(stand_in)  # stands in for robot_agent's detector until the case ends
         if situation == 'estop':
             estop.press(None)
             run_control.begin_run(None)  # the latch alone, without the cancel of the press
@@ -200,6 +291,7 @@ def run_case(name):
         answer = _skill(target)(None, **dict(params))
         return _plain({'requests': robot.trace, 'answer': answer}, url)
     finally:
+        stand_in.run()  # before the caller imports robot_agent to read the answer's code
         estop.reset()
         run_control.begin_run(None)
         pick_module._held.clear()

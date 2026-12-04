@@ -46,7 +46,8 @@ class FailureCodes(unittest.TestCase):
     def test_every_recorded_failure_code_is_listed_in_the_manifest(self):
         for name, case in golden.CASES.items():
             module, skill = case[0].split('.')
-            if module == 'adapter':
+            # rgbd_shot is find's client of GET /rgbd, not a plan step: no manifest lists it (api_contract.md R11)
+            if module == 'adapter' or skill == 'rgbd_shot':
                 continue
             with self.subTest(case=name):
                 code = golden.run_case(name)['answer']['code']

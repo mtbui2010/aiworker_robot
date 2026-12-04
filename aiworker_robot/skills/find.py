@@ -1,14 +1,19 @@
-"""Where is an object: answered from the scene server's GET /scene (simulation ground truth, not vision).
+"""Where is an object: `find` follows the configuration. Stdlib only.
 
-`find(node=None, inputs='cup,bottle', camera='head_cam')` returns {'isdone', 'ok', 'code', 'msg', 'ins': {asked name:
-{'loc_3d', 'pose_3d', 'body', 'source'}}} in metres in the base frame. /scene reports no orientation, so the angles of
-pose_3d are assumed zero. `camera` is accepted for the common skill signature; ground truth does not depend on it.
+`find(node=None, inputs='cube,block', camera='head_cam')` returns {'isdone', 'ok', 'code', 'msg', 'ins': {asked name:
+{'loc_3d', 'pose_3d', 'body', 'source'}}}: loc_3d = the object centre in metres in the base frame, body = the key of
+the object's grasp data. A `detector` role in SERVER_CONFIGS = vision on `camera` (_vision.py; entries also have box,
+score, count). No detector role = the scene server's GET /scene (simulation ground truth, `camera` not used). A
+detector that cannot be used is an error, never answered from the truth. Orientation is not reported (angles zero).
 """
+from aiworker_robot.skills import _vision
 from aiworker_robot.skills._common import skill
 from aiworker_robot.skills.scene import scene_info
 
 SOURCE = 'sim_ground_truth'  # tells the reader that no perception was involved
 PREFIX = 'pick_'             # scene convention: graspable bodies are named pick_*
+# errors of our own code (robot_agent's list of skill bugs); any other one means find could not look
+BUGS = (TypeError, NameError, AttributeError, ImportError, SyntaxError)
 
 
 def _body_for(name, items):
@@ -23,12 +28,8 @@ def _entry(body, item):
     return {'loc_3d': position, 'pose_3d': position + [0.0, 0.0, 0.0], 'body': body, 'source': SOURCE}
 
 
-def _find(inputs, camera):
-    """The lookup itself; may raise on a malformed scene reply."""
-    asked = inputs.split(',') if isinstance(inputs, str) else list(inputs or [])
-    names = [str(n).strip() for n in asked if str(n).strip()]
-    if not names:
-        return {'isdone': False, 'msg': 'find: no object name given (inputs="cube,block")'}
+def _from_truth(names, camera):
+    """The answer of the simulation itself; may raise on a malformed scene reply."""
     scene = scene_info()
     if not scene['isdone']:
         return scene  # the scene server's own failure message
@@ -42,10 +43,37 @@ def _find(inputs, camera):
     return {'isdone': True, 'msg': 'found %s' % ', '.join(names), 'ins': ins, 'camera': camera}
 
 
+def _find(inputs, camera):
+    """Check the names, then answer by vision when a detector is declared, else from the truth."""
+    asked = inputs.split(',') if isinstance(inputs, str) else list(inputs or [])
+    names = [str(n).strip() for n in asked if str(n).strip()]
+    if not names:
+        return {'isdone': False, 'code': 'software', 'msg': 'find: no object name given (inputs="cube,block")'}
+    detector = _vision.declared_detector()
+    if detector is None:
+        return _from_truth(names, camera)
+    return _vision.look(names, camera, detector)
+
+
+def body_of_held(name):
+    """The grasp-data key of a HELD object by its name, when find looks with a camera: the hand covers the object, so
+    the camera cannot be asked. None when find answers from the truth (or cannot be used): ask find then."""
+    try:
+        if _vision.declared_detector() is None:
+            return None
+        return _vision.known([name])[name]['body']
+    except _vision.VisionError:
+        return None  # find itself reports what is wrong
+
+
 @skill
 def find(node=None, inputs=None, camera='head_cam', **params):
-    """Locate the named objects; never raises."""
+    """Locate the named objects; never raises and never moves."""
     try:
         return _find(inputs, camera)
+    except _vision.VisionError as exc:
+        return {'isdone': False, 'code': exc.code, 'msg': 'find: %s' % exc}
     except Exception as exc:  # a skill reports, it does not crash the run
-        return {'isdone': False, 'msg': 'find failed: %s: %s' % (type(exc).__name__, exc)}
+        # bad data from the camera, the detector or the scene is "could not look", never "not there"
+        code = 'software' if isinstance(exc, BUGS) else 'perception_unavailable'
+        return {'isdone': False, 'code': code, 'msg': 'find failed: %s: %s' % (type(exc).__name__, exc)}

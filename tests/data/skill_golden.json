@@ -143,6 +143,19 @@
    ]
   ]
  },
+ "find_bad_scene": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "find failed: KeyError: 'pos'"
+  },
+  "requests": [
+   [
+    "GET",
+    "/scene"
+   ]
+  ]
+ },
  "find_down": {
   "agent_code": "hw_fault",
   "answer": {
@@ -156,6 +169,118 @@
   "answer": {
    "isdone": false,
    "msg": "find: no object name given (inputs=\"cube,block\")"
+  },
+  "requests": []
+ },
+ "find_vision": {
+  "agent_code": "",
+  "answer": {
+   "camera": "head_cam",
+   "code": "",
+   "ins": {
+    "cube": {
+     "body": "pick_cube",
+     "box": [
+      34.635135,
+      56.256757,
+      77.878378,
+      99.5
+     ],
+     "count": 1,
+     "loc_3d": [
+      0.4598,
+      0.1199,
+      0.74
+     ],
+     "pose_3d": [
+      0.4598,
+      0.1199,
+      0.74,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "score": 0.9,
+     "source": "vision"
+    }
+   },
+   "isdone": true,
+   "msg": "find (head_cam): cube at 0.460, 0.120, 0.740 (score 0.90)"
+  },
+  "requests": [
+   [
+    "GET",
+    "/rgbd?camera=head_cam"
+   ]
+  ]
+ },
+ "find_vision_absent": {
+  "agent_code": "absent",
+  "answer": {
+   "camera": "head_cam",
+   "code": "absent",
+   "ins": {},
+   "isdone": false,
+   "msg": "find (head_cam): cube not found"
+  },
+  "requests": [
+   [
+    "GET",
+    "/rgbd?camera=head_cam"
+   ]
+  ]
+ },
+ "find_vision_bad_detection": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "find failed: ValueError: not enough values to unpack (expected 4, got 2)"
+  },
+  "requests": [
+   [
+    "GET",
+    "/rgbd?camera=head_cam"
+   ]
+  ]
+ },
+ "find_vision_broken_role": {
+  "agent_code": "perception_unavailable",
+  "answer": {
+   "code": "perception_unavailable",
+   "isdone": false,
+   "msg": "find: unknown connection"
+  },
+  "requests": []
+ },
+ "find_vision_down": {
+  "agent_code": "perception_unavailable",
+  "answer": {
+   "code": "perception_unavailable",
+   "isdone": false,
+   "msg": "find: scene server not reachable at <url>: <urlopen error [Errno 111] Connection refused>"
+  },
+  "requests": []
+ },
+ "find_vision_no_depth": {
+  "agent_code": "perception_unavailable",
+  "answer": {
+   "code": "perception_unavailable",
+   "isdone": false,
+   "msg": "find: camera head_cam: HTTP 501: depth is not supported by the isaac backend"
+  },
+  "requests": [
+   [
+    "GET",
+    "/rgbd?camera=head_cam"
+   ]
+  ]
+ },
+ "find_vision_unknown_name": {
+  "agent_code": "unsupported",
+  "answer": {
+   "code": "unsupported",
+   "isdone": false,
+   "msg": "find: unknown object banana (known: cube, cylinder, block, red cylinder, blue box)"
   },
   "requests": []
  },
@@ -1765,6 +1890,110 @@
    [
     "GET",
     "/state"
+   ]
+  ]
+ },
+ "rgbd_shot": {
+  "agent_code": "",
+  "answer": {
+   "camera": "head_cam",
+   "camera_pose": {
+    "pos": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "depth_m": [
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    0.0,
+    6.0
+   ],
+   "frame": "base_link",
+   "height": 2,
+   "intrinsics": {
+    "cx": 1.0,
+    "cy": 0.5,
+    "fx": 100.0,
+    "fy": 200.0
+   },
+   "isdone": true,
+   "msg": "RGB-D of head_cam",
+   "rgb_jpeg": "jpeg",
+   "sim_time": 1.5,
+   "width": 3
+  },
+  "requests": [
+   [
+    "GET",
+    "/rgbd?camera=head_cam"
+   ]
+  ]
+ },
+ "rgbd_shot_bad_reply": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "camera head_cam: bad RGB-D reply: the depth has 8 bytes, a 3x2 picture needs 24"
+  },
+  "requests": [
+   [
+    "GET",
+    "/rgbd?camera=head_cam"
+   ]
+  ]
+ },
+ "rgbd_shot_down": {
+  "agent_code": "hw_fault",
+  "answer": {
+   "isdone": false,
+   "msg": "scene server not reachable at <url>: <urlopen error [Errno 111] Connection refused>"
+  },
+  "requests": []
+ },
+ "rgbd_shot_no_depth": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "camera head_cam: HTTP 501: depth is not supported by the isaac backend"
+  },
+  "requests": [
+   [
+    "GET",
+    "/rgbd?camera=head_cam"
+   ]
+  ]
+ },
+ "rgbd_shot_unknown_camera": {
+  "agent_code": "unknown",
+  "answer": {
+   "isdone": false,
+   "msg": "camera nope: HTTP 404: unknown camera 'nope'"
+  },
+  "requests": [
+   [
+    "GET",
+    "/rgbd?camera=nope"
    ]
   ]
  },

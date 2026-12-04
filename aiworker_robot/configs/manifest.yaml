@@ -234,19 +234,19 @@ skills:
 
   - name: find
     action: Find
-    description: "Position of objects from the simulation's ground truth (not vision)."
+    description: "Where objects are (3D centre): by the head camera and the detector when one is declared, else the simulation's truth."
     params:
       type: object
       properties:
-        inputs: {type: string, description: "object names, comma separated: cube,cylinder"}
-        camera: {type: string, default: head_cam, description: "accepted, not used by ground truth"}
+        inputs: {type: string, description: "object name(s), comma separated (cube, cylinder, block, red cylinder, blue box)"}
+        camera: {type: string, default: head_cam, description: "the camera looked through; not used by ground truth"}
       required: [inputs]
     pre: []
     hold: []
     effects: ["found(?inputs)"]
     verify: [{kind: symbolic}]
     interruptible: true
-    errors: [absent, perception_unavailable, hw_fault, software]
+    errors: [absent, perception_unavailable, unsupported, cancelled, hw_fault, software]
     version: "1.0"
 
   - name: pick
@@ -266,7 +266,7 @@ skills:
     effects: ["holding(?inputs)", "not found(?inputs)", "not hand_empty()"]
     verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed}]
     interruptible: false
-    errors: [absent, unreachable, grasp_failed, blocked, hw_fault, timeout, software]
+    errors: [absent, perception_unavailable, unreachable, grasp_failed, blocked, hw_fault, timeout, software]
     version: "1.0"
 
   - name: place
@@ -285,7 +285,7 @@ skills:
     # the gripper being empty does not prove the object is where it was wanted
     verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed, expect: false}]
     interruptible: false
-    errors: [absent, dropped, grasp_failed, unreachable, blocked, hw_fault, timeout, software]
+    errors: [absent, perception_unavailable, dropped, grasp_failed, unreachable, blocked, hw_fault, timeout, software]
     version: "1.0"
 
   - name: grasp_succeed

@@ -2,8 +2,8 @@
 
 Needs the scene server with `MOTION=1` (docs/motion_sim.md).
 
-- `find::inputs=cube,cylinder`: positions from the scene server's `/scene` (`source: sim_ground_truth`, not vision).
-  Names are the `pick_*` bodies, with or without the prefix. Orientation is not reported (assumed zero).
+- `find::inputs=cube,cylinder`: where the objects are; with a detector declared by the camera, else from the sim's truth
+  ("find" below).
 - `pick::inputs=cube` (`arm=auto|left|right`, `approach`, `lift_height`, `pitch=auto|0..90`): stance (a robot with a lift:
   pose `pick_ready`, lift at the bottom; without a lift: `ready`), open, above, down, close, lift, wait `hold_check_s`, check.
   `grasp_succeed` = a close command stopped short on something (`arm=auto` asks both hands). When the way down fails,
@@ -12,6 +12,45 @@ Needs the scene server with `MOTION=1` (docs/motion_sim.md).
   the object should end up; an object name = on top of it. `object>>` names what is held; place never picks it up.
   The release height follows where the held object is seen to hang, when that is near the aimed grasp.
 - Numbers and their sources: `aiworker_robot/configs/grasp.json` (object sizes follow the scene files).
+
+## find: vision or sim truth (the configuration decides)
+
+`SERVER_CONFIGS` role `detector` (`configs/tasks.py`; a site edits it in Global Configs) decides:
+
+| `detector` role | `find` answers from | entry |
+|---|---|---|
+| declared (the default) | the camera (`head_cam`, parameter `camera`) and visionserve; `source: vision` | `loc_3d`, `pose_3d`, `body`, `source`, `box` [x0, y0, x1, y1], `score`, `count` |
+| left out (`SERVER_CONFIGS = {}`) | the scene server's `/scene`; `source: sim_ground_truth` | `loc_3d`, `pose_3d`, `body`, `source` |
+
+A declared detector that cannot be used (unknown connection, server down, bad entry or threshold, no picture, a
+robot_agent without `SERVER_CONFIGS`) is an error; it is never answered from the truth. `find` never moves. Without any
+robot_agent in the python (bare scripts and tests) nothing can be declared and the truth answers.
+
+**What a vision find needs**
+1. A robot_agent with `SERVER_CONFIGS` (`robot_agent.core.server_configs`).
+2. The `visionserve` client in the API's python (`make install`; also for a venv made before).
+3. In the dashboard's Connections panel, a vision connection with the id `visionserve` pointing at your server (it stays
+   across API starts), and that server offering `rfdetr-gdino-sam-etri`.
+4. `FIND_CONFIGS` `box_threshold` 0.35, `text_threshold` 0.3 (`configs/tasks.py`; kcare's values, not tuned here).
+
+**Names** (`configs/sage_namemap.OBJECTS`; `pick_cube` counts as `cube`): `cube`, `cylinder`, `block`, `red cylinder`,
+`blue box`. Any other name is an error. The words sent to the detector are assumed, not tried on the real model. Things
+that look alike share a name and one grasp-data key (`pick_red_cyl_1`, `pick_blue_box_1`). `tote` and `load` have none.
+
+**Centre** (`skills/_locate3d.py`): the depth points in the box; the top face gives x and y (its middle) and z (its
+height minus `top_m` of `configs/grasp.json`). `body` is the key in that file. Of several detections the most confident
+one is used and `count` says how many were seen. Nothing, a low score, or a top that is not the declared `width_m`
+(hidden, cut off by the picture edge, another thing) is "not found" (`absent`).
+
+**Limits**: objects upright, footprint square or round; the whole top must be in view: at the start head pose the picture
+begins about 0.65 m ahead, so an item whose centre is nearer than about 0.67 m is not found (the head is not moved).
+A held object is covered by the hand: `place` takes its name from the table and does not measure how it hangs, so it
+releases at the aimed height. MuJoCo only (`GET /rgbd`; Isaac answers "not supported", so `SIM=issac` needs the
+`detector` role left out).
+
+**Measured** (MuJoCo, FAKE detector with boxes from a segmentation render, `tests/test_find_sim.py`; the real model is
+not measured): cube, cylinder and block at 5 places each, centre 0.6-1.5 mm from `/scene`; find then pick lifts the cube
+and the cylinder; the block fails at the grip close, as it does with the sim truth.
 
 ## Grasp geometry (assumptions)
 - Top-down is tried first, then 30/45/60/75 deg forward tilt: the scene items are too far ahead for a straight-down wrist.

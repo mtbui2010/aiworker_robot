@@ -2,18 +2,117 @@
  "movej_server_error": {
   "why": "api_contract.md C6, api_contract.md R5",
   "requests": [
-   ["POST", "/command",
-    {"capability": "joints", "command": "move",
-     "params": {"speed_scale": 1.0, "targets": {"arm_l_joint1": 0.087266}}}, "aiworker-skills"],
-   ["POST", "/cancel", {}]
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "arm_l_joint1": 0.087266
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "POST",
+    "/cancel",
+    {}
+   ]
   ],
-  "answer": {"isdone": false, "ok": false, "code": "hw_fault",
-             "msg": "movej: /command refused (500): boom"}
+  "answer": {
+   "isdone": false,
+   "ok": false,
+   "code": "hw_fault",
+   "msg": "movej: /command refused (500): boom"
+  }
  },
  "pick_misspelt": {
   "why": "api_contract.md W2",
   "requests": [],
-  "answer": {"isdone": false, "ok": false, "code": "software",
-             "msg": "bad parameters for pick: got an unexpected keyword argument 'arn'"}
+  "answer": {
+   "isdone": false,
+   "ok": false,
+   "code": "software",
+   "msg": "bad parameters for pick: got an unexpected keyword argument 'arn'"
+  }
+ },
+ "find_bad_scene": {
+  "why": "api_contract.md R10",
+  "requests": [
+   [
+    "GET",
+    "/scene"
+   ]
+  ],
+  "answer": {
+   "isdone": false,
+   "code": "perception_unavailable",
+   "msg": "find failed: KeyError: 'pos'",
+   "ok": false
+  }
+ },
+ "find_vision_bad_detection": {
+  "why": "api_contract.md R10",
+  "requests": [
+   [
+    "GET",
+    "/rgbd?camera=head_cam"
+   ]
+  ],
+  "answer": {
+   "isdone": false,
+   "code": "perception_unavailable",
+   "msg": "find failed: ValueError: not enough values to unpack (expected 4, got 2)",
+   "ok": false
+  }
+ },
+ "rgbd_shot_unknown_camera": {
+  "why": "api_contract.md R11",
+  "requests": [
+   [
+    "GET",
+    "/rgbd?camera=nope"
+   ]
+  ],
+  "answer": {
+   "isdone": false,
+   "msg": "camera nope: HTTP 404: unknown camera 'nope'",
+   "code": "absent",
+   "ok": false
+  }
+ },
+ "rgbd_shot_no_depth": {
+  "why": "api_contract.md R11",
+  "requests": [
+   [
+    "GET",
+    "/rgbd?camera=head_cam"
+   ]
+  ],
+  "answer": {
+   "isdone": false,
+   "msg": "camera head_cam: HTTP 501: depth is not supported by the isaac backend",
+   "code": "unsupported",
+   "ok": false
+  }
+ },
+ "rgbd_shot_bad_reply": {
+  "why": "api_contract.md R11",
+  "requests": [
+   [
+    "GET",
+    "/rgbd?camera=head_cam"
+   ]
+  ],
+  "answer": {
+   "isdone": false,
+   "msg": "camera head_cam: bad RGB-D reply: the depth has 8 bytes, a 3x2 picture needs 24",
+   "code": "perception_unavailable",
+   "ok": false
+  }
  }
 }

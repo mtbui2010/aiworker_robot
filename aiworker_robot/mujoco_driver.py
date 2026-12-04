@@ -5,6 +5,7 @@ weight, which the model file lacks), the robot starts in the declared `ready` po
 what the actuators were commanded to. It judges nothing: that is the API (aiworker_robot/service.py).
 `backends.mujoco.scene` names a file of sim/scenes; SCENE=<name> picks another one.
 """
+import copy
 import hashlib
 import math
 import os
@@ -35,6 +36,10 @@ def _scene_loader():
     return scene_loader
 
 
+class RgbdUnsupported(NotImplementedError):
+    """This backend cannot give a colour + depth shot; the service answers 501."""
+
+
 class AiworkerMujocoDriver(MujocoDriver):
     """`motion=False`: the background scene (cameras only), nothing can be commanded."""
 
@@ -43,6 +48,7 @@ class AiworkerMujocoDriver(MujocoDriver):
         self.ready_pose = dict(declaration.poses.get('ready', {}))
         self._stall_s = stall_s
         self._seen = None  # (sim time, wall time it was first seen)
+        self._depth_renderer = None  # made at the first RGB-D shot
         super().__init__(declaration, realtime=realtime, scene=scene)
 
     # ----- world -----
@@ -61,6 +67,7 @@ class AiworkerMujocoDriver(MujocoDriver):
             raise DriverError(f'cannot compile the scene {path}: {err}') from err
         with self._lock:
             self.model, self.scene_file = model, path
+            self._close_depth_renderer()  # it renders the old model
             if self.physics.get('timestep'):
                 self.model.opt.timestep = float(self.physics['timestep'])
             self.data = mujoco().MjData(self.model)
@@ -112,6 +119,35 @@ class AiworkerMujocoDriver(MujocoDriver):
             elif now - self._seen[1] > self._stall_s:
                 raise ConnectionLost('the physics is not stepping')
         return state
+
+    # ----- colour + depth -----
+    def rgbd(self, camera):
+        """RgbdShot (aiworker_robot/mujoco_rgbd.py) of a declared camera; KeyError for an unknown one."""
+        if self.device != 'mujoco':  # another engine draws the pictures: MuJoCo's would not be what it sees
+            raise RgbdUnsupported('RGB-D (depth) is not supported by the %s backend' % self.device)
+        spec = self.declared.get('camera', {}).get('cameras', {})[camera]
+        self._alive()
+        if self.faults.camera_lost_at is not None:
+            raise ConnectionLost(f'camera {camera}: no frames')
+        from aiworker_robot.mujoco_rgbd import RgbdRenderer  # noqa: PLC0415  (it needs mujoco at import)
+        with self._lock:
+            world = copy.copy(self.data)  # one instant: both pictures and the camera pose come from this copy
+            if self._depth_renderer is None:
+                self._depth_renderer = RgbdRenderer(self.model, self.base_name)
+            renderer = self._depth_renderer
+        try:  # outside the lock: rendering never holds the physics
+            return renderer.shot(camera, int(spec['width']), int(spec['height']), world)
+        except Exception as err:  # noqa: BLE001  (no GL context, a lost GPU, a render timeout)
+            raise ConnectionLost(f'camera {camera}: cannot render: {type(err).__name__}') from err
+
+    def _close_depth_renderer(self):
+        if self._depth_renderer is not None:
+            self._depth_renderer.close()
+            self._depth_renderer = None
+
+    def close(self):
+        self._close_depth_renderer()  # first: closing Isaac ends the process
+        super().close()
 
     # ----- extras the AI Worker's service adds to the core API -----
     def commands(self):

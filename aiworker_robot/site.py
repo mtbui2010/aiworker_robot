@@ -1,5 +1,7 @@
 """The site folder robot_agent needs, written by robot_body.launch.site: the active location, the dashboard buttons
-and configs/locations/<SITE>/connections.json (the four cameras served by the scene server)."""
+and configs/locations/<SITE>/connections.json (the four cameras served by the scene server).
+Connections the user added stay across starts."""
+import json
 from pathlib import Path
 
 from robot_body.launch import site as shared
@@ -27,9 +29,30 @@ def camera_connections(scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ro
                                      DECODE_IMAGE)
 
 
+def _kept_connections(path):
+    """The entries of an existing connections.json that the site did not write; its own are told by their camera name.
+
+    ValueError, the file untouched, when it cannot be read as a list of connections."""
+    if not path.exists():
+        return []
+    try:
+        saved = json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(saved, list):
+            raise ValueError('not a list')
+        # an http camera of an earlier version has no agent name: go by the entry's name then
+        return [entry for entry in saved
+                if ((entry.get('config') or {}).get('agent_name') or entry.get('name')) not in CAMERAS]
+    except (OSError, ValueError, AttributeError) as err:  # AttributeError: an entry is no object
+        raise ValueError('%s is damaged (%s): it is left as it is; repair it (a copy may be in %s.bak) or move it away'
+                         % (path, err, path.name)) from err
+
+
 def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None):
     """Write <run_dir>/configs/...; return the config dir to hand to robot_agent."""
-    return shared.write_folder(run_dir, SITE, camera_connections(scene_port, host, kind, url), DEFAULTS_DIR)
+    saved = shared.location_dir(Path(run_dir) / 'configs', SITE) / 'connections.json'
+    # the cameras are made anew; what the user added in the dashboard stays (read before the rewrite)
+    made = camera_connections(scene_port, host, kind, url) + _kept_connections(saved)
+    return shared.write_folder(run_dir, SITE, made, DEFAULTS_DIR)
 
 
 def read_connections(config_dir):

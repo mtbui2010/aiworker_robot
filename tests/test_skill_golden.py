@@ -1,7 +1,8 @@
 """Every skill call and stop hook still does what it did before the shared client (tests/skill_golden.py).
 
 Allowed without an entry in skill_golden_changes.json: only the ADDED keys `ok` and `code` (hooks: also `isdone`),
-with `ok` equal to `isdone` and `code` equal to what robot_agent read before ("unknown" may become "software").
+with `ok` equal to `isdone` and `code` equal to what robot_agent read before. The one exception is
+UNKNOWN_NOW_SOFTWARE: those cases, each named in the CHANGELOG, read "unknown" before and "software" now.
 """
 import json
 import sys
@@ -18,6 +19,11 @@ except ImportError:
     READY = False
 
 ADDED_KEYS = {'ok', 'code', 'isdone'}
+CHANGELOG = Path(__file__).resolve().parents[1] / 'CHANGELOG.md'
+# robot_agent checks once and replans after "unknown", but ends the run after "software" (contract/recovery.py)
+UNKNOWN_NOW_SOFTWARE = frozenset({
+    'arm_joints_bad_arm', 'dlift_no_inputs', 'find_nothing_asked', 'grip_no_inputs', 'init_arm_full_hand',
+    'moveh_unknown_name', 'movej_misspelt', 'movej_nothing', 'pick_bad_arm'})
 
 
 def load(path):
@@ -35,6 +41,10 @@ class SkillGolden(unittest.TestCase):
         for name, change in load(golden.CHANGES).items():
             self.assertIn(name, golden.CASES)
             self.assertRegex(change.get('why', ''), r'api_contract\.md [A-Z]\d+', name)
+
+    def test_the_changelog_names_every_case_that_now_stops_the_run(self):
+        text = CHANGELOG.read_text()
+        self.assertEqual([name for name in sorted(UNKNOWN_NOW_SOFTWARE) if '`%s`' % name not in text], [])
 
     def test_requests_and_answers_are_unchanged(self):
         recorded, changes = load(golden.GOLDEN), load(golden.CHANGES)
@@ -58,8 +68,8 @@ class SkillGolden(unittest.TestCase):
             read_before = old.get('agent_code')
             if done:
                 self.assertEqual(after['code'], '')
-            elif read_before == 'unknown':
-                self.assertIn(after['code'], ('unknown', 'software'))
+            elif name in UNKNOWN_NOW_SOFTWARE:
+                self.assertEqual((read_before, after['code']), ('unknown', 'software'))
             else:
                 self.assertEqual(after['code'], read_before)
 

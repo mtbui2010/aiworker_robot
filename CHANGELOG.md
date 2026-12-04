@@ -1,5 +1,24 @@
 # Changelog
 
+## fw-api: main merged in, review findings fixed (not merged)
+- Main's `GET /rgbd` and vision `find` are in. `/rgbd` is a `routes()` entry; `scene.rgbd_shot()` uses the shared
+  client (so: no environment proxy, no redirects) and, like every answer, has `ok` and `code`. Its messages stay.
+- Every failure of `find` has a code (api_contract.md R10): data it cannot read from the camera, detector or scene is
+  `perception_unavailable` (robot_agent waits and tries again; main read many of these as "not seen"); a
+  programming error is `software`. `rgbd_shot` failures: api_contract.md R11. Manifest `errors` of `pick` and
+  `place` add `perception_unavailable` (they pass on `find`'s code).
+- **robot_agent reads "unknown" before, "software" now**, so it ends the run instead of checking and replanning, for:
+  `arm_joints_bad_arm`, `dlift_no_inputs`, `find_nothing_asked`, `grip_no_inputs`, `init_arm_full_hand`,
+  `moveh_unknown_name`, `movej_misspelt`, `movej_nothing`, `pick_bad_arm` (cases of `tests/skill_golden.py`). So
+  `InitArm` refused while a hand is full now ends the run (R6).
+- Decided: the skills may import `robot_body` at load time, its stdlib part `robot_body.skill` only. Whatever imports
+  an aiworker skill (robot_agent too) needs `robot_body` importable; the venv link is still open (blocker B1 below).
+- Tests edited: `test_skill_contract.py` `Imports` (allows `robot_body.skill`; now refuses every other package
+  outside the standard library, not just five names, and the rest of `robot_body`); `test_rgbd_math.py` `Client`
+  (mocks the shared client; the refusal answer has `ok` and `code`); `test_skill_golden.py` ("unknown" may become
+  "software" only for the cases above); `test_skill_shared.py` `FailureCodes` leaves out the `rgbd_shot` cases (not
+  a manifest skill). Golden cases added for `/rgbd` and vision `find`, recorded from main.
+
 ## fw-api: make check-robot starts this service (not merged)
 - `aiworker_robot.service.card_service`; `scene_info` / `look` and the service use robot_body's public
   `ServiceClient.fetch` and `loopback`. Tests added: `tests/test_card_service.py`.
@@ -22,7 +41,29 @@
   a failed cancel after a timeout is said so; an empty hand in `grasp_succeed` is `grasp_failed`; the namemap has
   `health()`; manifest `errors`: `grasp_failed` (grasp_succeed, place), `hw_fault` (find).
 - Tests edited: `tests/test_skill_golden.py` loses the expected-failure mark.
-- Red until decided: `tests/test_skill_contract.py` `Imports` forbids loading `robot_body` at all.
+- `tests/test_skill_contract.py` `Imports` was red on this commit; decided in the top entry.
+
+## vision-find: `find` looks with the camera when a detector is declared (behaviour change)
+- New `configs/tasks.py`: `SERVER_CONFIGS` role `detector` (visions, connection `visionserve`, model
+  `rfdetr-gdino-sam-etri`) and `FIND_CONFIGS` thresholds. **Because it is declared, `find` (and so `pick` / `place`) now
+  needs a `visionserve` connection**; leave the role out (Global Configs) for the old ground-truth answers. `SIM=issac`
+  has no depth: leave the role out there.
+- `find` by vision: 3D object centre from `head_cam` depth and robot data, entries add `box`, `score`, `count`; names in
+  `configs/sage_namemap.OBJECTS` (unknown = error); a broken detector is an error, never ground truth (docs/pick_place.md).
+- Vision mode: `place` takes the held object's name from the table and does not measure its hang.
+- `connections.json`: the user's connections stay across API starts (only the camera entries are rewritten; the http
+  camera entries now carry `agent_name`).
+- Install: `visionserve>=0.3,<0.4` in the robot packages (`make install`). Needs robot_agent with `SERVER_CONFIGS`.
+- Tests first: `test_locate3d.py`, `test_find_vision.py`, `test_find_sim.py` (MuJoCo, fake detector),
+  `test_site_connections.py`, `test_install_visionserve.py`.
+- Existing test changed: `tests/test_serve.py` skill list leaves out the core's `warmup_servers` (robot_agent now lists
+  it on every robot).
+
+## vision-find: RGB-D shot of a sim camera (new route; `find` is unchanged)
+- Scene server `GET /rgbd?camera=`: colour, depth (m), intrinsics and camera pose in the base frame, all from one copy
+  of the world (docs/api.md). MuJoCo only; Isaac answers 501. The existing routes reply as before.
+- Skills: `scene.rgbd_shot()` (client, not a plan step), `_rgbd.depth_at()` and `_rgbd.back_project()`.
+- Test first: `tests/test_rgbd_math.py` (stdlib), `tests/test_rgbd_sim.py` (MuJoCo, EGL).
 
 ## unify: no command is sent while stopped (safety)
 - `MotionClient` sends no `POST /command` while robot_agent's emergency stop is latched (reply `estopped` / `estop`)
