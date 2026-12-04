@@ -57,20 +57,7 @@ class NoCollisionWithKcareSim(unittest.TestCase):
         self.assertFalse(set(ports) & bad_ports, f"port taken by kcare_sim: {set(ports) & bad_ports}")
 
 
-class Names(unittest.TestCase):
-    def test_images_and_container_are_ours_not_kcare(self):
-        for path in (SIM / "docker" / "Dockerfile", SIM / "docker-compose.yml", SIM / "docker-compose.gpu.yml"):
-            self.assertNotIn("kcare", code_lines(path).lower(), f"{path.name} uses a kcare name outside comments")
-        compose = code_lines(SIM / "docker-compose.yml")
-        self.assertIn("image: aiworker:${ROS_DISTRO", compose)  # the one image: aiworker:<distro>
-        self.assertIn("aiworker_${ROS_DISTRO", compose)  # the container: aiworker_<distro>
-        self.assertNotIn("aiworker_sim_", compose)
-
-    def test_compose_has_no_machine_specific_path(self):
-        for name in ("docker-compose.yml", "docker-compose.gpu.yml"):
-            compose = code_lines(SIM / name)
-            self.assertIsNone(re.search(r"/media/|/home/|/mnt/", compose), f"a machine-specific path is in {name}")
-
+class Apt(unittest.TestCase):
     def test_every_apt_package_line_is_a_package_name(self):
         for name in ("common.apt", "humble.apt", "jazzy.apt"):
             for line in code_lines(ROS / name).splitlines():

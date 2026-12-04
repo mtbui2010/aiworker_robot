@@ -33,11 +33,13 @@ def background(command, pid_name):
 
 if args[:2] == ['container', 'inspect']:
     # a ready container: running, the release's image, the mounts of this checkout (the shared stale-mount check)
-    if '.Config.Image' in line:
+    if 'robot_body.config' in line:
+        pass
+    elif '.Config.Image' in line:
         print('aiworker:' + args[-1].rsplit('_', 1)[1])
-    elif '"/sim"' in line:
-        print(os.environ['FAKE_REPO'] + '/sim')
-    elif '"/aiworker_parent"' in line:
+    elif '"/workdir/' in line:
+        print(os.environ['FAKE_REPO'])
+    elif '"/workdir"' in line:
         print(os.environ['FAKE_PARENT'])
     else:
         print('running')
@@ -65,6 +67,13 @@ elif args[0] == 'exec' and 'view.json' in line and '-c' in args:  # the readines
     at = args.index('-c')
     sys.exit(subprocess.call(['bash', '-c', args[at + 1]] + args[at + 2:]))
 """
+
+
+def main_checkout():
+    """The checkout the container mounts writable (a worktree's main one)."""
+    done = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+                          capture_output=True, text=True)
+    return Path(done.stdout.strip()).parent if done.returncode == 0 else ROOT
 
 
 def free_port():
@@ -96,10 +105,10 @@ class RunVerdictTest(unittest.TestCase):
         """(exit code, output, the last line that is not make's own error line)."""
         skip = ('MAKEFLAGS', 'MAKELEVEL', 'ROBOT_RUN_SPEC', 'SIM', 'MOTION', 'API_HOST', 'RUN_VERDICT', 'OMNI_KIT_ACCEPT_EULA')
         env = {k: v for k, v in os.environ.items() if k not in skip}
-        parent = next((w.split('=', 1)[1] for w in words if w.startswith('AIWORKER_PARENT=')), str(self.sim))
-        env.update(FAKE=fake, FAKE_SIM=str(self.sim), FAKE_REPO=str(ROOT), FAKE_PARENT=parent)
+        parent = next((w.split('=', 1)[1] for w in words if w.startswith('BOX_WORKDIR=')), str(self.sim))
+        env.update(FAKE=fake, FAKE_SIM=str(self.sim), FAKE_REPO=str(main_checkout()), FAKE_PARENT=parent)
         command = ['make', *words, 'DOCKER=' + str(self.docker), 'AUTO_INSTALL=0', 'PY=' + sys.executable,
-                   *([] if any(w.startswith('AIWORKER_PARENT=') for w in words) else ['AIWORKER_PARENT=' + str(self.sim)]),
+                   *([] if any(w.startswith('BOX_WORKDIR=') for w in words) else ['BOX_WORKDIR=' + str(self.sim), 'BOX_FOLDERS=']),
                    'RUN_VERDICT_LOG_DIR=' + str(self.sim / 'logs')]
         done = subprocess.run(command, cwd=str(ROOT), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True, timeout=90)
@@ -149,7 +158,7 @@ class RunVerdictTest(unittest.TestCase):
         return self.run_make(fake, 'run', 'SIM=issac', 'ROS_DISTRO=jazzy', 'PORT=%d' % self.ports[0], 'SCENE_PORT=%d' % self.ports[1],
                              'NVIDIA_SMI=true',  # `true` lists no process: the GPU is free
                              # the live service runs this checkout, so the mounted folder must be the one that holds it
-                             'AIWORKER_PARENT=%s' % ROOT.parent, *words)
+                             'BOX_WORKDIR=%s' % ROOT.parent, *words)
 
     def test_run_issac_is_running_once_the_api_and_the_scene_server_answer(self):
         code, output, _ = self.issac_run('ok')

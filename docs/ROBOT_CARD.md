@@ -28,6 +28,8 @@ items:
   run.eula_first: required
   run.check_goal: required
   run.stale_mount: required
+  run.workdir_mounts: required
+  run.check_deps: required
   configs.declaration: required
   configs.variants: required
   configs.pack: required

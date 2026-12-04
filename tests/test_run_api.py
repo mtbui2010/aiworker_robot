@@ -47,7 +47,7 @@ class MakeApiHostTest(unittest.TestCase):
     def dry(self, *words, env=None):
         """make -n; without `env` no import finds a robot_agent (one may be installed on this machine)."""
         hidden = () if env else ('FIND_AGENT=pass',)
-        done = subprocess.run(['make', '-n', *words, *hidden, 'AIWORKER_PARENT=%s' % self.parent], cwd=str(ROOT),
+        done = subprocess.run(['make', '-n', *words, *hidden, 'BOX_WORKDIR=%s' % self.parent], cwd=str(ROOT),
                               env=env or clean_env(), capture_output=True, text=True, timeout=60)
         return done.stdout + done.stderr
 
@@ -89,19 +89,20 @@ class MakeApiHostTest(unittest.TestCase):
     def test_the_container_reads_the_file_that_the_api_targets_edit(self):
         self.tool('0.0.0.0')
         agent_at(self.parent / 'robot_agent_wt', '0.0.0.0')
-        line = self.start_line('ROBOT_AGENT_DIR=%s/robot_agent_wt' % self.parent)
-        self.assertIn('-e ROBOT_API_FILE=/aiworker_parent/robot_agent_wt/api.local', line)
-        self.assertIn('-e API_SAVED_HOST=0.0.0.0', line)
+        words = 'ROBOT_AGENT_DIR=%s/robot_agent_wt' % self.parent
+        self.assertIn('-e API_SAVED_HOST=0.0.0.0', self.start_line(words))
+        elsewhere = 'API_FILE=%s/other/api.local' % self.parent
+        self.assertIn('-e ROBOT_API_FILE=/workdir/other/api.local', self.start_line(words, elsewhere))
 
     def test_a_remembered_host_opens_nothing_when_the_container_cannot_enforce_it(self):
-        # the mounted agent has no list of who may command
-        agent_at(self.parent / 'robot_agent_wt', '0.0.0.0')
-        line = self.start_line('ROBOT_AGENT_DIR=%s/robot_agent_wt' % self.parent)
+        # the agent that would run has no list of who may command
+        self.tool('0.0.0.0')
+        (self.parent / 'old_agent' / 'robot_agent').mkdir(parents=True)
+        line = self.start_line('ROBOT_AGENT_DIR=%s/old_agent' % self.parent)
         self.assertNotIn('API_SAVED_HOST', line)
         # the file is outside the mounted folder: the container cannot read it
         outside = tempfile.TemporaryDirectory()
         self.addCleanup(outside.cleanup)
-        self.tool('0.0.0.0')
         agent_at(Path(outside.name) / 'robot_agent', '0.0.0.0')
         words = 'ROBOT_AGENT_DIR=%s/robot_agent' % outside.name
         line = self.start_line(words)
@@ -142,7 +143,7 @@ class MakeIssacApiHostTest(unittest.TestCase):
         self.assertIn('-e API_SAVED_HOST=0.0.0.0', self.start_line(words))
         self.assertIn('%s/robot_agent_wt/api.local' % self.parent, self.dry('api-list', words))
         elsewhere = 'API_FILE=%s/other/api.local' % self.parent
-        self.assertIn('-e ROBOT_API_FILE=/aiworker_parent/other/api.local', self.start_line(words, elsewhere))
+        self.assertIn('-e ROBOT_API_FILE=/workdir/other/api.local', self.start_line(words, elsewhere))
 
     def test_nothing_is_passed_for_an_agent_that_cannot_enforce_the_list(self):
         self.tool('0.0.0.0')  # the mounted agent can, the one that would run cannot

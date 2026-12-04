@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Write the evidence files of a live Isaac run from what the run itself wrote (host, standard library only).
 
-    evidence.py live --dest DIR --url http://127.0.0.1:8132 --run-dir /tmp/aiworker_issac/issac_8132
+    evidence.py live --dest DIR --url http://127.0.0.1:8132 --run-dir sim/out/issac/issac_8132
         against a running `make run SIM=issac`: for --seconds it moves the head and polls every camera over HTTP,
         then reads parity.json and perf.json of that service out of the container into DIR
-    evidence.py behaviour --dest DIR --run-dir /tmp/aiworker_issac/suite --port 8133
+    evidence.py behaviour --dest DIR --run-dir sim/out/issac/suite --port 8133
         no service may run (one Isaac at a time): checks the GPU, runs sim/isaac/live_suite.py in the container and
         writes behaviour.json
 
@@ -96,9 +96,9 @@ def behaviour(args):
     """Run the suite on its own live service in the container, then take its report."""
     subprocess.run(["bash", str(Path(args.robot_body) / "mk" / "isaac" / "gpu_free.sh")], check=True)
     args.run_dir = "%s/%d" % (args.run_dir, time.time())  # a new folder: never a report of an earlier run
-    parent = ROOT.parent  # the folder the container mounts at /aiworker_parent
-    repo = "/aiworker_parent/%s" % ROOT.name
-    body = "/aiworker_parent/%s" % Path(args.robot_body).resolve().relative_to(parent)
+    parent = ROOT.parent  # the folder the container mounts at /workdir
+    repo = "/workdir/%s" % ROOT.name
+    body = "/workdir/%s" % Path(args.robot_body).resolve().relative_to(parent)
     command = [DOCKER, "exec", "-e", "OMNI_KIT_ACCEPT_EULA=YES", "-e", "PYTHONDONTWRITEBYTECODE=1",
                "-e", "ROS_DOMAIN_ID=%d" % args.ros_id, "-e", "SCENE=%s" % args.scene,
                "-e", "ISSAC_OUT=%s" % args.run_dir, "-e", "SCENE_MANIFEST_DIR=%s/manifest" % args.run_dir,

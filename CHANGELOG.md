@@ -1,5 +1,22 @@
 # Changelog
 
+## fw-box (a): robot_body's one container format (needs robot_body `fw-box`)
+- Removed `sim/docker/Dockerfile`, `sim/docker-compose*.yml`, `sim/scripts/aiworker_container.sh`: robot_body owns
+  them. `mk/container.mk` is now a declaration (`BOX_*`).
+- Mounts: `/workdir` (read only) and `/workdir/aiworker_robot` (main checkout); `/sim` and `/aiworker_parent` are gone.
+  Existing containers are refused until `make install RECREATE=1`.
+- `AIWORKER_PARENT` is now `BOX_WORKDIR`; `AIWORKER_GPU` is now `BOX_GPU`; MuJoCo's API runs `ROBOT_AGENT_DIR`.
+- Isaac's run folder is `$SIM_OUT/issac` for every checkout (was one per checkout): a second checkout now stops or
+  replaces the service of the first.
+- New: `make check-deps`.
+- Tests edited (each described the removed script, compose files or paths): test_container (replaced by a declaration
+  test), test_sim_docker (compose name tests removed), test_issac_auto and test_isaac_shared (by-hand script tests
+  removed), test_integration, test_makefile (removed `UID1000_USER` and `COMPOSE_PROJECT`), test_install_env,
+  test_issac_hooks (folder refusal tests removed: robot_body's script refuses), test_issac_live (one run folder; "another
+  checkout stops only what it started" removed), test_run_api (MuJoCo's agent is `ROBOT_AGENT_DIR`), test_run_verdict
+  (fake docker, `BOX_FOLDERS=` because its fake parent folder does not hold the checkout), test_run_split and
+  test_sim_ctl_shared (paths; both dry-run records recorded again), ready_docker.sh.
+
 ## fw-run: the Isaac copies are gone (needs robot_body `fw-run`)
 - Removed `sim/isaac/setup_issac.sh`, `sim/isaac/gpu_free.sh`, the `ISSAC_*` lines of `jazzy.env`, the own
   `run|terminate|status|logs` recipes of `mk/issac.mk` and its EULA and pin code: all are robot_body's.

@@ -22,6 +22,7 @@ RUN_ROBOT = aiworker
 IS_RUNNING = true
 SIM_SETUP_mujoco = /sim/a /sim/b
 include {repo}/mk/issac.mk
+include {body}/mk/container.mk
 include {body}/mk/isaac.mk
 show:
 \t@printf '%s\\n' '$($(V))'
@@ -50,9 +51,9 @@ class Hooks(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         return done.stdout.strip()
 
-    def test_setup_is_the_robot_venv_then_the_shared_isaac_script(self):
+    def test_the_isaac_setup_is_the_shared_script(self):
         self.assertEqual(self.value("SIM_SETUP_issac"),
-                         "/sim/scripts/setup_api.sh /aiworker_parent/robot_body/mk/isaac/setup_issac.sh")
+                         "/workdir/robot_body/mk/isaac/setup_issac.sh")
 
     def test_the_sim_call_is_the_live_scene_script(self):
         call = self.value("SIM_CALL_issac")
@@ -64,17 +65,6 @@ class Hooks(unittest.TestCase):
         self.assertEqual(self.value("SIM_CHECK_issac"), "check-issac")
         self.assertEqual(self.value("SIM_PRE_issac"), "fetch-models")
         self.assertEqual(self.value("SIM_PRE_issac", "FETCH_MODELS=0"), "")
-
-    def test_a_folder_outside_the_mounted_parent_is_refused(self):
-        done = self.make("refuse", "ROBOT_AGENT_DIR=/elsewhere/robot_agent",
-                         "--eval=refuse:;@$(SIM_REFUSE_issac)")
-        self.assertNotEqual(done.returncode, 0)
-        self.assertIn("/elsewhere/robot_agent", done.stdout)
-        self.assertIn(f"is not under {ROOT.parent}", done.stdout)
-
-    def test_folders_under_the_mounted_parent_pass(self):
-        done = self.make("refuse", "--eval=refuse:;@$(SIM_REFUSE_issac)")
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def test_terminate_status_and_logs_also_cover_the_one_shot_view(self):
         for goal in ("terminate-issac", "status-issac", "logs-issac"):
