@@ -69,9 +69,12 @@ help: ## show this list
 
 # `make install` is robot_body's (mk/container.mk, included by its robot.mk); this robot's part is the hooks in mk/container.mk
 
+# the tests import the robot_body of ROBOT_BODY_DIR; when it is one, the variable itself is dropped so that it does not
+# override the made-up folders of the tests
+TEST_UNSET = -u AUTO_INSTALL $(if $(wildcard $(ROBOT_BODY_DIR)/robot_body),-u ROBOT_BODY_DIR)
 test: ## unit tests (no docker, no ROS)
 	@[ -f $(ROBOT_BODY_MK) ] || echo "NOTE: robot_body not found at $(ROBOT_BODY_DIR): the tests that run make or the door are SKIPPED. Set ROBOT_BODY_DIR=<folder that holds the package robot_body>."
-	env -u AUTO_INSTALL PYTHONPATH="$(ROBOT_BODY_DIR)$${PYTHONPATH:+:$$PYTHONPATH}" python3 -B -m unittest discover -s tests # AUTO_INSTALL=0 on this command line must not leak into the tests that run make
+	env $(TEST_UNSET) PYTHONPATH="$(ROBOT_BODY_DIR)$${PYTHONPATH:+:$$PYTHONPATH}" python3 -B -m unittest discover -s tests # AUTO_INSTALL=0 on this command line must not leak into the tests that run make
 
 ci: ## what runs before a commit (a missing robot_body is a failure here, not a skip)
 	REQUIRE_ROBOT_BODY=1 $(MAKE) test
