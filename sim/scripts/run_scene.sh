@@ -19,6 +19,7 @@
 #   Its pid files, logs and run outputs go to $RUN_OUT with the prefix issac_; stop ends every Isaac server recorded there
 #   (make gives every checkout its own RUN_OUT, so only that checkout's servers).
 #   AIWORKER_REPO, ROBOT_BODY_DIR, ROBOT_AGENT_DIR name the code folders (container paths) both servers read.
+# The life of the servers (pid files, wait, stop, status, logs) is robot_body's mk/sh/sim_proc.sh (SIM_PROC_SH overrides).
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # /sim in the container
 SCENE=${SCENE:-workbench_pick_place}
 ROBOT=${ROBOT:-ffw_bg2}
@@ -56,6 +57,21 @@ if [ "$MOTION" = 1 ]; then SCENE_HOST=127.0.0.1; else SCENE_HOST=${API_HOST:-127
 PROBE_HOST=${HOST/0.0.0.0/127.0.0.1}                   # where this script connects to probe the API
 SCENE_PROBE=${SCENE_HOST/0.0.0.0/127.0.0.1}            # and the scene server
 
+# the shared lifecycle: the file given, else of the robot_body both servers read, else of the importable one, else of the parent mount
+find_sim_proc() {
+    local found file
+    found=$(python3 -c 'import os, importlib.util as u; s = u.find_spec("robot_body"); print(os.path.dirname(os.path.dirname(s.origin)) if s and s.origin else "")' 2>/dev/null)
+    for file in "${SIM_PROC_SH:-}" "$ROBOT_BODY_DIR/mk/sh/sim_proc.sh" "${found:-/nowhere}/mk/sh/sim_proc.sh" \
+                "${AIWORKER_CODE:-/aiworker_parent}/robot_body/mk/sh/sim_proc.sh"; do
+        [ -f "$file" ] && { echo "$file"; return 0; }
+    done
+    echo "robot_body's mk/sh/sim_proc.sh not found: set ROBOT_BODY_DIR=<folder that holds the package robot_body>" >&2
+    return 1
+}
+SIM_PROC=$(find_sim_proc) || exit 1
+# shellcheck disable=SC1090
+. "$SIM_PROC"
+
 # ROS environment for both servers (they inherit it): source the release, then fill the domain and RMW from the release file
 ROS_DISTRO=${ROS_DISTRO:-humble}
 ROS_SETUP=${ROS_SETUP:-/opt/ros/$ROS_DISTRO/setup.bash}
@@ -73,59 +89,37 @@ setup_ros_env() {
 }
 setup_ros_env
 
-alive() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }   # the pid file $1 names a live process
 is_running() { alive "$PIDFILE"; }
 api_running() { alive "$API_PIDFILE"; }
 
-# wait up to $WAIT_S s until $1 (a URL) answers; give up early when the process of pid file $2 has died
-wait_for() {
-    for _ in $(seq "$WAIT_S"); do
-        curl -s -m 1 "$1" >/dev/null && return 0
-        alive "$2" || return 1
-        sleep 1
-    done
-    return 1
-}
-
-# something (not ours: our pid files are checked before) already listens on port $1: starting there would answer from the stranger
-port_busy() { (exec 3<>"/dev/tcp/${2:-$PROBE_HOST}/$1") 2>/dev/null; }
-
 start_scene() {
-    is_running && { echo "scene already running (pid $(cat "$PIDFILE"), port $SCENE_PORT)"; return 0; }
-    port_busy "$SCENE_PORT" "$SCENE_PROBE" && { echo "port $SCENE_PORT is held by another process: scene not started (that process is left alone)" >&2; return 1; }
+    local server
     # PYTHONPATH: the scene server's camera publisher imports aiworker_robot (camera topics); mujoco_venv does not hold the repos, so the
     # repo folder of the read-only parent mount goes on the path (nothing is installed or written there)
     if [ "$BACKEND" = issac ]; then
-        # Isaac must not see the ROS python or its libraries (env -u); env becomes python, so $! is the server
-        BACKEND=$BACKEND SCENE=$SCENE ROBOT=$ROBOT PORT=$SCENE_PORT API_HOST=$SCENE_HOST MOTION=$MOTION \
-            ISSAC_OUT="$OUT/issac_$SCENE_PORT" SCENE_MANIFEST_DIR="$OUT/manifest" PYTHONDONTWRITEBYTECODE=1 \
-            nohup env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR" \
-            "$PY" -u "$SIM/scripts/scene_server.py" > "$LOG" 2>&1 &
+        # Isaac must not see the ROS python or its libraries (env -u); env becomes python, so the recorded pid is the server
+        server=(env -u PYTHONPATH -u LD_LIBRARY_PATH BACKEND="$BACKEND" SCENE="$SCENE" ROBOT="$ROBOT" PORT="$SCENE_PORT"
+                API_HOST="$SCENE_HOST" MOTION="$MOTION" ISSAC_OUT="$OUT/issac_$SCENE_PORT" SCENE_MANIFEST_DIR="$OUT/manifest"
+                PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR" "$PY" -u "$SIM/scripts/scene_server.py")
     else
-        MUJOCO_GL=${MUJOCO_GL:-egl} SCENE=$SCENE ROBOT=$ROBOT PORT=$SCENE_PORT API_HOST=$SCENE_HOST MOTION=$MOTION \
-            PYTHONPATH="$AIWORKER_REPO${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 \
-            nohup "$PY" "$SIM/scripts/scene_server.py" > "$LOG" 2>&1 &
+        server=(env MUJOCO_GL="${MUJOCO_GL:-egl}" SCENE="$SCENE" ROBOT="$ROBOT" PORT="$SCENE_PORT" API_HOST="$SCENE_HOST"
+                MOTION="$MOTION" PYTHONPATH="$AIWORKER_REPO${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1
+                "$PY" "$SIM/scripts/scene_server.py")
     fi
-    echo $! > "$PIDFILE"
-    wait_for "$SCENE_PROBE:$SCENE_PORT/health" "$PIDFILE" && { echo "scene $SCENE on :$SCENE_PORT (pid $(cat "$PIDFILE"))"; return 0; }
-    echo "scene server failed to start:" >&2; tail -20 "$LOG" >&2; rm -f "$PIDFILE"; return 1
+    PROBE=$SCENE_PROBE start_one "scene $SCENE" "$SCENE_PORT" "$PIDFILE" "$LOG" /health "${server[@]}"
 }
 
 start_api() {
-    api_running && { echo "API already running (pid $(cat "$API_PIDFILE"), port $PORT)"; return 0; }
-    port_busy "$PORT" && { echo "port $PORT is held by another process: API not started (that process is left alone)" >&2; return 1; }
     # PYTHONDONTWRITEBYTECODE: the code folders are mounted read-only; AIWORKER_SCENE_URL: where the skills find the scene server
     local code_path=${PYTHONPATH:-} cameras=auto
     if [ "$BACKEND" = issac ]; then
         code_path="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${code_path:+:$code_path}"
         cameras=http                                     # Isaac publishes no ROS image topics: the frames are polled
     fi
-    PYTHONPATH=$code_path PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL=http://$SCENE_PROBE:$SCENE_PORT \
-        nohup "$API_PY" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --scene-port "$SCENE_PORT" \
-        --run-dir "$OUT/${PREFIX}api_$PORT" --camera-kind "$cameras" > "$API_LOG" 2>&1 &
-    echo $! > "$API_PIDFILE"
-    wait_for "$PROBE_HOST:$PORT/skills" "$API_PIDFILE" && { echo "API on :$PORT (pid $(cat "$API_PIDFILE"))"; return 0; }
-    echo "API failed to start:" >&2; tail -20 "$API_LOG" >&2; rm -f "$API_PIDFILE"; return 1
+    PROBE=$PROBE_HOST start_one API "$PORT" "$API_PIDFILE" "$API_LOG" /skills \
+        env PYTHONPATH="$code_path" PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL="http://$SCENE_PROBE:$SCENE_PORT" \
+        "$API_PY" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --scene-port "$SCENE_PORT" \
+        --run-dir "$OUT/${PREFIX}api_$PORT" --camera-kind "$cameras"
 }
 
 start() {
@@ -144,16 +138,6 @@ start() {
     start_scene || return 1
     [ "$WITH_API" = 1 ] || return 0
     start_api || { stop_one "$PIDFILE" scene; return 1; }   # no half-started pair: the scene stops too
-}
-
-# stop the process of pid file $1 (named $2 in the messages): SIGTERM, then SIGKILL after 10 s
-stop_one() {
-    alive "$1" || { rm -f "$1"; return 0; }
-    local pid; pid=$(cat "$1")
-    kill "$pid"
-    for _ in $(seq "$STOP_TRIES"); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
-    kill -9 "$pid" 2>/dev/null
-    rm -f "$1"; echo "stopped $2"
 }
 
 # With the API, PORT belongs to the API. A scene server left on PORT by the first version (pid file scene_<PORT>.pid) is stopped.
@@ -186,19 +170,13 @@ stop() {
 
 status() {
     local rc=0
-    if is_running; then curl -s -m 3 "$SCENE_PROBE:$SCENE_PORT/health" || { echo "scene pid $(cat "$PIDFILE") alive but /health gives no answer"; rc=1; }; echo
-    else echo "scene not running (port $SCENE_PORT)"; rc=1; fi
-    if [ "$WITH_API" = 1 ]; then
-        if api_running; then curl -s -m 3 "$PROBE_HOST:$PORT/skills" >/dev/null && echo "API ok (port $PORT)" || { echo "API pid $(cat "$API_PIDFILE") alive but /skills gives no answer"; rc=1; }
-        else echo "API not running (port $PORT)"; rc=1; fi
-    fi
+    SHOW_BODY=1 status_one scene "$SCENE_PORT" "$PIDFILE" "http://$SCENE_PROBE:$SCENE_PORT/health" || rc=1
+    [ "$WITH_API" != 1 ] || status_one API "$PORT" "$API_PIDFILE" "http://$PROBE_HOST:$PORT/skills" || rc=1
     return $rc
 }
 
 logs() {
-    echo "== $LOG"; tail -n "${LINES:-50}" "$LOG" 2>/dev/null
-    [ "$WITH_API" = 1 ] && { echo "== $API_LOG"; tail -n "${LINES:-50}" "$API_LOG" 2>/dev/null; }
-    return 0
+    if [ "$WITH_API" = 1 ]; then show_logs "$LOG" "$API_LOG"; else show_logs "$LOG"; fi
 }
 
 case "${1:-}" in

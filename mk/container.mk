@@ -36,6 +36,20 @@ CONTAINER_ENV = DOCKER="$(DOCKER)" ROS_DISTRO="$(ROS_DISTRO)" AIWORKER_SIM_CONTA
   REBUILD="$(REBUILD)" RECREATE="$(RECREATE)" UID1000_USER="$(ROSENV_UID1000_USER)"
 CONTAINER_SH = $(CONTAINER_ENV) bash sim/scripts/aiworker_container.sh
 
+# --- the hooks of robot_body's shared flow (its docs/run_contract.md, mk/container.mk) ------------------------------------------
+# the mounts that carry code: a container that reads another checkout is refused (RECREATE=1 recreates it)
+SIM_MOUNTS = /sim:$(abspath $(CURDIR)/sim) /aiworker_parent:$(abspath $(AIWORKER_PARENT))
+# setup scripts inside the container (setup | check): the robot software's venv first, then the sim's own
+SIM_SETUP = /sim/scripts/setup_api.sh
+SIM_SETUP_mujoco = /sim/scripts/setup_mujoco.sh
+# what sim/scripts/aiworker_container.sh needs beyond the shared words
+SIM_CONTAINER_ENV = $(CONTAINER_ENV) $(if $(filter issac,$(SIM)),$(ISSAC_ENV))
+# USE_CURRENT=1 | PYTHON=<path>: the one pip list per kind, then this repo itself (no comment after a value)
+SIM_PIP = ROS_DISTRO=$(ROS_DISTRO) bash sim/scripts/install_pkgs.sh robot
+SIM_PIP_mujoco = ROS_DISTRO=$(ROS_DISTRO) bash sim/scripts/install_pkgs.sh mujoco
+SIM_PIP_issac = ROS_DISTRO=$(ROS_DISTRO) $(ISSAC_ENV) bash sim/scripts/install_pkgs.sh issac
+SIM_PIP_AFTER = @if [ -f pyproject.toml ]; then $(SIM_INSTALL_PY) -m pip install -q -e .; else echo "nothing to install yet: no pyproject.toml"; fi
+
 # what `make install` (the root Makefile) calls without USE_CURRENT: the venv that SIM names (no SIM = the robot's own); recursive on
 # purpose, SIM is only final after robot_body's robot.mk
 INSTALL_VENV = $(if $(strip $(SIM)),$(or $(filter $(SIM),mujoco issac),$(error unknown SIM=$(SIM): valid: mujoco issac)),aiworker)

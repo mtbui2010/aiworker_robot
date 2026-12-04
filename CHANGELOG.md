@@ -15,6 +15,12 @@
 - `mk/issac.mk`: setup, sim call, ports, model download, check and folder refusal for robot_body's flow. When the
   Makefile puts `issac` in `SIM_FLOW_MODES`, its own run/terminate/status/logs recipes are left out; terminate,
   status and logs still cover the one-shot view. Without it nothing changes.
+## fw-run (c): the container and server scripts are robot_body's (needs robot_body `fw-run`)
+- `sim/scripts/aiworker_container.sh` only sets this robot's values and calls robot_body's `mk/sh/container.sh`;
+  `run_scene.sh` uses `mk/sh/sim_proc.sh`.
+- Behaviour change: a container that mounts another checkout (or lacks `/aiworker_parent`) is now refused, not warned
+  about; `RECREATE=1` recreates it, also when nothing is stale. A venv is judged by its setup script's `check`.
+- A server that hangs at start is stopped (it stayed behind without a pid file).
 
 ## unify: no command is sent while stopped (safety)
 - `MotionClient` sends no `POST /command` while robot_agent's emergency stop is latched (reply `estopped` / `estop`)

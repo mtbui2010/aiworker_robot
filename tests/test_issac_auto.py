@@ -102,14 +102,14 @@ class EnsureScript(unittest.TestCase):
         fake = Fake(self, have=("image", "container", "venv_aiworker_venv", "venv_issac_venv"))
         r = fake.run("ensure-issac", ISSAC_SPEC="pkg==1")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(fake.first("setup_issac.sh"), -1)
-        self.assertEqual(fake.first("setup_api.sh"), -1)
+        self.assertEqual(fake.first("setup_issac.sh setup"), -1)
+        self.assertEqual(fake.first("setup_api.sh setup"), -1)
         self.assertNotIn("29 GB", r.stdout)
 
     def test_a_venv_where_import_isaaclab_fails_is_installed_again(self):
         fake = Fake(self, have=("image", "container", "venv_aiworker_venv", "venv_issac_venv", "isaaclab_broken"))
         fake.run("ensure-issac", ISSAC_SPEC="pkg==1")
-        self.assertNotEqual(fake.first("setup_issac.sh"), -1)
+        self.assertNotEqual(fake.first("setup_issac.sh setup"), -1)
 
     def test_the_default_pins_come_from_the_release_file_when_unset(self):
         fake = Fake(self)
