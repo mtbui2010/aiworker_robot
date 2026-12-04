@@ -8,6 +8,8 @@ SIM_MODES := mujoco issac
 CHECK_GOALS := $(filter-out help,$(MAKECMDGOALS))
 
 # ROS 2 release: one file sim/docker/ros/<ROS_DISTRO>.env, read into ROSENV_<KEY> variables below
+# SIM=issac picks jazzy by itself (robot_body mk/distro.mk, before the release file is read); else humble
+-include $(ROBOT_BODY_DIR)/mk/distro.mk
 ROS_DISTRO ?= humble
 ROS_ENV    := sim/docker/ros/$(ROS_DISTRO).env
 ROS_KNOWN  := $(basename $(notdir $(wildcard sim/docker/ros/*.env)))

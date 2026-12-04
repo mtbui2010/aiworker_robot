@@ -32,7 +32,8 @@ class SharedSimCtl(unittest.TestCase):
 
     def test_mujoco_mk_takes_the_guard_from_the_shared_fragment(self):
         text = (ROOT / "mk" / "mujoco.mk").read_text()
-        self.assertIn("$(call SIM_GUARDED,", text)  # the three targets call the shared macro
+        self.assertIn("SIM_CALL_mujoco", text)  # the shared flow guards and runs terminate, status and logs
+        self.assertNotIn("terminate-mujoco:", text)
         self.assertNotIn("IS_RUNNING =", text)  # the test for "container is running" is defined once, in robot_body
 
     def test_missing_fragment_says_where_to_look(self):

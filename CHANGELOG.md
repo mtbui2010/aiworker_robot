@@ -1,5 +1,17 @@
 # Changelog
 
+## fw-run-a: make run|terminate|status|logs|check come from robot_body's shared run flow
+- Behaviour: `SIM=issac` picks jazzy; `make check` without SIM runs the MuJoCo one-shot; the stop sentence is
+  `make terminate-<mode>`; `AUTO_INSTALL=0` only looks (a stopped container is not started); our previous sim is
+  stopped after the container step, before the port guard. `make install` is robot_body's recipe.
+- The target `ensure-mujoco` is gone (`make run` calls the container script).
+- Old tests edited: test_makefile (AUTO_INSTALL=0 looks with check-mujoco; the missing-container sentence is the
+  container script's; install verbs install[-mode]), test_install_env (same verb), test_integration (no
+  ensure-mujoco; setup script names are in mk/container.mk), test_sim_ctl_shared (guarded recipes moved to
+  robot_body), test_terminate_port (a ready fake docker tests/ready_docker.sh instead of echo; the view-pid fake
+  answers inspect), test_run_verdict (fake docker answers image and mounts; stop sentence).
+- Not updated yet: tests/data/run_sim_dryrun.txt (record again once the whole flow is merged).
+
 ## unify: no command is sent while stopped (safety)
 - `MotionClient` sends no `POST /command` while robot_agent's emergency stop is latched (reply `estopped` / `estop`)
   or its run is cancelled (`canceled` / `cancelled`); before, the command went out and was cancelled after.
