@@ -1,0 +1,13 @@
+# mujoco_venv: the MuJoCo scene server. numpy keeps the version of the ROS python bindings; setuptools 80
+# and newer breaks colcon. The pins are those of sim/docker/ros/<distro>.env (a test compares them).
+setuptools<80
+numpy==1.26.4
+mujoco>=3.3,<4
+trimesh>=4.5
+coacd
+scipy<1.15
+lxml
+pyyaml
+imageio
+imageio-ffmpeg
+rtree

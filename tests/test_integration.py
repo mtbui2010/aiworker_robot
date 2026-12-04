@@ -34,6 +34,8 @@ class MujocoRun(unittest.TestCase):
     def test_make_run_names_scripts_and_a_launcher_that_exist(self):
         out = make_dry("run", "SIM=mujoco", "ROS_DISTRO=humble").stdout
         self.assertIn("mk/sh/container.sh ensure-mujoco", out)
+        for kind in ("robot", "mujoco"):  # the one pip list of each venv
+            self.assertTrue((ROOT / "sim" / "requirements" / f"{kind}.txt").is_file(), kind)
         self.assertTrue((ROOT / "aiworker_robot" / "serve.py").is_file())  # run_scene.sh starts python -m aiworker_robot.serve
         self.assertIn("aiworker_robot.serve", (ROOT / "sim" / "scripts" / "run_scene.sh").read_text())
 

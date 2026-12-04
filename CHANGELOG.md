@@ -17,6 +17,10 @@
   (fake docker, `BOX_FOLDERS=` because its fake parent folder does not hold the checkout), test_run_split and
   test_sim_ctl_shared (paths; both dry-run records recorded again), ready_docker.sh.
 
+## fw-box-b: requirement files (needs robot_body `fw-box`)
+- `sim/requirements/{robot,mujoco}.txt` replace the lists of `install_pkgs.sh`; `setup_api.sh` and `setup_mujoco.sh`
+  are removed (robot_body `mk/sh/deps.sh`).
+
 ## fw-run: the Isaac copies are gone (needs robot_body `fw-run`)
 - Removed `sim/isaac/setup_issac.sh`, `sim/isaac/gpu_free.sh`, the `ISSAC_*` lines of `jazzy.env`, the own
   `run|terminate|status|logs` recipes of `mk/issac.mk` and its EULA and pin code: all are robot_body's.
