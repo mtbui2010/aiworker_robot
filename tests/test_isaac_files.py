@@ -1,4 +1,5 @@
 """The Isaac flow files: targets, dry-run commands, the spec refusal, import without Isaac Lab (no docker, no GPU)."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import re
 import shutil
 import subprocess

@@ -1,4 +1,5 @@
 """A scene server without MOTION=1 has no motion routes: the skill's message says what to do."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

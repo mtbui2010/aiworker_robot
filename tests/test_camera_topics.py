@@ -3,6 +3,7 @@
 No rclpy, no mujoco, no docker: the publisher is driven with a fake frame source and a fake publish function; the ROS
 message building is checked against fake rclpy / sensor_msgs modules.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import sys
 import threading
 import time

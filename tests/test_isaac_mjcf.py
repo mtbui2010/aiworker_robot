@@ -1,4 +1,5 @@
 """Isaac gets the robot and the scenes from the same MJCF files as MuJoCo: names agree (pure python, no Isaac Lab)."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import importlib.util
 import subprocess
 import sys

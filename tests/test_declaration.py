@@ -1,4 +1,5 @@
 """robot.yaml: what the robot service declares, its variants, and that no number drifts from the profile."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
 import shutil
 import sys

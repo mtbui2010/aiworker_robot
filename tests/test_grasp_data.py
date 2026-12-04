@@ -1,4 +1,5 @@
 """configs/grasp.json must agree with the scene files and the robot profile, and mark where each number is from."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
 import unittest
 import xml.etree.ElementTree as ET

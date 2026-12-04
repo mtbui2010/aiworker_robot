@@ -1,4 +1,5 @@
 """The parts built apart fit together: Makefile + profile + sim scripts + Isaac make file (dry runs, no docker)."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import subprocess
 import unittest
 from pathlib import Path

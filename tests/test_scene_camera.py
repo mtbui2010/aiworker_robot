@@ -2,6 +2,7 @@
 
 Starts the real server as a child process on a free port (needs mujoco, the robot model and EGL).
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import base64
 import json
 import os

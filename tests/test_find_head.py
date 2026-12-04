@@ -1,4 +1,5 @@
 """find tilts the head down before it looks (head only), unless told not to; Stop and e-stop are respected."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import sys
 import types

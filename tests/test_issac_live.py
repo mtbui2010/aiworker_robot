@@ -1,6 +1,7 @@
 """`make run SIM=issac` is a live service: the declaration, the driver, the scene server on the main loop, the scripts
 and the make targets. No Isaac Sim, no GPU, no docker: a fake world stands in for PhysX and the renderer.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import contextlib
 import io
 import json

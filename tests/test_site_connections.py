@@ -1,4 +1,5 @@
 """connections.json across API starts: the site refreshes its own camera entries and keeps all others."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
 import tempfile
 import unittest

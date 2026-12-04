@@ -1,4 +1,5 @@
 """terminate-mujoco/status/logs of the MuJoCo sim use robot_body's shared guard (mk/sim_guard.mk) and print the same dry run as before."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import subprocess
 import unittest

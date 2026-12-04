@@ -1,4 +1,5 @@
 """Workshop scenes: all three exist, load, hold a graspable item and the robot, and render a real picture."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import sys
 import unittest

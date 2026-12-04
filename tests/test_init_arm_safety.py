@@ -1,4 +1,5 @@
 """init_arm moves nothing while a hand holds something, and raises a low lift before the arms swing to ready."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 
 from fake_motion_server import FakeMotionTest

@@ -1,4 +1,5 @@
 """robot_agent reads the failure code off the message text: the pick / place failures must classify as what they are."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 
 from fake_arm import CLOSED_RAD, HOLD_RAD, FakeArm

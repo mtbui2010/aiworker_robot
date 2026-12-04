@@ -1,4 +1,5 @@
 """What the old /joint_states reply says the resting joints were commanded to (the evidence of a held object)."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import sys
 import threading
 import time

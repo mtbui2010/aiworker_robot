@@ -4,6 +4,7 @@ The centre must be within 2 cm of GET /scene (which only this test reads), at se
 must lift the object. Needs mujoco, the robot model and robot_body (MUJOCO_GL=egl); skips elsewhere.
 AIWORKER_PRINT_ERRORS=1 prints the measured errors.
 """
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import io
 import math
 import os

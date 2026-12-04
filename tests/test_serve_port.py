@@ -1,4 +1,5 @@
 """The launcher's default API port is the mujoco sim port of robot_body's registry (slot 1)."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 
 from aiworker_robot import serve
