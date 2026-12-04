@@ -1,4 +1,4 @@
-# MuJoCo sim in the container aiworker_<distro> (SIM=mujoco). The names, folders and the container script are in mk/container.mk;
+# MuJoCo sim in the container aiworker_<distro> (SIM=mujoco). The names and the declaration are in mk/container.mk;
 # the scene server runs with mujoco_venv and the API with aiworker_venv, both under /venv in the container (docs/containers.md).
 # The scene itself is started INSIDE the container by sim/scripts/run_scene.sh (start|stop|status|logs).
 
@@ -12,23 +12,24 @@ GIVEN_API_HOST = $(if $(filter command file,$(origin API_HOST)),$(API_HOST))
 # who may command (make api-*, robot_body's mk/dashboards.mk): the robot_agent checkout follows the rule of
 # ROBOT_BODY_DIR: the env or command-line value, else where `import robot_agent` finds it, else the mounted one
 FIND_AGENT := import os, importlib.util as u; s = u.find_spec("robot_agent"); print(os.path.dirname(os.path.dirname(s.origin)) if s and s.origin else "")
-MOUNTED_AGENT_DIR = $(abspath $(AIWORKER_PARENT))/robot_agent
+MOUNTED_AGENT_DIR = $(abspath $(BOX_WORKDIR))/robot_agent
 ROBOT_AGENT_DIR ?= $(or $(shell $(or $(PY),python3) -c '$(FIND_AGENT)'),$(MOUNTED_AGENT_DIR))
 API_AGENT_DIR ?= $(ROBOT_AGENT_DIR)
-# the container sees only AIWORKER_PARENT (as /aiworker_parent): a file of another checkout is named to its API
-API_FILE_SEEN = $(filter $(abspath $(AIWORKER_PARENT))/%,$(abspath $(API_FILE)))
-CONTAINER_API_FILE = $(if $(API_ENFORCED),$(patsubst $(abspath $(AIWORKER_PARENT))/%,/aiworker_parent/%,$(filter-out $(RUNNING_AGENT_DIR)/api.local,$(API_FILE_SEEN))))
-# the agent whose code the API runs: SIM=mujoco the mounted one, SIM=issac the checkout of ROBOT_AGENT_DIR
-RUNNING_AGENT_DIR = $(if $(filter issac,$(SIM)),$(abspath $(ROBOT_AGENT_DIR)),$(MOUNTED_AGENT_DIR))
+# the container sees only BOX_WORKDIR (as /workdir): a file of another checkout is named to its API
+API_FILE_SEEN = $(filter $(abspath $(BOX_WORKDIR))/%,$(abspath $(API_FILE)))
+CONTAINER_API_FILE = $(if $(API_ENFORCED),$(patsubst $(abspath $(BOX_WORKDIR))/%,/workdir/%,$(filter-out $(RUNNING_AGENT_DIR)/api.local,$(API_FILE_SEEN))))
+# the agent whose code the API runs: the checkout of ROBOT_AGENT_DIR, chosen per run
+RUNNING_AGENT_DIR = $(abspath $(ROBOT_AGENT_DIR))
 # the host remembered by `make api-set HOST=0.0.0.0` opens the API (never the scene server) when no API_HOST is given,
 # and only when the container can enforce the list: it reads that file and its agent has the list at all
 API_HOST_SAVED = 1
 API_ENFORCED = $(and $(API_FILE_SEEN),$(wildcard $(RUNNING_AGENT_DIR)/robot_agent/api/trusted_dashboards.py))
 SAVED_API_HOST = $(if $(GIVEN_API_HOST),,$(if $(API_ENFORCED),$(filter 0.0.0.0,$(API_HOST_NOW))))
 # said before a start: edits of an unseen file would not reach the running robot
-API_UNSEEN_NOTE = $(if $(and $(wildcard $(API_TOOL)),$(if $(API_FILE_SEEN),,unseen)),echo "WARNING: the container cannot read $(API_FILE) (outside AIWORKER_PARENT=$(AIWORKER_PARENT)): make api-* changes do not reach this robot" >&2)
-# one call of the scene script inside the container (cwd /sim = the sim/ folder)
-SCENE_CALL = $(DOCKER) exec -w /sim $(SCENE_ENV) $(SIM_CONTAINER) bash scripts/run_scene.sh
+API_UNSEEN_NOTE = $(if $(and $(wildcard $(API_TOOL)),$(if $(API_FILE_SEEN),,unseen)),echo "WARNING: the container cannot read $(API_FILE) (outside BOX_WORKDIR=$(BOX_WORKDIR)): make api-* changes do not reach this robot" >&2)
+# one call of the scene script inside the container, with the code of THIS checkout (robot_body's BOX_EXEC)
+SCENE_CODE_ENV = -e AIWORKER_REPO=$(BOX_CHECKOUT_IN) -e ROBOT_BODY_DIR=$(BOX_BODY_IN) -e ROBOT_AGENT_DIR=$(call in_box,$(ROBOT_AGENT_DIR))
+SCENE_CALL = $(DOCKER) exec $(BOX_EXEC) $(SCENE_CODE_ENV) $(SCENE_ENV) $(SIM_CONTAINER) bash sim/scripts/run_scene.sh
 # IS_RUNNING (the container is running: exit 0) and SIM_GUARDED come from robot_body's mk/sim_guard.mk (included by the Makefile)
 
 # The goals run|terminate|status|logs of this mode are the shared flow's (robot_body mk/sim_flow.mk); here: its hooks
@@ -42,6 +43,7 @@ declared-robot:
 # one move, one rejected move, cancel, stop it (tests/live_smoke.py). CHECK_PORT=0 takes any free port.
 CHECK_PORT ?= 0
 check-mujoco: declared-robot
+	$(call SIM_NEED_MODULE,$(PY),mujoco,check)
 	env PYTHONPATH=$(CURDIR):$(ROBOT_BODY_DIR) $(PY) tests/live_smoke.py --port $(CHECK_PORT)
 
 build-mujoco: venv-mujoco ## the same as make install SIM=mujoco: container first, then mujoco_venv (and aiworker_venv when absent)
@@ -55,7 +57,7 @@ fetch-models: ## download the ROBOTIS MuJoCo robot models once (needs git and th
 	bash sim/scripts/fetch_models.sh
 
 # hooks of the shared run flow: one action of the scene script, the host ports it serves on, the host download before the
-# container step, the warning before the start and the target of `make check` (mounts and setup scripts: mk/container.mk)
+# container step, the warning before the start and the target of `make check` (mounts and setup lists: robot_body)
 SIM_CALL_mujoco = $(SCENE_CALL)
 SIM_PORTS_mujoco = $(SCENE_PORT) $(PORT)
 SIM_PRE_mujoco = $(if $(filter 0,$(FETCH_MODELS)),,fetch-models)
@@ -81,7 +83,7 @@ check=http http://$(RUN_API_HOST):$(PORT)/skills
 also=scene http://$(RUN_SCENE_HOST):$(SCENE_PORT)
 check=http http://$(RUN_SCENE_HOST):$(SCENE_PORT)/health
 note=$(RUN_MOTION_NOTE)
-log=$(SIM_CONTAINER):/sim/out/api_$(PORT).log
+log=$(SIM_CONTAINER):$(BOX_SIM_OUT)/api_$(PORT).log
 stop=$(call SIM_STOP_WORDS,mujoco)
 timeout=30
 $(if $(API_ENFORCED),$(call API_REPORT,$(or $(GIVEN_API_HOST),$(SAVED_API_HOST),127.0.0.1)))

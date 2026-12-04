@@ -83,10 +83,10 @@ curl 127.0.0.1:18011/skills ; curl 127.0.0.1:18011/connects
 ## Stop
 
 ```bash
-make terminate 8211 9011      # jazzy: 8211 9012
+make terminate-mujoco         # stops only what we started; ROS_DISTRO=jazzy if you ran jazzy
 ```
 
-`make terminate` needs port numbers, and ignores `SIM`.
+`make terminate <port>` is the other way (for example `make terminate 8211 9011`): it needs port numbers and ignores `SIM`.
 
 !!! danger "It stops whatever listens there"
     `make terminate <port>` does not check that the process belongs to this repo. Any process of yours on that port is stopped.

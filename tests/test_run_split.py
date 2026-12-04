@@ -18,7 +18,7 @@ BODY_TOKEN = "<ROBOT_BODY>"  # where robot_body is (ROBOT_BODY_DIR differs per m
 PARENT_TOKEN = "<PARENT>"  # placeholder compared on both sides, so the test passes in any location
 REPO_TOKEN = "<REPO>"  # this checkout's folder, whatever a worktree calls it
 KEY_TOKEN = "<CHECKOUT_KEY>"  # the checkout's path with "_" for "/": names its Isaac run folder
-CONTAINER_PARENT = "/aiworker_parent"  # where the container mounts the folder that holds the checkouts
+CONTAINER_PARENT = "/workdir"  # where the container mounts the folder that holds the checkouts
 CHECKOUT_TOKEN = CONTAINER_PARENT + "/<CHECKOUT>"  # this checkout as the container sees it, whatever its folder is called
 BODY_CHECKOUT_TOKEN = CONTAINER_PARENT + "/<BODY_CHECKOUT>"  # robot_body as the container sees it
 SIM_CASES =[["run", "SIM=mujoco"], ["run", "SIM=mujoco", "ROS_DISTRO=jazzy"], ["run", "SIM=issac"], ["run", "SIM=issac", "ROS_DISTRO=jazzy"],
@@ -29,6 +29,13 @@ def make(*args: str, drop: tuple = ()) -> subprocess.CompletedProcess:
     """Dry run with DOCKER=echo; the variables of an outer `make test` are dropped so this is a top-level make."""
     env = {k: v for k, v in os.environ.items() if k not in ("MAKELEVEL", "MAKEFLAGS", "MFLAGS", *drop)}
     return subprocess.run(["make", "--no-print-directory", "-n", "DOCKER=echo", *args], cwd=ROOT, capture_output=True, text=True, env=env)
+
+
+def main_checkout() -> Path:
+    """The repo's main checkout (a worktree's git folder lies in it)."""
+    done = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                          capture_output=True, text=True)
+    return Path(done.stdout.strip()).parent
 
 
 def sim_dry_runs() -> str:
@@ -42,9 +49,16 @@ def sim_dry_runs() -> str:
         blocks.append(f"### {' '.join(args)}\n{r.stdout}{r.stderr}")
     text = "".join(blocks).replace(str(ROOT).replace("/", "_"), KEY_TOKEN)  # this checkout's own run folder
     text = text.replace(str(body_folder()), BODY_TOKEN).replace(str(ROOT), REPO_TOKEN)  # robot_body and this checkout
+    text = text.replace(str(main_checkout()), REPO_TOKEN)  # the folder the container mounts writable
     text = text.replace(str(ROOT.parent), PARENT_TOKEN)  # normalise this checkout's parent
     text = text.replace(f"{CONTAINER_PARENT}/{ROOT.name}", CHECKOUT_TOKEN)  # folder names differ per worktree
-    return text.replace(f"{CONTAINER_PARENT}/{Path(body_folder()).name}", BODY_CHECKOUT_TOKEN)
+    text = text.replace(f"{CONTAINER_PARENT}/{main_checkout().name}", CHECKOUT_TOKEN)
+    return same_body_name(text.replace(f"{CONTAINER_PARENT}/{Path(body_folder()).name}", BODY_CHECKOUT_TOKEN))
+
+
+def same_body_name(text: str) -> str:
+    """The plain name robot_body and the tested checkout are one thing: from main they are the same folder."""
+    return text.replace(f"{CONTAINER_PARENT}/robot_body", BODY_CHECKOUT_TOKEN)
 
 
 @needs_body  # the refusal text comes from robot_body's mk/robot.mk
@@ -75,7 +89,7 @@ class RealRobotRefusal(unittest.TestCase):
 class SimUnchanged(unittest.TestCase):
     def test_explicit_sim_dry_runs_equal_the_recorded_ones(self):
         recorded = GOLDEN.read_text().replace(RECORDED_PARENT, PARENT_TOKEN)  # normalise the recorded parent
-        self.assertEqual(sim_dry_runs(), recorded)
+        self.assertEqual(sim_dry_runs(), same_body_name(recorded))
 
     def test_make_sim_equals_run_with_sim_mujoco(self):
         for sim_goal, goal in (("sim", "run"), ("sim-status", "status"), ("sim-logs", "logs")):  # sim-terminate: see test_terminate_port.py
@@ -95,8 +109,8 @@ class SimUnchanged(unittest.TestCase):
 
     def test_terminate_issac_is_harmless_when_the_container_is_not_there(self):
         env = {k: v for k, v in os.environ.items() if k not in ("MAKELEVEL", "MAKEFLAGS", "MFLAGS")}
-        # DOCKER=false: every docker call fails, as `docker exec` does on a stopped container; "nothing runs" must not be an error
-        result = subprocess.run(["make", "--no-print-directory", "terminate-issac", "SIM=issac", "DOCKER=false"], cwd=ROOT, capture_output=True, text=True, env=env)
+        # docker answers, there is no container: "nothing runs" must not be an error
+        result = subprocess.run(["make", "--no-print-directory", "terminate-issac", "SIM=issac", "DOCKER=sh tests/docker_without_container.sh"], cwd=ROOT, capture_output=True, text=True, env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_make_sim_can_still_name_issac(self):

@@ -1,6 +1,6 @@
-"""sim/scripts/setup_api.sh and run_scene.sh run the scene server AND the API, without docker, with fake servers.
+"""sim/scripts/run_scene.sh runs the scene server AND the API, without docker, with fake servers.
 
-The scripts are run with SIM_ROOT / AIWORKER_CODE pointing at a temp folder, so nothing real is started or installed.
+The script is run with SIM_ROOT / AIWORKER_CODE pointing at a temp folder, so nothing real is started or installed.
 """
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
@@ -15,12 +15,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))  # the helper next to the tests
 from body_needed import body_folder  # noqa: E402
-
-
-def _can_make_venv():
-    """True when `python3 -m venv` works here (Debian needs the python3-venv package)."""
-    probe = subprocess.run(['python3', '-c', 'import ensurepip'], capture_output=True)  # same python the script uses
-    return probe.returncode == 0
 
 
 SCRIPTS = Path(__file__).resolve().parents[1] / 'sim' / 'scripts'
@@ -54,76 +48,10 @@ def shared_lifecycle():
 
 
 def run(script, *args, env=None):
+    # the caller's ROBOT_BODY_DIR (exported for make) must not decide what the script finds by itself
+    inherited = {k: v for k, v in os.environ.items() if k != 'ROBOT_BODY_DIR'}
     return subprocess.run(['bash', str(SCRIPTS / script), *args], capture_output=True, text=True,
-                          env=dict(os.environ, **shared_lifecycle(), **(env or {})), timeout=120)
-
-
-class SetupApiTest(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.sim = Path(self.tmp.name) / 'sim'
-        self.code = Path(self.tmp.name) / 'parent'  # stands for /aiworker_parent
-        self.sim.mkdir()
-        for repo in ('robot_agent', 'embodiplan', 'aiworker_robot', 'robot_body'):
-            (self.code / repo).mkdir(parents=True)
-        self.env = {'SIM_ROOT': str(self.sim), 'VENV_ROOT': str(self.sim / 'venv'), 'AIWORKER_CODE': str(self.code), 'API_PIP': ''}  # '' = no pip, no network
-
-    def test_check_reports_a_missing_venv(self):
-        result = run('setup_api.sh', 'check', env=self.env)
-        self.assertEqual(result.returncode, 1)
-        self.assertIn('setup_api.sh setup', result.stdout)
-
-    @unittest.skipUnless(_can_make_venv(), 'host python3 has no ensurepip (apt install python3-venv)')  # environment, not code
-    def test_setup_links_the_four_repos_with_a_pth_file_and_writes_nothing_into_them(self):
-        result = run('setup_api.sh', 'setup', env=self.env)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        pth = list((self.sim / 'venv' / 'aiworker_venv').glob('lib/python*/site-packages/aiworker_code.pth'))
-        self.assertEqual(len(pth), 1)
-        lines = pth[0].read_text().split()
-        self.assertEqual(sorted(Path(l).name for l in lines), ['aiworker_robot', 'embodiplan', 'robot_agent', 'robot_body'])
-        for repo in self.code.iterdir():
-            self.assertEqual(list(repo.iterdir()), [], 'nothing may be written into the code folders (no pip -e)')
-
-    def test_setup_twice_is_idempotent_and_check_then_passes(self):
-        run('setup_api.sh', 'setup', env=self.env)
-        again = run('setup_api.sh', 'setup', env=self.env)
-        self.assertEqual(again.returncode, 0)
-        self.assertEqual(run('setup_api.sh', 'check', env=self.env).returncode, 0)
-
-    def test_a_missing_repo_is_named(self):
-        (self.code / 'embodiplan').rmdir()
-        result = run('setup_api.sh', 'setup', env=self.env)
-        self.assertIn('embodiplan', result.stdout + result.stderr)
-
-
-class SetupMujocoTest(unittest.TestCase):
-    """mujoco_venv: made by setup_mujoco.sh under VENV_ROOT; the pip list is install_pkgs.sh's (called, not copied)."""
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.env = {'VENV_ROOT': self.tmp.name, 'ROS_DISTRO': 'jazzy', 'MUJOCO_IMPORTS': 'json'}  # json: always importable, no pip needed
-
-    def test_check_reports_a_missing_venv_with_the_fix(self):
-        result = run('setup_mujoco.sh', 'check', env=self.env)
-        self.assertEqual(result.returncode, 1)
-        self.assertIn('setup_mujoco.sh setup', result.stdout)
-
-    @unittest.skipUnless(_can_make_venv(), 'host python3 has no ensurepip (apt install python3-venv)')  # environment, not code
-    def test_setup_makes_the_venv_with_system_packages_visible_and_is_idempotent(self):
-        result = run('setup_mujoco.sh', 'setup', env=self.env)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        cfg = (Path(self.tmp.name) / 'mujoco_venv' / 'pyvenv.cfg').read_text()
-        self.assertIn('include-system-site-packages = true', cfg)  # rclpy of the image is seen
-        self.assertEqual(run('setup_mujoco.sh', 'setup', env=self.env).returncode, 0)
-        self.assertEqual(run('setup_mujoco.sh', 'check', env=self.env).returncode, 0)
-
-    def test_the_pip_list_is_not_in_the_script(self):
-        text = (SCRIPTS / 'setup_mujoco.sh').read_text()
-        self.assertIn('install_pkgs.sh', text)
-        self.assertNotIn('-m pip', text)  # no pip call of its own
-        self.assertNotIn('trimesh>=', text)
+                          env=dict(inherited, **shared_lifecycle(), **(env or {})), timeout=120)
 
 
 class RunSceneTest(unittest.TestCase):
@@ -199,7 +127,7 @@ class RunSceneTest(unittest.TestCase):
     def test_start_without_the_api_venv_refuses_and_starts_nothing(self):
         result = run('run_scene.sh', 'start', env=self.env)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('setup_api.sh', result.stderr)
+        self.assertIn('make install SIM=mujoco', result.stderr)
         self.assertFalse(port_open(self.scene_port))
 
     def test_the_scene_server_finds_the_aiworker_robot_package_for_its_cameras(self):

@@ -14,6 +14,55 @@
 - Golden traces `find`, `find_absent`, `pick_absent`: only the message changed, "no detector card" is now
   "no robot is running here" (the one case left that answers from the truth).
 
+## fw-design: stale statements
+- Docs only: a live Isaac service exists (card, site index), `issac_venv` is a named volume, the make dispatch is
+  robot_body's shared flow.
+
+## fw-box: fw-int and main merged (needs robot_body `fw-box`)
+- `terminate`/`status`/`logs` end 1 with Docker's own words when Docker does not answer (robot_body `sim_guard.mk`).
+- Tests changed: `test_run_split.py` and `test_terminate_port.py` used `DOCKER=false` for "no container"; they now use
+  `tests/docker_without_container.sh`. Dry runs `run_sim_dryrun.txt`, `sim_ctl_dryrun.txt` recorded again (guard lines).
+- Golden traces: fw-int's own follow-up (its merge of main, below) is taken as it is.
+- `test_container.py` (message test) names `ROBOT_BODY_DIR` (`make test` drops it and the fake `PY` cannot find it).
+
+## fw-box: review and new-user findings
+- `SIM_CONTAINER=<name>` now reaches run/status/logs/terminate and the `RUNNING` line (they used `aiworker_<distro>`).
+- A robot_body without `mk/container.mk` is refused as too old; `make check` without mujoco is one line.
+- Docs: stop with `make terminate-mujoco`; install step, needs and own names.
+
+## fw-box: what was copied now comes from robot_body
+- `make install USE_CURRENT=1`: robot list by robot_body's `pip_into.sh`, Isaac by `setup_issac.sh into`;
+  `install_pkgs.sh` keeps `link` and `mujoco`. `check SIM=issac` uses `SIM_PORT_GUARD`.
+- Old tests changed or moved to robot_body: `test_install_current_sim.py` (kinds robot and issac),
+  `test_issac_auto.py` (class `Pins`), `test_install_visionserve.py` (removed),
+  `data/run_sim_dryrun.txt` (port guard line).
+
+## fw-box: left-overs of the old container format
+- `UID1000_USER` and the Dockerfile wording are gone from `sim/docker/ros/*.env`; the site page
+  `website/docs/containers.md` describes the shared format; `run_scene.sh` comments say the Isaac run folder is shared.
+- `tests/test_run_scripts.py`: the scripts no longer inherit an exported `ROBOT_BODY_DIR` (one test failed with it).
+
+## fw-box (a): robot_body's one container format (needs robot_body `fw-box`)
+- Removed `sim/docker/Dockerfile`, `sim/docker-compose*.yml`, `sim/scripts/aiworker_container.sh`: robot_body owns
+  them. `mk/container.mk` is now a declaration (`BOX_*`).
+- Mounts: `/workdir` (read only) and `/workdir/aiworker_robot` (main checkout); `/sim` and `/aiworker_parent` are gone.
+  Existing containers are refused until `make install RECREATE=1`.
+- `AIWORKER_PARENT` is now `BOX_WORKDIR`; `AIWORKER_GPU` is now `BOX_GPU`; MuJoCo's API runs `ROBOT_AGENT_DIR`.
+- Isaac's run folder is `$SIM_OUT/issac` for every checkout (was one per checkout): a second checkout now stops or
+  replaces the service of the first.
+- New: `make check-deps`.
+- Tests edited (each described the removed script, compose files or paths): test_container (replaced by a declaration
+  test), test_sim_docker (compose name tests removed), test_issac_auto and test_isaac_shared (by-hand script tests
+  removed), test_integration, test_makefile (removed `UID1000_USER` and `COMPOSE_PROJECT`), test_install_env,
+  test_issac_hooks (folder refusal tests removed: robot_body's script refuses), test_issac_live (one run folder; "another
+  checkout stops only what it started" removed), test_run_api (MuJoCo's agent is `ROBOT_AGENT_DIR`), test_run_verdict
+  (fake docker, `BOX_FOLDERS=` because its fake parent folder does not hold the checkout), test_run_split and
+  test_sim_ctl_shared (paths; both dry-run records recorded again), ready_docker.sh.
+
+## fw-box-b: requirement files (needs robot_body `fw-box`)
+- `sim/requirements/{robot,mujoco}.txt` replace the lists of `install_pkgs.sh`; `setup_api.sh` and `setup_mujoco.sh`
+  are removed (robot_body `mk/sh/deps.sh`).
+
 ## fw-int: fw-run and fw-api together, on top of today's main (needs robot_body `fw-int`)
 - The API's venv links `robot_body` too (`setup_api.sh`, `install_pkgs.sh`), `run_scene.sh` puts
   `ROBOT_BODY_DIR` first on the API's path, `make test` uses `ROBOT_BODY_DIR`. Without it the API had no skills

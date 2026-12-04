@@ -6,14 +6,15 @@
 #   DOCKER         the docker command (docker; tests use echo)
 #   SIM_CONTAINER  the container name (aiworker_<ROS_DISTRO>, mk/container.mk)
 # Target the including Makefile provides: venv-issac (mk/container.mk: container first, then issac_venv; build-issac is its alias after the spec check)
+# The code folders as the container sees them (BOX_*, in_box) are robot_body's mk/container.mk.
 # The release pins, the EULA, the GPU check, the install size and the setup script are robot_body's mk/isaac.mk.
 # Variables set here (command line / env.local.mk wins):
-#   ISSAC_RUN_OUT (/tmp/aiworker_issac/<checkout path, "/" as "_">, in the container): pid files, logs, parity.json and
-#     perf.json of the live service, and in view/ those of the one-shot view; a checkout stops only what it started
+#   ISSAC_RUN_OUT (sim/out/issac of the main checkout, as the container sees it): pid files, logs, parity.json and
+#     perf.json of the live service, and in view/ those of the one-shot view; every checkout sees the same sim
 #   ROBOT_AGENT_DIR (mk/mujoco.mk: env or command line, else the importable one, else ../robot_agent): the robot_agent
-#     the live service's API runs; it must lie under AIWORKER_PARENT
+#     the live service's API runs; it must lie under BOX_WORKDIR
 #   AUTO_INSTALL (1): `make run|check SIM=issac` makes what is missing first (container, aiworker_venv, issac_venv); AUTO_INSTALL=0 only checks
-#   ISSAC_URDF (robot model path inside the container, /sim/...), ISSAC_ARGS (extra args of sim/isaac/issac_view.py)
+#   ISSAC_URDF (robot model path inside the container, /workdir/...), ISSAC_ARGS (extra args of sim/isaac/issac_view.py)
 
 AUTO_INSTALL      ?= 1
 ISSAC_URDF   ?=
@@ -23,15 +24,14 @@ ISSAC_SCENE  := $(if $(filter command line environment,$(origin SCENE)),$(SCENE)
 # issac_venv lives in the container's own filesystem (VENV_ROOT, default /venv), not in a mounted folder
 VENV_ROOT    ?= /venv
 ISSAC_VENV   := $(VENV_ROOT)/issac_venv
-# Run folder in the container's own filesystem, one per checkout: the code folders are mounted read-only, /sim is the
-# owner's main checkout, and every checkout shares the container, so a shared folder would let one stop another's run.
-ISSAC_RUN_OUT ?= /tmp/aiworker_issac/$(subst /,_,$(CURDIR))
-ISSAC_OUT    := $(ISSAC_RUN_OUT)/view
-ISSAC_LOG    := $(ISSAC_OUT)/view.log
-ISSAC_PID    := $(ISSAC_OUT)/view.pid
+# Run folder: the one writable place, shared by every checkout (robot_body docs/container_contract.md)
+ISSAC_RUN_OUT ?= $(BOX_SIM_OUT)/issac
+ISSAC_OUT     = $(ISSAC_RUN_OUT)/view
+ISSAC_LOG     = $(ISSAC_OUT)/view.log
+ISSAC_PID     = $(ISSAC_OUT)/view.pid
 ISSAC_GUIDE  := https://docs.nvidia.com/isaaclab/isaac-lab/installation
 # the view script: --urdf when ISSAC_URDF is given, otherwise the MJCF scene ISSAC_SCENE (the file MuJoCo loads)
-ISSAC_CMD    := $(ISSAC_VENV)/bin/python isaac/issac_view.py --out $(ISSAC_OUT)/view.json $(if $(ISSAC_URDF),--urdf $(ISSAC_URDF),--scene $(ISSAC_SCENE)) $(ISSAC_ARGS)
+ISSAC_CMD     = $(ISSAC_VENV)/bin/python isaac/issac_view.py --out $(ISSAC_OUT)/view.json $(if $(ISSAC_URDF),--urdf $(ISSAC_URDF),--scene $(ISSAC_SCENE)) $(ISSAC_ARGS)
 
 # build-issac runs its steps in order, also under -j: the spec is checked before the first docker command
 ifneq ($(filter build-issac,$(MAKECMDGOALS)),)
@@ -41,38 +41,21 @@ endif
 .PHONY: build-issac issac-spec ensure-issac check-issac
 
 # ----- the live service -----
-# The scripts run from THIS checkout, as the container sees it: the folder that holds the checkouts is mounted at
-# ISSAC_CONTAINER_PARENT (read-only), so a worktree runs its own code and nothing is written next to it.
-ISSAC_CONTAINER_PARENT ?= /aiworker_parent
-AIWORKER_PARENT ?= $(abspath $(CURDIR)/..)
-in_container = $(patsubst $(abspath $(AIWORKER_PARENT))/%,$(ISSAC_CONTAINER_PARENT)/%,$(abspath $(1)))
-ROBOT_BODY_DIR ?= $(abspath $(CURDIR)/../robot_body)
-ROBOT_AGENT_DIR ?= $(AIWORKER_PARENT)/robot_agent
-ISSAC_REPO_IN = $(call in_container,$(CURDIR))
-ISSAC_BODY_IN = $(call in_container,$(ROBOT_BODY_DIR))
-ISSAC_AGENT_IN = $(call in_container,$(ROBOT_AGENT_DIR))
+# The scripts run from THIS checkout as the container sees it (a worktree is read only there).
+ROBOT_AGENT_DIR ?= $(BOX_WORKDIR)/robot_agent
+ISSAC_REPO_IN = $(BOX_CHECKOUT_IN)
+ISSAC_BODY_IN = $(BOX_BODY_IN)
+ISSAC_AGENT_IN = $(call in_box,$(ROBOT_AGENT_DIR))
 ISSAC_MOTION = $(if $(filter undefined,$(origin MOTION)),1,$(MOTION))
 ISSAC_LIVE_ENV = -e BACKEND=issac -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) \
   -e ROS_DOMAIN_ID=$(ROS_ID) -e MOTION=$(ISSAC_MOTION)$(if $(GIVEN_API_HOST), -e API_HOST=$(GIVEN_API_HOST))$(if $(SAVED_API_HOST), -e API_SAVED_HOST=$(SAVED_API_HOST))$(if $(CONTAINER_API_FILE), -e ROBOT_API_FILE=$(CONTAINER_API_FILE)) -e OMNI_KIT_ACCEPT_EULA \
   -e RUN_OUT=$(ISSAC_RUN_OUT) -e AIWORKER_REPO=$(ISSAC_REPO_IN) -e ROBOT_BODY_DIR=$(ISSAC_BODY_IN) -e ROBOT_AGENT_DIR=$(ISSAC_AGENT_IN)
-ISSAC_LIVE_CALL = $(DOCKER) exec $(ISSAC_LIVE_ENV) $(SIM_CONTAINER) bash $(ISSAC_REPO_IN)/sim/scripts/run_scene.sh
-# the three folders the live service runs must be inside the folder the container mounts
-ISSAC_FOLDERS_CHECK = for d in "$(ISSAC_REPO_IN)" "$(ISSAC_BODY_IN)" "$(ISSAC_AGENT_IN)"; do case "$$d" in $(ISSAC_CONTAINER_PARENT)/*) ;; \
-  *) echo "run SIM=issac: $$d is not under $(AIWORKER_PARENT), the folder the container mounts (ROBOT_BODY_DIR, ROBOT_AGENT_DIR)"; exit 1;; esac; done
-
-# the install runs robot_body's setup script in the container: that folder must be a mounted one
-ISSAC_BODY_CHECK = case "$(ISSAC_BODY_IN)" in $(ISSAC_CONTAINER_PARENT)/*) ;; \
-  *) echo "install SIM=issac: $(ISSAC_BODY_IN) is not under $(AIWORKER_PARENT), the folder the container mounts (ROBOT_BODY_DIR)"; exit 1;; esac
-
+ISSAC_LIVE_CALL = $(DOCKER) exec $(BOX_EXEC) $(ISSAC_LIVE_ENV) $(SIM_CONTAINER) bash $(ISSAC_REPO_IN)/sim/scripts/run_scene.sh
 # ----- hooks of robot_body's shared run flow (its docs/run_contract.md); EULA, release, GPU check and size: its mk/isaac.mk
-ISSAC_BODY_IN_CONTAINER = $(ISSAC_BODY_IN)
-SIM_SETUP_issac = /sim/scripts/setup_api.sh $(ISSAC_SETUP_SCRIPT)
 SIM_CALL_issac = $(ISSAC_LIVE_CALL)
 SIM_PORTS_issac = $(SCENE_PORT) $(PORT)
 SIM_PRE_issac = $(if $(filter 0,$(FETCH_MODELS)),,fetch-models)
 SIM_CHECK_issac = check-issac
-SIM_REFUSE_MORE_issac = $(ISSAC_FOLDERS_CHECK)
-SIM_REFUSE_INSTALL_issac = $(ISSAC_BODY_CHECK)
 SIM_WARN_issac = $(API_UNSEEN_NOTE)
 
 # every recipe line is one self-contained shell command, so it works with or without .ONESHELL
@@ -91,8 +74,9 @@ issac-spec:
 
 # what make check SIM=issac needs, made when missing: the spec is checked first (no docker command without it), then container,
 # aiworker_venv and issac_venv (installed only when issac_venv is missing or import isaaclab fails; a notice says it is long)
+ensure-issac: override SIM := issac
 ensure-issac: issac-spec
-	@$(ISSAC_ENV) $(CONTAINER_SH) ensure-issac
+	@$(CONTAINER_CALL) ensure-issac
 	@echo "[ensure-issac] ready: container $(SIM_CONTAINER), aiworker_venv and issac_venv in $(VENV_ROOT)"
 
 # The flow's own recipes call the live service only; these add the one-shot view of `make check SIM=issac` to them.
@@ -118,9 +102,9 @@ logs-issac-view:
 check-issac: $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac)
 	@$(ISSAC_REFUSE_EULA)
 	@[ -n "$(strip $(ISSAC_SPEC))" ] || { echo "check-issac: ISSAC_SPEC is not set (no default for ROS_DISTRO=$(ROS_DISTRO)): make install SIM=issac ISSAC_SPEC=... first, then make check SIM=issac ISSAC_SPEC=..."; exit 1; }
-	$(DOCKER) exec -e ROS_DISTRO=$(ROS_DISTRO) $(SIM_CONTAINER) bash $(ISSAC_SETUP_SCRIPT) check
-	$(call PORT_GUARD,$(PORT),issac_view.py)
-	$(DOCKER) exec -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=$(PORT) $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd /sim && env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONDONTWRITEBYTECODE=1 setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
+	$(DOCKER) exec $(BOX_EXEC) -e ROS_DISTRO=$(ROS_DISTRO) $(SIM_CONTAINER) bash $(ISSAC_SETUP_SCRIPT) check
+	$(call SIM_PORT_GUARD,$(PORT),issac_view.py)
+	$(DOCKER) exec $(BOX_EXEC) -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=$(PORT) $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd $(BOX_CHECKOUT_IN)/sim && env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONDONTWRITEBYTECODE=1 setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
 	@echo "started issac_view.py in $(SIM_CONTAINER); result $(SIM_CONTAINER):$(ISSAC_OUT)/view.json; log: make logs SIM=issac; stop: make terminate-issac"
 
 # what `make run` checks before it says RUNNING: the API and the Isaac scene server answer

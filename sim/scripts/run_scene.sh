@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run a workshop scene inside the sim container (cwd = the sim/ folder, /sim in the container).
+# Run a workshop scene inside the sim container (make calls it from the checkout, mounted under /workdir).
 #
 #   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=8211 SCENE_PORT=9011 ROS_DISTRO=humble bash scripts/run_scene.sh start
 #   bash scripts/run_scene.sh stop | status | logs
@@ -17,10 +17,10 @@
 # only) and with ROS_DOMAIN_ID / RMW_IMPLEMENTATION from the caller, else from sim/docker/ros/$ROS_DISTRO.env (humble: domain 51).
 # BACKEND=issac (make run SIM=issac): the same pair, the scene server with issac_venv on Isaac (aiworker_robot/isaac_driver.py).
 #   Its pid files, logs and run outputs go to $RUN_OUT with the prefix issac_; stop ends every Isaac server recorded there
-#   (make gives every checkout its own RUN_OUT, so only that checkout's servers).
+#   (make gives every checkout the same RUN_OUT, so also a server another checkout started).
 #   AIWORKER_REPO, ROBOT_BODY_DIR, ROBOT_AGENT_DIR name the code folders (container paths) both servers read.
 # The life of the servers (pid files, wait, stop, status, logs) is robot_body's mk/sh/sim_proc.sh (SIM_PROC_SH overrides).
-SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # /sim in the container
+SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # the sim/ folder of the checkout that runs
 SCENE=${SCENE:-workbench_pick_place}
 ROBOT=${ROBOT:-ffw_bg2}
 PORT=${PORT:?PORT is not set: the API port comes from the Makefile (robot_body ports: mujoco 8211, issac 8212)}
@@ -39,17 +39,18 @@ else
     WAIT_S=${WAIT_S:-30}
     STOP_TRIES=${STOP_TRIES:-20}
 fi
-API_PY=$VENV_ROOT/aiworker_venv/bin/python               # the API: aiworker_venv (made by setup_api.sh)
-OUT=${RUN_OUT:-$SIM/out}; mkdir -p "$OUT"
+API_PY=$VENV_ROOT/aiworker_venv/bin/python               # the API: aiworker_venv (made by make install)
+OUT=${RUN_OUT:-${SIM_OUT:-$SIM/out}}; mkdir -p "$OUT"  # SIM_OUT: the one writable place of the container
 PIDFILE=$OUT/${PREFIX}scene_$SCENE_PORT.pid             # one pid file per port, so two scenes can run side by side
 LOG=$OUT/${PREFIX}scene_$SCENE_PORT.log
 API_PIDFILE=$OUT/${PREFIX}api_$PORT.pid
 API_LOG=$OUT/${PREFIX}api_$PORT.log
 LEGACY_PIDFILE=$OUT/scene_$PORT.pid                     # the first version ran the scene server on PORT itself (no API); its server may still be up
-# robot_body is read from the parent folder of the checkout (mounted read-only at /aiworker_parent), unless ROBOT_BODY_DIR says otherwise
-export ROBOT_BODY_DIR=${ROBOT_BODY_DIR:-${AIWORKER_CODE:-/aiworker_parent}/robot_body}
-AIWORKER_REPO=${AIWORKER_REPO:-${AIWORKER_CODE:-/aiworker_parent}/aiworker_robot}
-ROBOT_AGENT_DIR=${ROBOT_AGENT_DIR:-${AIWORKER_CODE:-/aiworker_parent}/robot_agent}
+# the code folders: make names them; by hand, this checkout and its siblings under /workdir
+export ROBOT_BODY_DIR=${ROBOT_BODY_DIR:-${AIWORKER_CODE:-/workdir}/robot_body}
+AIWORKER_REPO=${AIWORKER_REPO:-${AIWORKER_CODE:+$AIWORKER_CODE/aiworker_robot}}
+AIWORKER_REPO=${AIWORKER_REPO:-$(dirname "$SIM")}
+ROBOT_AGENT_DIR=${ROBOT_AGENT_DIR:-${AIWORKER_CODE:-/workdir}/robot_agent}
 # both servers listen on loopback unless API_HOST is given; with MOTION=1 it opens the API, never the scene server
 MOTION=${MOTION:-0}
 HOST=${API_HOST:-${API_SAVED_HOST:-127.0.0.1}}
@@ -57,12 +58,12 @@ if [ "$MOTION" = 1 ]; then SCENE_HOST=127.0.0.1; else SCENE_HOST=${API_HOST:-127
 PROBE_HOST=${HOST/0.0.0.0/127.0.0.1}                   # where this script connects to probe the API
 SCENE_PROBE=${SCENE_HOST/0.0.0.0/127.0.0.1}            # and the scene server
 
-# the shared lifecycle: the file given, else of the robot_body both servers read, else of the importable one, else of the parent mount
+# the shared lifecycle: the file given, else of the robot_body both servers read, else of the importable one, else of /workdir
 find_sim_proc() {
     local found file
     found=$(python3 -c 'import os, importlib.util as u; s = u.find_spec("robot_body"); print(os.path.dirname(os.path.dirname(s.origin)) if s and s.origin else "")' 2>/dev/null)
     for file in "${SIM_PROC_SH:-}" "$ROBOT_BODY_DIR/mk/sh/sim_proc.sh" "${found:-/nowhere}/mk/sh/sim_proc.sh" \
-                "${AIWORKER_CODE:-/aiworker_parent}/robot_body/mk/sh/sim_proc.sh"; do
+                "${AIWORKER_CODE:-/workdir}/robot_body/mk/sh/sim_proc.sh"; do
         [ -f "$file" ] && { echo "$file"; return 0; }
     done
     echo "robot_body's mk/sh/sim_proc.sh not found: set ROBOT_BODY_DIR=<folder that holds the package robot_body>" >&2
@@ -104,6 +105,7 @@ start_scene() {
     else
         server=(env MUJOCO_GL="${MUJOCO_GL:-egl}" SCENE="$SCENE" ROBOT="$ROBOT" PORT="$SCENE_PORT" API_HOST="$SCENE_HOST"
                 MOTION="$MOTION" PYTHONPATH="$AIWORKER_REPO${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1
+                SCENE_MANIFEST_DIR="$OUT/manifest"
                 "$PY" "$SIM/scripts/scene_server.py")
     fi
     PROBE=$SCENE_PROBE start_one "scene $SCENE" "$SCENE_PORT" "$PIDFILE" "$LOG" /health "${server[@]}"
@@ -132,7 +134,7 @@ start() {
         return 1
     fi
     if [ "$WITH_API" = 1 ] && [ ! -x "$API_PY" ]; then   # refuse before anything starts
-        echo "API environment missing ($API_PY): run 'bash scripts/setup_api.sh setup' in the container (make install SIM=mujoco does it; make run SIM=mujoco too); API=0 starts the scene server alone" >&2
+        echo "API environment missing ($API_PY): run 'make install SIM=mujoco' on the host (make run SIM=mujoco does it by itself); API=0 starts the scene server alone" >&2
         return 1
     fi
     stop_legacy_scene   # an old scene server on the API port would block the API from binding it
@@ -147,8 +149,8 @@ stop_legacy_scene() {
     return 0
 }
 
-# one Isaac at a time: every Isaac server recorded in $OUT (this checkout's) is stopped, whatever ports this call names;
-# the APIs first. Another checkout's server is left alone: the GPU check then refuses to start beside it.
+# one Isaac at a time: every Isaac server recorded in $OUT (shared by all checkouts) is stopped, whatever ports this
+# call names; the APIs first.
 stop_issac() {
     local file found=0
     for file in "$OUT"/issac_api_*.pid "$OUT"/issac_scene_*.pid; do

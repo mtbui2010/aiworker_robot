@@ -86,8 +86,8 @@ running motion (`POST /cancel`). There is no collision check.
 | site folder (active location, camera connections) | `aiworker_robot/site.py` |
 | camera topic names, rate | `aiworker_robot/configs/camera_topics.yaml`, read by `aiworker_robot/camera_topics.py` |
 | ROS camera publisher (scene server side) | `sim/scripts/camera_publisher.py` |
-| launcher | `python -m aiworker_robot.serve [--port 8211] [--scene-port 9011] [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]`; sets `ROBOT_AGENT_ROS` itself (on for ros_topic cameras, off for http); its steps and the site folder are `robot_body.launch` |
-| API environment in the container | `sim/scripts/setup_api.sh` (`make install`): `/venv/aiworker_venv` |
+| launcher | `python -m aiworker_robot.serve [--port 8211] [--scene-port 9011] [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]`; sets `ROBOT_AGENT_ROS` itself (on for ros_topic cameras, off for http) |
+| API environment in the container | `sim/requirements/robot.txt`, installed by robot_body's `mk/sh/deps.sh` (`make install`): `/venv/aiworker_venv` |
 
 **Needs `robot_body`.** The skills, the adapter, the service and the launcher import it, so whatever imports them
 (robot_agent too) needs it on its python path. The skills use only `robot_body.skill` (standard library only).

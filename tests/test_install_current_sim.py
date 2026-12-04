@@ -1,7 +1,8 @@
 """`make install SIM=mujoco|issac USE_CURRENT=1`: the robot packages plus that sim's packages into the current python.
 
 No container, image, venv or docker command. Dry runs (`make -n`) plus the refusals, which exit before any pip.
-sim/scripts/install_pkgs.sh with DRY_RUN=1 prints the pip line of each kind.
+The robot list and the Isaac pins go through robot_body's pip_into.sh and setup_issac.sh (tested there);
+sim/scripts/install_pkgs.sh keeps what is the AI Worker's own: the MuJoCo list and the code link.
 """
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
@@ -29,7 +30,8 @@ def script(kind, *extra_env, python='/x/python'):
 class InstallCurrentSim(unittest.TestCase):
     def test_sim_mujoco_installs_robot_and_mujoco_packages_into_the_current_python(self):
         out = make('SIM=mujoco', 'USE_CURRENT=1', 'FORCE=1').stdout
-        self.assertIn('install_pkgs.sh robot', out)
+        self.assertIn('mk/sh/pip_into.sh "sim/requirements/robot.txt"', out)
+        self.assertIn('install_pkgs.sh link', out)
         self.assertIn('install_pkgs.sh mujoco', out)
         self.assertNotIn('docker', out.lower())
         self.assertNotIn('-m venv', out)
@@ -45,9 +47,9 @@ class InstallCurrentSim(unittest.TestCase):
         self.assertIn('install_pkgs.sh mujoco /opt/some/bin/python', out)
         self.assertNotIn('docker', out.lower())
 
-    def test_sim_issac_calls_the_issac_kind(self):
+    def test_sim_issac_uses_the_shared_isaac_pins(self):
         out = make('SIM=issac', 'USE_CURRENT=1', 'FORCE=1').stdout
-        self.assertIn('install_pkgs.sh issac', out)
+        self.assertIn('mk/isaac/setup_issac.sh" into', out)
         self.assertNotIn('docker', out.lower())
 
     def test_an_unknown_sim_is_refused(self):
@@ -68,11 +70,10 @@ class InstallCurrentSim(unittest.TestCase):
 
 
 class InstallPkgsScript(unittest.TestCase):
-    def test_robot_lists_the_api_packages_and_the_code_link(self):
-        out = script('robot').stdout
-        for pkg in ('fastapi', 'msgpack', 'Pillow'):
-            self.assertIn(pkg, out)
+    def test_link_names_the_code_link_and_installs_no_package(self):
+        out = script('link').stdout
         self.assertIn('aiworker_code.pth', out)
+        self.assertNotIn('pip install', out)
         self.assertIn('robot_body', out)  # the skills and the e-stop hook import it
 
     def test_mujoco_lists_mujoco_with_the_pins_of_the_release_file(self):
@@ -84,19 +85,11 @@ class InstallPkgsScript(unittest.TestCase):
     def test_mujoco_of_jazzy_carries_the_pip_flag_of_that_release(self):
         self.assertIn('--break-system-packages', script('mujoco', 'ROS_DISTRO=jazzy').stdout)
 
-    def test_issac_needs_the_exact_spec(self):
-        result = script('issac')
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('ISSAC_SPEC', result.stdout)
-
-    def test_issac_with_a_spec_prints_the_pip_line(self):
-        self.assertIn('isaaclab', script('issac', 'ISSAC_SPEC=isaaclab').stdout)
-
     def test_unknown_kind_is_refused(self):
         self.assertEqual(script('nope').returncode, 2)
 
     def test_dry_run_creates_nothing(self):
-        self.assertEqual(script('robot', python='/no/such/python').returncode, 0)
+        self.assertEqual(script('link', python='/no/such/python').returncode, 0)
 
 
 if __name__ == '__main__':

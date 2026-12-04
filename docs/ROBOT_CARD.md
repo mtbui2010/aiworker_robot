@@ -28,6 +28,8 @@ items:
   run.eula_first: required
   run.check_goal: required
   run.stale_mount: required
+  run.workdir_mounts: required
+  run.check_deps: required
   configs.declaration: required
   configs.variants: required
   configs.pack: required
@@ -38,7 +40,7 @@ items:
       - "does not drive (no mobile base)"
       - "motion skills do not check for collisions"
       - "find by camera is measured with a fake detector only; without a detector card find, pick and place answer not configured"
-      - "no real robot launcher; no live Isaac service"
+      - "no real robot launcher; Isaac in the shared container format: only its start was checked"
       - "variants ffw_sg2 and ffw_sh5 are skeletons"
   safety.limits: required
   safety.estop: required

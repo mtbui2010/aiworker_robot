@@ -299,8 +299,10 @@ def make(*args, **env):
 
 
 def run_out(checkout):
-    """Where in the container a checkout keeps its pid files, logs and outputs (mk/issac.mk ISSAC_RUN_OUT)."""
-    return '/tmp/aiworker_issac/' + str(checkout).replace('/', '_')
+    """Where in the container every checkout keeps pid files, logs and outputs (mk/issac.mk ISSAC_RUN_OUT)."""
+    done = subprocess.run(['git', '-C', str(checkout), 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+                          capture_output=True, text=True)
+    return '/workdir/%s/sim/out/issac' % Path(done.stdout.strip()).parent.name
 
 
 @needs_body
@@ -310,29 +312,22 @@ class MakeRun(unittest.TestCase):
         self.assertNotIn('not built yet', out)
         start = out.index('run_scene.sh start')
         self.assertLess(out.index('gpu_free.sh'), start)
-        self.assertIn('/aiworker_parent/%s/sim/scripts/run_scene.sh' % ROOT.name, out)
+        self.assertIn('/workdir/%s/sim/scripts/run_scene.sh' % ROOT.name, out)
         for text in ('BACKEND=issac', 'PORT=8212', 'SCENE_PORT=9012', 'MOTION=1', 'SCENE=workbench_pick_place',
                      'RUN_OUT=%s ' % run_out(ROOT), 'OMNI_KIT_ACCEPT_EULA'):
             self.assertIn(text, out)
 
-    def test_every_pid_log_and_output_path_is_this_checkouts_own_and_none_is_under_sim(self):
-        """/sim is the owner's main checkout, and the container is shared by every checkout."""
+    def test_every_pid_log_and_output_path_is_in_the_one_run_folder(self):
+        """The one writable place, so status and terminate of any checkout see the same sim."""
         for args in (('run', 'SIM=issac'), ('check', 'SIM=issac'), ('terminate-issac',), ('status', 'SIM=issac'),
                      ('logs', 'SIM=issac')):
             out = make(*args, 'ROS_DISTRO=jazzy', 'AUTO_INSTALL=0').stdout
-            self.assertNotIn('/sim/out', out, args)
+            self.assertNotIn('/tmp/aiworker_issac', out, args)
             self.assertIn(run_out(ROOT), out, args)
         view = run_out(ROOT) + '/view'
         out = make('check', 'SIM=issac', 'ROS_DISTRO=jazzy', 'AUTO_INSTALL=0').stdout
         for text in ('--out %s/view.json' % view, 'echo $! > %s/view.pid' % view, 'PYTHONDONTWRITEBYTECODE=1'):
             self.assertIn(text, out)
-
-    def test_another_checkout_stops_only_what_it_started(self):
-        other = Path('/elsewhere/aiworker_robot')
-        out = make('terminate-issac', 'ROS_DISTRO=jazzy', 'CURDIR=%s' % other).stdout
-        self.assertIn('RUN_OUT=%s ' % run_out(other), out)
-        self.assertIn('f=%s/view/view.pid' % run_out(other), out)
-        self.assertNotIn(run_out(ROOT), out)
 
     def test_run_never_names_the_owners_sim_mount_as_a_place_to_run_or_write(self):
         out = make('run', 'SIM=issac', 'ROS_DISTRO=jazzy', 'AUTO_INSTALL=0').stdout

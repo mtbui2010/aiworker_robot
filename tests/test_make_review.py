@@ -1,5 +1,5 @@
 """One container name, one Isaac pip list, sizes said first, refusals before downloads (no docker)."""
-import offline_guard  # noqa: F401  (first: the suite must not reach a running sim)
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
 import shutil
 import subprocess
@@ -65,13 +65,9 @@ class SizesAreSaidFirst(unittest.TestCase):
 
 @needs_body
 class RefusalsBeforeDownloads(unittest.TestCase):
-    def test_the_container_script_knows_the_guard_verb(self):
-        env = {**os.environ, "ROS_DISTRO": "jazzy", "DOCKER": "true",
-               "ROBOT_BODY_DIR": str(body_folder())}
-        env.pop("SIM_MOUNTS", None)
-        done = subprocess.run(["bash", str(ROOT / "sim" / "scripts" / "aiworker_container.sh"),
-                               "guard"], env=env, capture_output=True, text=True, timeout=60)
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+    def test_a_run_with_host_downloads_asks_the_container_script_to_guard_first(self):
+        out = make("-n", "run", "SIM=mujoco").stdout
+        self.assertLess(out.index("mk/sh/container.sh guard"), out.index("fetch_models.sh"))
 
     def test_install_issac_refuses_a_robot_body_outside_the_mounted_folder(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -83,11 +79,13 @@ class RefusalsBeforeDownloads(unittest.TestCase):
             self.assertNotIn("exec", done.stdout)  # docker (echoed here) was not reached
 
 
+@needs_body
 class OnePipList(unittest.TestCase):
-    def test_install_pkgs_has_no_isaac_pip_lines_of_its_own(self):
+    def test_isaac_into_a_python_uses_robot_body_s_list_and_this_repo_has_none(self):
         text = (ROOT / "sim" / "scripts" / "install_pkgs.sh").read_text()
         self.assertNotIn("pypi.nvidia.com", text)
-        self.assertIn("isaac_pip_lines pip_run", text)
+        out = make("-n", "install", "SIM=issac", "USE_CURRENT=1", "FORCE=1").stdout
+        self.assertIn('mk/isaac/setup_issac.sh" into', out)
 
 
 if __name__ == "__main__":
