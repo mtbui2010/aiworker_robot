@@ -40,7 +40,7 @@ skills:
     errors: [absent, hw_fault, software]
     version: "1.0"
 
-  # --- motion skills: need the scene server with MOTION=1; robot_agent has no hook to stop one, so none is interruptible; no collision checking ---
+  # --- motion skills: need the scene server with MOTION=1; no collision checking. `interruptible: false` is for the planner: Stop still stops at once ---
   - name: arm_joints
     action: ArmJoints
     description: Read the 7 joint angles of one arm, degrees.
