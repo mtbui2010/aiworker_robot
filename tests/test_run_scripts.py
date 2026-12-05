@@ -70,8 +70,27 @@ class RunSceneTest(unittest.TestCase):
         self.fake.write_text(FAKE_SERVER)
         self.scene_port, self.api_port = free_port(), free_port()
         self.env = {'SIM_ROOT': str(self.sim), 'VENV_ROOT': str(self.sim / 'venv'), 'SCENE': 'x', 'PORT': str(self.api_port), 'SCENE_PORT': str(self.scene_port),
-                    'PYTHON': sys.executable, 'API_HOST': '127.0.0.1'}
+                    'PYTHON': sys.executable, 'API_HOST': '127.0.0.1', 'ROS_DISTRO': 'humble'}
         self.addCleanup(run, 'run_scene.sh', 'stop', env=self.env)
+
+    def test_the_other_distro_neither_overwrites_nor_stops_our_api(self):
+        """humble and jazzy share sim/out and the API port: each has API files of its own."""
+        self.make_venv()
+        self.assertEqual(run('run_scene.sh', 'start', env=self.env).returncode, 0)
+        pid_file = self.sim / 'out' / ('api_%d_humble.pid' % self.api_port)
+        jazzy = dict(self.env, ROS_DISTRO='jazzy', SCENE_PORT=str(free_port()))
+        self.assertNotIn('stopped', run('run_scene.sh', 'stop', env=jazzy).stdout)
+        self.assertTrue(pid_file.exists() and port_open(self.api_port))
+
+    def test_stop_ends_an_api_started_under_the_old_file_name(self):
+        self.make_venv()
+        self.assertEqual(run('run_scene.sh', 'start', env=self.env).returncode, 0)
+        out = self.sim / 'out'
+        for new in list(out.glob('api_%d_humble.pid*' % self.api_port)):  # as the older script named them
+            new.rename(out / new.name.replace('_humble', ''))
+        self.assertIn('stopped API', run('run_scene.sh', 'stop', env=self.env).stdout)
+        time.sleep(0.5)
+        self.assertFalse(port_open(self.api_port))
 
     def make_venv(self):
         """A fake API venv: its python runs the fake server on --port whatever else is on the command line."""
@@ -87,7 +106,7 @@ class RunSceneTest(unittest.TestCase):
         self.assertTrue(port_open(self.scene_port) and port_open(self.api_port))
         out = self.sim / 'out'
         self.assertTrue((out / ('scene_%d.pid' % self.scene_port)).exists())  # pid files are per port
-        self.assertTrue((out / ('api_%d.pid' % self.api_port)).exists())
+        self.assertTrue((out / ('api_%d_humble.pid' % self.api_port)).exists())  # per distro too
         self.assertEqual(run('run_scene.sh', 'status', env=self.env).returncode, 0)
         run('run_scene.sh', 'stop', env=self.env)
         time.sleep(0.5)
@@ -220,7 +239,7 @@ class RunSceneTest(unittest.TestCase):
         run('run_scene.sh', 'start', env=self.env)
         out = run('run_scene.sh', 'logs', env=self.env).stdout
         self.assertIn('scene_%d.log' % self.scene_port, out)
-        self.assertIn('api_%d.log' % self.api_port, out)
+        self.assertIn('api_%d_humble.log' % self.api_port, out)
 
 
 if __name__ == '__main__':

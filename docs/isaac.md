@@ -46,7 +46,9 @@ the behaviour suite 10/10. Before, with the hands inside the bench, a wrist move
 ## The one-shot view: `make check SIM=issac`
 
 What `run` did before the live service (also with `ISSAC_ARGS=--gui`): load, step, write `view.json`; ends with `FINISHED`.
-It stops a running live service first.
+It never stops the live service: it restarts only its own old view, then wants a free GPU (robot_body's
+`mk/isaac/gpu_free.sh`, as `run`; `GPU_SHARE=1` starts anyway). With the live service running it ends with `FAILED`
+before anything is installed or started: `make terminate-issac` first if you want the view.
 
 **Status.** The MJCF path below (`--scene`, `--mjcf`) was run for real in the container `aiworker_jazzy` (2026-12-03): conversion, spawn,
 200 headless steps, names checked against the MJCF (numbers in the CHANGELOG). The URDF path, the GUI mode, the pip install and the

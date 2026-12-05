@@ -14,7 +14,7 @@ Every item is under the 3 kg per-hand rating. A body named `pick_*` is a graspab
 
 ## Robot model
 
-Downloaded by `bash sim/scripts/fetch_models.sh` into `sim/third_party/` (git-ignored); the commit used is in
+Downloaded by `bash sim/scripts/fetch_models.sh` into `sim/third_party/` (git-ignored) at the commit locked in
 `sim/assets.lock`, the variant-to-path map in `sim/models.yaml`. Source: ROBOTIS `robotis_mujoco_menagerie`,
 folder `robotis_ffw`, Apache-2.0 (`robotis_ffw/LICENSE`). It has `ffw_bg2`, `ffw_sg2`, `ffw_sh5`; only
 `ffw_bg2` is used. The `ffw_bg2` model: 7-DOF arms, RH-P12-RN gripper, lift, 2-DOF head, 19 position actuators.

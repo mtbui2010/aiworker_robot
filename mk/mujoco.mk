@@ -83,7 +83,7 @@ check=http http://$(RUN_API_HOST):$(PORT)/skills
 also=scene http://$(RUN_SCENE_HOST):$(SCENE_PORT)
 check=http http://$(RUN_SCENE_HOST):$(SCENE_PORT)/health
 note=$(RUN_MOTION_NOTE)
-log=$(SIM_CONTAINER):$(BOX_SIM_OUT)/api_$(PORT).log
+log=$(SIM_CONTAINER):$(BOX_SIM_OUT)/api_$(PORT)_$(ROS_DISTRO).log
 stop=$(call SIM_STOP_WORDS,mujoco)
 timeout=30
 $(if $(API_ENFORCED),$(call API_REPORT,$(or $(GIVEN_API_HOST),$(SAVED_API_HOST),127.0.0.1)))

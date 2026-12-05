@@ -154,10 +154,11 @@ class PortBusyGuard(unittest.TestCase):
         self.assertIn("for p in 9011 8211", out)
         self.assertLess(out.index("owner kill --ask"), out.index("run_scene.sh start"))
 
-    def test_dry_run_of_issac_asks_before_the_start(self):
+    def test_dry_run_of_the_issac_view_asks_to_kill_nobody(self):
+        # the view has no port; 8212 is held by the live service, which a check never stops
         out = make("-n", "check", "SIM=issac", "ISSAC_SPEC=x", "DOCKER=echo").stdout
-        self.assertIn("for p in 8212", out)
-        self.assertLess(out.index("owner kill --ask"), out.index("setsid nohup"))
+        self.assertNotIn("owner kill", out)
+        self.assertLess(out.index("gpu_free.sh"), out.index("setsid nohup"))
 
     def test_without_a_tty_a_stranger_is_refused_with_the_block_and_the_hint_and_left_alive(self):
         proc, port = self.stranger()

@@ -54,7 +54,7 @@ make check SIM=issac ROS_DISTRO=jazzy   # one-shot view: load, step, write view.
 - It installs by itself when `import isaaclab` fails: about 29 GB, long, needs the network and the NVIDIA GPU driver. `AUTO_INSTALL=0` only checks.
 - **NVIDIA's Omniverse EULA is accepted by default** by this Makefile. `OMNI_KIT_ACCEPT_EULA=NO` switches that off, and then nothing starts. Read the EULA before you run it.
 - One Isaac service for all checkouts (a second checkout stops or replaces the first one's); it refuses to start while another compute process holds the GPU (`GPU_SHARE=1` overrides).
-- `make check SIM=issac` stops a running live service first and ends with `FINISHED` or `FAILED` (`RUNNING` only with a window, `ISSAC_ARGS=--gui`).
+- `make check SIM=issac` never stops the live service: while the GPU is busy it is refused (`make terminate-issac` first). It ends with `FINISHED` or `FAILED` (`RUNNING` only with a window, `ISSAC_ARGS=--gui`).
 
 ### What was run, by the repo
 
