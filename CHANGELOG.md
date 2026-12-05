@@ -26,6 +26,11 @@
   two `robot_agent` imports stay here, as loaders for `skill.stop.agent_modules_from`.
 - No old test edited; new: `test_stop_flags_record.py`, `test_rgbd_record.py` (recorded before the move).
 
+## effects: the manifest declares action rules for the plan check
+- New `pack:` section (schema 2, on the household pack): scene_info, look, arm_joints, arm_pose, movel, movet, lift
+  and dlift are judged by `POST /plan/check`. No rule has a `pre` or effect: planned runs are not gated by it.
+- Still unchecked: grip, movej, moveh, grasp_succeed, init_arm. No skill changed.
+
 ## cards-fixes: without a `detector` card `find` answers "not configured" (behaviour change)
 - A running robot (an agent runs, or `ROBOT_SKILLS_PKG` names the robot) no longer answers `find` from the simulator's
   ground truth: `isdone: false`, code `unsupported` (as mir_robot), "create it in Connections → AI". Also when
