@@ -76,6 +76,8 @@ Arm R, Grip, Task). The launcher copies them into the run folder (`configs/commo
 edited on the dashboard are kept; delete the file in the run folder to get the defaults back. Every button except
 `find cube` needs `MOTION=1`. The emergency stop reaches the scene server (`POST /estop`); a run's Stop button cancels the
 running motion (`POST /cancel`). There is no collision check.
+The emergency stop stays latched when the scene server restarts, until it is cleared (robot_body docs/contract.md "The
+saved latch").
 
 ## Where things are
 

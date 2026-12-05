@@ -93,6 +93,14 @@ def build_door(host=HOST, port=PORT):
         raise
 
 
+def keep_latch(api):
+    """robot_body's saved e-stop latch: a restarted server is still stopped until a person clears it."""
+    from robot_body.unified import latch
+
+    import aiworker_robot  # its folder is next to robot.yaml, wherever that is
+    latch.keep(api, Path(aiworker_robot.__file__).resolve().parents[1])
+
+
 def failed(driver, err):
     """Say why and mark the failure, BEFORE the close: closing Isaac ends the process with the driver's exit code."""
     print('FAILED scene server: %s' % err, flush=True)
@@ -112,6 +120,7 @@ def serve(door, stop):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")  # one line per command
     door = build_door()                                    # first: a refused address must stop the process
+    keep_latch(door.api)                                   # before the first request is served
     import camera_publisher  # lazy: the HTTP service must not depend on the ROS side
     world = door.world
     camera_publisher.start_ros_cameras(world.frame, threading.Lock(), world.driver.camera_names(),

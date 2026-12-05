@@ -1,5 +1,9 @@
 # Changelog
 
+## fix3: the e-stop latch survives a restart of the scene server (needs robot_body `fix3`)
+- `sim/scripts/scene_server.py` keeps robot_body's saved latch (`sim/out/estop_latched.<robot>-<backend>`): only
+  `/estop/clear` removes it. The tests and `live_smoke.py` keep theirs in a temporary folder (`ROBOT_LATCH_DIR`).
+
 ## fix2-int: the first `make check SIM=issac` records the view's pid
 - The whole `mkdir && cd && start &` chain went to the background, so `view.pid` was written before its folder existed:
   the check said FAILED while Isaac still started, and `make terminate-issac` could not find it. Now only the view is

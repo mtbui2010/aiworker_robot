@@ -67,7 +67,8 @@ class Service(Client):
         super().__init__("http://127.0.0.1:%d" % port)
         self.log = Path(folder) / "scene_server.log"
         env = dict(os.environ, PORT=str(port), API_HOST="127.0.0.1", MOTION="1", ROBOT="ffw_bg2",
-                   SCENE="workbench_pick_place", AIWORKER_ROS_CAMERAS="off", SCENE_MANIFEST_DIR=str(folder))
+                   SCENE="workbench_pick_place", AIWORKER_ROS_CAMERAS="off", SCENE_MANIFEST_DIR=str(folder),
+                   ROBOT_LATCH_DIR=str(folder))  # its stop and clear must not touch a sim's saved latch
         env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(ROOT), env.get("PYTHONPATH")]))
         with open(self.log, "w") as out:
             self.process = subprocess.Popen([sys.executable, "-B", str(SERVER)], env=env, stdout=out,

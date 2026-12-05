@@ -7,10 +7,15 @@
    servers, and the free ports it picked for the servers it starts). Anything else is refused like a closed port.
 
 Child processes get (1) only; so do C libraries that open sockets themselves.
+
+It also gives the saved e-stop latch a temporary folder: no test reads or writes the one of a checkout's sim/out.
 """
+import atexit
 import errno
 import os
+import shutil
 import socket
+import tempfile
 
 DEAD_URL = 'http://127.0.0.1:1'  # nothing listens on port 1
 # every variable that tells the skills or robot_agent where a service is
@@ -60,6 +65,9 @@ def guarded_connect_ex(sock, address):
 def install():
     """Redirect the service variables and guard the sockets of this process."""
     os.environ.update(SERVICE_ENV)  # overrides the shell: a value there may name a live sim
+    latch_folder = tempfile.mkdtemp(prefix='aiworker_test_latch_')  # inherited by the servers the tests start
+    os.environ['ROBOT_LATCH_DIR'] = latch_folder
+    atexit.register(shutil.rmtree, latch_folder, ignore_errors=True)
     socket.socket.bind = guarded_bind
     socket.socket.connect = guarded_connect
     socket.socket.connect_ex = guarded_connect_ex
