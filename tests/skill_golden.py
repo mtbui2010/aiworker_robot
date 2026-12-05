@@ -7,15 +7,9 @@ change goes into tests/data/skill_golden_changes.json with the contract row that
     python tests/skill_golden.py record      (needs robot_agent; refuses to overwrite an existing case)
 """
 import base64
-import importlib
 import io
 import json
-import os
-import socket
 import sys
-import threading
-from array import array
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -28,12 +22,17 @@ from test_find_identity import coloured_shot  # noqa: E402
 from test_locate3d import box_around, top  # noqa: E402
 from test_rgbd_math import reply as small_rgbd  # noqa: E402
 
+try:
+    from robot_body.testing import golden as shared  # the record/replay harness
+except ModuleNotFoundError as missing:
+    if missing.name != 'robot_body':  # an old robot_body is a failure, not a skip
+        raise
+    shared = None  # the tests that run a case skip without robot_body
+
 GOLDEN = HERE / 'data' / 'skill_golden.json'
 CHANGES = HERE / 'data' / 'skill_golden_changes.json'
 URL_VARIABLE = 'AIWORKER_SCENE_URL'
-_unheard = socket.socket()
-_unheard.bind(('127.0.0.1', 0))  # held, never listening: refused by the system, not by the test guard
-DOWN = 'http://127.0.0.1:%d' % _unheard.getsockname()[1]
+DOWN = shared.refused_url() if shared else None  # refused by the system, not by the test guard
 CUBE = {'mass_kg': 0.1, 'pos': [0.68, 0.22, 0.74]}
 LEFT_FINGER = 'gripper_l_joint1'
 HELD = 0.6  # finger angle with an object between the fingers
@@ -63,11 +62,7 @@ class Handler(fake._Handler):
 
     def do_POST(self):
         robot = self.server.robot
-        raw = self.rfile.read(int(self.headers.get('Content-Length') or 0))
-        body = json.loads(raw) if raw else None
-        entry = ['POST', self.path, body]
-        if self.path == '/command':
-            entry.append(self.headers.get('X-Caller'))
+        entry, body = shared.read_post(self)
         robot.trace.append(entry)
         if self.path in ('/estop', '/estop/clear'):
             return self._reply(fake.result('succeeded', 'done'))
@@ -225,34 +220,10 @@ CASES = {
 }
 
 
-def _skill(name):
-    module, function = name.split('.')
-    if module == 'adapter':
-        from aiworker_robot.configs.adapter import Adapter
-        return getattr(Adapter(), function)
-    return getattr(importlib.import_module('aiworker_robot.skills.' + module), function)
-
-
-def _plain(value, url):
-    """JSON data without what differs between two runs: the port and float noise."""
-    if isinstance(value, float):
-        return round(value, 6) + 0.0  # + 0.0: no "-0.0"
-    if isinstance(value, str):
-        return value.replace(url, '<url>')
-    if isinstance(value, dict):
-        return {key: _plain(item, url) for key, item in value.items()}
-    if isinstance(value, bytes):  # the picture of a shot
-        return value.decode('ascii', 'replace')
-    if isinstance(value, (list, tuple, array)):  # array: the depth of a shot
-        return [_plain(item, url) for item in value]
-    return value
-
-
 def _agent_code(answer):
     """The failure code robot_agent reads off this answer today ('' for a success)."""
     from robot_agent.contract import SkillResult
-    code = SkillResult.from_legacy(answer).code
-    return code.value if code else ''
+    return shared.agent_code(answer, SkillResult)
 
 
 class Cleanups:
@@ -276,52 +247,30 @@ def run_case(name):
     from aiworker_robot.skills import pick as pick_module
 
     target, params, setup, situation = CASES[name]
-    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-    server.robot = robot = fake.FakeRobot()
+    robot = fake.FakeRobot()
     robot.trace, robot.http_error = [], None
     robot.scene, robot.detector = None, None
     robot.rgbd = (small_rgbd([1.0, 2.0, 3.0, 4.0, 0.0, 6.0]), 200)
     if setup:
         setup(robot)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = DOWN if situation == 'down' else 'http://127.0.0.1:%d' % server.server_address[1]
-    before = os.environ.get(URL_VARIABLE)
-    os.environ[URL_VARIABLE] = url
-    estop.reset()
-    run_control.begin_run(None)
-    pick_module._held.clear()
-    stand_in = Cleanups()
-    try:
-        if robot.detector:
-            robot.detector.install(stand_in)  # stands in for robot_agent's detector until the case ends
-        if situation == 'estop':
-            estop.press(None)
-            run_control.begin_run(None)  # the latch alone, without the cancel of the press
-        elif situation == 'cancel':
-            run_control.request_cancel(None)
-        answer = _skill(target)(None, **dict(params))
-        return _plain({'requests': robot.trace, 'answer': answer}, url)
-    finally:
-        stand_in.run()  # before the caller imports robot_agent to read the answer's code
-        estop.reset()
-        run_control.begin_run(None)
-        pick_module._held.clear()
-        os.environ.pop(URL_VARIABLE) if before is None else os.environ.__setitem__(URL_VARIABLE, before)
-        server.shutdown()
-        server.server_close()
+    with shared.serving(Handler, robot=robot) as server:
+        url = DOWN if situation == 'down' else server.url
+        with shared.environment(URL_VARIABLE, url), shared.agent_situation(situation, estop, run_control):
+            pick_module._held.clear()
+            stand_in = Cleanups()
+            try:
+                if robot.detector:
+                    robot.detector.install(stand_in)  # stands in for robot_agent's detector until the case ends
+                answer = shared.skill_function('aiworker_robot', target)(None, **dict(params))
+                return shared.plain({'requests': robot.trace, 'answer': answer}, url)
+            finally:
+                stand_in.run()  # before the caller imports robot_agent to read the answer's code
+                pick_module._held.clear()
 
 
 def record():
     """Add the cases the golden file does not have yet."""
-    saved = json.loads(GOLDEN.read_text()) if GOLDEN.exists() else {}
-    for name, case in CASES.items():
-        if name not in saved:
-            made = run_case(name)
-            if not case[0].startswith('adapter.'):
-                made['agent_code'] = _agent_code(made['answer'])
-            saved[name] = made
-            print('recorded', name)
-    GOLDEN.write_text(json.dumps(saved, indent=1, sort_keys=True) + '\n')
+    shared.record(GOLDEN, CASES, run_case, _agent_code)
 
 
 if __name__ == '__main__':

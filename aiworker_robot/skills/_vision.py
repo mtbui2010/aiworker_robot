@@ -9,6 +9,9 @@ import importlib
 import os
 import sys
 
+from robot_body.skill.find import found
+from robot_body.skill.stop import stop_if_cancelled
+
 from aiworker_robot.configs import sage_namemap
 from aiworker_robot.skills import _grasp
 from aiworker_robot.skills._common import SkillError, number
@@ -158,8 +161,7 @@ def _settings():
 
 
 def _stop_if_cancelled():
-    if cancel_requested():
-        raise VisionError('cancelled', 'cancelled')
+    stop_if_cancelled(cancel_requested, VisionError)
 
 
 def _picture(camera):
@@ -206,5 +208,4 @@ def _result(camera, ins, missed):
     """Done only when every asked name was located; what was located is reported either way."""
     said = ['%s not found%s' % (name, ': %s' % why if why else '') for name, why in missed.items()]
     said += [_words_of(name, entry) for name, entry in ins.items()]
-    return {'isdone': not missed, 'code': 'absent' if missed else '',
-            'msg': 'find (%s): %s' % (camera, '; '.join(said)), 'camera': camera, 'ins': ins}
+    return found(camera, ins, said, missing=missed)  # the shape every robot's find answers with
