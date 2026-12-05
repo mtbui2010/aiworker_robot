@@ -82,7 +82,13 @@ class SceneRenderTest(unittest.TestCase):
                         once = scene_loader.render(model, data, camera, 160, 120)
                     except Exception as err:                  # no GL backend in this environment
                         self.skipTest(f"no offscreen GL: {err}")
-                    self.assertTrue((once == cached.render(data, camera, 160, 120)).all())
+                    again = cached.render(data, camera, 160, 120)
+                    self.assertEqual(again.shape, once.shape)
+                    # the GPU may differ between two renders of the same world, also render() against render()
+                    # (measured: 1 pixel by 1 grey level); another camera or a stale scene differs far more
+                    levels = abs(once.astype(int) - again.astype(int)).max(axis=2)  # per pixel
+                    self.assertLessEqual(int(levels.max()), 2)
+                    self.assertLessEqual(int((levels > 0).sum()), levels.size // 1000)
         finally:
             cached.close()
 
