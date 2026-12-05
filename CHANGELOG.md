@@ -1,5 +1,9 @@
 # Changelog
 
+## share-make: shared make plumbing and script verbs (needs robot_body `share-make`)
+- Release file, port question, card lines and `run_scene.sh` verbs come from robot_body; same dry runs and cards
+  as before. An older robot_body is refused (no `mk/repo.mk`).
+
 ## share-make: the same refusal as the other robots (needs robot_body `share-make`)
 - `make run|status|logs` without `SIM` print one line, which names the real robot API port (8210); the warning
   line before it is gone.

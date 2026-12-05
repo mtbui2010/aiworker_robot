@@ -30,6 +30,10 @@ ifneq ($(filter install run check check-deps container-% terminate status logs s
   ifeq ($(wildcard $(dir $(ROBOT_BODY_MK))container.mk),)
     $(error robot_body in ROBOT_BODY_DIR=$(ROBOT_BODY_DIR) is too old (no mk/container.mk): update it, or set ROBOT_BODY_DIR=<newer robot_body>)
   endif
+  # one without mk/repo.mk would leave the ports and the release values empty
+  ifeq ($(wildcard $(dir $(ROBOT_BODY_MK))repo.mk),)
+    $(error robot_body in ROBOT_BODY_DIR=$(ROBOT_BODY_DIR) is too old (no mk/repo.mk): update it, or set ROBOT_BODY_DIR=<newer robot_body>)
+  endif
 endif
 
 # what robot.mk needs: the sims and their hooks (mk/<mode>.mk); the real robot has no launcher yet

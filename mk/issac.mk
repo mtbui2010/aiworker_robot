@@ -117,12 +117,8 @@ check-issac: issac-view-gate $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac)
 # what `make run` checks before it says RUNNING: the API and the Isaac scene server answer
 ifeq ($(filter check,$(MAKECMDGOALS)),)
 define RUN_SPEC_issac
-robot=aiworker
-mode=issac
-api=http://$(RUN_API_HOST):$(PORT)
-check=http http://$(RUN_API_HOST):$(PORT)/skills
-also=scene http://$(RUN_SCENE_HOST):$(SCENE_PORT)
-check=http http://$(RUN_SCENE_HOST):$(SCENE_PORT)/health
+$(call RUN_SPEC_API,aiworker,issac)
+$(call RUN_SPEC_SERVICE,scene,http://$(RUN_SCENE_HOST):$(SCENE_PORT))
 note=$(RUN_MOTION_NOTE)
 log=$(SIM_CONTAINER):$(ISSAC_RUN_OUT)/issac_scene_$(SCENE_PORT).log
 stop=make terminate-issac
