@@ -14,7 +14,10 @@ capabilities:
 # What the other actions do to what the core believes (hand, found object, place), so that POST /plan/check can judge
 # them (robot_agent docs/plan_check.md). `rules: declared` with no `pre` / `effects` = changes none of it.
 # Not declared on purpose: Grip (lets go only when it opens, no rule can say that), MoveJoints and MoveHead (their
-# comma lists would make the check forget the hand), Verify (succeeds or fails on the real hand).
+# comma lists would make the check forget the hand), Verify (succeeds or fails on the real hand), InitArm (it refuses a
+# full hand, skills/init.py:34-37: with no `pre` the check would pass that plan as judged, and a `pre` would also gate
+# planned runs on the believed hand, which `grip::open` does not empty).
+# No entry here has a `pre`, `effects` or `args`, so a planned run behaves as without this section.
 # assumed in every motion entry: a held or found object is not disturbed (the motions check no collisions).
 pack:
   schema: 2
@@ -29,8 +32,6 @@ pack:
     MoveTool: {rules: declared, source: "skills/arm.py:116-129 moves one tool, no gripper command; assumed: see above"}
     Lift: {rules: declared, source: "skills/lift.py:8-13 moves the lift joint only; assumed: see above"}
     LiftBy: {rules: declared, source: "skills/lift.py:16-25 moves the lift joint only; assumed: see above"}
-    # refused while a gripper holds something; with empty hands it moves arms, lift, head and opens the grippers
-    InitArm: {rules: declared, pre: [hand_free], source: "skills/init.py:34-37 refuses a full hand"}
 skills:
   - name: scene_info
     action: Observe

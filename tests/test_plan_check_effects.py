@@ -20,7 +20,7 @@ from aiworker_robot.configs.skills_config import SKILL_CONFIGS
 
 HELD = 'find::cube\npick::cube\n'  # two steps after which the hand holds the cube
 # every action the robot declares to the core, by the skill that has it
-DECLARED = {'Observe', 'Look', 'ArmJoints', 'ArmPose', 'MoveLine', 'MoveTool', 'Lift', 'LiftBy', 'InitArm'}
+DECLARED = {'Observe', 'Look', 'ArmJoints', 'ArmPose', 'MoveLine', 'MoveTool', 'Lift', 'LiftBy'}
 
 
 @unittest.skipIf(RobotView is None, 'robot_agent is not importable')
@@ -41,21 +41,23 @@ class PlanCheckEffectsTest(unittest.TestCase):
 
     def test_reads_and_single_target_motions_are_judged(self):
         out = self.check('scene_info::\nlook::head_cam\narm_joints::left\narm_pose::left\nlift::home\n'
-                         'dlift::-0.1\nmovel::dz=0.05\nmovet::dx=0.01\ninit_arm::')
+                         'dlift::-0.1\nmovel::dz=0.05\nmovet::dx=0.01')
         self.assertEqual((out['ok'], out['checked']), (True, True), out)
 
     def test_a_judged_motion_keeps_what_the_hand_holds(self):
         out = self.check(HELD + 'lift::home\nmovel::dz=0.05\nlook::head_cam')
         self.assertEqual((out['holding_at_end'], out['checked']), (['cube'], True), out)
 
-    def test_init_arm_with_a_full_hand_is_a_problem(self):
-        out = self.check(HELD + 'init_arm::')
-        self.assertIn((3, 'precondition'), [(p['line'], p['code']) for p in out['problems']], out)
+    def test_no_declared_action_can_refuse_or_change_a_planned_run(self):
+        # a run applies these rules too: with no pre, effects or args they do nothing there
+        for name in DECLARED:
+            entry = self.view.pack.entry('actions', name)
+            self.assertEqual({'pre', 'effects', 'args'} & set(entry), set(), name)
 
     def test_what_cannot_be_judged_stays_unchecked_and_forgets_nothing(self):
         # grip lets go only when it opens; movej / moveh take comma lists the check cannot read;
-        # grasp_succeed succeeds or fails on the real hand
-        for step in ('grip::open', 'movej::ready', 'moveh::down,left', 'grasp_succeed::'):
+        # grasp_succeed succeeds or fails on the real hand; init_arm refuses a full hand
+        for step in ('grip::open', 'movej::ready', 'moveh::down,left', 'grasp_succeed::', 'init_arm::'):
             out = self.check(HELD + step)
             self.assertEqual([u['line'] for u in out['unchecked']], [3], (step, out))
             self.assertEqual((out['ok'], out['holding_at_end']), (False, ['cube']), (step, out))
