@@ -78,13 +78,11 @@ SIM_PROC=$(find_sim_proc) || exit 1
 
 # ROS environment for both servers (they inherit it): source the release, then fill the domain and RMW from the release file
 ROS_DISTRO=${ROS_DISTRO:-humble}
-ROS_SETUP=${ROS_SETUP:-/opt/ros/$ROS_DISTRO/setup.bash}
 RELEASE_ENV=$SIM/docker/ros/$ROS_DISTRO.env
 # print KEY=value of the release file (single-token lines, see humble.env) without sourcing it into this shell
 release_value() { [ -f "$RELEASE_ENV" ] && sed -n "s/^$1=//p" "$RELEASE_ENV" | head -n 1; return 0; }
 setup_ros_env() {
-    # shellcheck disable=SC1090
-    [ -f "$ROS_SETUP" ] && . "$ROS_SETUP"                # puts rclpy on PYTHONPATH and its libraries on LD_LIBRARY_PATH
+    source_ros                                           # puts rclpy on PYTHONPATH and its libraries on LD_LIBRARY_PATH
     [ -n "${ROS_DOMAIN_ID:-}" ] || ROS_DOMAIN_ID=$(release_value RUN_DOMAIN_ID)
     [ -n "${RMW_IMPLEMENTATION:-}" ] || RMW_IMPLEMENTATION=$(release_value RMW_IMPLEMENTATION)
     [ -z "$ROS_DOMAIN_ID" ] || export ROS_DOMAIN_ID
@@ -143,7 +141,7 @@ start() {
     stop_legacy_scene   # an old scene server on the API port would block the API from binding it
     start_scene || return 1
     [ "$WITH_API" = 1 ] || return 0
-    start_api || { stop_one "$PIDFILE" scene; return 1; }   # no half-started pair: the scene stops too
+    or_stop "$PIDFILE" scene start_api                    # no half-started pair: the scene stops too
 }
 
 # With the API, PORT belongs to the API. A scene server left on PORT by the first version (pid file scene_<PORT>.pid) is stopped.
@@ -155,13 +153,7 @@ stop_legacy_scene() {
 # one Isaac at a time: every Isaac server recorded in $OUT (shared by all checkouts) is stopped, whatever ports this
 # call names; the APIs first.
 stop_issac() {
-    local file found=0
-    for file in "$OUT"/issac_api_*.pid "$OUT"/issac_scene_*.pid; do
-        [ -f "$file" ] || continue
-        found=1
-        stop_one "$file" "$(basename "$file" .pid)"
-    done
-    [ "$found" = 1 ] || echo "not running"
+    stop_recorded "$OUT"/issac_api_*.pid "$OUT"/issac_scene_*.pid || echo "not running"
     return 0
 }
 
@@ -186,10 +178,4 @@ logs() {
     if [ "$WITH_API" = 1 ]; then show_logs "$LOG" "$API_LOG"; else show_logs "$LOG"; fi
 }
 
-case "${1:-}" in
-    start) start ;;
-    stop) stop ;;
-    status) status ;;
-    logs) logs ;;
-    *) echo "usage: $0 start|stop|status|logs" >&2; exit 2 ;;
-esac
+run_verb "${1:-}"

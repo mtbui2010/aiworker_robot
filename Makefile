@@ -30,17 +30,17 @@ ifneq ($(filter install run check check-deps container-% terminate status logs s
   ifeq ($(wildcard $(dir $(ROBOT_BODY_MK))container.mk),)
     $(error robot_body in ROBOT_BODY_DIR=$(ROBOT_BODY_DIR) is too old (no mk/container.mk): update it, or set ROBOT_BODY_DIR=<newer robot_body>)
   endif
+  # one without mk/repo.mk would leave the ports and the release values empty
+  ifeq ($(wildcard $(dir $(ROBOT_BODY_MK))repo.mk),)
+    $(error robot_body in ROBOT_BODY_DIR=$(ROBOT_BODY_DIR) is too old (no mk/repo.mk): update it, or set ROBOT_BODY_DIR=<newer robot_body>)
+  endif
 endif
 
 # what robot.mk needs: the sims and their hooks (mk/<mode>.mk); the real robot has no launcher yet
 SIM_DEFAULT = mujoco
 # no REAL_RUN / REAL_STATUS / REAL_LOGS yet (REAL_TERMINATE is unused: terminate is by PORT): run|status|logs without SIM are refused by robot.mk
-# (this warning goes first so the refusal also names where the real robot's API will be: port 8210 of slot 1)
-ifeq ($(strip $(SIM)),)
-  ifneq ($(filter run status logs,$(MAKECMDGOALS)),)
-    $(warning the real robot's API port will be $(REAL_PORT) (robot_body ports, slot 1, every distro))
-  endif
-endif
+# the refusal names where the real robot's API will be (port 8210 of slot 1), as on the other robots
+REAL_API_PORT = $(REAL_PORT)
 
 include mk/mujoco.mk
 # the Isaac sim lives in its own file; ISSAC_MK is a variable so a test can point it at a missing file

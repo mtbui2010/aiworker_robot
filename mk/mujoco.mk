@@ -76,12 +76,8 @@ RUN_SCENE_HOST = $(if $(filter 1,$(RUN_MOTION)),127.0.0.1,$(RUN_API_HOST))
 RUN_OPEN_NOTE = $(if $(filter 1,$(RUN_MOTION)),,$(if $(filter 0.0.0.0,$(GIVEN_API_HOST)), (also on the network)))
 RUN_MOTION_NOTE = motion $(if $(filter 1,$(RUN_MOTION)),on,off)$(if $(or $(GIVEN_API_HOST),$(SAVED_API_HOST)),$(RUN_OPEN_NOTE), (loopback only))
 define RUN_SPEC_mujoco
-robot=aiworker
-mode=mujoco
-api=http://$(RUN_API_HOST):$(PORT)
-check=http http://$(RUN_API_HOST):$(PORT)/skills
-also=scene http://$(RUN_SCENE_HOST):$(SCENE_PORT)
-check=http http://$(RUN_SCENE_HOST):$(SCENE_PORT)/health
+$(call RUN_SPEC_API,aiworker,mujoco)
+$(call RUN_SPEC_SERVICE,scene,http://$(RUN_SCENE_HOST):$(SCENE_PORT))
 note=$(RUN_MOTION_NOTE)
 log=$(SIM_CONTAINER):$(BOX_SIM_OUT)/api_$(PORT)_$(ROS_DISTRO).log
 stop=$(call SIM_STOP_WORDS,mujoco)

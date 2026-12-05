@@ -132,6 +132,16 @@ class AnotherContainerName(unittest.TestCase):
 
 
 class Messages(unittest.TestCase):
+    def test_a_robot_body_without_the_repo_helpers_is_named_as_too_old(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "mk").mkdir()
+            for name in ("robot.mk", "container.mk"):
+                (Path(folder) / "mk" / name).write_text("")
+            for goal in ("install", "run", "status", "terminate-mujoco"):
+                done = make(goal, f"ROBOT_BODY_DIR={folder}", "SIM=mujoco")
+                self.assertNotEqual(done.returncode, 0, goal)
+                self.assertIn("too old (no mk/repo.mk)", done.stderr, goal)
+
     def test_a_robot_body_without_the_container_format_is_named_as_too_old(self):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "mk").mkdir()
