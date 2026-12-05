@@ -149,6 +149,19 @@ class MakefileCase(unittest.TestCase):
             self.assertIn("8210", result.stderr, goal)
         self.assertIn("8210", make("help").stdout)  # help also says where the real robot will be
 
+    def test_status_and_logs_without_sim_are_refused_like_on_the_other_robots(self):
+        for goal in ("status", "logs"):
+            result = make(goal)
+            lines = result.stderr.strip().splitlines()
+            self.assertEqual((result.returncode, result.stdout, len(lines)), (2, "", 1), result.stderr)
+            self.assertIn("real robot: no launcher wired yet", lines[0])
+            self.assertIn("use SIM=<mujoco|issac> or make sim (the real robot API port: 8210)", lines[0])
+
+    def test_ci_is_the_tests_with_robot_body_required(self):
+        out = make("-n", "ci").stdout
+        self.assertIn("REQUIRE_ROBOT_BODY=1", out)
+        self.assertIn("unittest discover -s tests", out)
+
     def test_plain_install_is_the_container_with_the_robot_venv_and_never_names_a_sim(self):
         out = make("-n", "install").stdout
         self.assertRegex(out, r"mk/sh/container\.sh install\n")

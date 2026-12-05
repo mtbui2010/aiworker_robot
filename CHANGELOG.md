@@ -1,5 +1,9 @@
 # Changelog
 
+## share-make: the same refusal as the other robots (needs robot_body `share-make`)
+- `make run|status|logs` without `SIM` print one line, which names the real robot API port (8210); the warning
+  line before it is gone.
+
 ## fix3: the e-stop latch survives a restart of the scene server (needs robot_body `fix3`)
 - `sim/scripts/scene_server.py` keeps robot_body's saved latch (`sim/out/estop_latched.<robot>-<backend>.<distro>`):
   only `/estop/clear` removes it. The tests and `live_smoke.py` keep theirs in a temporary folder (`ROBOT_LATCH_DIR`).
