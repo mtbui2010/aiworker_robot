@@ -1,5 +1,12 @@
 # Changelog
 
+## effects: the manifest declares action rules for the plan check
+- New `pack:` section (schema 2, on the household pack): scene_info, look, arm_joints, arm_pose, movel, movet, lift,
+  dlift and init_arm are judged by `POST /plan/check`; init_arm requires an empty hand (as the skill already refuses).
+- That rule is also the core's before an init_arm step of a planned run: it reads the belief, which `grip::open` does
+  not empty.
+- Still unchecked: grip, movej, moveh, grasp_succeed. No skill changed.
+
 ## cards-fixes: without a `detector` card `find` answers "not configured" (behaviour change)
 - A running robot (an agent runs, or `ROBOT_SKILLS_PKG` names the robot) no longer answers `find` from the simulator's
   ground truth: `isdone: false`, code `unsupported` (as mir_robot), "create it in Connections → AI". Also when
