@@ -1,5 +1,10 @@
 # Changelog
 
+## fix2-int: the first `make check SIM=issac` records the view's pid
+- The whole `mkdir && cd && start &` chain went to the background, so `view.pid` was written before its folder existed:
+  the check said FAILED while Isaac still started, and `make terminate-issac` could not find it. Now only the view is
+  backgrounded. Test first: `test_issac_check.py` (found by the live run).
+
 ## fix2-safety: pick and place command nothing after an unhealthy move on the way down (behaviour change)
 - A move above or down to the object / target that fails with any code but `blocked` or `unreachable` ends the skill
   with that code and says where the arm was left: no way back up, no next tilt, no move to rest. This covers `hw_fault`,

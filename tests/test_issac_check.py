@@ -56,6 +56,28 @@ class CheckLeavesTheLiveService(unittest.TestCase):
         self.assertNotIn('run_scene.sh', docker)
         self.assertEqual(port, '')  # the view has no port: the API's is not asked for
 
+    def test_the_first_check_records_the_view_pid_before_its_folder_existed(self):
+        env = {k: v for k, v in os.environ.items() if k not in CLEAN and not k.startswith('ISSAC_')}
+        with tempfile.TemporaryDirectory() as folder:
+            # this fake docker really runs the one command that starts the view (a short sleep stands in)
+            docker = Path(folder) / 'docker'
+            docker.write_text('#!/bin/bash\n[ "$1" = container ] && echo running\nlast="${@: -1}"\n'
+                              'case "$last" in *view.pid*"sleep 2"*|*"sleep 2"*view.pid*) bash -c "$last"; exit;; esac\n')
+            nvidia = Path(folder) / 'nvidia-smi'
+            nvidia.write_text('#!/bin/bash\n')
+            docker.chmod(0o755)
+            nvidia.chmod(0o755)
+            done = subprocess.run(
+                ['make', '--no-print-directory', 'check', 'SIM=issac', 'AUTO_INSTALL=0', 'RUN_VERDICT=0',
+                 'DOCKER=%s' % docker, 'NVIDIA_SMI=%s' % nvidia, 'ISSAC_CMD=sleep 2',
+                 'ISSAC_RUN_OUT=%s/run' % folder, 'BOX_CHECKOUT_IN=%s' % ROOT,
+                 'ROBOT_BODY_DIR=%s' % body_folder()],
+                cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            pid_file = Path(folder) / 'run' / 'view' / 'view.pid'
+            self.assertTrue(pid_file.exists(), done.stdout + done.stderr)
+            self.assertTrue(pid_file.read_text().strip().isdigit())
+
     def test_an_old_view_is_stopped_before_the_gpu_is_looked_at(self):
         env = {k: v for k, v in os.environ.items() if k not in CLEAN and not k.startswith('ISSAC_')}
         out = subprocess.run(['make', '--no-print-directory', '-n', 'check', 'SIM=issac', 'DOCKER=echo',

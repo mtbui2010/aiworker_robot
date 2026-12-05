@@ -108,9 +108,10 @@ issac-view-gate: $(if $(filter 0,$(AUTO_INSTALL)),,issac-spec)
 	@$(SIM_GPU_CHECK_issac) || { echo "FAILED $(RUN_ROBOT) issac: view not started, the GPU is not free (above); a check never stops the live service: make terminate-issac, then check again"; exit 1; }
 
 # the one-shot: load the scene in Isaac, write view.json and keep the view until terminate. AUTO_INSTALL=0 only checks the install.
+# `|| exit 1;` ends the && chain before `&`: only the view goes to the background, and its folder exists for view.pid.
 check-issac: issac-view-gate $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac)
 	$(DOCKER) exec $(BOX_EXEC) -e ROS_DISTRO=$(ROS_DISTRO) $(SIM_CONTAINER) bash $(ISSAC_SETUP_SCRIPT) check
-	$(DOCKER) exec $(BOX_EXEC) -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=$(PORT) $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd $(BOX_CHECKOUT_IN)/sim && env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONDONTWRITEBYTECODE=1 setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
+	$(DOCKER) exec $(BOX_EXEC) -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=$(PORT) $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd $(BOX_CHECKOUT_IN)/sim || exit 1; env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONDONTWRITEBYTECODE=1 setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
 	@echo "started issac_view.py in $(SIM_CONTAINER); result $(SIM_CONTAINER):$(ISSAC_OUT)/view.json; log: make logs SIM=issac; stop: make terminate-issac"
 
 # what `make run` checks before it says RUNNING: the API and the Isaac scene server answer
