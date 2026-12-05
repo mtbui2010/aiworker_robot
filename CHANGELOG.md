@@ -1,5 +1,14 @@
 # Changelog
 
+## fix2-safety: pick and place command nothing after an unhealthy move on the way down (behaviour change)
+- A move above or down to the object / target that fails with any code but `blocked` or `unreachable` ends the skill
+  with that code and says where the arm was left: no way back up, no next tilt, no move to rest. This covers `hw_fault`,
+  `timeout`, `estop`, `cancelled`, `software`, `unknown`, and also `busy` (another command uses the arm) and
+  `unsupported` (moving cannot help).
+- `place`: a way back up that fails is reported with its code (before: the code of the way down).
+- Tests first: `test_way_down_stops.py`. No existing test changed.
+- Docs only: Stop always stops at once, also for skills declared `interruptible: false`.
+
 ## cards-fixes: without a `detector` card `find` answers "not configured" (behaviour change)
 - A running robot (an agent runs, or `ROBOT_SKILLS_PKG` names the robot) no longer answers `find` from the simulator's
   ground truth: `isdone: false`, code `unsupported` (as mir_robot), "create it in Connections → AI". Also when

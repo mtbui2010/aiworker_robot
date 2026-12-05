@@ -16,6 +16,10 @@ from aiworker_robot.skills.find import body_of_held, find
 
 # arm -> body pick took with it; only used to size a later place, never to decide whether a hand is full
 _held = {}
+# After a failed move on the way down, more motion is commanded only for these codes: a path or spot occupied
+# ("blocked"), a refusal before motion ("unreachable"), or "" (a refusal naming no code; the skill wrapper always
+# names one). By robot_agent's contract/recovery.py every other code means stop, check health, wait or look first.
+_MAY_MOVE_ON = ('', 'blocked', 'unreachable')
 
 
 def _primitives():
@@ -142,6 +146,19 @@ def grasp_succeed(node=None, arm='auto', **params):
     return _result('grasp_succeed', steps)
 
 
+def _end_unless_may_move_on(arm, moved, failure, where):
+    """After a failed move on the way down: end the skill here, commanding nothing more, unless its code allows it."""
+    code = moved.get('code', '')
+    if code not in _MAY_MOVE_ON:
+        raise _Failed('%s; no further motion commanded, the %s arm was left where it stopped, %s'
+                      % (failure, arm, where), code)
+
+
+def _at(position):
+    """A point as text, mm precision."""
+    return '(%s)' % ', '.join('%.3f' % value for value in position)
+
+
 def _back_above(robot, arm, above, angles, way_down):
     """Up again after a failed way down; when that fails too, end the skill with the arm left where it is."""
     back = _move(robot, arm, above, angles)
@@ -156,11 +173,17 @@ def _approach(robot, arm, grasp_point, approach, pitches, data, rest):
     for pitch in pitches:
         angles = _grasp.tool_down(pitch)
         tool_point = _grasp.over_pads(grasp_point, angles, data['pad_offset_m'])  # pads, not tool point
-        moved = _move(robot, arm, _raised(tool_point, approach), angles)  # above
-        if moved['isdone']:
+        above = _raised(tool_point, approach)
+        moved = _move(robot, arm, above, angles)
+        if not moved['isdone']:
+            _end_unless_may_move_on(arm, moved, 'the move above the object failed: %s' % moved.get('msg'),
+                                    'on the way to %s' % _at(above))
+        else:
             moved = _move(robot, arm, tool_point, angles)  # straight down
-            if not moved['isdone']:  # the next tilt must start from above, not from down there
-                _back_above(robot, arm, _raised(tool_point, approach), angles, moved)
+            if not moved['isdone']:
+                _end_unless_may_move_on(arm, moved, 'the way down failed: %s' % moved.get('msg'),
+                                        'between %s and %s' % (_at(above), _at(tool_point)))
+                _back_above(robot, arm, above, angles, moved)  # the next tilt must start from above
         if moved['isdone']:
             return pitch, tool_point
         reason, code = moved.get('msg', 'no reason given'), moved.get('code', '')  # the last refusal, for the report
@@ -329,12 +352,18 @@ def _lower_and_release(robot, arm, release, angles, approach, data):
     above = _raised(release, approach)
     moved = _move(robot, arm, above, angles)
     if not moved['isdone']:
-        raise _Failed('cannot reach above the target, still holding the object: %s' % moved.get('msg'),
-                      moved.get('code', ''))
+        failure = 'cannot reach above the target, still holding the object: %s' % moved.get('msg')
+        _end_unless_may_move_on(arm, moved, failure, 'on the way to %s' % _at(above))
+        raise _Failed(failure, moved.get('code', ''))
     moved = _move(robot, arm, release, angles)
     if not moved['isdone']:
-        _move(robot, arm, above, angles)  # back to the height we came from
-        raise _Failed('way down failed, still holding the object: %s' % moved.get('msg'), moved.get('code', ''))
+        failure = 'way down failed, still holding the object: %s' % moved.get('msg')
+        _end_unless_may_move_on(arm, moved, failure, 'between %s and %s' % (_at(above), _at(release)))
+        back = _move(robot, arm, above, angles)  # back to the height we came from
+        if not back['isdone']:  # an e-stop or a fault on the way back is the news
+            raise _Failed('%s; and the %s arm could not get back above the target: %s'
+                          % (failure, arm, back.get('msg')), back.get('code', ''))
+        raise _Failed(failure, moved.get('code', ''))
     if not _holding(robot, arm, data):  # it slipped out during the transport
         raise _Failed('lost the object on the way: the %s gripper is empty above the target' % arm, 'dropped')
     _need(robot.grip(None, arm=arm, inputs='open'), 'grip open')
