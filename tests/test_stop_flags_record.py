@@ -4,7 +4,6 @@ A made-up robot_agent is put into sys.modules, so each case says exactly what th
 """
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import sys
-import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -12,31 +11,16 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the helper next to the tests, also under -m unittest
 from body_needed import needs_body  # noqa: E402
 
+try:
+    from robot_body.testing.fake_agent import estop, fake_agent, run_control
+except ModuleNotFoundError as missing:
+    if missing.name != 'robot_body':  # an old robot_body is a failure, not a skip
+        raise  # without robot_body at all, needs_body below says so
+
 ESTOP_REFUSAL = {'ok': False, 'status': 'estopped', 'code': 'estop',
                  'msg': 'not sent: the emergency stop is latched; clear it first', 'final': {}, 'data': {}}
 CANCEL_REFUSAL = {'ok': False, 'status': 'canceled', 'code': 'cancelled', 'msg': 'not sent: cancelled',
                   'final': {}, 'data': {}}
-
-
-def fake_agent(run_control=None, estop=None):
-    """sys.modules entries of a robot_agent whose core holds only what is given."""
-    package, core = types.ModuleType('robot_agent'), types.ModuleType('robot_agent.core')
-    package.core = core
-    package.__path__, core.__path__ = [], []  # packages, so a submodule is really looked for
-    for name, module in (('run_control', run_control), ('estop', estop)):
-        if module is not None:
-            setattr(core, name, module)
-    # None for the submodules: a real robot_agent imported earlier must not be found
-    return {'robot_agent': package, 'robot_agent.core': core,
-            'robot_agent.core.run_control': None, 'robot_agent.core.estop': None}
-
-
-def run_control(cancelled):
-    return types.SimpleNamespace(cancel_requested=lambda: cancelled)
-
-
-def estop(latched):
-    return types.SimpleNamespace(latched=lambda: latched)
 
 
 @needs_body

@@ -12,7 +12,6 @@ service only) the clean stop; prints one line per check, ends with `ok live smok
 import argparse
 import json
 import os
-import signal
 import socket
 import subprocess
 import sys
@@ -20,14 +19,21 @@ import tempfile
 import threading
 import time
 import urllib.error
-import urllib.request
 from pathlib import Path
+
+try:
+    from robot_body.testing import live  # loopback requests, waiting for and stopping our server
+except ModuleNotFoundError:  # run by hand without PYTHONPATH (--url, any python)
+    import body_needed  # next to this file: the folder the Makefile would use
+    if body_needed.body_folder() is None:
+        sys.exit("FAILED live smoke: " + body_needed.HELP)
+    sys.path.append(str(body_needed.body_folder()))
+    from robot_body.testing import live
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = ROOT / "sim" / "scripts" / "scene_server.py"
 START_S, CALL_S, STOP_S = 90, 90, 20
 JOINT = "arm_l_joint7"  # the wrist roll: free to turn, whatever the arm rests on
-OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # loopback: never through a proxy
 
 
 def check(condition, what):
@@ -44,10 +50,8 @@ class Client:
 
     def call(self, path, body=None):
         """(status, decoded JSON) of one request; a POST when there is a body."""
-        data = None if body is None else json.dumps(body).encode()
-        request = urllib.request.Request(self.base + path, data=data, headers={"Content-Type": "application/json"})
         try:
-            with OPENER.open(request, timeout=CALL_S) as reply:
+            with live.open_request(self.base + path, body, CALL_S) as reply:
                 return reply.status, json.loads(reply.read())
         except urllib.error.HTTPError as err:
             return err.code, json.loads(err.read())
@@ -75,26 +79,16 @@ class Service(Client):
                                             stderr=subprocess.STDOUT)
 
     def wait_ready(self):
-        deadline = time.monotonic() + START_S
-        while time.monotonic() < deadline:
-            if self.process.poll() is not None:
-                raise AssertionError("the service ended at start:\n" + self.log.read_text()[-2000:])
-            try:
-                return self.call("/health")[1]
-            except OSError:  # not listening yet
-                time.sleep(0.2)
+        health = live.wait_ready(self.process, lambda: self.call("/health")[1], START_S, 0.2, (OSError,))
+        if health is not None:
+            return health
+        if self.process.poll() is not None:
+            raise AssertionError("the service ended at start:\n" + self.log.read_text()[-2000:])
         raise AssertionError("no answer on %s within %d s" % (self.base, START_S))
 
     def stop(self):
         """SIGTERM, as run_scene.sh stops it; the exit code (None: it had to be killed)."""
-        if self.process.poll() is None:
-            self.process.send_signal(signal.SIGTERM)
-        try:
-            return self.process.wait(STOP_S)
-        except subprocess.TimeoutExpired:
-            self.process.kill()  # our own process only
-            self.process.wait()
-            return None
+        return live.stop(self.process, STOP_S)
 
 
 def check_reading(service):

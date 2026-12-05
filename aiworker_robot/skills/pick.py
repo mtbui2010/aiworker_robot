@@ -9,6 +9,8 @@ import importlib
 import time
 from types import SimpleNamespace
 
+from robot_body.skill.stop import MAY_MOVE_ON_CODES, STOP_CODES
+
 from aiworker_robot.skills import _grasp, _robot_data, _stance, _vision
 from aiworker_robot.skills._common import fail, skill
 from aiworker_robot.skills._motion_client import MotionError
@@ -16,10 +18,6 @@ from aiworker_robot.skills.find import body_of_held, find
 
 # arm -> body pick took with it; only used to size a later place, never to decide whether a hand is full
 _held = {}
-# After a failed move on the way down, more motion is commanded only for these codes: a path or spot occupied
-# ("blocked"), a refusal before motion ("unreachable"), or "" (a refusal naming no code; the skill wrapper always
-# names one). By robot_agent's contract/recovery.py every other code means stop, check health, wait or look first.
-_MAY_MOVE_ON = ('', 'blocked', 'unreachable')
 
 
 def _primitives():
@@ -149,7 +147,7 @@ def grasp_succeed(node=None, arm='auto', **params):
 def _end_unless_may_move_on(arm, moved, failure, where):
     """After a failed move on the way down: end the skill here, commanding nothing more, unless its code allows it."""
     code = moved.get('code', '')
-    if code not in _MAY_MOVE_ON:
+    if code not in MAY_MOVE_ON_CODES:  # after a failed move on the way down
         raise _Failed('%s; no further motion commanded, the %s arm was left where it stopped, %s'
                       % (failure, arm, where), code)
 
@@ -257,7 +255,7 @@ def _pick(inputs, arm, approach, lift_height, pitch, trials, lines):
             if miss is None:
                 raise
             # the miss is the news, unless the look was stopped by an e-stop or a cancel
-            code = gone.code if gone.code in ('estop', 'cancelled') else miss.code
+            code = gone.code if gone.code in STOP_CODES else miss.code
             raise _Failed('%s; the new look: %s' % (miss, gone), code) from gone
         try:
             return _attempt(found, arm, approach, lift_height, pitches, data)

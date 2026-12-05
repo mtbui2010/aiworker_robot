@@ -8,6 +8,8 @@ box, score, count; the result has `detector`, the card line that served). A miss
 answered from the truth. Only a bare script or test (no agent, no named robot) reads the scene server's GET /scene
 (simulation ground truth, `camera` not used). Orientation is not reported (angles zero).
 """
+from robot_body.skill.find import asked_names
+
 from aiworker_robot.skills import _vision
 from aiworker_robot.skills._common import skill
 from aiworker_robot.skills.scene import scene_info
@@ -60,8 +62,7 @@ def _flag(value, name):
 
 def _find(inputs, camera, look_down):
     """Check the names, then answer by vision; a bare script or test is answered from the truth."""
-    asked = inputs.split(',') if isinstance(inputs, str) else list(inputs or [])
-    names = [str(n).strip() for n in asked if str(n).strip()]
+    names = asked_names(inputs)
     if not names:
         return {'isdone': False, 'code': 'software', 'msg': 'find: no object name given (inputs="cube,block")'}
     detector = _vision.declared_detector()

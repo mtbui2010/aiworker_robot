@@ -1,5 +1,10 @@
 # Changelog
 
+## share-skill: shared test tools, `find` answer and stop checks (no behaviour change; needs robot_body `share-skill`)
+- `find` / `pick` take the asked names, the answer shape and the stop checks from `robot_body.skill`.
+- `skill_golden.py`, `live_smoke.py` and `test_stop_flags_record.py` use `robot_body.testing`; the recorded golden
+  file and the comparison tests are unchanged.
+
 ## fix3: the e-stop latch survives a restart of the scene server (needs robot_body `fix3`)
 - `sim/scripts/scene_server.py` keeps robot_body's saved latch (`sim/out/estop_latched.<robot>-<backend>.<distro>`):
   only `/estop/clear` removes it. The tests and `live_smoke.py` keep theirs in a temporary folder (`ROBOT_LATCH_DIR`).
