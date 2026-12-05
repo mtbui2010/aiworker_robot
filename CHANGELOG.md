@@ -20,6 +20,12 @@
 - Old test edited: `test_run_scripts` (`..._stop_ends_both`, `test_logs_names_both_logs`) expects the distro in
   the API's file names, and its env names `ROS_DISTRO=humble`.
 
+## fix2-dedupe: stop flags and RGB-D code come from robot_body (needs robot_body `fix2-dedupe`)
+- No behaviour change. `skills/_rgbd.py` and `mujoco_rgbd.py` only re-export; `GET /rgbd` is `door.rgbd_route`.
+- Removed `refused_before_send` and `agent_modules` of `_motion_client.py` (nothing called them from outside); the
+  two `robot_agent` imports stay here, as loaders for `skill.stop.agent_modules_from`.
+- No old test edited; new: `test_stop_flags_record.py`, `test_rgbd_record.py` (recorded before the move).
+
 ## cards-fixes: without a `detector` card `find` answers "not configured" (behaviour change)
 - A running robot (an agent runs, or `ROBOT_SKILLS_PKG` names the robot) no longer answers `find` from the simulator's
   ground truth: `isdone: false`, code `unsupported` (as mir_robot), "create it in Connections → AI". Also when

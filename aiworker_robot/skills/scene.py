@@ -2,10 +2,9 @@
 
 Each skill is `skill(node, **params) -> {'isdone', 'ok', 'code', 'msg', ...}` as robot_agent expects.
 """
-import base64
 import urllib.parse
 
-from aiworker_robot.skills._rgbd import decode_depth
+from robot_body.skill.rgbd import read_reply
 
 from ._common import fail, skill
 from ._motion_client import (DEFAULT_SCENE_URL, MotionClient, MotionError,  # noqa: F401  (the address and
@@ -13,7 +12,6 @@ from ._motion_client import (DEFAULT_SCENE_URL, MotionClient, MotionError,  # no
 
 # an HTTP refusal of GET /rgbd -> failure code; any other one is a fault of the server or the camera
 RGBD_REFUSALS = {404: 'absent', 501: 'unsupported'}  # no such camera; this backend has no depth
-SHOT_KEYS = ('camera', 'width', 'height', 'sim_time', 'frame', 'intrinsics', 'camera_pose')
 
 
 def _client():
@@ -56,10 +54,7 @@ def rgbd_shot(node=None, camera='head_cam', **params):
     point with _rgbd.back_project(u, v, _rgbd.depth_at(shot, u, v), shot['intrinsics'], shot['camera_pose'])."""
     client = _client()
     try:
-        body = client.fetch('/rgbd?camera=%s' % urllib.parse.quote(camera))
-        shot = {key: body[key] for key in SHOT_KEYS}
-        shot['rgb_jpeg'] = base64.b64decode(body['rgb'])
-        shot['depth_m'] = decode_depth(body['depth'], body['width'], body['height'])
+        shot = read_reply(client.fetch('/rgbd?camera=%s' % urllib.parse.quote(camera)))
     except MotionError as exc:
         if exc.status is None:  # no answer at all
             return fail('hw_fault', str(exc))
