@@ -11,7 +11,7 @@ import os
 import urllib.parse
 
 from robot_body.skill.client import CANCEL_POLL_S, ServiceClient, ServiceError
-from robot_body.skill.stop import StopFlags, agent_modules_of
+from robot_body.skill.stop import StopFlags, agent_modules_from
 
 DEFAULT_SCENE_URL = 'http://127.0.0.1:9011'  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
 READ_TIMEOUT_S = 10  # state and tool pose answer at once
@@ -30,7 +30,17 @@ def scene_url():
     return os.environ.get('AIWORKER_SCENE_URL', DEFAULT_SCENE_URL).rstrip('/')
 
 
-FLAGS = StopFlags(agent_modules_of('robot_agent.core'))  # the agent's Stop and emergency stop
+def _run_control():
+    from robot_agent.core import run_control  # noqa: PLC0415  (outside robot_agent: ImportError)
+    return run_control
+
+
+def _estop():
+    from robot_agent.core import estop  # noqa: PLC0415  (a robot_agent may have no software e-stop)
+    return estop
+
+
+FLAGS = StopFlags(agent_modules_from(_run_control, _estop))  # the agent's Stop and emergency stop
 cancel_requested = FLAGS.cancel_requested  # True once the agent's run was asked to stop
 
 
