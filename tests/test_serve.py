@@ -1,5 +1,7 @@
 """The launcher: python -m aiworker_robot.serve starts robot_agent's API with the two skills and four cameras."""
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
+import contextlib
+import io
 import json
 import os
 import socket
@@ -7,9 +9,13 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 import unittest
 import urllib.request
 from pathlib import Path
+from unittest import mock
+
+from body_needed import needs_body  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 try:
@@ -61,6 +67,30 @@ class CameraKindTest(unittest.TestCase):
 
     def test_the_default_option_is_auto(self):
         self.assertEqual(self.serve.parse_args([]).camera_kind, 'auto')
+
+
+@needs_body
+class LatchedStart(unittest.TestCase):
+    """The scene server keeps its e-stop latch over a restart: the API started over it must say so too."""
+
+    def test_an_api_started_over_a_latched_scene_server_starts_latched(self):
+        sys.path.insert(0, str(ROOT))
+        from aiworker_robot import serve
+        from aiworker_robot.skills._motion_client import MotionClient
+        pressed, at_serving = [], []
+        package, core = types.ModuleType('robot_agent'), types.ModuleType('robot_agent.core')
+        factory = types.ModuleType('robot_agent.app_factory')
+        factory.create_app = lambda *args, **kwargs: 'app'
+        estop = types.SimpleNamespace(latched=lambda: bool(pressed), press=pressed.append)
+        package.core, package.app_factory, core.estop = core, factory, estop
+        fakes = {'robot_agent': package, 'robot_agent.core': core, 'robot_agent.core.estop': estop,
+                 'robot_agent.app_factory': factory}
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(sys.modules, fakes), \
+                mock.patch.dict(os.environ), mock.patch.object(MotionClient, 'health', lambda self: {'estopped': True}), \
+                mock.patch.object(serve.shared, 'run_app', lambda *args: at_serving.append(list(pressed))), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(serve.main(['--config-dir', folder, '--camera-kind', 'http']), 0)
+        self.assertEqual(at_serving, [[None]])  # pressed before the first request is served
 
 
 @unittest.skipUnless(READY, 'needs robot_agent, fastapi and uvicorn (python of env sym)')

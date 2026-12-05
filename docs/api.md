@@ -77,7 +77,7 @@ edited on the dashboard are kept; delete the file in the run folder to get the d
 `find cube` needs `MOTION=1`. The emergency stop reaches the scene server (`POST /estop`); a run's Stop button cancels the
 running motion (`POST /cancel`). There is no collision check.
 The emergency stop stays latched when the scene server restarts, until it is cleared (robot_body docs/contract.md "The
-saved latch").
+saved latch"). An API started over a latched scene server starts latched too (also when the server comes up later).
 
 ## Where things are
 

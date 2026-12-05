@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from robot_body.launch import serve as shared
 from robot_body.launch.serve import choose_camera_kind, rclpy_importable, set_agent_ros
+from robot_body.skill.hooks import HOOK_TIMEOUT_S
 
 from aiworker_robot import site  # plain package module, imports no robot_agent
 
@@ -37,6 +38,13 @@ def scene_address(scene_port, env=os.environ):
     return shared.service_url(flag, URL_VARIABLE, site.scene_url(), env)
 
 
+def latch_like_scene_server():
+    """A scene server that is still emergency-stopped latches the agent too (also when it comes up later)."""
+    from aiworker_robot.skills import _motion_client  # imported late: the skills come with the agent's pack
+    client = _motion_client.MotionClient(read_timeout_s=HOOK_TIMEOUT_S)
+    shared.latch_like_service(client.health, _motion_client._estop)
+
+
 def main(argv=None):
     args = parse_args(argv)
     kind = choose_camera_kind(args.camera_kind, rclpy_importable())
@@ -46,6 +54,7 @@ def main(argv=None):
                                    lambda run_dir: site.write_site(run_dir, kind=kind, url=url))
     from robot_agent.app_factory import create_app  # imported late: after ROBOT_AGENT_ROS is set
     app = shared.build_app(create_app, 'aiworker_robot', config_dir, site.SITE)
+    latch_like_scene_server()  # before the first request is served
     print('aiworker_robot API on %s:%d, scene server expected on port %s, configs %s, cameras %s (ROS_DOMAIN_ID=%s)'
           % (args.host, args.port, urlsplit(url).port, config_dir, kind, os.environ.get('ROS_DOMAIN_ID', 'default')),
           flush=True)
