@@ -1,5 +1,10 @@
 # Changelog
 
+## fix2-dedupe: stop flags and RGB-D code come from robot_body (needs robot_body `fix2-dedupe`)
+- No behaviour change. `skills/_rgbd.py` and `mujoco_rgbd.py` only re-export; `GET /rgbd` is `door.rgbd_route`.
+- Removed `refused_before_send` and `agent_modules` of `_motion_client.py` (nothing called them from outside).
+- No old test edited; new: `test_stop_flags_record.py`, `test_rgbd_record.py` (recorded before the move).
+
 ## cards-fixes: without a `detector` card `find` answers "not configured" (behaviour change)
 - A running robot (an agent runs, or `ROBOT_SKILLS_PKG` names the robot) no longer answers `find` from the simulator's
   ground truth: `isdone: false`, code `unsupported` (as mir_robot), "create it in Connections → AI". Also when

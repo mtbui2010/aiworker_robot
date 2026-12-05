@@ -11,7 +11,7 @@ import os
 import urllib.parse
 
 from robot_body.skill.client import CANCEL_POLL_S, ServiceClient, ServiceError
-from robot_body.skill.stop import StopFlags
+from robot_body.skill.stop import StopFlags, agent_modules_of
 
 DEFAULT_SCENE_URL = 'http://127.0.0.1:9011'  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
 READ_TIMEOUT_S = 10  # state and tool pose answer at once
@@ -30,20 +30,8 @@ def scene_url():
     return os.environ.get('AIWORKER_SCENE_URL', DEFAULT_SCENE_URL).rstrip('/')
 
 
-def agent_modules():
-    """(run_control, estop) of robot_agent; None for what is not there."""
-    try:
-        from robot_agent.core import run_control  # noqa: PLC0415
-    except ImportError:  # outside robot_agent
-        return None, None
-    try:
-        from robot_agent.core import estop  # noqa: PLC0415
-    except ImportError:  # a robot_agent without a software emergency stop
-        estop = None
-    return run_control, estop
-
-
-FLAGS = StopFlags(agent_modules)
+FLAGS = StopFlags(agent_modules_of('robot_agent.core'))  # the agent's Stop and emergency stop
+cancel_requested = FLAGS.cancel_requested  # True once the agent's run was asked to stop
 
 
 class JointState(dict):
@@ -63,16 +51,6 @@ def finger_angle(width_m):
     at_open = _robot_data.fact('grippers.joint_at_open_rad')
     at_closed = _robot_data.fact('grippers.joint_at_closed_rad')
     return at_closed + (at_open - at_closed) * (width_m * 1000.0 - closed_mm) / (open_mm - closed_mm)
-
-
-def cancel_requested():
-    """True once the agent's current run was asked to stop; False outside robot_agent."""
-    return FLAGS.cancel_requested()
-
-
-def refused_before_send():
-    """The Result of a command that must not be sent (latched stop, cancelled run), else None."""
-    return FLAGS.refusal()
 
 
 class MotionClient(ServiceClient):
