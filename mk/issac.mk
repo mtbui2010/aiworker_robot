@@ -33,12 +33,12 @@ ISSAC_GUIDE  := https://docs.nvidia.com/isaaclab/isaac-lab/installation
 # the view script: --urdf when ISSAC_URDF is given, otherwise the MJCF scene ISSAC_SCENE (the file MuJoCo loads)
 ISSAC_CMD     = $(ISSAC_VENV)/bin/python isaac/issac_view.py --out $(ISSAC_OUT)/view.json $(if $(ISSAC_URDF),--urdf $(ISSAC_URDF),--scene $(ISSAC_SCENE)) $(ISSAC_ARGS)
 
-# build-issac runs its steps in order, also under -j: the spec is checked before the first docker command
-ifneq ($(filter build-issac,$(MAKECMDGOALS)),)
+# build-issac and the one-shot run their steps in order, also under -j: spec and GPU are checked first
+ifneq ($(filter build-issac check check-issac,$(MAKECMDGOALS)),)
 .NOTPARALLEL:
 endif
 
-.PHONY: build-issac issac-spec ensure-issac check-issac
+.PHONY: build-issac issac-spec ensure-issac check-issac issac-view-gate
 
 # ----- the live service -----
 # The scripts run from THIS checkout as the container sees it (a worktree is read only there).
@@ -85,7 +85,8 @@ terminate-issac: stop-issac-view
 status-issac: status-issac-view
 logs-issac: logs-issac-view
 
-ISSAC_STOP_VIEW = if $(IS_RUNNING); then $(DOCKER) exec $(SIM_CONTAINER) bash -c 'f=$(ISSAC_PID); [ -f $$f ] || exit 0; p=$$(cat $$f); kill $$p 2>/dev/null && echo "stopped the view, pid $$p"; rm -f $$f'; fi
+# robot_body's stop_one (its text runs in the container): it waits until the view is gone and never kills a reused pid
+ISSAC_STOP_VIEW = if $(IS_RUNNING); then $(DOCKER) exec $(SIM_CONTAINER) bash -c "$$(cat $(BOX_MK_BODY)/mk/sh/sim_proc.sh); STOP_TRIES=60; stop_one $(ISSAC_PID) the-view"; fi
 # `make run SIM=issac` stops a left-over view too: it holds the GPU the live service needs
 SIM_STOP_MORE_issac = $(ISSAC_STOP_VIEW)
 
@@ -98,12 +99,17 @@ status-issac-view:
 logs-issac-view:
 	@if $(IS_RUNNING); then $(DOCKER) exec $(SIM_CONTAINER) bash -c 'if [ -f $(ISSAC_LOG) ]; then tail -n 40 $(ISSAC_LOG); fi'; fi
 
-# the one-shot: load the scene in Isaac, write view.json and keep the view until terminate. AUTO_INSTALL=0 only checks the install.
-check-issac: $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac)
+# before anything is installed or started: the refusals, our own old view stopped (a second check restarts it),
+# then a free GPU. The live service (make run SIM=issac) holds the GPU: the check is refused, it never stops it.
+issac-view-gate: $(if $(filter 0,$(AUTO_INSTALL)),,issac-spec)
 	@$(ISSAC_REFUSE_EULA)
 	@[ -n "$(strip $(ISSAC_SPEC))" ] || { echo "check-issac: ISSAC_SPEC is not set (no default for ROS_DISTRO=$(ROS_DISTRO)): make install SIM=issac ISSAC_SPEC=... first, then make check SIM=issac ISSAC_SPEC=..."; exit 1; }
+	@$(ISSAC_STOP_VIEW)
+	@$(SIM_GPU_CHECK_issac) || { echo "FAILED $(RUN_ROBOT) issac: view not started, the GPU is not free (above); a check never stops the live service: make terminate-issac, then check again"; exit 1; }
+
+# the one-shot: load the scene in Isaac, write view.json and keep the view until terminate. AUTO_INSTALL=0 only checks the install.
+check-issac: issac-view-gate $(if $(filter 0,$(AUTO_INSTALL)),,ensure-issac)
 	$(DOCKER) exec $(BOX_EXEC) -e ROS_DISTRO=$(ROS_DISTRO) $(SIM_CONTAINER) bash $(ISSAC_SETUP_SCRIPT) check
-	$(call SIM_PORT_GUARD,$(PORT),issac_view.py)
 	$(DOCKER) exec $(BOX_EXEC) -e DISPLAY -e OMNI_KIT_ACCEPT_EULA -e PORT=$(PORT) $(SIM_CONTAINER) bash -c 'mkdir -p $(ISSAC_OUT) && cd $(BOX_CHECKOUT_IN)/sim && env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONDONTWRITEBYTECODE=1 setsid nohup $(ISSAC_CMD) > $(ISSAC_LOG) 2>&1 < /dev/null & echo $$! > $(ISSAC_PID)'
 	@echo "started issac_view.py in $(SIM_CONTAINER); result $(SIM_CONTAINER):$(ISSAC_OUT)/view.json; log: make logs SIM=issac; stop: make terminate-issac"
 

@@ -53,6 +53,7 @@ class SizesAreSaidFirst(unittest.TestCase):
             scripts = Path(folder) / "sim" / "scripts"
             scripts.mkdir(parents=True)
             shutil.copy(ROOT / "sim" / "scripts" / "fetch_models.sh", scripts)
+            shutil.copy(ROOT / "sim" / "assets.lock", scripts.parent)  # the commit it downloads
             git = Path(folder) / "git"
             git.write_text('#!/bin/sh\necho "GIT $*"\n')
             git.chmod(0o755)
@@ -60,7 +61,7 @@ class SizesAreSaidFirst(unittest.TestCase):
             done = subprocess.run(["bash", str(scripts / "fetch_models.sh")], env=env,
                                   capture_output=True, text=True, timeout=60)
             self.assertEqual(done.returncode, 0, done.stderr)
-            self.assertIn("MB", done.stdout.split("GIT clone")[0])
+            self.assertIn("MB", done.stdout.split("GIT ")[0])  # said before the first git command
 
 
 @needs_body

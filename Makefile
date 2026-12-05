@@ -59,9 +59,6 @@ endif
 -include $(ISSAC_MK)
 # robot.mk goes after the mode files: it makes run|terminate|status|logs|check of the flow modes from their hooks
 -include $(ROBOT_BODY_MK)
-# a second `make check SIM=issac` restarts the first view
-check-issac: terminate-issac
-
 help: ## show this list
 	@echo "make run|status|logs = the REAL robot (no launcher yet: refused; its API port will be 8210); the simulator: SIM=mujoco|issac or make sim|sim-status|sim-logs"
 	@echo "make terminate <port> = stop whatever listens on TCP port <n> (real 8210, mujoco 8211, issac 8212, scene 9011 humble / 9012 jazzy); a port is required (PORT=<n> also works), SIM is ignored, ANY process on that port is stopped, not only ours"

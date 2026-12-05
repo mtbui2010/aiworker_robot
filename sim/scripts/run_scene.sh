@@ -43,8 +43,11 @@ API_PY=$VENV_ROOT/aiworker_venv/bin/python               # the API: aiworker_ven
 OUT=${RUN_OUT:-${SIM_OUT:-$SIM/out}}; mkdir -p "$OUT"  # SIM_OUT: the one writable place of the container
 PIDFILE=$OUT/${PREFIX}scene_$SCENE_PORT.pid             # one pid file per port, so two scenes can run side by side
 LOG=$OUT/${PREFIX}scene_$SCENE_PORT.log
-API_PIDFILE=$OUT/${PREFIX}api_$PORT.pid
-API_LOG=$OUT/${PREFIX}api_$PORT.log
+# humble and jazzy share sim/out and the API port: the API's files are per distro
+API_NAME=$OUT/${PREFIX}api_${PORT}_${ROS_DISTRO:-humble}
+API_PIDFILE=$API_NAME.pid
+API_LOG=$API_NAME.log
+OLD_API_PIDFILE=$OUT/${PREFIX}api_$PORT.pid             # a server started before the distro was in the name
 LEGACY_PIDFILE=$OUT/scene_$PORT.pid                     # the first version ran the scene server on PORT itself (no API); its server may still be up
 # the code folders: make names them; by hand, this checkout and its siblings under /workdir
 export ROBOT_BODY_DIR=${ROBOT_BODY_DIR:-${AIWORKER_CODE:-/workdir}/robot_body}
@@ -164,8 +167,9 @@ stop_issac() {
 
 stop() {
     [ "$BACKEND" = issac ] && { stop_issac; return 0; }
-    is_running || api_running || alive "$LEGACY_PIDFILE" || echo "not running"
+    is_running || api_running || alive "$OLD_API_PIDFILE" || alive "$LEGACY_PIDFILE" || echo "not running"
     stop_one "$API_PIDFILE" API                          # the API first: it talks to the scene server
+    stop_one "$OLD_API_PIDFILE" API
     stop_one "$PIDFILE" scene
     stop_legacy_scene
     return 0

@@ -1,5 +1,16 @@
 # Changelog
 
+## fix2-ops (needs robot_body `fix2-ops`)
+- `make check SIM=issac` no longer stops the live Isaac service (it did, through `terminate-issac`, and its port
+  guard asked to kill the API). It restarts only its own view, then refuses a busy GPU with a `FAILED` line.
+  The view is stopped with robot_body's `stop_one` (waits, SIGKILL after 30 s, never a reused pid).
+- `fetch_models.sh` downloads the commit of `sim/assets.lock` (before: the newest one). A download at another
+  commit is moved to the locked one; local edits there make it stop.
+- The API's pid file and log are `[issac_]api_<port>_<distro>.pid|.log` (humble and jazzy share `sim/out`); `stop`
+  also ends a server recorded under the old name, `status` does not see that one until it is restarted.
+- Old test edited: `test_run_scripts` (`..._stop_ends_both`, `test_logs_names_both_logs`) expects the distro in
+  the API's file names, and its env names `ROS_DISTRO=humble`.
+
 ## cards-fixes: without a `detector` card `find` answers "not configured" (behaviour change)
 - A running robot (an agent runs, or `ROBOT_SKILLS_PKG` names the robot) no longer answers `find` from the simulator's
   ground truth: `isdone: false`, code `unsupported` (as mir_robot), "create it in Connections → AI". Also when
