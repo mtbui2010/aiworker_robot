@@ -26,19 +26,31 @@ def _plain(name):
     return text
 
 
-def find(name, env=None):
-    """The ENV entry with a `point` that `name` names (its key or one of its aliases), else None.
+def lookup(name, env=None):
+    """(key, entry) of the ENV entry with a `point` that `name` names (its key or one of its aliases), else None.
 
     ValueError when the entry's point is not three finite numbers: a wrong declaration is not guessed around."""
-    env = declared() if env is None else env
+    env = declared() if env is None else env  # read once: the live ENV hands out new dicts at every read
     wanted = _plain(name)
     for key, entry in env.items():
         if not isinstance(entry, dict) or 'point' not in entry:
             continue
         if wanted in {_plain(key), *(_plain(alias) for alias in entry.get('aliases', []))}:
             _point(key, entry)  # checked now, so that a bad entry stops the skill before anything moves
-            return entry
+            return key, entry
     return None
+
+
+def find(name, env=None):
+    """The ENV entry that `name` names (see `lookup`), else None."""
+    found = lookup(name, env)
+    return found[1] if found else None
+
+
+def names(env=None):
+    """The names of the places that have a point."""
+    env = declared() if env is None else env
+    return [key for key, entry in env.items() if isinstance(entry, dict) and 'point' in entry]
 
 
 def _point(key, entry):

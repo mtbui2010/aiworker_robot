@@ -1,6 +1,7 @@
 """The named places of the workbench: declared in configs/tasks.py ENV, the true numbers of the scene file, and place
 putting a held object down at a declared place (so that `on <item> -> <place>` can be planned and run)."""
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
+import copy
 import math
 import re
 import unittest
@@ -127,7 +128,9 @@ class MoveToTest(unittest.TestCase):
     """move_to: arrive at a declared place. The robot has no base, so nothing is sent to the robot."""
 
     def setUp(self):
-        patch = mock.patch.object(_places, 'declared', return_value=tasks.ENV)
+        # the live ENV (robot_agent's config proxy) gives new dicts at every read: run r6 on :8265 died with
+        # StopIteration in move_to, which looked the entry up again by identity; so does the fake here
+        patch = mock.patch.object(_places, 'declared', side_effect=lambda: copy.deepcopy(tasks.ENV))
         patch.start()
         self.addCleanup(patch.stop)
 

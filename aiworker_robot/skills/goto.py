@@ -8,21 +8,17 @@ from . import _places
 from ._common import fail, skill
 
 
-def _known_places():
-    """The names of the places that have a point, for a message."""
-    return [key for key, entry in _places.declared().items() if isinstance(entry, dict) and 'point' in entry]
-
-
 @skill
 def move_to(node=None, inputs=None, **params):
     """Arrive at a named place of the site; nothing moves (no base)."""
+    env = _places.declared()  # one read: the live ENV hands out new dicts at every read
     name = str(inputs or '').strip()
     if not name:
-        return fail('software', 'move_to: give the name of a place (one of %s)' % ', '.join(_known_places()))
-    entry = _places.find(name)
-    if entry is None:
-        return fail('absent', 'move_to: %r is not a place of this site (places: %s)' % (name, ', '.join(_known_places())))
-    key = next(k for k, e in _places.declared().items() if e is entry)  # the place's own name
+        return fail('software', 'move_to: give the name of a place (one of %s)' % ', '.join(_places.names(env)))
+    found = _places.lookup(name, env)
+    if found is None:
+        return fail('absent', 'move_to: %r is not a place of this site (places: %s)' % (name, ', '.join(_places.names(env))))
+    key, entry = found
     point = [float(entry['point'][axis]) for axis in 'xyz']
     return {'isdone': True, 'msg': 'at %s: nothing moved, the arms reach it from where the robot stands' % key,
             'place': key, 'point': point}
