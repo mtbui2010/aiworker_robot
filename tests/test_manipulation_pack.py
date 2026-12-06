@@ -12,7 +12,7 @@ from aiworker_robot.skills.pick import grasp_succeed
 
 PKG_DIR = Path(__file__).resolve().parents[1] / 'aiworker_robot'
 SKILLS = {'scene_info', 'look', 'arm_joints', 'arm_pose', 'movej', 'movel', 'movet', 'grip', 'lift', 'dlift',
-          'moveh', 'init_arm', 'find', 'pick', 'place', 'grasp_succeed'}
+          'moveh', 'init_arm', 'move_to', 'find', 'pick', 'place', 'grasp_succeed'}
 try:
     import robot_agent  # noqa: F401
     HAVE_ROBOT_AGENT = True

@@ -107,7 +107,7 @@ class SkillTableTest(unittest.TestCase):
     def test_skill_configs_name_two_real_functions(self):
         import importlib
         from aiworker_robot.configs.skills_config import SKILL_CONFIGS
-        self.assertEqual(set(SKILL_CONFIGS), {'scene_info', 'look', 'arm_joints', 'arm_pose', 'movej', 'movel', 'movet', 'grip', 'lift', 'dlift', 'moveh', 'init_arm', 'find', 'pick', 'place', 'grasp_succeed'})
+        self.assertEqual(set(SKILL_CONFIGS), {'scene_info', 'look', 'arm_joints', 'arm_pose', 'movej', 'movel', 'movet', 'grip', 'lift', 'dlift', 'moveh', 'init_arm', 'move_to', 'find', 'pick', 'place', 'grasp_succeed'})
         for name, (module, func) in SKILL_CONFIGS.items():
             self.assertTrue(callable(getattr(importlib.import_module(module), func)), name)
 
@@ -133,7 +133,7 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(len(m.hands), profile.value(p, 'grippers.count'))
 
     def test_manifest_declares_the_two_skills(self):
-        self.assertEqual({s.name for s in self.load().skills}, {'scene_info', 'look', 'arm_joints', 'arm_pose', 'movej', 'movel', 'movet', 'grip', 'lift', 'dlift', 'moveh', 'init_arm', 'find', 'pick', 'place', 'grasp_succeed'})
+        self.assertEqual({s.name for s in self.load().skills}, {'scene_info', 'look', 'arm_joints', 'arm_pose', 'movej', 'movel', 'movet', 'grip', 'lift', 'dlift', 'moveh', 'init_arm', 'move_to', 'find', 'pick', 'place', 'grasp_succeed'})
 
     def test_adapter_loads_and_binds(self):
         from robot_agent.contract.legacy_adapter import load_adapter

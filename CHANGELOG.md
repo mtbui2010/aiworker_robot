@@ -7,6 +7,14 @@
 - The manifest now lists them (`places`), so the plan gate no longer refuses `on <object> -> <place>` as "not a place".
 - `place` accepts a declared place name (`place::cube>>left bench spot`): the held object stands on that surface
   (`skills/_places.py`). Object names and `x,y,z` work as before. Tests first: `tests/test_places.py`.
+- New skill `move_to` (action `MoveTo`, `skills/goto.py`): the planner puts a MoveTo before every Place at a place and
+  robot_agent's run guard wants the robot AT it. The robot has no base, so the skill names a declared place and moves
+  nothing (`isdone`, `arrived` = the place); an unknown name is `absent`. A declared no-op was tried first: the guard
+  refused the Place ("the robot is at None"). Direct plans: `move_to::left bench spot` then `place::left bench spot` is
+  judged ok; `place::<object or place>` alone is now judged "needs a MoveTo" (it was "unchecked"); `place::x,y,z` (the
+  button) is judged as before.
+- The places stay in the search (no `search: false`): with it the planner dropped the Find and Pick of the first item.
+- Two existing tests list the skill set (`test_robot_pack.py`, `test_manipulation_pack.py`): `move_to` was added to them.
 
 ## share-make: shared make plumbing and script verbs (needs robot_body `share-make`)
 - Release file, port question, card lines and `run_scene.sh` verbs come from robot_body; same dry runs and cards

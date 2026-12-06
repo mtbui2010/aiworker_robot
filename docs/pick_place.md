@@ -36,6 +36,12 @@ hand reaches y >= about -0.05 at x <= 0.75; the right hand y <= about 0.05; noth
 at pitch 75. It is a check of the kinematics, not a placement: a place at a spot has to be run to be known.
 `place` ends with `unreachable` and the object still in the hand when a hand cannot get there.
 
+`move_to::<place>` (the planner's `MoveTo`): the robot has no base, so it only checks that the name is a declared place and
+answers done (nothing moves); robot_agent then believes the robot is at that place, which its run guard wants before a
+`Place` there. A plan for "put the cube on the left bench spot" is `Find cube`, `Pick cube`, `MoveTo left bench spot`, `Place
+left bench spot`. The places stay in the search (`search: false` made the planner leave out the Find and Pick of the first
+item when the understand step had left another item as `found`).
+
 ## find: the camera and the `detector` card
 
 A running robot (an agent runs, or `ROBOT_SKILLS_PKG` names the robot) finds only with the AI card `detector`

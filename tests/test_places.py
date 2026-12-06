@@ -9,9 +9,10 @@ from unittest import mock
 
 from fake_arm import HOLD_RAD, FakeArm
 
-from aiworker_robot.configs import sage_namemap, tasks
+from aiworker_robot.configs import sage_namemap, skills_config, tasks
 from aiworker_robot.skills import _places
 from aiworker_robot.skills import pick as pick_module
+from aiworker_robot.skills.goto import move_to
 from aiworker_robot.skills.pick import place
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,8 +90,9 @@ class DeclaredPlacesTest(unittest.TestCase):
 
 
 class PlanningWithPlacesTest(unittest.TestCase):
-    """What the planner needs besides the names: the places stay in the search, and a MoveTo the arm does not need
-    is a declared no-op (a run on :8262 showed both: 'the cube is at green mat', 'the robot has no action MoveTo')."""
+    """What the planner and the run guard need besides the names: the places stay in the search, and MoveTo is a skill
+    that arrives at a declared place (the guard wants the robot AT the place before a Place; a declared no-op did not
+    set that: run r4 on :8264 stopped with "the robot is at None, not at left bench spot")."""
 
     def test_the_places_stay_in_the_search(self):
         # `search: False` (robot_agent docs/env.md) was tried and made the planner drop the Find and Pick of the first
@@ -98,16 +100,20 @@ class PlanningWithPlacesTest(unittest.TestCase):
         for key, entry in tasks.ENV.items():
             self.assertNotIn('search', entry, key)
 
-    def test_moveto_is_a_declared_no_op_of_the_robot_without_a_base(self):
-        self.assertEqual(sage_namemap.NOOP_ACTIONS, {'MoveTo'})
+    def test_moveto_maps_to_the_move_to_skill_not_to_a_no_op(self):
+        self.assertEqual(sage_namemap.SKILL_MAP['MoveTo'], 'move_to')
+        self.assertEqual(sage_namemap.NOOP_ACTIONS, set())  # a no-op sets no `arrived`: the Place guard refuses
         self.assertIn('MoveTo', sage_namemap.SUPPORTED_ACTIONS)
-        self.assertNotIn('MoveTo', sage_namemap.SKILL_MAP)  # no skill moves anything
+
+    def test_the_skill_table_has_it(self):
+        self.assertEqual(skills_config.SKILL_CONFIGS['move_to'], ('aiworker_robot.skills.goto', 'move_to'))
 
     @unittest.skipUnless(HAVE_ROBOT_AGENT, 'needs robot_agent')
-    def test_the_adapter_skips_moveto_and_binds_place_with_the_place_name(self):
+    def test_the_adapter_binds_moveto_and_place_with_the_place_name(self):
         from aiworker_robot.configs.adapter import Adapter
         adapter = Adapter()
-        self.assertIsNone(adapter.bind({'action': 'MoveTo', 'object': 'left bench spot'}))  # None = skipped
+        self.assertEqual(adapter.bind({'action': 'MoveTo', 'object': 'left bench spot'}),
+                         ('move_to', {'inputs': 'left bench spot'}))
         self.assertEqual(adapter.bind({'action': 'Place', 'object': 'left bench spot'}),
                          ('place', {'inputs': 'left bench spot'}))
 
@@ -117,10 +123,38 @@ class PlanningWithPlacesTest(unittest.TestCase):
         self.assertIn('MoveTo', RobotView.load('aiworker_robot').plan_actions)
 
 
+class MoveToTest(unittest.TestCase):
+    """move_to: arrive at a declared place. The robot has no base, so nothing is sent to the robot."""
+
+    def setUp(self):
+        patch = mock.patch.object(_places, 'declared', return_value=tasks.ENV)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_a_declared_place_is_arrived_at_without_moving_anything(self):
+        out = move_to(inputs='left bench spot')  # offline_guard: a call to the robot would be refused and fail this
+        self.assertTrue(out['isdone'], out)
+        self.assertEqual(out['place'], 'left bench spot')
+        self.assertEqual(out['point'], point_of('left bench spot'))
+        self.assertIn('nothing moved', out['msg'])
+
+    def test_an_alias_and_an_article_name_the_place(self):
+        self.assertEqual(move_to(inputs='the mat')['place'], 'green mat')
+
+    def test_an_unknown_place_is_absent(self):
+        out = move_to(inputs='shelf')
+        self.assertFalse(out['isdone'], out)
+        self.assertEqual(out['code'], 'absent')
+        self.assertIn('left bench spot', out['msg'])  # it says which places there are
+
+    def test_no_name_is_refused(self):
+        self.assertFalse(move_to(inputs=None)['isdone'])
+        self.assertFalse(move_to(inputs='  ')['isdone'])
+
+
 @unittest.skipUnless(HAVE_ROBOT_AGENT, 'needs robot_agent')
-class DirectPlansAfterTheNoOpMoveToTest(unittest.TestCase):
-    """The button `place left spot` (a direct plan with x,y,z) must be judged as before; a direct plan that names an
-    object or a place now needs the MoveTo that a direct plan cannot say (the price of the declared no-op, see CHANGELOG)."""
+class DirectPlansWithMoveToTest(unittest.TestCase):
+    """What POST /plan/check says of direct plans on this robot (before: place::<name> was 'unchecked')."""
 
     def check(self, last_line):
         import tempfile
@@ -140,8 +174,9 @@ class DirectPlansAfterTheNoOpMoveToTest(unittest.TestCase):
     def test_the_place_button_with_coordinates_has_no_problem(self):
         self.assertEqual(self.check('place::0.68,0.32,0.74')['problems'], [])
 
-    def test_the_planner_lists_a_declared_place_a_direct_plan_names(self):
-        self.assertEqual(self.check('place::left bench spot')['places'], ['left bench spot'])
+    def test_move_to_then_place_at_a_declared_place_is_judged_ok(self):
+        out = self.check('move_to::left bench spot\nplace::left bench spot')
+        self.assertEqual((out['problems'], out['places']), ([], ['left bench spot']), out)
 
 
 class FindPlaceTest(unittest.TestCase):

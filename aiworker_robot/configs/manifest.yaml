@@ -241,6 +241,24 @@ skills:
     errors: [unreachable, blocked, hw_fault, timeout, software]
     version: "1.0"
 
+  # MoveTo of a robot with no base: it names a place of the site and nothing moves (skills/goto.py); `arrived` is then
+  # the place, which robot_agent's run guard wants before a Place at a place (ENV, configs/tasks.py).
+  - name: move_to
+    action: MoveTo
+    description: "Arrive at a named place of the site (ENV). This robot has no base: nothing moves, the arms reach it from where it stands."
+    params:
+      type: object
+      properties:
+        inputs: {type: string, description: "a place of the site, e.g. 'left bench spot'"}
+      required: [inputs]
+    pre: []
+    hold: []
+    effects: ["arrived(?inputs)"]
+    verify: [{kind: symbolic}]
+    interruptible: true
+    errors: [absent, software]
+    version: "1.0"
+
   - name: init_arm
     action: InitArm
     description: "Arms, lift and head to the ready pose, grippers open. Refused while a gripper holds something."

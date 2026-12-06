@@ -16,6 +16,7 @@ SKILL_CONFIGS = {
     'dlift': ('aiworker_robot.skills.lift', 'dlift'),
     'moveh': ('aiworker_robot.skills.head', 'moveh'),
     'init_arm': ('aiworker_robot.skills.init', 'init_arm'),
+    'move_to': ('aiworker_robot.skills.goto', 'move_to'),  # MoveTo of a robot with no base: names a place, moves nothing
     'find': ('aiworker_robot.skills.find', 'find'),  # vision by the detector AI card
     'pick': ('aiworker_robot.skills.pick', 'pick'),
     'place': ('aiworker_robot.skills.pick', 'place'),

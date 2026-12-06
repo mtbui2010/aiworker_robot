@@ -23,7 +23,7 @@ AI_CARDS = {
 # object on it. Each entry says where its numbers come from: `source` (file:line) or `assumed: True`. `reach` says which
 # hand can put something down there (an offline kinematic check, docs/pick_place.md "Named places"); the items start on
 # the left side, so pick takes them with the left hand. No `search: False` on purpose: with it the planner, which has
-# just looked at the items (a stale `found`), left the Find and Pick of the first item out (3 runs, 3 probes, PILOT.md).
+# just looked at the items (a stale `found`), left the Find and Pick of the first item out (2 runs, 3 probes; PILOT.md).
 _STANDS_AT_ORIGIN = {'x': 0.0, 'y': 0.0, 'rz': 0}
 ENV = {
     'green mat': {
