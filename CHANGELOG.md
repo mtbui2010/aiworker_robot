@@ -16,7 +16,8 @@
 - `centre bench spot` is at y 0.05, not 0.00: `pick` takes the hand by the sign of y, so an item put at y 0.00 was picked
   again with the right hand, which cannot reach the left spot (found by a skill-level walk of the two tasks).
 - The places stay in the search (no `search: false`): with it the planner dropped the Find and Pick of the first item.
-- Two existing tests list the skill set (`test_robot_pack.py`, `test_manipulation_pack.py`): `move_to` was added to them.
+- Three existing tests list the skill set (`test_robot_pack.py` twice, `test_manipulation_pack.py`, `test_serve.py`): `move_to`
+  was added to each list.
 
 ## share-make: shared make plumbing and script verbs (needs robot_body `share-make`)
 - Release file, port question, card lines and `run_scene.sh` verbs come from robot_body; same dry runs and cards

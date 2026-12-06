@@ -122,7 +122,7 @@ class ServeTest(unittest.TestCase):
     def test_skills_lists_the_two_skills(self):
         listed = {s['name'] for s in get(self.base + '/skills')}
         # warmup_servers is the core's own skill: robot_agent lists it for every robot
-        self.assertEqual(listed, {'warmup_servers', 'scene_info', 'look', 'arm_joints', 'arm_pose', 'movej', 'movel', 'movet', 'grip', 'lift', 'dlift', 'moveh', 'init_arm', 'find', 'pick', 'place', 'grasp_succeed'})
+        self.assertEqual(listed, {'warmup_servers', 'scene_info', 'look', 'arm_joints', 'arm_pose', 'movej', 'movel', 'movet', 'grip', 'lift', 'dlift', 'moveh', 'init_arm', 'move_to', 'find', 'pick', 'place', 'grasp_succeed'})
 
     def test_connects_lists_the_four_cameras(self):
         names = {c['name'] for c in get(self.base + '/connects')}
