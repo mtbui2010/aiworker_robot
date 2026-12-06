@@ -9,8 +9,11 @@ SKILL_MAP = {  # abstract action -> skill name; the manifest wins when it names 
     'Place': 'place',
     'Verify': 'grasp_succeed',
 }
-NOOP_ACTIONS = set()  # no action is skipped silently
-SUPPORTED_ACTIONS = set(SKILL_MAP)
+# The planner puts a MoveTo before every Place at a named place (the action model: a Place needs the robot there). This
+# robot has no base (robot.yaml: welded to the world, the arms reach from where it stands), so the step is declared a
+# no-op: the plan may hold it, the run skips it. assumed: our reading of what the gate needs, found on a run on :8262.
+NOOP_ACTIONS = {'MoveTo'}
+SUPPORTED_ACTIONS = set(SKILL_MAP) | NOOP_ACTIONS
 
 # The objects a vision `find` knows: asked name (lower case; 'pick_cube' counts as 'cube') -> what the detector is asked
 # for and the key of the object's size and grasp data (configs/grasp.json). A name not here is an error, never guessed.

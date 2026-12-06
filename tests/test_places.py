@@ -88,6 +88,60 @@ class DeclaredPlacesTest(unittest.TestCase):
             self.assertEqual(manifest_of(view, tasks.ENV, 'aiworker_sim')['places'], list(tasks.ENV))
 
 
+class PlanningWithPlacesTest(unittest.TestCase):
+    """What the planner needs besides the names: the search leaves the spots alone, and a MoveTo the arm does not need
+    is a declared no-op (a run on :8262 showed both: 'the cube is at green mat', 'the robot has no action MoveTo')."""
+
+    def test_the_search_never_looks_for_an_item_at_a_place(self):
+        for key, entry in tasks.ENV.items():
+            self.assertIs(entry.get('search'), False, key)  # robot_agent docs/env.md: a place the search never looks at
+
+    def test_moveto_is_a_declared_no_op_of_the_robot_without_a_base(self):
+        self.assertEqual(sage_namemap.NOOP_ACTIONS, {'MoveTo'})
+        self.assertIn('MoveTo', sage_namemap.SUPPORTED_ACTIONS)
+        self.assertNotIn('MoveTo', sage_namemap.SKILL_MAP)  # no skill moves anything
+
+    @unittest.skipUnless(HAVE_ROBOT_AGENT, 'needs robot_agent')
+    def test_the_adapter_skips_moveto_and_binds_place_with_the_place_name(self):
+        from aiworker_robot.configs.adapter import Adapter
+        adapter = Adapter()
+        self.assertIsNone(adapter.bind({'action': 'MoveTo', 'object': 'left bench spot'}))  # None = skipped
+        self.assertEqual(adapter.bind({'action': 'Place', 'object': 'left bench spot'}),
+                         ('place', {'inputs': 'left bench spot'}))
+
+    @unittest.skipUnless(HAVE_ROBOT_AGENT, 'needs robot_agent')
+    def test_the_robot_may_plan_a_moveto_so_the_gate_accepts_it(self):
+        from robot_agent.core.planning.robot import RobotView
+        self.assertIn('MoveTo', RobotView.load('aiworker_robot').plan_actions)
+
+
+@unittest.skipUnless(HAVE_ROBOT_AGENT, 'needs robot_agent')
+class DirectPlansAfterTheNoOpMoveToTest(unittest.TestCase):
+    """The button `place left spot` (a direct plan with x,y,z) must be judged as before; a direct plan that names an
+    object or a place now needs the MoveTo that a direct plan cannot say (the price of the declared no-op, see CHANGELOG)."""
+
+    def check(self, last_line):
+        import tempfile
+        from robot_agent.core.planning.plan_check import CheckRobot, check_plan
+        from robot_agent.core.planning.robot import RobotView
+        from robot_agent.core.skill_registry import SkillRegistry
+
+        from aiworker_robot.configs.skills_config import SKILL_CONFIGS
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        registry = SkillRegistry(folder.name)
+        for name in SKILL_CONFIGS:
+            registry.register_internal(name, 'no.such.module')  # a check never runs a skill
+        robot = CheckRobot(view=RobotView.load('aiworker_robot'), find_skill=registry.get)
+        return check_plan('find::cube\npick::cube\n' + last_line, robot)
+
+    def test_the_place_button_with_coordinates_has_no_problem(self):
+        self.assertEqual(self.check('place::0.68,0.32,0.74')['problems'], [])
+
+    def test_the_planner_lists_a_declared_place_a_direct_plan_names(self):
+        self.assertEqual(self.check('place::left bench spot')['places'], ['left bench spot'])
+
+
 class FindPlaceTest(unittest.TestCase):
     def test_a_key_an_alias_and_the_words_around_them_name_a_place(self):
         env = {'green mat': {'aliases': ['Mat'], 'point': {'x': 1, 'y': 2, 'z': 3}}}
