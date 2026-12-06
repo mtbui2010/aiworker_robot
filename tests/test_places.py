@@ -89,12 +89,14 @@ class DeclaredPlacesTest(unittest.TestCase):
 
 
 class PlanningWithPlacesTest(unittest.TestCase):
-    """What the planner needs besides the names: the search leaves the spots alone, and a MoveTo the arm does not need
+    """What the planner needs besides the names: the places stay in the search, and a MoveTo the arm does not need
     is a declared no-op (a run on :8262 showed both: 'the cube is at green mat', 'the robot has no action MoveTo')."""
 
-    def test_the_search_never_looks_for_an_item_at_a_place(self):
+    def test_the_places_stay_in_the_search(self):
+        # `search: False` (robot_agent docs/env.md) was tried and made the planner drop the Find and Pick of the first
+        # item when the understand step had left another item as `found`: the plan then did not achieve the goal
         for key, entry in tasks.ENV.items():
-            self.assertIs(entry.get('search'), False, key)  # robot_agent docs/env.md: a place the search never looks at
+            self.assertNotIn('search', entry, key)
 
     def test_moveto_is_a_declared_no_op_of_the_robot_without_a_base(self):
         self.assertEqual(sage_namemap.NOOP_ACTIONS, {'MoveTo'})
