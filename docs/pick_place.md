@@ -15,7 +15,26 @@ Needs the scene server with `MOTION=1` (docs/motion_sim.md).
 - `place::inputs=cube>>cylinder` or `place::inputs=0.65,0.15,0.74`: needs a full hand. `x,y,z` = where the centre of
   the object should end up; an object name = on top of it. `object>>` names what is held; place never picks it up.
   The release height follows where the held object is seen to hang, when that is near the aimed grasp.
+- `place::inputs=cube>>left bench spot`: a place the site declares (`ENV` in `configs/tasks.py`, "Named places" below):
+  the held object ends standing on that surface.
 - Numbers and their sources: `aiworker_robot/configs/grasp.json` (object sizes follow the scene files).
+
+## Named places (`ENV`, workbench scene)
+The planner reads `ENV` as the robot's map; with no entry every `on <object> -> <place>` goal is refused ("not a place").
+Each entry: `loc` (the robot stands at the origin: no base), `surface: true`, `point` {x, y, z} in the base frame (z = the
+height of the surface the object stands on), `source` (file:line) or `assumed: true`, and `reach`.
+
+| place | point (x, y, z) | where from | reach (offline check, below) |
+|---|---|---|---|
+| `green mat` (aliases mat, target mat) | 0.80, -0.25, 0.722 | `sim/scenes/workbench_pick_place.xml:19` (top face) | right hand only; the items start on the left, so pick takes them with the left hand |
+| `left bench spot` | 0.68, 0.32, 0.72 | x, y: `configs/buttons.json:48` (button `place_left`); z: bench top, scene :10-11 | left hand |
+| `centre bench spot` | 0.62, 0.00, 0.72 | assumed (between the hands, 0.15 m from the nearest item); z: bench top | both hands |
+
+Offline reach check (a throwaway script in this process, no running scene touched: the two straight lines of `place`, above
+then down, from the pick stance, each hand, tool pitch 0 / 30 / 45 / 60 / 75 deg, release tool point at z 0.75-0.80): the left
+hand reaches y >= about -0.05 at x <= 0.75; the right hand y <= about 0.05; nothing at x 0.85; the mat only with the right hand
+at pitch 75. It is a check of the kinematics, not a placement: a place at a spot has to be run to be known.
+`place` ends with `unreachable` and the object still in the hand when a hand cannot get there.
 
 ## find: the camera and the `detector` card
 

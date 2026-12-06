@@ -17,6 +17,38 @@ AI_CARDS = {
                  'servers': [{'url': 'http://127.0.0.1:11435', 'model': 'grounded-sam'}]},
 }
 
+# The named places of the workbench scene (workbench_pick_place), the destinations of "put the cube on the green mat"
+# (robot_agent docs/env.md). The robot has no base: `loc` is where it stands, always the origin (docs/scenes.md), and
+# `point` is the spot in the base frame: x, y on the surface and z = the height of that surface; `place` stands the held
+# object on it. Each entry says where its numbers come from: `source` (file:line) or `assumed: True`. `reach` says which
+# hand can put something down there (an offline kinematic check, docs/pick_place.md "Named places"); the items start
+# on the left side, so pick takes them with the left hand.
+_STANDS_AT_ORIGIN = {'x': 0.0, 'y': 0.0, 'rz': 0}
+ENV = {
+    'green mat': {
+        'aliases': ['mat', 'target mat'],
+        'loc': dict(_STANDS_AT_ORIGIN), 'surface': True,
+        'point': {'x': 0.8, 'y': -0.25, 'z': 0.722},
+        'source': 'sim/scenes/workbench_pick_place.xml:19 (target_mat pos 0.8 -0.25 0.721, half height 0.001: top 0.722)',
+        'reach': 'right hand only (offline check, pitch 75 deg); the left hand, which takes the items, cannot reach it',
+    },
+    'left bench spot': {
+        'aliases': ['left spot'],
+        'loc': dict(_STANDS_AT_ORIGIN), 'surface': True,
+        'point': {'x': 0.68, 'y': 0.32, 'z': 0.72},
+        'source': ('x, y: configs/buttons.json:48 (button place_left, 0.68 0.32, chosen by hand beside the cube start, '
+                   'not measured again); z: bench top, sim/scenes/workbench_pick_place.xml:10-11 (0.70 + 0.02)'),
+        'reach': 'left hand (offline check, pitches 45 60 75 deg)',
+    },
+    'centre bench spot': {
+        'aliases': ['centre spot', 'middle bench spot'],
+        'loc': dict(_STANDS_AT_ORIGIN), 'surface': True,
+        'point': {'x': 0.62, 'y': 0.0, 'z': 0.72},
+        'assumed': True,  # x, y chosen by us between the two hands, 0.15 m from the nearest item; z: bench top (scene :10-11)
+        'reach': 'both hands (offline check, pitches 30 45 60 75 deg)',
+    },
+}
+
 # What a vision `find` does and counts as seen (docs/pick_place.md, "find"). Only the two thresholds are required: an
 # entry left out switches that step off. assumed: measured with grounded-sam in the MuJoCo sim only, not on a robot
 FIND_CONFIGS = {

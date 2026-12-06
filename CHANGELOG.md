@@ -1,5 +1,13 @@
 # Changelog
 
+## places: named places for the workbench (declared data, no core change)
+- `configs/tasks.py` declares `ENV`: `green mat`, `left bench spot`, `centre bench spot`, each with a `point` {x, y, z}
+  (z = the height of the surface), `loc` at the origin (the robot has no base), and its `source` (file:line) or
+  `assumed: True`, plus `reach` (which hand reaches it, from an offline kinematic check).
+- The manifest now lists them (`places`), so the plan gate no longer refuses `on <object> -> <place>` as "not a place".
+- `place` accepts a declared place name (`place::cube>>left bench spot`): the held object stands on that surface
+  (`skills/_places.py`). Object names and `x,y,z` work as before. Tests first: `tests/test_places.py`.
+
 ## share-make: shared make plumbing and script verbs (needs robot_body `share-make`)
 - Release file, port question, card lines and `run_scene.sh` verbs come from robot_body; same dry runs and cards
   as before. An older robot_body is refused (no `mk/repo.mk`).

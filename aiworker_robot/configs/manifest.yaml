@@ -298,7 +298,7 @@ skills:
     params:
       type: object
       properties:
-        inputs: {type: string, description: "'target' or 'object>>target'; target = object name or x,y,z"}
+        inputs: {type: string, description: "'target' or 'object>>target'; target = object name, a declared place (ENV) or x,y,z"}
         arm: {type: string, default: auto}
         approach: {type: number, default: 0.1}
       required: [inputs]

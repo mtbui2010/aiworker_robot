@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from robot_body.skill.stop import MAY_MOVE_ON_CODES, STOP_CODES
 
-from aiworker_robot.skills import _grasp, _robot_data, _stance, _vision
+from aiworker_robot.skills import _grasp, _places, _robot_data, _stance, _vision
 from aiworker_robot.skills._common import fail, skill
 from aiworker_robot.skills._motion_client import MotionError
 from aiworker_robot.skills.find import body_of_held, find
@@ -333,6 +333,9 @@ def _release_point(target, obj_body, held_body, hang, data):
     bottom, offset = _grasp.held_size(held_body, data)
     offset = offset if hang is None else hang  # what is seen beats what pick aimed for
     clearance = data['clearance_m']
+    spot = _places.find(target) if isinstance(target, str) else None  # a place the site declares (ENV)
+    if spot is not None:  # stand the held object on the place: its centre is its half height above the surface
+        target = _places.centre_on(spot, bottom)
     if isinstance(target, list):  # x,y,z = where the centre of the held object should end up
         return _raised(target, offset + clearance), target
     found = _locate(target)
@@ -405,9 +408,10 @@ def _place(inputs, arm, approach):
 
 @skill
 def place(node=None, inputs=None, arm='auto', approach=0.10):
-    """Put the held object down: inputs = 'target' or 'object>>target'; target = an object name or 'x,y,z'.
+    """Put the held object down: inputs = 'target' or 'object>>target'; target = an object name, a place of ENV or 'x,y,z'.
 
-    'x,y,z' is where the centre of the held object should end up; an object name means on top of it. 'object>>' only
+    'x,y,z' is where the centre of the held object should end up; an object name means on top of it; a place of ENV
+    (configs/tasks.py: green mat, left bench spot ...) means standing on that surface. 'object>>' only
     says what is being held (it sets the release height); place does not pick it up first.
     """
     return _result('place', lambda: _place(inputs, arm, approach))
