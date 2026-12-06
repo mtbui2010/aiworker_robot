@@ -13,6 +13,8 @@
   refused the Place ("the robot is at None"). Direct plans: `move_to::left bench spot` then `place::left bench spot` is
   judged ok; `place::<object or place>` alone is now judged "needs a MoveTo" (it was "unchecked"); `place::x,y,z` (the
   button) is judged as before.
+- `centre bench spot` is at y 0.05, not 0.00: `pick` takes the hand by the sign of y, so an item put at y 0.00 was picked
+  again with the right hand, which cannot reach the left spot (found by a skill-level walk of the two tasks).
 - The places stay in the search (no `search: false`): with it the planner dropped the Find and Pick of the first item.
 - Two existing tests list the skill set (`test_robot_pack.py`, `test_manipulation_pack.py`): `move_to` was added to them.
 

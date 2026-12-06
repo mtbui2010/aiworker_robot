@@ -44,8 +44,8 @@ ENV = {
     'centre bench spot': {
         'aliases': ['centre spot', 'middle bench spot'],
         'loc': dict(_STANDS_AT_ORIGIN), 'surface': True,
-        'point': {'x': 0.62, 'y': 0.0, 'z': 0.72},
-        'assumed': True,  # x, y chosen by us between the two hands, 0.15 m from the nearest item; z: bench top (scene :10-11)
+        'point': {'x': 0.62, 'y': 0.05, 'z': 0.72},  # y > 0: pick takes an item here with the left hand (side_of)
+        'assumed': True,  # x, y chosen by us near the middle, 0.13 m from the nearest item; z: bench top (scene :10-11)
         'reach': 'both hands (offline check, pitches 30 45 60 75 deg)',
     },
 }

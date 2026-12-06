@@ -11,7 +11,7 @@ from unittest import mock
 from fake_arm import HOLD_RAD, FakeArm
 
 from aiworker_robot.configs import sage_namemap, skills_config, tasks
-from aiworker_robot.skills import _places
+from aiworker_robot.skills import _grasp, _places
 from aiworker_robot.skills import pick as pick_module
 from aiworker_robot.skills.goto import move_to
 from aiworker_robot.skills.pick import place
@@ -72,6 +72,12 @@ class DeclaredPlacesTest(unittest.TestCase):
             self.assertLess(abs(y - by), hy - 0.05, key)
             for body, (ix, iy, _) in ITEMS.items():  # 0.08 = two objects of 0.03 half width and a finger's room
                 self.assertGreater(math.dist((x, y), (ix, iy)), 0.08, '%s too near %s' % (key, body))
+
+    def test_an_item_put_on_a_bench_spot_is_picked_again_with_the_hand_that_put_it_there(self):
+        # pick chooses the hand by the sign of y (_grasp.side_of); the items start on the left (y > 0) and the left
+        # hand puts them down: at y = 0.00 the second pick took the right hand, which cannot reach the other spot
+        for key in ('left bench spot', 'centre bench spot'):
+            self.assertEqual(_grasp.side_of(point_of(key)), 'left', key)
 
     def test_no_place_is_named_like_an_object_the_vision_knows(self):
         names = {name.lower() for key, entry in tasks.ENV.items() for name in [key, *entry.get('aliases', [])]}
