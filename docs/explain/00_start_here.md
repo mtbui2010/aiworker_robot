@@ -6,9 +6,9 @@
 
 <sub>*This is the **practice** repo: every page teaches you to **do** something. This page is the map. It tells you what exists, where it is, and what you will see when you run it. Each step adds only **one** new idea.*</sub>
 
-Hình vẽ bằng tiếng Anh. Mỗi đoạn viết hai lần: tiếng Việt trước, rồi tiếng Anh (chữ nhỏ, nghiêng). Trang ghi "planned" (dự kiến) là chưa có, nên chưa có link.
+Hình vẽ bằng tiếng Anh. Mỗi đoạn viết hai lần: tiếng Việt trước, rồi tiếng Anh (chữ nhỏ, nghiêng). Mọi trang của loạt này đã có và được liên kết; trang nào còn ghi "planned" (dự kiến) là chưa có, nên chưa có link.
 
-<sub>*Figures are in English. Every paragraph is written twice: Vietnamese first, then English (smaller, italic). A page marked "planned" does not exist yet, so it has no link.*</sub>
+<sub>*Figures are in English. Every paragraph is written twice: Vietnamese first, then English (smaller, italic). Every page of this series exists and is linked; a page still marked "planned" does not exist yet, so it has no link.*</sub>
 
 | Bước<br><sub>*Step*</sub> | Câu hỏi<br><sub>*Question*</sub> |
 |---|---|
@@ -19,6 +19,42 @@ Hình vẽ bằng tiếng Anh. Mỗi đoạn viết hai lần: tiếng Việt tr
 | [5](#5-thừa-hưởng-từ-đâu--what-it-inherits) | Cái gì mượn từ repo khác?<br><sub>*What is borrowed from other repos?*</sub> |
 | [6](#6-bạn-phải-thấy--you-should-see) | Chạy thử một lệnh, thấy gì?<br><sub>*Run one command: what do you see?*</sub> |
 | [7](#7-nhìn-lại--looking-back) | Nhớ được gì?<br><sub>*What should you remember?*</sub> |
+
+## Các trang của loạt này / The pages of this series
+
+Bảng dưới liệt kê mọi trang, theo thứ tự số, mỗi trang một dòng lấy từ phần mở đầu của chính nó. Chọn lộ trình ở bảng kế tiếp.
+
+<sub>*The table lists every page in number order, one line each taken from the page's own opening. Pick a path in the next table.*</sub>
+
+| Trang<br><sub>*Page*</sub> | Một dòng<br><sub>*One line*</sub> |
+|---|---|
+| [00](00_start_here.md) | Bản đồ cả repo (trang này).<br><sub>*The map of the whole repo (this page).*</sub> |
+| [01](01_run_it.md) | Ba lệnh `make install`, `make run`, `make terminate-mujoco` và cách đọc dòng cuối mà lệnh thứ hai in ra.<br><sub>*Three commands and how to read the last line the second one prints.*</sub> |
+| [10](10_anatomy_of_a_skill.md) | Mở một kỹ năng (`grip`) ra: khai báo, tham số, kết quả, mã lỗi, test trên máy chủ giả.<br><sub>*Open one skill (`grip`): declaration, arguments, result, failure code, a test on a fake server.*</sub> |
+| [11](11_write_your_first_skill.md) | Bài tập: thêm kỹ năng đầu tiên (kể tên các chỗ đặt đồ), từ tệp trống đến gọi qua API và có test.<br><sub>*Exercise: add your first skill (tell the place names), from an empty file to an API call and a guarding test.*</sub> |
+| [12](12_motion_and_scene.md) | Lệnh `movel dz=-0.1` đi qua kỹ năng, client và cửa HTTP tới máy chủ cảnh; chạy trên robot giả.<br><sub>*How `movel dz=-0.1` travels through skill, client and HTTP door to the scene server, on a fake robot.*</sub> |
+| [13](13_find.md) | Chạy và đọc một lần `find` với bộ nhận dạng giả: vì sao khung nhãn "red cube" vẫn có thể bị từ chối.<br><sub>*Run and read one `find` with a fake detector: why a box labelled "red cube" can still be refused.*</sub> |
+| [14](14_pick_and_place.md) | Chạy và đọc `pick` và `place` trên tay giả; dự đoán viết trước mỗi ca.<br><sub>*Run and read `pick` and `place` on a fake arm; the prediction is written before each case.*</sub> |
+| [20](20_config_and_cards.md) | Cấu hình chung, cấu hình riêng từng nơi (site) và thẻ AI: dựng nơi thứ hai, đổi một số.<br><sub>*Common and site config and the AI cards: set up a second site, change one number.*</sub> |
+| [21](21_robot_profile.md) | Hồ sơ robot: mỗi con số đến từ đâu (`sourced` hay `assumed`) và tin đến đâu.<br><sub>*The robot profile: where each number comes from (`sourced` or `assumed`) and how far to trust it.*</sub> |
+| [30](30_sim_overview.md) | Mô phỏng: `make run SIM=...` bật chương trình nào, ở container nào, venv nào, cổng nào.<br><sub>*The sim: which programs `make run SIM=...` starts, in which container, venv and port.*</sub> |
+| [31](31_scenes_and_assets.md) | Bài tập: thêm một quả bóng vào cảnh bằng một lần sửa tệp, rồi thấy nó ở danh sách vật, test và manifest.<br><sub>*Exercise: add a ball to a scene with one file edit, then see it in the object list, a test and the manifest.*</sub> |
+| [32](32_mujoco_driver_and_cameras.md) | Chạy robot mô phỏng trong tiến trình Python, lấy một ảnh camera đầu và xem ảnh được gửi đi thế nào.<br><sub>*Run a simulated robot in your own Python process, take a head-camera picture and see how it is sent.*</sub> |
+| [33](33_isaac_path.md) | Dựng driver Isaac trên thế giới giả và thấy nó từ chối khi cảnh Isaac lệch cảnh MuJoCo; phần cần Isaac thật ghi "chưa chạy".<br><sub>*Build the Isaac driver on a fake world and watch it refuse when the scene drifts; what needs real Isaac is marked not run.*</sub> |
+| [34](34_tests_fakes_live.md) | Vì sao test không chạm sim thật: robot giả, máy dò giả, rào chắn, bài thử sống; cố ý làm hỏng một test.<br><sub>*Why tests never touch a real sim: fake arm, fake detector, the guard, the live smoke; break a test on purpose.*</sub> |
+
+## Lộ trình đọc / Reading paths
+
+Bốn kiểu người đọc. Đọc theo thứ tự trong cột giữa: mỗi trang giả định các trang đứng trước nó.
+
+<sub>*Four kinds of reader. Read in the order of the middle column: each page assumes the pages before it.*</sub>
+
+| Bạn là<br><sub>*You are*</sub> | Thứ tự<br><sub>*Order*</sub> | Vì sao thứ tự này<br><sub>*Why this order*</sub> |
+|---|---|---|
+| Người học: làm các bài tập<br><sub>*Learner: do the exercises*</sub> | [01](01_run_it.md), [11](11_write_your_first_skill.md), [31](31_scenes_and_assets.md) | Chạy được repo, rồi hai bài tập: thêm một kỹ năng, thêm một vật vào cảnh. Nên đọc trang này trước và [10](10_anatomy_of_a_skill.md) trước bài 11 nếu chưa biết một kỹ năng gồm những mảnh nào.<br><sub>*Run the repo, then two exercises: add a skill, add an object to a scene. Read this page first, and [10](10_anatomy_of_a_skill.md) before 11 if you do not yet know the parts of a skill.*</sub> |
+| Người viết kỹ năng<br><sub>*Skill author*</sub> | [10](10_anatomy_of_a_skill.md), [11](11_write_your_first_skill.md), [12](12_motion_and_scene.md), [13](13_find.md), [14](14_pick_and_place.md) | Từ một kỹ năng đơn, tới viết kỹ năng mới, tới đường chuyển động, rồi hai kỹ năng ghép (`find`, rồi `pick` và `place`, vốn dùng `find`).<br><sub>*From one skill, to writing a new one, to the motion road, then the composite skills (`find`, then `pick` and `place`, which use `find`).*</sub> |
+| Người làm mô phỏng<br><sub>*Simulator person*</sub> | [30](30_sim_overview.md), [31](31_scenes_and_assets.md), [32](32_mujoco_driver_and_cameras.md), [33](33_isaac_path.md), [34](34_tests_fakes_live.md) | Ai chạy trong container nào, rồi cảnh, driver và camera, đường Isaac, cuối cùng cách test tránh chạm sim thật.<br><sub>*Who runs in which container, then scenes, driver and cameras, the Isaac path, and last how tests avoid the real sim.*</sub> |
+| Người vận hành cấu hình và thẻ<br><sub>*Operator of config and cards*</sub> | [20](20_config_and_cards.md), [21](21_robot_profile.md) | Cấu hình và thẻ AI trước, rồi hồ sơ robot mà cấu hình dựa vào.<br><sub>*Config and AI cards first, then the robot profile the config relies on.*</sub> |
 
 ## Trước khi bắt đầu: ba từ cần biết / Before you start: three words
 
@@ -76,9 +112,9 @@ Hai số mặc định nằm trong code: API `8211` và scene `9011`. Makefile m
 
 ## 3. Mỗi thư mục một dòng / Every folder in one line
 
-Năm thư mục đáng biết. Cột cuối cho biết nơi đọc thêm; trang ghi "dự kiến" là chưa có.
+Năm thư mục đáng biết. Cột cuối cho biết nơi đọc thêm.
 
-<sub>*Five folders are worth knowing. The last column says where to read more; a page marked "planned" does not exist yet.*</sub>
+<sub>*Five folders are worth knowing. The last column says where to read more.*</sub>
 
 | Thư mục<br><sub>*Folder*</sub> | Một dòng<br><sub>*One line*</sub> | Đọc thêm<br><sub>*Read more*</sub> |
 |---|---|---|
@@ -86,7 +122,7 @@ Năm thư mục đáng biết. Cột cuối cho biết nơi đọc thêm; trang 
 | `sim/` | cảnh MuJoCo (`scenes/`), scene server (`scripts/`), docker, mô hình robot (`models.yaml`)<br><sub>*MuJoCo scenes (`scenes/`), the scene server (`scripts/`), docker, the robot models (`models.yaml`)*</sub> | [docs/scenes.md](../scenes.md), [docs/containers.md](../containers.md) |
 | `profile/` | hồ sơ `ffw_bg2.yaml`: khớp, giới hạn, mỗi số có `sourced` hoặc `assumed`<br><sub>*the profile `ffw_bg2.yaml`: joints, limits, each number marked `sourced` or `assumed`*</sub> | [docs/profiles.md](../profiles.md) |
 | `variants/` | ba biến thể robot; chỉ `ffw_bg2` chạy được, `ffw_sg2` và `ffw_sh5` là khung (skeleton)<br><sub>*three robot variants; only `ffw_bg2` runs, `ffw_sg2` and `ffw_sh5` are skeletons*</sub> | [docs/ROBOT_CARD.md](../ROBOT_CARD.md) |
-| `tests/` | 95 tệp `test_*.py`, chạy bằng `make test`; chặn cả việc chạm vào cổng đang chạy<br><sub>*95 `test_*.py` files, run by `make test`; they also block any touch of a running port*</sub> | dự kiến (trang bài tập đầu tiên)<br><sub>*planned (the first exercise page)*</sub> |
+| `tests/` | 95 tệp `test_*.py`, chạy bằng `make test`; chặn cả việc chạm vào cổng đang chạy<br><sub>*95 `test_*.py` files, run by `make test`; they also block any touch of a running port*</sub> | [34_tests_fakes_live.md](34_tests_fakes_live.md) |
 
 Còn ba thứ ở gốc repo: `robot.yaml` (khai báo duy nhất, mọi biến thể kế thừa từ đó), `Makefile` cùng `mk/` (các lệnh), và `docs/` (tài liệu tham khảo).
 
@@ -134,10 +170,10 @@ Gói robot mỏng vì mượn hai repo. `robot_agent` là **bộ não** (kế ho
 
 <sub>*The robot package is thin because it borrows from two repos. `robot_agent` is the **brain** (planning, running skills, the API, AI cards). `robot_body` is the **body** (joint limits, safety checks, the HTTP door, the `make run` commands). Both have their own explanation pages.*</sub>
 
-| Mượn gì<br><sub>*What is borrowed*</sub> | Từ đâu<br><sub>*From where*</sub> | Trang giải thích (dự kiến)<br><sub>*Explanation page (planned)*</sub> |
+| Mượn gì<br><sub>*What is borrowed*</sub> | Từ đâu<br><sub>*From where*</sub> | Trang giải thích<br><sub>*Explanation page*</sub> |
 |---|---|---|
-| API, vòng lặp kế hoạch, thẻ AI<br><sub>*the API, the planning loop, AI cards*</sub> | `robot_agent` | `robot_agent/docs/explain/00_start_here.md` (planned) |
-| hợp đồng `RobotAdapter` và `Manifest`<br><sub>*the `RobotAdapter` and `Manifest` contract*</sub> | `robot_agent` | `robot_agent/docs/explain/00_start_here.md` (planned) |
+| API, vòng lặp kế hoạch, thẻ AI<br><sub>*the API, the planning loop, AI cards*</sub> | `robot_agent` | `robot_agent/docs/explain/00_start_here.md`, `14_api_and_dashboard.md`, `22_ai_cards.md` |
+| hợp đồng `RobotAdapter` và `Manifest`<br><sub>*the `RobotAdapter` and `Manifest` contract*</sub> | `robot_agent` | `robot_agent/docs/explain/10_contract.md` |
 | hồ sơ robot, giới hạn khớp<br><sub>*the robot profile, joint limits*</sub> | `robot_body` | `robot_body/docs/explain/01_robot_profile.md` |
 | backend MuJoCo, kiểm an toàn, chốt dừng khẩn<br><sub>*the MuJoCo backend, safety checks, the emergency-stop latch*</sub> | `robot_body` | `robot_body/docs/explain/02_backend.md`, `31_code_safety.md` |
 | cửa HTTP, khởi động API, `make run` / `make terminate`<br><sub>*the HTTP door, API start-up, `make run` / `make terminate`*</sub> | `robot_body` | `robot_body/docs/explain/00_start_here.md` |
