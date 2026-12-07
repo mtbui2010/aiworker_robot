@@ -45,6 +45,16 @@ def latch_like_scene_server():
     shared.latch_like_service(client.health, _motion_client._estop)
 
 
+def attach_sim_bar(url):
+    """Give robot_agent the Sim bar's device agents (aiworker_robot/sim_agent.py); AIWORKER_SIM_BAR=off skips it."""
+    from robot_agent.state import current  # imported late, like create_app: after ROBOT_AGENT_ROS is set
+
+    from aiworker_robot import sim_agent
+    node = sim_agent.attach(current().dm, url)
+    if node is not None:
+        print('Sim bar agents %s -> %s/sim/command' % (', '.join(sorted(node.agents)), url.rstrip('/')), flush=True)
+
+
 def main(argv=None):
     args = parse_args(argv)
     kind = choose_camera_kind(args.camera_kind, rclpy_importable())
@@ -54,6 +64,7 @@ def main(argv=None):
                                    lambda run_dir: site.write_site(run_dir, kind=kind, url=url))
     from robot_agent.app_factory import create_app  # imported late: after ROBOT_AGENT_ROS is set
     app = shared.build_app(create_app, 'aiworker_robot', config_dir, site.SITE)
+    attach_sim_bar(url)  # the Map tab's Sim bar: POST /agent/sim_command/send
     latch_like_scene_server()  # before the first request is served
     print('aiworker_robot API on %s:%d, scene server expected on port %s, configs %s, cameras %s (ROS_DOMAIN_ID=%s)'
           % (args.host, args.port, urlsplit(url).port, config_dir, kind, os.environ.get('ROS_DOMAIN_ID', 'default')),
