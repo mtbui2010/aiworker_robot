@@ -69,9 +69,9 @@ ROBOTIS dùng ROS 2 Jazzy với `rmw_zenoh_cpp`, domain 30. Đường ngắn nh�
 
 <sub>*ROBOTIS uses ROS 2 Jazzy with `rmw_zenoh_cpp`, domain 30. The shortest path from the docs (inside the robot container): run `ros2 run rmw_zenoh_cpp rmw_zenohd`, then `ros2 launch ffw_bringup ffw_sg2_ai.launch.py` (follower, and the leader 30 s later); or start the follower first, then `ffw_lg2_leader_ai.launch.py`. Two modes must be told apart: we record only in **mode 1** (the leader's joint angles go straight to the follower); mode 2 (`relative_pose`, end-effector pose) takes its command from IK, so the `action` is no longer the leader's joint angles.*</sub>
 
-**Jazzy/Zenoh và recorder Humble.** `robot_teleop` hiện chạy trong container Humble với DDS (như kcare), nên nó sẽ **không thấy** các topic này nếu để nguyên. Hai cách: chạy recorder trong môi trường Jazzy với `RMW_IMPLEMENTATION=rmw_zenoh_cpp` và `ZENOH_CONFIG_OVERRIDE` đặt theo trang "external ROS 2 communication" của ROBOTIS; hoặc chạy ngay trong container của robot. Dùng chế độ chỉ-recorder của `scripts/teleop.sh` (không SpaceMouse, không MoveIt servo; xem `robot_teleop` `docs/usage.md` và `docs/raw_data.md`, tên lệnh chốt ở nhánh `rec2`). Chưa chạy trên robot thật và chưa thử Jazzy/Zenoh.
+**Jazzy/Zenoh và recorder Humble.** `robot_teleop` hiện chạy trong container Humble với DDS (như kcare), nên nó sẽ **không thấy** các topic này nếu để nguyên. Hai cách: chạy recorder trong môi trường Jazzy với `RMW_IMPLEMENTATION=rmw_zenoh_cpp` và `ZENOH_CONFIG_OVERRIDE` đặt theo trang "external ROS 2 communication" của ROBOTIS; hoặc chạy ngay trong container của robot. Lệnh: `ROS_DISTRO_NAME=jazzy ROS_EXTRA_ENV="export RMW_IMPLEMENTATION=rmw_zenoh_cpp ..." PROFILE=ffw_sg2_pi05 scripts/teleop.sh up` (profile `profiles/ffw_sg2_pi05.yaml` không có phần servo nên chỉ recorder chạy: không SpaceMouse, không MoveIt servo; `scripts/teleop.sh plan` cho biết cái gì sẽ chạy; xem `robot_teleop` `docs/usage.md` mục "Two arms" và `docs/raw_data.md` mục "Two arms (ffw_sg2)"). Chưa chạy trên robot thật và chưa thử Jazzy/Zenoh.
 
-<sub>***Jazzy/Zenoh versus the Humble recorder.** robot_teleop today runs in a Humble container with DDS (like kcare), so left as it is it will **not see** these topics. Two ways: run the recorder in a Jazzy environment with `RMW_IMPLEMENTATION=rmw_zenoh_cpp` and `ZENOH_CONFIG_OVERRIDE` set per ROBOTIS' "external ROS 2 communication" page; or run it inside the robot's own container. Use the recorder-only mode of `scripts/teleop.sh` (no SpaceMouse, no MoveIt servo; see robot_teleop `docs/usage.md` and `docs/raw_data.md`; the command name is fixed on branch `rec2`). Not yet run on the real robot and Jazzy/Zenoh not tried.*</sub>
+<sub>***Jazzy/Zenoh versus the Humble recorder.** robot_teleop today runs in a Humble container with DDS (like kcare), so left as it is it will **not see** these topics. Two ways: run the recorder in a Jazzy environment with `RMW_IMPLEMENTATION=rmw_zenoh_cpp` and `ZENOH_CONFIG_OVERRIDE` set per ROBOTIS' "external ROS 2 communication" page; or run it inside the robot's own container. Command: `ROS_DISTRO_NAME=jazzy ROS_EXTRA_ENV="export RMW_IMPLEMENTATION=rmw_zenoh_cpp ..." PROFILE=ffw_sg2_pi05 scripts/teleop.sh up` (the profile `profiles/ffw_sg2_pi05.yaml` has no servo section, so only the recorder starts: no SpaceMouse, no MoveIt servo; `scripts/teleop.sh plan` shows what will run; see robot_teleop `docs/usage.md` section "Two arms" and `docs/raw_data.md` section "Two arms (ffw_sg2)"). Not yet run on the real robot and Jazzy/Zenoh not tried.*</sub>
 
 Bài kiểm "tổng kê topic" trước khi ghi (10 phút, có người đứng cạnh robot): `ros2 topic hz` và `ros2 topic echo --once` cho chín topic sau; **dừng lại** nếu thiếu topic leader.
 
@@ -103,29 +103,43 @@ Chưa chạy trên robot thật; các quy tắc dưới đây là quy tắc làm
 
 ## 6. Thẻ Leader trên bảng điều khiển / The Leader card on the dashboard
 
-Thẻ Leader (làm ở luồng E, kiểu giống chức năng SpaceMouse) hiện trong thanh Teleop của bảng điều khiển. Cách tiếp cận A: thẻ chỉ **theo dõi** và có nút Start/Stop; việc tay robot đi theo leader vẫn do ROBOTIS lo. Chưa chạy trên robot thật. Văn bản mô tả từng ô và việc cần làm khi đỏ sẽ chèn tại đây khi luồng E giao xong.
+Thẻ **Leader arms** nằm trong thanh remote control (bấm nút `⏺` cạnh các tab để hiện). Thẻ chỉ **theo dõi** tay leader; việc robot bắt chước tay leader do chính phần mềm của ROBOTIS làm. Thẻ không bao giờ gửi lệnh khớp.
 
-<sub>*The Leader card (built in stream E, in the style of the SpaceMouse function) appears in the dashboard's Teleop bar. Approach A: the card only **monitors** and has a Start/Stop button; the arms following the leader is still ROBOTIS'. Not yet run on the real robot. The text describing each field and what to do when red will be inserted here when stream E delivers it.*</sub>
+<sub>*The **Leader arms** card sits in the remote-control strip (press the `⏺` button next to the tabs). It only **watches** the leader; making the robot copy the leader is ROBOTIS' own software. The card never sends a joint command.*</sub>
 
-Tạm thời, ý nghĩa của các ô (theo thiết kế, chưa xác nhận trên giao diện thật) / Meanwhile, the fields as designed (not confirmed on the real UI):
+**Điều kiện để thẻ hiện:** hai phần. (1) Node `leader` của `robot_teleop` phải chạy: `ros2 launch robot_teleop leader.launch.py profile:=ffw_sg2_pi05` (đọc `profiles/ffw_sg2_pi05.leader.yaml`; khác với `profiles/ffw_sg2_pi05.yaml` là profile của recorder, xem mục 7). (2) Nhóm cấu hình `TELEOP` của aiworker phải có mục `{'name': 'leader', 'label': 'Leader arms'}` thì bảng điều khiển mới liệt kê chức năng này. **Mục này chưa được thêm** (cần chủ dự án quyết định merge); cho đến lúc đó thẻ không hiện.
 
-| Ô / Field | Ý nghĩa / Meaning |
-|---|---|
-| connected | có dữ liệu leader trong 1 giây gần nhất<br><sub>*leader data in the last second*</sub> |
-| rate_hz, input_age_s | tần số tin và độ cũ của tin cuối<br><sub>*message rate and age of the last message*</sub> |
-| teleop_on | suy ra từ việc topic thô có phát hay không<br><sub>*inferred from whether the raw topic is flowing*</sub> |
-| deviation (16 số) | lệch giữa leader và follower trên từng khớp (rad)<br><sub>*leader versus follower difference per joint, in rad*</sub> |
-| estopped | dừng khẩn cấp mềm đang giữ<br><sub>*the software emergency stop is latched*</sub> |
+<sub>*Two conditions for the card to appear. (1) The `robot_teleop` `leader` node must run: `ros2 launch robot_teleop leader.launch.py profile:=ffw_sg2_pi05` (it reads `profiles/ffw_sg2_pi05.leader.yaml`; the recorder's profile is the other file, `profiles/ffw_sg2_pi05.yaml`, section 7). (2) aiworker's `TELEOP` config group needs the entry `{'name': 'leader', 'label': 'Leader arms'}` so the dashboard lists the function. **That entry is not added yet** (it needs the owner's merge decision); until then the card does not show.*</sub>
 
-Nếu Start bị tắt vì "start_available: false", nghĩa là profile chưa khai báo dịch vụ START/STOP của ROBOTIS: bắt đầu bằng hai cò (mục 5).
+| Trường trên thẻ | Nghĩa là gì | Khi nó đỏ / xám thì làm gì |
+|---|---|---|
+| Chấm + chữ trạng thái | `connected` (xanh): có dữ liệu từ tay leader trong 1 giây qua. `no leader data` (xám): không có dữ liệu, thường vì teleop của ROBOTIS đang tắt (topic raw chỉ phát khi teleop bật). `high deviation` (vàng): có khớp lệch hơn 0.3 rad. `e-stopped` (đỏ): đang nhấn dừng khẩn mềm. `not running` (đỏ): node `leader` không chạy. | Xám: giữ cả hai cò súng của leader về phía trước 2 giây để bật teleop, hoặc bấm Start nếu thẻ cho phép. Đỏ `not running`: chạy `ros2 launch robot_teleop leader.launch.py`. |
+| `30 Hz` | Tốc độ tin nhắn của mỗi tay leader. Bình thường gần 30 Hz (xem ghi chú đo thật trong hướng dẫn). | Thấp hơn nhiều hoặc dao động: kiểm tra cáp USB của leader và tải CPU; đừng ghi episode. |
+| `age 0.03 s` | Tin nhắn mới nhất của leader cũ bao nhiêu giây. | Trên 0.5 s: dữ liệu bị đứng; dừng ghi, kiểm tra kết nối. |
+| 16 thanh nhỏ (2 nhóm 8) | Mỗi thanh = một khớp; độ cao = robot lệch bao xa so với tay leader (rad). Thanh đỏ = lệch hơn 0.3 rad; thanh đầy = 0.6 rad trở lên. Rê chuột vào thanh để xem tên khớp và giá trị. Thanh rỗng = chưa biết. | Đỏ ngay lúc vừa bật teleop là bình thường (robot đang đi tới tư thế của leader). Đỏ kéo dài: một khớp bị kẹt hoặc va chạm, hoặc leader lệch zero; dừng và gọi người phụ trách. Không ghi episode khi còn đỏ. |
+| `E-STOP latched` | Dừng khẩn mềm đang giữ. Không thể Start. | Xử lý nguyên nhân tại robot, rồi nhả dừng khẩn trên dashboard. Nút cứng trên robot vẫn là cách dừng chắc chắn nhất. |
+| Nút **Start / Stop** | Start = bảo hệ thống ROBOTIS bắt đầu cho robot theo leader (có người đứng cạnh robot). Stop = dừng. Nút bị mờ và có dòng chữ lý do bên cạnh khi không dùng được. | Mờ vì "no start / stop hook is set in the profile": profile chưa khai báo service Start/Stop, nên chỉ bật được bằng hai cò súng của leader (giữ 2 giây). Mờ vì "run is in flight": hủy run đang chạy trước. Mờ vì e-stop: xem hàng trên. |
 
-<sub>*If Start is disabled because of "start_available: false", the profile has no ROBOTIS START/STOP service configured: start with the two triggers (section 5).*</sub>
+<sub>*Card fields. Dot + word: `connected` (green: leader data in the last second), `no leader data` (gray: usually ROBOTIS teleop is off, since the raw topic only publishes while it is on), `high deviation` (amber: a joint is more than 0.3 rad away), `e-stopped` (red: the software e-stop is latched), `not running` (red: the `leader` node is not running). Gray: hold both leader triggers forward for 2 s, or press Start if the card allows it; red `not running`: run `ros2 launch robot_teleop leader.launch.py`. Rate: per leader arm, normally near 30 Hz; much lower or jumpy means check the leader's USB and the CPU load, and do not record. Age: how old the newest leader message is; over 0.5 s the data is stalled, stop recording. The 16 bars (two groups of 8): one per joint, height = how far the robot is from the leader (rad), red above 0.3 rad, full at 0.6 rad, tooltip = joint name and value, empty = unknown. Red right after switching on is normal (the robot is catching up); red that stays means a stuck joint, a collision or a leader zero offset: stop and call the person in charge, and do not record while red. `E-STOP latched`: no Start; fix the cause, clear the e-stop on the dashboard; the hard button stays the surest stop. Start / Stop: Start asks the ROBOTIS stack to start following (a person next to the robot); the button is dimmed with the reason written beside it: "no start / stop hook is set in the profile" (the profile names no Start/Stop service yet, so use both triggers for 2 s), "run is in flight" (cancel the run first), or the e-stop.*</sub>
+
+**Chưa chạy trên robot thật:** tên service Start/Stop của ROBOTIS chưa được xác nhận (nghiên cứu không tìm thấy), nên mặc định `start_service` và `stop_service` trong `profiles/ffw_sg2_pi05.leader.yaml` để trống và nút Start bị mờ (bắt đầu bằng hai cò, mục 5). Ngưỡng 0.3 rad là mặc định của giao diện, cần chỉnh sau khi đo độ lệch bình thường trên robot.
+
+<sub>***Not yet run on the real robot:** ROBOTIS' Start/Stop service name is not confirmed (the research found none), so `start_service` / `stop_service` in `profiles/ffw_sg2_pi05.leader.yaml` are empty and Start is dimmed (start with the two triggers, section 5). The 0.3 rad threshold is a UI default: tune it after measuring the normal deviation on the robot.*</sub>
 
 ## 7. Ghi một episode / Recording one episode
 
 Theo thứ tự (mỗi bước chưa chạy trên robot thật; đường Record của bảng điều khiển cho AI Worker còn chưa có, xem câu hỏi Q10 ở mục 15, nên tạm thời dùng `ros2 topic pub /record/command` như tài liệu `robot_teleop` `docs/raw_data.md` mô tả):
 
 <sub>*In order (each step not yet run on the real robot; the dashboard Record path for the AI Worker does not exist yet, see question Q10 in section 15, so for now use `ros2 topic pub /record/command` as robot_teleop `docs/raw_data.md` describes):*</sub>
+
+```bash
+ros2 topic pub --once /record/command std_msgs/msg/String '{data: "{\"cmd\": \"start\", \"prompt\": \"pick an object into a box\"}"}'
+ros2 topic pub --once /record/command std_msgs/msg/String '{data: "{\"cmd\": \"stop\", \"label\": \"success\"}"}'   # or "failure"; {"cmd": "discard"} throws the episode away
+```
+
+Dạng lệnh theo giao thức của recorder (`robot_teleop` `robot_teleop/recorder.py`); chưa chạy trên robot thật. Nhãn của recorder là `success` / `failure`; nhãn `ok` / `fail` / `odd` ở bước 5 là nhãn của trang Data (một tay) và chưa dùng được cho AI Worker.
+
+<sub>*The command form follows the recorder's protocol (robot_teleop `robot_teleop/recorder.py`); not run on the real robot. The recorder's labels are `success` / `failure`; the `ok` / `fail` / `odd` labels in step 5 belong to the Data page (one arm) and cannot be used for the AI Worker yet.*</sub>
 
 1. Đặt vật và hộp đúng vị trí của biến thể hôm nay (mục 8). Cho tay leader về tư thế ban đầu.<br><sub>*Place the object and box for today's variation (section 8). Bring the leader to the start pose.*</sub>
 2. Gõ **prompt** của việc (ví dụ "pick an object into a box"), đúng từng chữ như trong bảng mục 8; cùng một câu cho cả 50 episode.<br><sub>*Enter the task **prompt** exactly as in the table in section 8; the same sentence for all 50 episodes.*</sub>
@@ -181,9 +195,19 @@ Xem lại từng episode (ảnh và đường cong khớp). Loại episode `fail
 
 ## 11. Xuất sang LeRobot v3 / Export to LeRobot v3
 
-Bộ xuất (`tools/export_lerobot.py` của `robot_teleop`, nhánh `exp2`) đọc profile, ghép `action_leader_l` và `action_leader_r` thành `action` 16 số, lấy mẫu lại trên lưới 15 fps (nội suy tuyến tính, kẹp liên tục), ghi `observation.state` 16 số, ba camera `observation.images.{head,wrist_l,wrist_r}` và `robot_type: ffw_sg2`. Luồng `body` không vào bộ dữ liệu (một khóa `observation.*` thừa có thể bị chính sách coi là đầu vào). Chạy thử không cần LeRobot bằng `--dry-run`; tên và tùy chọn chính xác nằm ở `robot_teleop` `docs/raw_data.md`, mục "Export for pi0.5". Chưa chạy với LeRobot thật.
+Bộ xuất (`tools/export_lerobot.py` của `robot_teleop`) đọc manifest xuất và `meta.json` của episode (tên khớp, camera và kích thước, `robot_type`; manifest ghi gì thì thắng), ghép `action_leader_l` và `action_leader_r` thành `action` 16 số, lấy mẫu lại trên lưới 15 fps (nội suy tuyến tính, kẹp liên tục), ghi `observation.state` 16 số, ba camera `observation.images.{head,wrist_l,wrist_r}` và `robot_type: ffw_sg2`. Luồng `body` không vào bộ dữ liệu (một khóa `observation.*` thừa có thể bị chính sách coi là đầu vào). Chạy thử không cần LeRobot bằng `--dry-run`; tên và tùy chọn chính xác nằm ở `robot_teleop` `docs/raw_data.md`, mục "Export for pi0.5". Chưa chạy với LeRobot thật.
 
-<sub>*The exporter (robot_teleop `tools/export_lerobot.py`, branch `exp2`) reads the profile, joins `action_leader_l` and `action_leader_r` into a 16-float `action`, resamples onto the 15 fps grid (linear interpolation, continuous gripper), writes a 16-float `observation.state`, three cameras `observation.images.{head,wrist_l,wrist_r}` and `robot_type: ffw_sg2`. The `body` stream stays out of the dataset (an extra `observation.*` key may be taken as a policy input). A dry run without LeRobot is `--dry-run`; the exact names and options are in robot_teleop `docs/raw_data.md`, section "Export for pi0.5". Not yet run with the real LeRobot.*</sub>
+<sub>*The exporter (robot_teleop `tools/export_lerobot.py`) reads the export manifest and the episode `meta.json` (joint names, cameras and sizes, `robot_type`; whatever the manifest states wins), joins `action_leader_l` and `action_leader_r` into a 16-float `action`, resamples onto the 15 fps grid (linear interpolation, continuous gripper), writes a 16-float `observation.state`, three cameras `observation.images.{head,wrist_l,wrist_r}` and `robot_type: ffw_sg2`. The `body` stream stays out of the dataset (an extra `observation.*` key may be taken as a policy input). A dry run without LeRobot is `--dry-run`; the exact names and options are in robot_teleop `docs/raw_data.md`, section "Export for pi0.5". Not yet run with the real LeRobot.*</sub>
+
+Manifest xuất (`<data>/exports/<tên>.json`) cần tối thiểu `version`, `name`, `fps: 15`, `action: {"source": "leader", "leader": "filtered"}` (hoặc `"raw"`) và danh sách `episodes` (`id`, `prompt`, `trim_start_s`, `trim_end_s`); xem `robot_teleop` `docs/raw_data.md`. Lệnh (chưa chạy với LeRobot thật):
+
+<sub>*The export manifest (`<data>/exports/<name>.json`) needs at least `version`, `name`, `fps: 15`, `action: {"source": "leader", "leader": "filtered"}` (or `"raw"`) and the `episodes` list (`id`, `prompt`, `trim_start_s`, `trim_end_s`); see robot_teleop `docs/raw_data.md`. Commands (not run with the real LeRobot):*</sub>
+
+```bash
+python tools/export_lerobot.py --data ../vla_data --manifest ../vla_data/exports/sg2_v1.json --dry-run   # no LeRobot needed
+python tools/export_lerobot.py --data ../vla_data --manifest ../vla_data/exports/sg2_v1.json              # writes <data>/lerobot/sg2_v1
+python tools/export_lerobot.py ... --rotate wrist_l=270 --name sg2_v1_rot                                  # turn a camera; needs a new --name
+```
 
 Phiên bản: openpi ghim LeRobot cũ (bộ dữ liệu v2.1), còn LeRobot hiện tại nói v3.0 không tương thích ngược. Vì ta huấn luyện bằng pi05 của LeRobot nên v3 là đúng; nhưng đừng đưa bộ dữ liệu này cho openpi mà không chuyển đổi.
 
@@ -191,9 +215,9 @@ Phiên bản: openpi ghim LeRobot cũ (bộ dữ liệu v2.1), còn LeRobot hi�
 
 ## 12. Kiểm nhanh bộ dữ liệu / A quick sanity check
 
-Bằng `tools/check_dataset.py` (luồng D) in hình dạng, fps, số episode và có q01/q99 hay không. Kỳ vọng với việc đầu tiên: `observation.state` và `action` đều float32 [16]; ba khóa ảnh; fps = 15; số episode bằng số đã chấp nhận (50). Pi05 của LeRobot dùng chuẩn hóa theo phân vị (QUANTILES) và báo lỗi `ValueError` nếu `meta/stats.json` thiếu q01/q99; sửa bằng:
+Bằng `python tools/check_dataset.py ../vla_data/lerobot/sg2_v1 --fps 15` (trong `robot_teleop`; thoát mã 1 khi có vấn đề) in hình dạng, fps, số episode và có q01/q99 hay không. Kỳ vọng với việc đầu tiên: `observation.state` và `action` đều float32 [16]; ba khóa ảnh; fps = 15; số episode bằng số đã chấp nhận (50). Pi05 của LeRobot dùng chuẩn hóa theo phân vị (QUANTILES) và báo lỗi `ValueError` nếu `meta/stats.json` thiếu q01/q99; sửa bằng:
 
-<sub>*With `tools/check_dataset.py` (stream D) print the shapes, fps, episode count and whether q01/q99 exist. Expected for the first task: `observation.state` and `action` both float32 [16]; three image keys; fps = 15; episode count equals the accepted number (50). LeRobot's pi05 uses quantile normalisation and raises `ValueError` if `meta/stats.json` lacks q01/q99; fix it with:*</sub>
+<sub>*With `python tools/check_dataset.py ../vla_data/lerobot/sg2_v1 --fps 15` (in `robot_teleop`; exit code 1 on a problem) print the shapes, fps, episode count and whether q01/q99 exist. Expected for the first task: `observation.state` and `action` both float32 [16]; three image keys; fps = 15; episode count equals the accepted number (50). LeRobot's pi05 uses quantile normalisation and raises `ValueError` if `meta/stats.json` lacks q01/q99; fix it with:*</sub>
 
 ```bash
 lerobot-edit-dataset --repo_id <your_dataset> --operation.type recompute_stats
@@ -296,10 +320,12 @@ Tự hỏi / Ask yourself:
 |---|---|
 | `variants/ffw_sg2_pi05.yaml` | khai báo tối thiểu của variant<br><sub>*the minimal variant declaration*</sub> |
 | `tests/test_pi05_variant.py` | test của variant<br><sub>*the variant's test*</sub> |
-| `robot_teleop` `profiles/ffw_sg2_pi05.yaml` | mọi sự kiện thu dữ liệu (luồng C)<br><sub>*all data-collection facts (stream C)*</sub> |
-| `robot_teleop` `docs/raw_data.md` | lược đồ thô và xuất cho pi0.5 (luồng C, D)<br><sub>*the raw schema and the pi0.5 export (streams C, D)*</sub> |
+| `robot_teleop` `profiles/ffw_sg2_pi05.yaml` | mọi sự kiện thu dữ liệu của recorder<br><sub>*all data-collection facts of the recorder*</sub> |
+| `robot_teleop` `profiles/ffw_sg2_pi05.leader.yaml` | cấu hình node `leader` (thẻ Leader)<br><sub>*the `leader` node's config (the Leader card)*</sub> |
+| `robot_teleop` `docs/raw_data.md`, `docs/usage.md` | lược đồ thô, xuất cho pi0.5, cách dùng hai profile<br><sub>*the raw schema, the pi0.5 export, how the two profiles are used*</sub> |
+| `robot_teleop` `tools/export_lerobot.py`, `tools/check_dataset.py` | xuất và kiểm bộ dữ liệu<br><sub>*export and dataset check*</sub> |
 | `robot_teleop` `docs/design.md` | thiết kế chức năng và dừng khẩn cấp mềm<br><sub>*function design and the software emergency stop*</sub> |
 
-**Chưa kiểm / Not checked:** mọi bước trên robot thật; Jazzy/Zenoh với recorder; LeRobot thật (`lerobot-train`, `lerobot-edit-dataset`); thẻ Leader trên giao diện thật; tên chính xác của chế độ chỉ-recorder và tùy chọn xuất (do luồng C, D chốt).
+**Chưa kiểm / Not checked:** mọi bước trên robot thật; Jazzy/Zenoh với recorder; LeRobot thật (`lerobot-train`, `lerobot-edit-dataset`); thẻ Leader trên giao diện thật; node `leader` và recorder với ROS thật; mục `TELEOP` `leader` của aiworker chưa được thêm.
 
-<sub>*Every step on the real robot; Jazzy/Zenoh with the recorder; the real LeRobot (`lerobot-train`, `lerobot-edit-dataset`); the Leader card on a real UI; the exact name of the recorder-only mode and the export options (fixed by streams C and D).*</sub>
+<sub>*Every step on the real robot; Jazzy/Zenoh with the recorder; the real LeRobot (`lerobot-train`, `lerobot-edit-dataset`); the Leader card on a real UI; the `leader` node and the recorder with real ROS; the aiworker `TELEOP` entry for `leader` is not added yet.*</sub>
