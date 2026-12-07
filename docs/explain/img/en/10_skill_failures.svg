@@ -1,0 +1,18 @@
+<svg class="fd" role="img" aria-label="10_skill_failures" width="720" height="110" viewBox="0 0 720 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#f2f4f7;stroke:#555555;stroke-width:1.2}
+svg.fd .nb.new{stroke:#1b6fb8;stroke-width:2}
+svg.fd .nb.stop{stroke:#b00020;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#222222}
+svg.fd .s{font-size:12px;fill:#555555}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#555555}
+svg.fd .edge{fill:none;stroke:#555555;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#555555}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#222222}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#1b6fb8;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#555555;stroke-width:1}
+svg.fd .cb:hover{stroke:#1b6fb8}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#555555}
+</style><rect width="100%" height="100%" fill="#ffffff"/><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1</text><text class="hd" x="154" y="20">2</text><text class="hd" x="310" y="20">3</text><text class="hd" x="466" y="20">4</text><text class="hd" x="610" y="20">5</text><rect class="nb stop" x="10" y="38.5" width="100" height="59" rx="6"/><text class="t" x="60.0" y="57.5" text-anchor="middle">Bad request</text><text class="s" x="60.0" y="72.5" text-anchor="middle">software,</text><text class="s" x="60.0" y="87.5" text-anchor="middle">nothing sent</text><rect class="nb stop" x="154" y="38.5" width="112" height="59" rx="6"/><text class="t" x="210.0" y="57.5" text-anchor="middle">Refused width</text><text class="s" x="210.0" y="72.5" text-anchor="middle">unreachable,</text><text class="s" x="210.0" y="87.5" text-anchor="middle">1 request</text><rect class="nb new" x="310" y="38.5" width="112" height="59" rx="6"/><text class="t" x="366.0" y="57.5" text-anchor="middle">Stopped early</text><text class="s" x="366.0" y="72.5" text-anchor="middle">done, blocked:</text><text class="s" x="366.0" y="87.5" text-anchor="middle">true</text><rect class="nb stop" x="466" y="38.5" width="100" height="59" rx="6"/><text class="t" x="516.0" y="57.5" text-anchor="middle">Motor fault</text><text class="s" x="516.0" y="72.5" text-anchor="middle">blocked,</text><text class="s" x="516.0" y="87.5" text-anchor="middle">1 request</text><rect class="nb stop" x="610" y="38.5" width="100" height="59" rx="6"/><text class="t" x="660.0" y="57.5" text-anchor="middle">Server down</text><text class="s" x="660.0" y="72.5" text-anchor="middle">hw_fault,</text><text class="s" x="660.0" y="87.5" text-anchor="middle">no answer</text></svg>
