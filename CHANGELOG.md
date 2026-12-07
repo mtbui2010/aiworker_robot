@@ -1,5 +1,31 @@
 # Changelog
 
+## find-kcare-like: `find` takes free-text names like kcare_robot's `find` (owner request 2026-12-07; skill `find` 1.4)
+- Why: the plan step `find::yellow` failed with `find: unknown object yellow (known: cube, cylinder, block, red cylinder,
+  blue box)` (code `unsupported`): `_vision.known()` refused every name outside the five of `sage_namemap.OBJECTS`.
+- `find` (and so `pick` / `place`): any text is a name and goes to the detector as it is (`yellow.`). The five names stay
+  as **aliases** (`cube` = `red cube`, `block` = `yellow block`, `pick_cube` ...; also their words), with their declared
+  facts and the same checks and prompt as before. `_vision.known()` is now `resolve()`.
+- Inputs as kcare_robot: `names[@place][|N]` (comma list, a site place checked by `move_to`, N runs), `views` (head
+  positions in turn until found; default the one look from `look_head_ry`), `once=false` (every place of the site after
+  the runs fail; the robot has no base, so this repeats the looks). The head only moves; stop and e-stop checks, never
+  raising, `ok` / `code` / `msg` and `found()` (done only when every name is located) are as before.
+- Several matches of one word (`red` = cube and red cylinder): kcare_robot's selector rule, score 0.8 + distance to
+  `target_distance` 0.1 + picture centre 0.1 (`skills/_select.py`, checked against visionserve's `select_target_object`).
+  New `FIND_CONFIGS select` and `free_text` (both `assumed: True`; the numbers are kcare_robot's, not measured here:
+  with `distance_sigma` 0.01 the distance term is about 0 until `target_distance` is measured for this head camera).
+  Aliases keep taking the most confident one.
+- A found thing that fits a declared object takes its facts (`yellow` is the block, gripped as declared). Any other is
+  measured from the depth (`_locate3d.seen_free`): entry `body: None` + `facts` {width_m, depth_m, top_m, bottom_m,
+  measured}. `pick` grasps from them (new fact `measured_min_height_m` 0.03 in `grasp.json`, assumed; a wider-than-gripper
+  object is refused as before) and `place` sizes the release from what pick measured or from a free-text target.
+- Not mirrored from kcare_robot: the `grasp` network and wrist camera (find_grasp), `islying` / approach poses, base
+  moves, `find_once`'s two cameras, `others` / `verify` / products, `max_instances`; aiworker has one head camera.
+- Existing tests changed because the owner asked for this behaviour (each says so in its comment): the refusal of
+  `banana` in `tests/test_find_vision.py` and `tests/test_find_head.py`, the key list of `FIND_CONFIGS` and the find
+  version pin in `tests/test_find_vision.py`, and the golden case `find_vision_unknown_name` (replaced by
+  `find_vision_free_text`, recorded anew). No other check was changed. New: `tests/test_find_freetext.py`.
+
 ## layers: common / site config layers (no contract change, effective config unchanged)
 - `configs/tasks.py` declares `CONFIG_LAYERS` (`ENV` site-only, the rest common). `site.write_site` creates
   `configs/common/skill_configs.json` (`FIND_CONFIGS`, from `tasks.py`) and the site's `skill_configs_override.json` (`ENV`)

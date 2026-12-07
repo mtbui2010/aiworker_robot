@@ -17,6 +17,14 @@ Needs the scene server with `MOTION=1` (docs/motion_sim.md).
   The release height follows where the held object is seen to hang, when that is near the aimed grasp.
 - `place::inputs=cube>>left bench spot`: a place the site declares (`ENV` in `configs/tasks.py`, "Named places" below):
   the held object ends standing on that surface.
+- Free-text names (`pick::mug`): a name that fits a declared object is grasped with its declared facts; any other is
+  grasped from the facts find **measured** (the tool point goes `finger_depth_m` under the measured top, or half the
+  height when lower; the width along y must be under `gripper_max_width_m`, else `grasp_failed` before any motion; an
+  object lower than `measured_min_height_m` 0.03 m is refused the same way, assumed). kcare_robot grasps from the
+  `grasp` network on the wrist camera instead; this robot has neither (not mirrored). The generic grip depth
+  is the one of every declared object that has no `grasp_depth_m`; a heavy object like the 0.6 kg block needs its
+  declared 15 mm, which only a name that fits it gets. `place::mug>>left bench spot` sizes the release from what pick
+  measured (the hand covers the object, so the camera is not asked); `place::block>>mug` stands on the measured top.
 - Numbers and their sources: `aiworker_robot/configs/grasp.json` (object sizes follow the scene files).
 
 ## Named places (`ENV`, workbench scene)
@@ -49,7 +57,7 @@ A running robot (an agent runs, or `ROBOT_SKILLS_PKG` names the robot) finds onl
 
 | `detector` card | `find` answers | entry |
 |---|---|---|
-| exists (the default) | from the camera (`head_cam`, parameter `camera`) and the card's server; `source: vision` | `loc_3d`, `pose_3d`, `body`, `source`, `box` [x0, y0, x1, y1], `score`, `count` |
+| exists (the default) | from the camera (`head_cam`, parameter `camera`) and the card's server; `source: vision` | `loc_3d`, `pose_3d`, `body`, `source`, `box` [x0, y0, x1, y1], `score`, `count`; a measured free-text object also `facts` (`body` is then `None`) |
 | not configured (deleted) | nothing: code `unsupported`, "create it in Connections → AI" | none |
 
 `pick` and `place` (also at `x,y,z`) then fail with the same reason before anything moves. A card that cannot be used
@@ -75,14 +83,47 @@ truth find (bare script) never moves.
    they are kept across starts. The robot also declares `vlm` (the mandatory card, once `llm`, which still resolves as its alias; Ollama `127.0.0.1:11434`, `qwen3-vl:8b-instruct`) and
    `stt` (speaches `127.0.0.1:8000`, `deepdml/faster-whisper-large-v3-turbo-ct2`).
 4. `FIND_CONFIGS` (`configs/tasks.py`): `box_threshold` 0.25 and `text_threshold` 0.2 (required), `look_head_ry` 35,
-   `trials` 2 (pictures for names not yet found), `colour_hues_deg`. An optional entry left out switches its step off.
+   `trials` 2 (pictures for names not yet found), `colour_hues_deg`, `free_text` {`max_size_m`, `min_height_m`},
+   `select` (the rule for several matches). An optional entry left out switches its step off; a group saved before
+   `free_text` and `select` existed uses the values of `tasks.py` for them.
 
-**Names** (`configs/sage_namemap.OBJECTS`; `pick_cube` counts as `cube`): `cube`, `cylinder`, `block`, `red cylinder`,
-`blue box`. Any other name is an error. The words sent to the detector are assumed, not tried on the real model. Things
-that look alike share a name and one grasp-data key (`pick_red_cyl_1`, `pick_blue_box_1`). `tote` and `load` have none.
+**Names: free text, like kcare_robot's `find`.** Any text is a name: `find::yellow`, `find::red cube, blue box`,
+`find::mug`. The text goes to the detector as it is (one request, `yellow.`); nothing is refused for lacking an entry.
+`configs/sage_namemap.OBJECTS` stays as the **aliases**: `cube` = `red cube`, `cylinder` = `blue cylinder`, `block` =
+`yellow block`, `red cylinder`, `blue box` (`pick_cube` counts as `cube`; so does the alias's own words, `red cube`).
+An alias has declared facts (`grasp.json`: size, height, shape, colour, `grasp_depth_m`), its words are assumed (not tried
+on the real model), and a request with an alias names **every** alias so that they compete (below). Things that look
+alike share an alias and one grasp-data key (`pick_red_cyl_1`, `pick_blue_box_1`). `tote` and `load` have none.
 
-**Which thing is it** (`skills/_identify.py`): the detector boxes whatever looks nearest to the words, so a label alone
-proves nothing. One request names **every** known object; boxes on one thing (overlap 0.5) are put together; a name can
+`inputs` syntax (as kcare_robot): `names[@place][|N]`. `@place` = a place of the site (`ENV`; `move_to` checks the
+name, nothing moves: no base; an unknown place is `absent` before any picture); `|N` = N runs (1 to 10) when the
+first fails. `views` = head positions looked from, in turn until found (`down;down,left`, a list, or degrees; default
+one look from `look_head_ry`); `once` (default true): with `once=false`, when the runs fail, every place of the site is
+tried in turn (the robot has no base, so this repeats the looks and says which places). `look_down=false` still keeps
+the head where it is (views are then ignored).
+
+**What a free-text name gets** (`skills/_vision.py`): every confident box whose label says the word (the same, or one
+holds the other: `red` in `red cube`) is a candidate; boxes of one thing (overlap 0.5) count once. A candidate that fits
+a declared object (size, height, shape, colour: the same checks as below) is that object (`body`, declared facts, so
+`yellow` finds the block and `pick::yellow` grips it 15 mm below its top). Any other candidate is **measured**
+(`_locate3d.seen_free`): it must stand on a surface seen around its box; the highest flat part is its top, the height is
+the top above that surface, the centre is half a height under the top. Its entry has `body: None` and
+`facts` = `{width_m (along y), depth_m (along x), top_m, bottom_m (both half the height), measured: true}`. It is "not found"
+(`absent`, with the reason) when no surface is seen around it, the top is cut by the box or wider than
+`FIND_CONFIGS free_text.max_size_m` (0.3 m, a surface rather than a thing), or it stands lower than `min_height_m` (0.01 m).
+
+**Several matches of one word** (`red` = the red cube and the red cylinder): the rule of kcare_robot's selector
+(visionserve `select_target_object`, `skills/_select.py`): each candidate gets the weighted sum of the detector score
+(0.8), the closeness of its camera distance to `target_distance` (0.1, Gaussian of width `distance_sigma`) and the
+closeness of its box to the picture centre (0.1); the best total is taken (the first on a tie), `count` says how many.
+The numbers are `FIND_CONFIGS select` (kcare_robot's `detect.object` profile). **assumed: the numbers are kcare_robot's
+and were not measured on this robot**: `target_distance` 0.9 m with `distance_sigma` 0.01 m means the distance term is
+about 0 unless a candidate is within a few cm of 0.9 m, so until `target_distance` is measured for this head camera the
+score (and the picture centre) decide. Without a `select` entry the most confident one is taken. An alias keeps its
+old rule: the most confident one.
+
+**Which thing is it, for an alias** (`skills/_identify.py`): the detector boxes whatever looks nearest to the words, so a
+label alone proves nothing. One request names **every** alias (plus the free-text words asked, if any); boxes on one thing (overlap 0.5) are put together; a name can
 only win a thing that fits its declared facts (`configs/grasp.json`), and of those the best label score wins:
 
 | check | how | declared by |
