@@ -46,11 +46,15 @@ def latch_like_scene_server():
 
 
 def attach_sim_bar(url):
-    """Give robot_agent the Sim bar's device agents (aiworker_robot/sim_agent.py); AIWORKER_SIM_BAR=off skips it."""
-    from robot_agent.state import current  # imported late, like create_app: after ROBOT_AGENT_ROS is set
-
+    """Give robot_agent the Sim bar's device agents (aiworker_robot/sim_agent.py); AIWORKER_SIM_BAR=off skips it.
+    A Sim bar that cannot be attached never stops the robot's API: it says why and goes on without it."""
     from aiworker_robot import sim_agent
-    node = sim_agent.attach(current().dm, url)
+    try:
+        from robot_agent.state import current  # imported late, like create_app: after ROBOT_AGENT_ROS is set
+        node = sim_agent.attach(current().dm, url)
+    except (ImportError, RuntimeError) as err:  # no robot_agent state (a stub app in a test, an agent that did not start)
+        print('Sim bar agents not attached: %s' % err, flush=True)
+        return
     if node is not None:
         print('Sim bar agents %s -> %s/sim/command' % (', '.join(sorted(node.agents)), url.rstrip('/')), flush=True)
 

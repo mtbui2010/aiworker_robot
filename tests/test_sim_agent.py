@@ -132,6 +132,19 @@ class AttachTest(unittest.TestCase):
         self.assertIsNone(manager._ros_node)
 
 
+class AttachNeverStopsTheApiTest(unittest.TestCase):
+    def test_without_an_agent_state_the_sim_bar_is_skipped_with_a_line_and_no_raise(self):
+        import contextlib
+        import io
+        from unittest import mock
+
+        from aiworker_robot import serve
+        for failure in (ImportError('no robot_agent'), RuntimeError('No active AgentState')):
+            with mock.patch.object(sim_agent, 'attach', side_effect=failure), contextlib.redirect_stdout(io.StringIO()) as out:
+                serve.attach_sim_bar('http://127.0.0.1:1')
+            self.assertIn('not attached', out.getvalue())
+
+
 class ThroughRobotAgentTest(unittest.TestCase):
     """The route the dashboard uses: POST /agent/sim_command/send of a real robot_agent app reaches the scene server."""
 
