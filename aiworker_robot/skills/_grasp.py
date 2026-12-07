@@ -88,9 +88,13 @@ def holds(state, arm, data):
 
 
 def held_size(body, data):
-    """(bottom_m, grasp offset) of the held object; unknown body -> the largest graspable ones (releases higher)."""
+    """(bottom_m, grasp offset) of the held object; unknown body -> the largest graspable ones (releases higher).
+
+    `body` is a grasp-data key, or the facts themselves (a dict) of an object find measured."""
     objects = data['objects']
-    if body in objects:
+    if isinstance(body, dict):  # measured by find: no key, its own facts
+        known = [body]
+    elif body in objects:
         known = [objects[body]]
     else:
         known = [o for o in objects.values() if o['width_m'] <= data['gripper_max_width_m']]

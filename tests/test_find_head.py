@@ -83,9 +83,11 @@ class HeadCase(unittest.TestCase):
         self.assertEqual(out['code'], 'cancelled', out)
         self.assertEqual(self.events, [])
 
-    def test_an_unknown_name_is_refused_before_the_head_moves(self):
+    def test_a_name_outside_the_table_looks_like_any_other(self):
+        # changed on the owner's request (2026-12-07, find-kcare-like): "banana" used to be refused before the head
+        # moved; it is free text now, so the head goes down and a picture is taken
         find(inputs='banana')
-        self.assertEqual(self.events, [])
+        self.assertEqual(self.events, [('moveh', {'ry': 35}), ('shot',)])
 
     def test_the_sim_truth_answer_moves_nothing(self):
         self.detector.declared = False

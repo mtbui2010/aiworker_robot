@@ -318,6 +318,44 @@
   },
   "requests": []
  },
+ "find_vision_free_text": {
+  "agent_code": "absent",
+  "answer": {
+   "camera": "head_cam",
+   "code": "absent",
+   "detector": {
+    "fallback": false,
+    "label": "127.0.0.1:11435",
+    "line": 0,
+    "model": "test-model"
+   },
+   "ins": {},
+   "isdone": false,
+   "msg": "find (head_cam): banana not found",
+   "ok": false
+  },
+  "requests": [
+   [
+    "POST",
+    "/command",
+    {
+     "capability": "joints",
+     "command": "move",
+     "params": {
+      "speed_scale": 1.0,
+      "targets": {
+       "head_joint1": 0.610865
+      }
+     }
+    },
+    "aiworker-skills"
+   ],
+   [
+    "GET",
+    "/rgbd?camera=head_cam"
+   ]
+  ]
+ },
  "find_vision_no_depth": {
   "agent_code": "perception_unavailable",
   "answer": {
@@ -346,15 +384,6 @@
     "/rgbd?camera=head_cam"
    ]
   ]
- },
- "find_vision_unknown_name": {
-  "agent_code": "unsupported",
-  "answer": {
-   "code": "unsupported",
-   "isdone": false,
-   "msg": "find: unknown object banana (known: cube, cylinder, block, red cylinder, blue box)"
-  },
-  "requests": []
  },
  "grasp_succeed_down": {
   "agent_code": "hw_fault",

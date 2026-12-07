@@ -16,8 +16,9 @@ SKILL_MAP = {  # abstract action -> skill name; the manifest wins when it names 
 NOOP_ACTIONS = set()  # no action is skipped silently
 SUPPORTED_ACTIONS = set(SKILL_MAP)
 
-# The objects a vision `find` knows: asked name (lower case; 'pick_cube' counts as 'cube') -> what the detector is asked
-# for and the key of the object's size and grasp data (configs/grasp.json). A name not here is an error, never guessed.
+# The ALIASES of a vision `find`: asked name (lower case; 'pick_cube' counts as 'cube') -> what the detector is asked
+# for and the key of the object's size and grasp data (configs/grasp.json). A name not here is not refused: it goes to
+# the detector as free text and is measured (docs/pick_place.md "find"). An alias keeps its declared facts.
 # assumed: the words (not tried on the real detector); sourced: the things of sim/scenes/*.xml. Things that look alike
 # (two red cylinders, two blue boxes) share one entry: find takes the most confident one seen.
 OBJECTS = {

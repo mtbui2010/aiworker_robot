@@ -175,3 +175,56 @@ def _check_shape(face, centre, shape):
     fill = _hull_area([(p[0], p[1]) for p in face]) / (math.pi * radius ** 2)
     if (fill >= ROUND_FILL) != (shape == 'round'):
         raise NotSeen('the top is %s, the object is %s' % (('round', 'box') if fill >= ROUND_FILL else ('box', 'round')))
+
+
+# ---- an object of no declared size (a free-text name): the facts come from the depth itself ----
+FREE_RING_BELOW_M = 0.5  # the surface under an object is looked for this far below its seen top, at most
+
+
+def seen_free(shot, box, max_size, min_height):
+    """(centre, facts, pixels) of an object whose size is not declared, in `box` of an rgbd_shot; NotSeen if it is not one.
+
+    It must stand on a surface seen around the box; the top face (its highest flat part) gives x, y and z, the height
+    is the top above that surface, and the centre is half a height under the top. `facts` = {width_m (along y, the
+    way the fingers close), depth_m (along x), top_m, bottom_m (both half the height), measured: True}."""
+    seed = _seed(shot, box)  # a point on the object
+    grown = _grown(box, GROW)
+    ring = [p for p in _points(shot, grown) if not _in_box(p, box)]  # what is around the box
+    support = _ring_surface(ring, seed[2], min_height)
+    near = [p for p in _points(shot, box) if math.hypot(p[0] - seed[0], p[1] - seed[1]) <= max_size
+            and p[2] >= support + min_height]  # above the surface and near the seed (a wall behind is out)
+    top_z, inside = _top_face(near)
+    around = [p for p in _points(shot, grown) if math.hypot(p[0] - seed[0], p[1] - seed[1]) <= max_size
+              and abs(p[2] - top_z) <= TOP_BAND_M]
+    if len(around) < MIN_TOP_POINTS:  # the wider box is sampled more coarsely: a sliver can drop out of it
+        raise NotSeen('too few points on the top around it (%d)' % len(around))
+    extents, centre = [], []
+    for axis, name in ((0, 'x'), (1, 'y')):
+        low, high = _ends(around, axis)
+        in_low, in_high = _ends(inside, axis)
+        if (high - low) - (in_high - in_low) > SIZE_TOL_M:  # the box cuts the top: it is not all seen
+            raise NotSeen('the top surface goes on outside the box along %s' % name)
+        if high - low > max_size:
+            raise NotSeen('the top seen along %s is %.3f m: too large for a thing on a surface' % (name, high - low))
+        extents.append(high - low)
+        centre.append((low + high) / 2)
+    height = top_z - support
+    facts = {'width_m': round(extents[1], 4), 'depth_m': round(extents[0], 4), 'top_m': round(height / 2, 4),
+             'bottom_m': round(height / 2, 4), 'measured': True}
+    return centre + [round(top_z - height / 2, 4)], facts, [(p[3], p[4]) for p in inside]
+
+
+def _in_box(point, box):
+    """Is the pixel (u, v) of a point inside the [x0, y0, x1, y1] box?"""
+    return box[0] <= point[3] <= box[2] and box[1] <= point[4] <= box[3]
+
+
+def _ring_surface(ring, seed_z, min_height):
+    """The height of the surface around the box: the most common 5 mm layer below the seed, or NotSeen."""
+    below = [p[2] for p in ring if seed_z - FREE_RING_BELOW_M <= p[2] <= seed_z - min_height]
+    if len(below) < MIN_SUPPORT_POINTS:
+        raise NotSeen('no surface around it to measure its height from')
+    bins = {}  # 5 mm layers: a surface fills one, the object's own sides spread over many
+    for z in below:
+        bins.setdefault(round(z / 0.005), []).append(z)
+    return median(max(bins.values(), key=len))

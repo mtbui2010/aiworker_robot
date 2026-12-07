@@ -133,9 +133,12 @@ class RefusalTest(VisionCase):
         self.assertNotIn('ins', out)
         self.no_truth_and_no_motion()
 
-    def test_an_unknown_name_is_refused_before_a_picture(self):
-        self.failed(find(inputs='banana'), 'unsupported', 'unknown object banana')
-        self.assertEqual(self.shots, [])
+    def test_a_name_outside_the_table_is_no_longer_refused(self):
+        # changed on the owner's request (2026-12-07, find-kcare-like): it used to be "unknown object banana" before any
+        # picture; a name that is no alias now goes to the detector as text (tests/test_find_freetext.py)
+        out = find(inputs='banana')
+        self.assertEqual((out['isdone'], out['code'], self.shots), (False, 'absent', ['head_cam']), out)
+        self.assertNotIn('unknown object', out['msg'])
 
     def test_an_unusable_card_is_an_error_not_ground_truth(self):
         self.detector.broken = "AI card 'detector' has no enabled line"
@@ -240,7 +243,8 @@ class NotDeclaredTest(VisionCase):
     def test_the_manifest_declares_the_code_for_the_three_skills(self):
         path = Path(find_module.__file__).parents[1] / 'configs' / 'manifest.yaml'
         skills = {entry['name']: entry for entry in yaml.safe_load(path.read_text())['skills']}
-        for name, version in (('find', '1.3'), ('pick', '1.3'), ('place', '1.1')):
+        # find 1.4 (was 1.3): free-text names, views, once (owner request 2026-12-07, find-kcare-like)
+        for name, version in (('find', '1.4'), ('pick', '1.3'), ('place', '1.1')):
             self.assertIn('unsupported', skills[name]['errors'], name)
             self.assertEqual(skills[name]['version'], version, name)
 
@@ -303,8 +307,9 @@ class RobotDataTest(unittest.TestCase):
                          'servers': [{'url': 'http://127.0.0.1:11435', 'model': 'grounded-sam'}]},
         })
         self.assertFalse(hasattr(tasks, 'SERVER_CONFIGS'))
-        self.assertEqual(sorted(tasks.FIND_CONFIGS), ['box_threshold', 'colour_hues_deg', 'look_head_ry',
-                                                      'text_threshold', 'trials'])
+        # 'free_text' and 'select' were added on the owner's request (2026-12-07, find-kcare-like): free-text names
+        self.assertEqual(sorted(tasks.FIND_CONFIGS), ['box_threshold', 'colour_hues_deg', 'free_text', 'look_head_ry',
+                                                      'select', 'text_threshold', 'trials'])
 
     def test_every_object_name_has_words_and_grasp_data(self):
         from aiworker_robot.skills import _grasp

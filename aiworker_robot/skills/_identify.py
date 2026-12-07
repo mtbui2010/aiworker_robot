@@ -45,6 +45,29 @@ def things(detections, words, threshold):
     return [labels for _, labels in found]
 
 
+def _says(label, word):
+    """Does a detection's label mean the asked free-text `word`: the same, or one holds the other ('red' in 'red cube')."""
+    return bool(label) and (label == word or word in label or label in word)
+
+
+def free_boxes(detections, free, threshold):
+    """{word: [(score, box)]} of the confident detections whose label says the free-text word, best first.
+
+    Boxes of one word that cover the same thing (overlap 0.5) are one: the better scored stays."""
+    boxes = {word: [] for word in free}
+    for seen in sorted(detections, key=lambda one: -one.conf):
+        label = ' '.join(str(seen.cls).lower().split())
+        if seen.conf < threshold:
+            continue
+        left, upper, width, height = (float(value) for value in seen.bbox)  # corner and size
+        box = [left, upper, left + width, upper + height]
+        for word in free:
+            kept = boxes[word]
+            if _says(label, word) and not any(_overlap(old, box) >= SAME_THING_IOU for _, old in kept):
+                kept.append((float(seen.conf), box))
+    return boxes
+
+
 def _fit(shot, box, size, hues):
     """The centre of the thing in `box` when it fits the declared facts; NotSeen says what does not."""
     centre, pixels = seen_top(shot, box, size)
@@ -54,6 +77,18 @@ def _fit(shot, box, size, hues):
         if share < MIN_SHARE:
             raise NotSeen('only %d %% of its top is %s' % (round(share * 100), colour))
     return centre
+
+
+def declared_fit(shot, box, sizes, bodies, hues):
+    """(body, centre) of the first of the declared `bodies` whose facts the thing in `box` fits, else None.
+
+    A free-text name that is really a declared object (size, height, shape and colour all fit) gets that object's facts."""
+    for body in bodies:
+        try:
+            return body, _fit(shot, box, sizes[body], hues)
+        except NotSeen:
+            continue  # not this one: the next declared object
+    return None
 
 
 def identify(shot, detections, table, sizes, hues, threshold):

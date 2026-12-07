@@ -14,7 +14,7 @@ from robot_body.skill.stop import MAY_MOVE_ON_CODES, STOP_CODES
 from aiworker_robot.skills import _grasp, _places, _robot_data, _stance, _vision
 from aiworker_robot.skills._common import fail, skill
 from aiworker_robot.skills._motion_client import MotionError
-from aiworker_robot.skills.find import body_of_held, find
+from aiworker_robot.skills.find import body_of_held, find, held_by_text
 
 # arm -> body pick took with it; only used to size a later place, never to decide whether a hand is full
 _held = {}
@@ -121,7 +121,8 @@ def _locate(name, lines=None):
     if lines is not None and 'detector' in found:
         lines.append(found['detector'])
     _need(found, 'find')
-    return next(iter(found['ins'].values()))  # one name asked, one record
+    name, record = next(iter(found['ins'].items()))  # one name asked, one record
+    return dict(record, name=name)
 
 
 @skill
@@ -209,8 +210,9 @@ def _missed(robot, arm, rest, message):
     raise _Missed(message, 'grasp_failed')
 
 
-def _close_and_lift(robot, arm, body, tool_point, pitch, approach, lift_height, data, rest):
-    """Close on the object, lift it, and confirm it is still there."""
+def _close_and_lift(robot, arm, body, tool_point, pitch, approach, lift_height, data, rest, held=None):
+    """Close on the object, lift it, and confirm it is still there. `held` = what place is told this hand holds
+    (default: `body`, the grasp-data key; an object measured by find has none, so its measured facts)."""
     if not _closed(robot, arm, data):
         message = 'could not grasp %s: the fingers were still moving after %d closes' % (body, data['close_tries'])
         robot.grip(None, arm=arm, inputs='open')
@@ -219,7 +221,7 @@ def _close_and_lift(robot, arm, body, tool_point, pitch, approach, lift_height, 
             raise _Failed('%s, and the %s arm could not get back above it: %s' % (message, arm, moved.get('msg')),
                           moved.get('code') or 'grasp_failed')  # an e-stop or a cancel stays one
         _missed(robot, arm, rest, message)
-    _held[arm] = body  # remembered before the lift: a failed lift may still leave it in the hand
+    _held[arm] = body if held is None else held  # remembered before the lift: a failed lift may leave it in the hand
     lifted = _move(robot, arm, _raised(tool_point, lift_height), _grasp.tool_down(pitch))
     if not lifted['isdone']:
         state = 'holding' if _holding(robot, arm, data) else 'not holding'
@@ -264,11 +266,24 @@ def _pick(inputs, arm, approach, lift_height, pitch, trials, lines):
     raise miss
 
 
+def _facts_of(found, data):
+    """(name to say, facts) of a found object: the declared facts of its grasp-data key, else what find measured.
+
+    A name find could not match to a declared object (a free-text name) comes with `facts` measured from the depth
+    (find.py); the grasp then uses them the way it uses declared ones."""
+    if found['body'] is not None:
+        return found['body'], data['objects'].get(found['body'])
+    return found['name'], found.get('facts')
+
+
 def _attempt(found, arm, approach, lift_height, pitches, data):
     """One grasp of the object `found`; every refusal that needs no motion comes first."""
-    body, obj = found['body'], data['objects'].get(found['body'])
+    body, obj = _facts_of(found, data)
     if obj is None:  # size unknown: do not guess a grasp
         raise _Failed('no grasp data for %s in configs/grasp.json' % body)
+    if obj.get('measured') and obj['top_m'] + obj['bottom_m'] < data['measured_min_height_m']:  # fingers on the table
+        raise _Failed('could not grasp %s: it stands %.3f m high, the fingers need %.3f m (measured, not declared)'
+                      % (body, obj['top_m'] + obj['bottom_m'], data['measured_min_height_m']), 'grasp_failed')
     if obj['width_m'] >= data['gripper_max_width_m']:
         raise _Failed('could not grasp %s: %.3f m is wider than the gripper (%.4f m)'
                       % (body, obj['width_m'], data['gripper_max_width_m']), 'grasp_failed')
@@ -281,7 +296,8 @@ def _attempt(found, arm, approach, lift_height, pitches, data):
     _need(robot.grip(None, arm=side, inputs='open'), 'grip open')
     grasp_point = _raised(found['loc_3d'], _grasp.grasp_offset(obj, data['finger_depth_m']))
     used, tool_point = _approach(robot, side, grasp_point, approach, pitches, data, rest)
-    reading = _close_and_lift(robot, side, body, tool_point, used, approach, lift_height, data, rest)
+    held = dict(obj, name=body) if obj.get('measured') else None  # place sizes the release from what was measured
+    reading = _close_and_lift(robot, side, body, tool_point, used, approach, lift_height, data, rest, held)
     return {'isdone': True, 'msg': 'picked %s with the %s arm' % (body, side), 'arm': side, 'object': body,
             'pitch_deg': used, 'gripper_rad': reading}
 
@@ -318,7 +334,7 @@ def _measured_hang(tool_z, body, data):
 
     The fingers of a low object press on the table while closing and push the hand up, so the grasp is not always
     where pick aimed. A reading far from the aimed grasp means find does not see the held object: ignore it."""
-    sizes = data['objects'].get(body)
+    sizes = data['objects'].get(body) if isinstance(body, str) else None  # a measured object is not in the table
     # unknown body: nothing to compare a reading with; a camera does not see what the hand covers
     found = find(inputs=body) if sizes and body_of_held(body) is None else None
     if not (found and found['isdone']):
@@ -339,10 +355,10 @@ def _release_point(target, obj_body, held_body, hang, data):
     if isinstance(target, list):  # x,y,z = where the centre of the held object should end up
         return _raised(target, offset + clearance), target
     found = _locate(target)
-    under = data['objects'].get(found['body'])
+    label, under = _facts_of(found, data)  # declared, or measured by find for a free-text name
     if under is None:
-        raise _Failed('no grasp data for the target %s in configs/grasp.json' % found['body'])
-    if found['body'] in (obj_body, held_body):
+        raise _Failed('no grasp data for the target %s in configs/grasp.json' % label)
+    if found['body'] is not None and found['body'] in (obj_body, held_body):
         raise _Failed('the target %s is the object being placed' % found['body'])
     # on top of the target: its top, plus what hangs below the grasp point
     return _raised(found['loc_3d'], under['top_m'] + bottom + offset + clearance), found['loc_3d']
@@ -393,7 +409,9 @@ def _place(inputs, arm, approach):
     approach = _grasp.number('approach', approach, 0.0, 0.5)
     obj, target = _grasp.parse_place_inputs(inputs)
     _need_detector()  # before anything moves
-    obj_body = (body_of_held(obj) or _locate(obj)['body']) if obj else None
+    # a free-text name of a running robot: the hand covers the object, pick remembered what it measured (_held)
+    covered = bool(obj) and body_of_held(obj) is None and held_by_text(obj)
+    obj_body = None if covered or not obj else (body_of_held(obj) or _locate(obj)['body'])
     robot = _primitives()
     side = _holding_arm(robot, arm, obj_body, data)
     held_body = obj_body or _held.get(side)  # None = unknown, sized from the safe side

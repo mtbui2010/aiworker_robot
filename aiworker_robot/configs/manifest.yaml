@@ -277,9 +277,11 @@ skills:
     params:
       type: object
       properties:
-        inputs: {type: string, description: "object name(s), comma separated (cube, cylinder, block, red cylinder, blue box)"}
+        inputs: {type: string, description: "free-text object name(s), comma separated ('red cube, blue box', 'yellow'), optional '@place' and '|N' runs ('cup@green mat|2'); the aliases cube, cylinder, block, red cylinder, blue box have declared grasp facts"}
         camera: {type: string, default: head_cam, description: "the camera looked through"}
         look_down: {type: boolean, default: true, description: "tilt the head (head only) before looking through head_cam"}
+        views: {type: string, description: "head positions to look from, in turn until found, separated by ';' (down;down,left); default: FIND_CONFIGS look_head_ry"}
+        once: {type: boolean, default: true, description: "false: after the first place fails, look at every place of the site"}
       required: [inputs]
     pre: []
     hold: []
@@ -287,7 +289,7 @@ skills:
     verify: [{kind: symbolic}]
     interruptible: true
     errors: [absent, perception_unavailable, unsupported, cancelled, estop, hw_fault, software]
-    version: "1.3"
+    version: "1.4"
 
   - name: pick
     action: Pick

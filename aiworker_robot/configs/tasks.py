@@ -65,4 +65,21 @@ FIND_CONFIGS = {
     'trials': 2,             # pictures taken for names not yet found
     # hue ranges in degrees of the declared object colours (configs/grasp.json); a colour not here is not checked
     'colour_hues_deg': {'red': [340, 15], 'yellow': [45, 75], 'blue': [200, 260]},
+    # a name that is not in the name table goes to the detector as text (docs/pick_place.md "find"); what it sees is
+    # measured from the depth, so these only bound what counts as one thing standing on a surface
+    'free_text': {
+        'max_size_m': 0.3,      # a top wider than this (along x or y) is a surface, not a thing
+        'min_height_m': 0.01,   # a thing must stand at least this far above the surface seen around it
+        'assumed': True,        # our choice: not measured on a robot; the sim items are 4 to 10 cm high, 4 to 6 cm wide
+    },
+    # which of several things that match one word is taken: kcare_robot's selector (visionserve select_target_object)
+    # with its `detect.object` profile: score 0.8, closeness of the camera-to-object distance to target_distance 0.1,
+    # closeness to the picture centre 0.1. Without this entry the most confident one is taken.
+    'select': {
+        'weight': {'quality': 0.8, 'distance': 0.1, 'near': 0.1},
+        'target_distance': 0.9,     # m, camera to object; kcare_robot's head camera value, NOT measured on this robot
+        'distance_sigma': 0.01,     # m, the width of the closeness (a Gaussian), as kcare_robot declares it
+        'near_point': 'center',     # the picture centre
+        'assumed': True,            # the numbers are kcare_robot's (configs/tasks.py FIND_CONFIGS detect.object)
+    },
 }

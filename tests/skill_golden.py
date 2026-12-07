@@ -189,7 +189,9 @@ CASES = {
     'find_bad_scene': ('find.find', {'inputs': 'cube'}, scene_without_positions, ''),
     'find_vision': ('find.find', {'inputs': 'cube'}, detector(sees_cube), ''),
     'find_vision_absent': ('find.find', {'inputs': 'cube'}, detector(), ''),
-    'find_vision_unknown_name': ('find.find', {'inputs': 'banana'}, detector(), ''),
+    # was 'find_vision_unknown_name' (refused: "unknown object banana"); a name that is no alias now goes to the detector
+    # as text (owner, 2026-12-07, branch find-kcare-like), so the case is recorded anew under its new name
+    'find_vision_free_text': ('find.find', {'inputs': 'banana'}, detector(), ''),
     'find_vision_no_depth': ('find.find', {'inputs': 'cube'}, detector_without_depth, ''),
     'find_vision_broken_role': ('find.find', {'inputs': 'cube'}, detector(broken='unknown connection'), ''),
     'find_vision_bad_detection': ('find.find', {'inputs': 'cube'}, detector(sees_a_broken_box), ''),
