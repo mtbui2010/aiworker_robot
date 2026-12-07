@@ -1,0 +1,7 @@
+# FFW-SG2 for recording two-arm leader-follower data for pi0.5 (the default for DATA COLLECTION; the sim default stays ffw_bg2).
+# A minimal declaration only: the data facts (topics, joint order, frame rate, cameras) live in robot_teleop profiles/ffw_sg2_pi05.yaml.
+# NOT a sim: `make run ROBOT=ffw_sg2_pi05` is refused. Guide: docs/real_data_pi05.md.
+extends: ../robot.yaml
+status: skeleton
+capabilities:
+  base: {}
