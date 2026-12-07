@@ -69,6 +69,14 @@ Colour, depth and camera model of **one** simulation instant (default `head_cam`
 - not for `SIM=issac` (501): its pictures come from RTX, and robot_body's Isaac world reads colour only. Support needs
   a depth reader per render product in robot_body (`robot_body/unified/isaac/world.py`) and a live check.
 
+## Config layers (common and site)
+
+`configs/tasks.py` has `CONFIG_LAYERS` on (robot_agent `docs/common_config.md`). At the first start `site.write_site` writes
+`configs/common/skill_configs.json` (the groups every site shares: `FIND_CONFIGS`, the values of `tasks.py`) and the site's own
+`configs/locations/aiworker_sim/skill_configs_override.json` (`ENV`, the scene's places: site-only, `required`). A site lists only
+the keys that differ; `null` removes a common key. Sim and real share the same common file. Files already there are never
+rewritten. `GET /skill-configs/layers` shows both layers. The effective config equals the old one (`tests/test_config_layers.py`).
+
 ## Dashboard buttons
 
 `configs/buttons.json` and `configs/button_groups.json` are the default shortcut buttons (groups Ready, Head, Lift, Arm L,

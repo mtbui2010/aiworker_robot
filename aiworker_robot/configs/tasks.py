@@ -1,7 +1,12 @@
 """The AI Worker's config groups read by robot_agent (a site's edit in Global Configs replaces a whole group).
 
 Plain data, no imports: it loads without robot_agent.
+With CONFIG_LAYERS on, a group is the common layer (configs/common/skill_configs.json, written from the values below at
+the first start) with the site's keys merged per key; `required` groups are site-only (robot_agent docs/common_config.md).
 """
+
+# The common config layer switch: ENV (the scene's places) is site-only; the other groups are shared by every site.
+CONFIG_LAYERS = {'merge': True, 'required': ['ENV'], 'common_file': 'skill_configs.json'}
 
 # The AI server cards of this robot (robot_agent docs/ai_cards.md): created at a location that does not have them; the
 # user then edits the lines in the dashboard. All on this machine. `find` looks with the camera and the `detector`

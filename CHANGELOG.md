@@ -1,5 +1,11 @@
 # Changelog
 
+## layers: common / site config layers (no contract change, effective config unchanged)
+- `configs/tasks.py` declares `CONFIG_LAYERS` (`ENV` site-only, the rest common). `site.write_site` creates
+  `configs/common/skill_configs.json` (`FIND_CONFIGS`, from `tasks.py`) and the site's `skill_configs_override.json` (`ENV`)
+  when they are absent, so `GET /skill-configs/layers` answers 200 with nothing missing. The AI cards are as before.
+  Test: `tests/test_config_layers.py` (merged `ENV` and `FIND_CONFIGS` equal the `tasks.py` values).
+
 ## cards-vlm: the AI card `llm` is now `vlm`
 - `configs/tasks.py` declares the mandatory card as `vlm` (same Ollama server and model) with `aliases: ['llm']`, so
   older connection ids and code that asks for `llm` still resolve. No other behaviour change. Test: `tests/test_vlm_card.py`.
