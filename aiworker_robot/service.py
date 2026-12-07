@@ -6,8 +6,11 @@ AiworkerService adds the routes this repo had before the unified API, as thin ad
   GET /health keeps `scene` and `sim_time` next to the unified keys.
 and GET /rgbd?camera=: colour, depth, intrinsics and camera pose of one instant (docs/api.md); 501 on a backend
 without depth.
+POST /sim/command ({"cmd": "state" | "reset", ...}) is the Map tab's Sim bar (aiworker_robot/sim_command.py, docs/sim_bar.md);
+it exists only when the scene server gives the service a `sim`.
 POST /camera/<name> (a JPEG) and holding still the lift under a straight line are robot_body's.
 """
+import json
 import sys
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -20,6 +23,9 @@ from robot_body.unified.api import RobotAPI
 from robot_body.unified.service import HttpError, RobotService, loopback
 
 AiworkerAPI = RobotAPI  # gripper holding (held-still lift, commanded_width) is the core's
+
+
+SIM_ROUTE = '/sim/command'  # kcare's route for the same thing
 
 
 class SceneWorld:
@@ -57,10 +63,12 @@ class AiworkerService(RobotService):
 
     CAMERA_FORMAT = 'jpeg'  # the picture inside POST /camera/<name>
 
-    def __init__(self, api, world, motion=None, host='127.0.0.1', port=0):
+    def __init__(self, api, world, motion=None, host='127.0.0.1', port=0, sim=None):
         if motion is not None and not loopback(host):  # these routes command the robot
             raise ValueError('motion on the non-loopback host %r is refused: use 127.0.0.1' % host)
-        self.world, self.motion = world, motion
+        if sim is not None and not loopback(host):  # a reset moves the world: the same rule as the motion routes
+            raise ValueError('the sim command on the non-loopback host %r is refused: use 127.0.0.1' % host)
+        self.world, self.motion, self.sim = world, motion, sim  # sim: the SimCommands of the Sim bar, or None (no route)
         # without motion nothing can be commanded, so the cameras may be served to the network
         super().__init__(api, host, port, allow_remote=motion is None)
 
@@ -71,6 +79,8 @@ class AiworkerService(RobotService):
         if self.motion is not None:
             found += [('GET', path, self._motion_read) for path in motion_routes.GET_ROUTES]
             found += [('POST', path, self._move) for path in motion_routes.COMMANDS]
+        if self.sim is not None:
+            found.append(('POST', SIM_ROUTE, self._sim_command))
         return tuple(found)
 
     def health_extra(self):
@@ -91,6 +101,18 @@ class AiworkerService(RobotService):
     def _rgbd_route(self, request, match, query):
         camera = parse_qs(query).get('camera', [DEFAULT_CAMERA])[0]
         return 200, rgbd_reply(self.world.rgbd, camera, self.api.driver)  # robot_body's body, 404 and 501
+
+    def _sim_command(self, request, match, query):
+        """The Sim bar's message: a JSON object with `cmd`; the answer is SimCommands'."""
+        raw = self.read_body(request)  # at most 64 KiB, else 413
+        if request.headers.get_content_type() != 'application/json':
+            raise HttpError(415, 'send Content-Type: application/json')
+        try:
+            command = json.loads(raw)
+            command.get('cmd')  # an AttributeError when it is not an object
+        except (ValueError, AttributeError) as err:
+            raise HttpError(400, 'send a JSON object') from err
+        return 200, self.sim.handle(command)
 
     def _motion_read(self, request, match, query):
         body, status = motion_routes.get_reply(self.motion, urlsplit(request.path).path, query)

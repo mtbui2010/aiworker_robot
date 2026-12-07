@@ -86,11 +86,21 @@ def build_door(host=HOST, port=PORT):
             raise ValueError("; ".join(problems))
         api = AiworkerAPI(declaration(), driver)
         motion = motion_provider.MotionProvider(api) if MOTION else None
-        return AiworkerService(api, SceneWorld(driver, SCENE, ROBOT), motion, host, port)
+        return AiworkerService(api, SceneWorld(driver, SCENE, ROBOT), motion, host, port, sim_commands(api, driver))
     except Exception as err:
         failed(driver, err)
         driver.close()  # nothing half-started: the physics thread ends with the refusal
         raise
+
+
+def sim_commands(api, driver):
+    """POST /sim/command (the Map tab's Sim bar) of a robot that can be commanded; None otherwise (a reset moves the world)."""
+    if not MOTION:
+        return None
+    from aiworker_robot.configs import tasks
+    from aiworker_robot.sim_command import SimCommands
+    spots = tasks.ENV if SCENE == tasks.ENV_SCENE else {}  # the declared places belong to that scene only
+    return SimCommands(api, driver, SCENE, list(spots))
 
 
 def keep_latch(api):

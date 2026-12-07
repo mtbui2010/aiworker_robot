@@ -187,6 +187,49 @@ class AiworkerMujocoDriver(MujocoDriver):
             return {name: {'mass_kg': mass, 'pos': [float(v) for v in self.data.body(name).xpos]}
                     for name, mass in masses.items()}
 
+    # ----- the Sim bar (aiworker_robot/sim_command.py, docs/sim_bar.md) -----
+    def _free_bodies(self):
+        """[(body id, qpos address, dof address)] of the bodies on a free joint: the things a hand can move."""
+        free = mujoco().mjtJoint.mjJNT_FREE
+        return [(int(self.model.jnt_bodyid[j]), int(self.model.jnt_qposadr[j]), int(self.model.jnt_dofadr[j]))
+                for j in range(self.model.njnt) if self.model.jnt_type[j] == free]
+
+    def object_poses(self):
+        """[{body, pos, quat, start_pos, start_quat}] of every free body now and at the start (the model's qpos0)."""
+        with self._lock:
+            return [{'body': self.model.body(body).name,
+                     'pos': [float(v) for v in self.data.qpos[adr:adr + 3]],
+                     'quat': [float(v) for v in self.data.qpos[adr + 3:adr + 7]],  # w x y z
+                     'start_pos': [float(v) for v in self.model.qpos0[adr:adr + 3]],
+                     'start_quat': [float(v) for v in self.model.qpos0[adr + 3:adr + 7]]}
+                    for body, adr, _ in self._free_bodies()]
+
+    def restore_objects(self):
+        """Every free body back at its start pose, at rest; the names of those put back. The robot is not touched."""
+        with self._lock:  # the same lock as the physics step: no half-moved body is ever stepped
+            names = []
+            for body, adr, dof in self._free_bodies():
+                self.data.qpos[adr:adr + 7] = self.model.qpos0[adr:adr + 7]  # the pose the scene file gave it
+                self.data.qvel[dof:dof + 6] = 0.0  # no speed left from a fall or a throw
+                names.append(self.model.body(body).name)
+            mujoco().mj_forward(self.model, self.data)  # body poses (and contacts) of the new positions
+            return names
+
+    def restore_all(self):
+        """The robot home (the ready pose, hands open: nothing held), every object at its start; the clock goes on."""
+        with self._lock:
+            clock = float(self.data.time)
+            self.reset()  # also makes the objects start again (mj_resetData) and counts `resets` for the API
+            self.data.time = clock  # the sim clock never goes back: stamps and ramps of other threads stay in order
+
+    def robot_pose(self):
+        """{pos: [x, y, z], yaw_deg} of the robot's root body in the world (it has no base: it stands where the scene put it)."""
+        with self._lock:
+            body = self.data.body(_scene_loader().ROBOT_ROOT_BODY)
+            w, x, y, z = (float(v) for v in body.xquat)
+            return {'pos': [float(v) for v in body.xpos],
+                    'yaw_deg': math.degrees(math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)))}
+
 
 def build(declaration):
     """The driver factory of `driver: aiworker_robot.mujoco_driver:build`."""
