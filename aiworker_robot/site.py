@@ -2,6 +2,7 @@
 and configs/locations/<SITE>/connections.json (the four cameras served by the scene server).
 Connections the user added stay across starts."""
 import json
+import shutil
 from pathlib import Path
 
 from robot_body.launch import site as shared
@@ -36,7 +37,17 @@ def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='r
     # the cameras are made anew; the shared writer keeps what the user added in the dashboard
     config_dir = shared.write_folder(run_dir, SITE, camera_connections(scene_port, host, kind, url), DEFAULTS_DIR)
     write_layers(config_dir)  # the common file and the site file of the config layers
+    write_map_files(config_dir)  # the Map tab's picture
     return config_dir
+
+
+def write_map_files(config_dir):
+    """Copy the shipped Map picture(s) (configs/map/, drawn by sim/scripts/render_topdown.py) into <site>/map/, where robot_agent
+    serves site files. Written at every start: the picture is generated from the scene, not edited by a user."""
+    target = shared.location_dir(config_dir, SITE) / 'map'
+    target.mkdir(parents=True, exist_ok=True)
+    for picture in sorted((DEFAULTS_DIR / 'map').glob('*.png')):
+        shutil.copyfile(picture, target / picture.name)
 
 
 def write_layers(config_dir):

@@ -56,6 +56,48 @@ ENV = {
     },
 }
 
+# The Map tab of the workbench scene (docs/sim_bar.md): a picture from above, the places drawn on it and the Sim bar. The
+# scene this MAP is for (ENV above too): the Sim bar's `state` lists the places only for it.
+ENV_SCENE = 'workbench_pick_place'
+SIM_AGENT, POSE_AGENT = 'sim_command', 'sim_pose'  # device agents of aiworker_robot/sim_agent.py (robot_agent POST /agent/<name>/send)
+MAP_MARGIN_M = 0.10  # floor shown around the bench top; assumed: our choice, only for a look
+_SCENE_FILE = 'sim/scenes/workbench_pick_place.xml'
+_MARK_M = 0.08  # side of the square that marks a named spot of the bench; assumed: a marker, not a size of anything
+
+
+def _place_surface(name, size, size_source=None):
+    """The Map tab's surface of the ENV place `name`: its point (with its source or assumed mark) and a square of `size` m."""
+    point = ENV[name]['point']
+    surface = {'name': name, 'centre': [point['x'], point['y']], 'size': size, 'yaw_deg': 0, 'height': point['z']}
+    surface.update({'source': ENV[name]['source']} if 'source' in ENV[name] else {'assumed': True})  # the point's
+    surface.update({'size_source': size_source} if size_source else {'size_assumed': True})  # and the size's own
+    return surface
+
+
+# Picture and frame follow aiworker_robot/map_frame.py: bench top 0.70 x 1.30 m at (0.83, 0) plus MAP_MARGIN_M each side, 0.004 m
+# a pixel (assumed, our choice). The picture is made by sim/scripts/render_topdown.py (a camera looking straight down, robot and
+# items hidden: the items are drawn live from the Sim bar's `state`). The robot has no base, so there is no `goal`: the map is
+# for looking.
+MAP = {
+    'image': {
+        'file': 'map/topdown.png',
+        'frame': {'resolution': 0.004, 'origin': [0.38, -0.75], 'width': 225, 'height': 375},
+        'source': _SCENE_FILE + ':10-11 (bench top: centre 0.83 0, half 0.35 0.65), margin MAP_MARGIN_M, resolution assumed',
+    },
+    'surfaces': [
+        {'name': 'workbench', 'centre': [0.83, 0.0], 'size': [0.70, 1.30], 'yaw_deg': 0, 'height': 0.72,
+         'source': _SCENE_FILE + ':10-11 (body pos 0.83 0 0.70, bench_top half 0.35 0.65 0.02)'},
+        _place_surface('green mat', [0.18, 0.18], _SCENE_FILE + ':19 (target_mat half 0.09 0.09)'),
+        _place_surface('left bench spot', [_MARK_M, _MARK_M]),
+        _place_surface('centre bench spot', [_MARK_M, _MARK_M]),
+    ],
+    # the robot, from the scene server's model (a read-only agent: polling it never clears a pending Stop)
+    'pose': {'agent': POSE_AGENT, 'x': 'pose.position.x', 'y': 'pose.position.y', 'orientation': 'pose.orientation',
+             'period_s': 0.5},
+    'confirm_goal': False,
+    'sim': {'agent': SIM_AGENT},  # the Sim bar: `state`, `reset` (aiworker_robot/sim_command.py)
+}
+
 # What a vision `find` does and counts as seen (docs/pick_place.md, "find"). Only the two thresholds are required: an
 # entry left out switches that step off. assumed: measured with grounded-sam in the MuJoCo sim only, not on a robot
 FIND_CONFIGS = {
