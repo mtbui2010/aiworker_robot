@@ -1,4 +1,5 @@
 """The mandatory AI card is `vlm`; the old name `llm` is its alias and still resolves in the core."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import tempfile
 import unittest
 
