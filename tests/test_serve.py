@@ -126,7 +126,7 @@ class ServeTest(unittest.TestCase):
 
     def test_connects_lists_the_four_cameras(self):
         names = {c['name'] for c in get(self.base + '/connects')}
-        cards = {'llm', 'stt', 'detector'}  # the declared AI cards are connections of the location too
+        cards = {'vlm', 'stt', 'detector'}  # the declared AI cards are connections of the location too
         self.assertEqual(names, {'overview', 'head_cam', 'wrist_l_cam', 'wrist_r_cam'} | cards)
 
 

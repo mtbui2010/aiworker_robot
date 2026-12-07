@@ -8,8 +8,9 @@ Plain data, no imports: it loads without robot_agent.
 # card; delete the card and find, pick and place answer "not configured".
 # assumed: the owner's choice of models for this robot; the ports are the servers' usual ones
 AI_CARDS = {
-    'llm': {'kind': 'vlms', 'servers': [{'provider': 'ollama', 'url': 'http://127.0.0.1:11434',
-                                         'model': 'qwen3-vl:8b-instruct'}]},
+    # the mandatory card of every robot (once `llm`); the old id still resolves through the alias
+    'vlm': {'kind': 'vlms', 'aliases': ['llm'],
+            'servers': [{'provider': 'ollama', 'url': 'http://127.0.0.1:11434', 'model': 'qwen3-vl:8b-instruct'}]},
     'stt': {'kind': 'voices', 'servers': [{'url': 'http://127.0.0.1:8000',
                                            'model': 'deepdml/faster-whisper-large-v3-turbo-ct2'}]},
     # open vocabulary words

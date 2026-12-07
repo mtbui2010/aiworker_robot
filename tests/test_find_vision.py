@@ -294,8 +294,9 @@ class DeclaredCodesTest(VisionCase):
 class RobotDataTest(unittest.TestCase):
     def test_the_robot_declares_its_ai_cards_and_the_find_thresholds(self):
         self.assertEqual(tasks.AI_CARDS, {
-            'llm': {'kind': 'vlms', 'servers': [{'provider': 'ollama', 'url': 'http://127.0.0.1:11434',
-                                                 'model': 'qwen3-vl:8b-instruct'}]},
+            'vlm': {'kind': 'vlms', 'aliases': ['llm'],
+                    'servers': [{'provider': 'ollama', 'url': 'http://127.0.0.1:11434',
+                                 'model': 'qwen3-vl:8b-instruct'}]},
             'stt': {'kind': 'voices', 'servers': [{'url': 'http://127.0.0.1:8000',
                                                    'model': 'deepdml/faster-whisper-large-v3-turbo-ct2'}]},
             'detector': {'kind': 'visions', 'skills': ['find', 'pick'],

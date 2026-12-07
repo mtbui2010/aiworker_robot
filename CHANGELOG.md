@@ -1,5 +1,9 @@
 # Changelog
 
+## cards-vlm: the AI card `llm` is now `vlm`
+- `configs/tasks.py` declares the mandatory card as `vlm` (same Ollama server and model) with `aliases: ['llm']`, so
+  older connection ids and code that asks for `llm` still resolve. No other behaviour change. Test: `tests/test_vlm_card.py`.
+
 ## places: named places for the workbench (declared data, no core change)
 - `configs/tasks.py` declares `ENV`: `green mat`, `left bench spot`, `centre bench spot`, each with a `point` {x, y, z}
   (z = the height of the surface), `loc` at the origin (the robot has no base), and its `source` (file:line) or
