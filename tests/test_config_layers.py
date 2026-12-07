@@ -35,7 +35,7 @@ class ConfigLayersTest(unittest.TestCase):
 
     def test_the_site_file_keeps_only_what_differs(self):
         saved = json.loads((self.site_dir / 'skill_configs_override.json').read_text())
-        self.assertEqual(saved, {'ENV': tasks.ENV})  # FIND_CONFIGS is the common one, not repeated
+        self.assertEqual(saved, {'ENV': tasks.ENV, 'MAP': tasks.MAP})  # the site-only groups; FIND_CONFIGS is common, not repeated
 
     def test_the_effective_config_equals_the_tasks_values(self):
         manager = self.manager()

@@ -62,6 +62,28 @@ dashboard's to clear, as for kcare.
 origin [0.38, -0.75], width 225, height 375}`, `surfaces` (the bench top and the three named places at their `ENV` points), `pose`
 (agent `sim_pose`, read only), `sim: {agent: 'sim_command'}`. There is no `goal`: the robot has no base, so the map is for looking.
 
+**Where `MAP` is written (the layer):** `CONFIG_LAYERS['required']` = `['ENV', 'MAP']`, so `MAP` is a **site-only** group, as in kcare
+(robot_agent `docs/common_config.md`: the picture and the pixel frame are the site's, the picture lives in `<site>/map/`). robot_agent's
+`GET /skill-configs` lists the groups it knows by name, plus the ones the site file or the common file holds; a `tasks.py` group in
+neither is served only by `GET /skill-configs/MAP`, so the dashboard showed no Map tab and no Sim bar. `site.write_layers` therefore
+writes `MAP` into `<config_dir>/locations/aiworker_sim/skill_configs_override.json`:
+- a fresh site: the file gets `ENV` and `MAP` (the common file keeps `FIND_CONFIGS` only);
+- a site that already exists (the file is the user's): **one-time, key-level migration** `site.add_missing_site_groups`: `MAP` is added
+  when the key is absent, nothing else in the file changes, a `MAP` already there (edited with the Map tab's "Update map") is never
+  replaced, a second start does nothing, a file that is not a JSON object is left as it is with a line saying so. When it adds, it prints
+  `Site file <path>: added the MAP group (the Map tab and its Sim bar)`. The common file is not touched. `ENV` is not added to an old
+  file by this: it falls back to `tasks.py` and keeps working (the layers panel lists it as "missing" for a site whose file is `{}`).
+- Deleting `MAP` from the site on the dashboard brings the shipped one back at the next start.
+
+**Checked against robotapp (read only; `MapPanel.tsx`, `mapSim.tsx`, `lib/robotPose.ts`, `lib/types.ts` `MapConfig`, `lib/api.ts`):**
+`image.file` `map/topdown.png` is fetched at `/config/locations/_active/files/map/topdown.png` (200 image/png, tested); its
+width and height are read from the PNG (225 x 375 = the frame); `image.frame` has `resolution`, `origin`, `width`, `height`; each
+`surfaces[]` has `name, centre [x,y], size [depth,width], yaw_deg, height` (our `source`, `assumed`, `size_*` keys are unused extras);
+`pose` = `{agent, x, y, orientation, period_s}`: the tab reads `GET /agent/sim_pose/get` `.value.pose.position.x` and
+`.pose.orientation` (quaternion), which `SimPoseAgent.get` returns; `sim.agent` `sim_command`: the bar posts `{cmd: 'state'}` and
+reads the flat reply `{ok, scene, dirty, scene_def, scenes, objects, furniture, catalog, spots, caps}`; `caps` all false hides
+the editing controls, `catalog: {}` is read with `?? []`. No `goal`: view only, the tab says so on a click. No mismatch found.
+
 The frame is the Map tab's: `origin` = world (x, y) of the bottom-left corner, x to the right, y up the picture, row 0 = the top.
 `aiworker_robot/map_frame.py` converts (`to_pixel`, `to_world`) and derives the frame from the scene file (bench top 0.70 x 1.30 m at
 0.83, 0 plus 0.10 m of floor); `tests/test_sim_map.py` keeps `MAP` equal to it and checks that the three item starts

@@ -1,5 +1,17 @@
 # Changelog
 
+## sim-bar-map-group: the MAP group is served by GET /skill-configs, so the dashboard shows the Map tab and the Sim bar (owner found live 2026-12-07)
+- Bug: the agents attached and the picture was copied, but `GET /skill-configs` had no `MAP`: robot_agent lists only its known groups
+  and the groups the site file or the common file holds, and `tasks.MAP` was written to neither (`GET /skill-configs/MAP` alone found it).
+- Fix: `MAP` is a site-only group (`CONFIG_LAYERS['required']` = ENV, MAP, as kcare; the picture and the frame are the site's) and
+  `site.write_layers` writes it into the site's `skill_configs_override.json`. A site that already exists gets it by a one-time,
+  key-level, idempotent migration (`site.add_missing_site_groups`): only an absent `MAP` is added, every other key and a `MAP` the owner
+  edited stay, one line is printed when it adds.
+- Tests: `tests/test_site_map_group.py` (fresh start, old site with edits, kept MAP, second start, unreadable file, robot_agent's
+  ConfigManager merge, `GET /skill-configs` of a real robot_agent app, the picture URL). Changed: `test_config_layers.py`
+  `test_the_site_file_keeps_only_what_differs` pinned the site file to `{'ENV'}`; it now expects `{'ENV', 'MAP'}`.
+  Frontend check (robotapp MapConfig, read only): see docs/sim_bar.md; no mismatch found. Docs: `docs/sim_bar.md`.
+
 ## sim-bar-ros-attach: the Sim bar agents are attached also when robot_agent's ROS node is made after serve.py (owner found live 2026-12-07)
 - Bug: with ROS on (`ros_topic` cameras) `sim_agent.attach` returned silently when `dm._ros_node` was still None; robot_agent makes
   that node lazily (the saved connections load in a thread), so `sim_command` / `sim_pose` were never registered:

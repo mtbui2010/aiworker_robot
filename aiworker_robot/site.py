@@ -14,7 +14,8 @@ SITE = 'aiworker_sim'  # name of the one site this package runs
 CAMERAS = ('head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview')  # camera names of the MuJoCo scenes (overview = seen from outside)
 DEFAULT_SCENE_PORT = 9011  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
 DEFAULTS_DIR = Path(__file__).resolve().parent / 'configs'  # the shipped dashboard buttons
-SHARED_GROUPS = ('FIND_CONFIGS',)  # config groups every site shares (the common layer); ENV is the site's own
+SHARED_GROUPS = ('FIND_CONFIGS',)  # config groups every site shares (the common layer); ENV and MAP are the site's own
+ADDED_LATER_SITE_GROUPS = ('MAP',)  # site groups that older starts did not write: added to a site file that lacks them
 KINDS = shared.KINDS  # ros_topic = live stream of the ROS images the scene server publishes; http = one frame per request
 # robot_agent imports this function to turn an Image message into a frame (kcare's connections.json holds the same call as inline
 # code, which robot_agent warns is deprecated; the module:function form is the supported one)
@@ -57,9 +58,31 @@ def write_layers(config_dir):
         shared_groups = {name: getattr(tasks, name) for name in SHARED_GROUPS}
         common_file.write_text(json.dumps(shared_groups, indent=2) + '\n')
     site_file = shared.location_dir(config_dir, SITE) / 'skill_configs_override.json'
-    if not site_file.exists():  # the site-only groups; later, only the keys that differ from common
+    if not site_file.exists():  # the site-only groups (ENV, MAP); later, only the keys that differ from common
         site_groups = {name: getattr(tasks, name) for name in tasks.CONFIG_LAYERS['required']}
         site_file.write_text(json.dumps(site_groups, indent=2) + '\n')
+    else:
+        add_missing_site_groups(site_file)
+
+
+def add_missing_site_groups(site_file):
+    """One-time, additive: a site file written before MAP existed gets the shipped MAP. Every other key stays as it is, a MAP
+    that is there is never touched (so a second start does nothing), and a file that cannot be read is left alone."""
+    try:
+        saved = json.loads(site_file.read_text())
+        if not isinstance(saved, dict):
+            raise ValueError('not a JSON object')
+    except (OSError, ValueError) as err:  # never overwrite what we cannot read: it may hold the user's edits
+        print('Site file %s not read (%s): MAP not added, the Map tab stays hidden until it is fixed' % (site_file, err))
+        return
+    missing = [name for name in ADDED_LATER_SITE_GROUPS if name not in saved]
+    if not missing:
+        return
+    saved.update({name: getattr(tasks, name) for name in missing})  # key level: nothing else changes
+    temporary = site_file.with_name(site_file.name + '.tmp')  # write whole, then swap: no half file if we stop here
+    temporary.write_text(json.dumps(saved, indent=2) + '\n')
+    temporary.replace(site_file)
+    print('Site file %s: added the %s group (the Map tab and its Sim bar)' % (site_file, ', '.join(missing)))
 
 
 def read_connections(config_dir):
