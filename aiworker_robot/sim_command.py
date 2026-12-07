@@ -10,7 +10,10 @@ import math
 # what this sim cannot do; the dashboard reads it (a key that is absent means "can": kcare's sim has all four)
 CAPS = {'drawers': False, 'furniture': False, 'scenes': False, 'edit_objects': False}
 RESET_WHAT = ('objects', 'scene', 'all')  # `scene` = objects + drawers closed; this scene has no drawers
-MOVED_M = 1e-3  # an object this far (m) from its start counts as moved
+# an object counts as moved when it is this far (m) from its start along the bench, or this far up or down. The height
+# tolerance lets an item settle: the cube starts 2 cm above the bench (sim/scenes/workbench_pick_place.xml:23) and falls onto it.
+# assumed: our choice, not measured
+MOVED_XY_M, MOVED_Z_M = 0.005, 0.03
 PREFIX = 'pick_'  # scene convention (sim/scripts/scene_loader.py): a body named pick_<name> is an item called <name>
 
 
@@ -26,8 +29,9 @@ def _yaw_deg(quat):
 
 
 def _moved(item):
-    """Is this object away from its start pose (position only: a free object may be turned by a fall)?"""
-    return math.dist(item['pos'], item['start_pos']) > MOVED_M
+    """Is this object away from its start (position only: a turn on the spot is not seen)?"""
+    (x, y, z), (x0, y0, z0) = item['pos'], item['start_pos']
+    return math.hypot(x - x0, y - y0) > MOVED_XY_M or abs(z - z0) > MOVED_Z_M
 
 
 def _entry(item):

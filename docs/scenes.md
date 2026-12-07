@@ -75,6 +75,10 @@ The scene MJCF files are the single source: MuJoCo (`scene_loader.py`) and Isaac
 load the same file, which includes the robot model. The joint names, the `pick_*` item names and the robot joints of `profile/ffw_bg2.yaml` are
 the shared facts; `tests/test_isaac_mjcf.py` checks that they agree. Details and limits: [isaac.md](isaac.md).
 
+## Map tab and Sim bar
+
+A top-down picture of the workbench and the reset buttons (`↺ objects`, `↺ everything`) of the dashboard's Map tab: [sim_bar.md](sim_bar.md).
+
 ## Not done
 
 - No grasp was attempted: gripper-item friction and contact were not tuned or tested.

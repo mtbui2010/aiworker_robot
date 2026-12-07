@@ -95,6 +95,18 @@ class StateTest(unittest.TestCase):
         moved = {o['body']: o['moved'] for o in state['objects']}
         self.assertEqual(moved, {'pick_cube': True, 'pick_cylinder': False, 'pick_block': False})
 
+    def test_an_item_that_only_settled_onto_its_support_is_not_moved_but_a_lifted_one_is(self):
+        sim, scene = commands()
+        scene.pos['pick_cube'][2] -= 0.02  # the cube starts 2 cm above the bench (scene file) and falls onto it
+        self.assertFalse(sim.handle({'cmd': 'state'})['dirty'])
+        scene.pos['pick_cube'][2] += 0.02 + 0.05  # carried 5 cm up
+        self.assertTrue(sim.handle({'cmd': 'state'})['dirty'])
+
+    def test_an_item_pushed_a_centimetre_along_the_bench_is_moved(self):
+        sim, scene = commands()
+        scene.pos['pick_block'][0] += 0.01
+        self.assertTrue(sim.handle({'cmd': 'state'})['dirty'])
+
     def test_the_robot_stands_where_the_model_puts_it(self):
         sim, _ = commands()
         self.assertEqual(sim.handle({'cmd': 'state'})['robot'], {'pos': [0.0, 0.0, 0.0], 'yaw_deg': 0.0})
@@ -183,6 +195,29 @@ class UnsupportedTest(unittest.TestCase):
         self.assertFalse(answer['ok'])
         self.assertIn('cannot', answer['msg'])
         self.assertEqual(sim.handle({'cmd': 'state'})['objects'], [])  # no objects to list, no crash
+
+
+class SceneServerWiringTest(unittest.TestCase):
+    """sim/scripts/scene_server.py gives the service its SimCommands only for a robot that can be commanded."""
+
+    def server(self, motion, scene):
+        import importlib.util
+        root = Path(__file__).resolve().parents[1]
+        sys.path.insert(0, str(root))
+        spec = importlib.util.spec_from_file_location('scene_server_simbar_test', root / 'sim' / 'scripts' / 'scene_server.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.MOTION, module.SCENE = motion, scene
+        return module
+
+    def test_without_motion_there_is_no_sim_command(self):
+        self.assertIsNone(self.server(False, 'workbench_pick_place').sim_commands(StubApi(), FakeScene()))
+
+    def test_the_workbench_lists_its_places_and_another_scene_none(self):
+        bench = self.server(True, 'workbench_pick_place').sim_commands(StubApi(), FakeScene())
+        self.assertEqual(bench.state()['spots'], ['green mat', 'left bench spot', 'centre bench spot'])
+        other = self.server(True, 'bin_sorting').sim_commands(StubApi(), FakeScene())
+        self.assertEqual((other.state()['scene'], other.state()['spots']), ('bin_sorting', []))
 
 
 @needs_body

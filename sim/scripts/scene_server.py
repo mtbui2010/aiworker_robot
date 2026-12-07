@@ -5,7 +5,8 @@
     POST /command, /cancel, /estop, /estop/clear
   Colour + depth + camera model of one instant: GET /rgbd?camera= (MuJoCo only; docs/api.md)
   Kept routes (aiworker_robot/service.py): GET /scene, GET /snapshot.png?camera=, POST /camera/<name>;
-    with MOTION=1 also GET /joint_states, /tool_pose, POST /move_joints, /move_cartesian (motion_provider.py)
+    with MOTION=1 also GET /joint_states, /tool_pose, POST /move_joints, /move_cartesian (motion_provider.py),
+    and POST /sim/command {"cmd": "state" | "reset"} for the Map tab's Sim bar (docs/sim_bar.md)
 
 robot.yaml (variant ROBOT) declares what the robot can do; robot_body must be importable
 (ROBOT_BODY_DIR=<a robot_body checkout> or PYTHONPATH). Background scene only unless MOTION=1: then the robot can

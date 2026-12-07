@@ -1,5 +1,21 @@
 # Changelog
 
+## sim-bar: the Map tab's picture and Sim bar (`↺ objects`, `↺ everything`) for the workbench (owner request 2026-12-07, phase G1)
+- Why: kcare's Map tab has a top-down map and a Sim bar; the AI Worker's sim had neither, and the owner put the items back by hand
+  with a script of skill calls. Scene: `workbench_pick_place` only; scenes and object editing are G2 / G3 (refused by name).
+- New: `POST /sim/command` of the scene server (MOTION=1, loopback; `aiworker_robot/sim_command.py`): `state` (objects, spots, robot,
+  `caps` all false) and `reset` objects | scene | all. A reset is refused while a motion runs or the e-stop is latched. The driver
+  puts free bodies back from the model's `qpos0` under its physics lock; `all` also takes the robot to the ready pose, hands open, and
+  keeps the sim clock.
+- New: device agents `sim_command` and `sim_pose` (`aiworker_robot/sim_agent.py`, attached by `serve.py`) so that robot_agent's
+  `POST /agent/sim_command/send` reaches the scene server; `AIWORKER_SIM_BAR=off` skips them. Without ROS a small stand-in node holds
+  them (the agent then has a node where it had none: a behaviour change of the no-ROS http mode, not of the skills).
+- New: `tasks.py` `MAP` (picture `map/topdown.png`, frame, bench and place surfaces, pose, `sim: {agent: sim_command}`), the picture
+  (`sim/scripts/render_topdown.py`, copied into the site folder at every start) and `aiworker_robot/map_frame.py` (pixel <-> world).
+- Tests: `test_sim_command.py`, `test_sim_agent.py` (through a real robot_agent app), `test_sim_map.py` (the three item starts land on
+  the table in the picture), `test_sim_objects_mujoco.py` (real MuJoCo, skips without it). `reset objects` supersedes the old
+  put-the-items-back script. Docs: `docs/sim_bar.md`.
+
 ## find-kcare-like: `find` takes free-text names like kcare_robot's `find` (owner request 2026-12-07; skill `find` 1.4)
 - Why: the plan step `find::yellow` failed with `find: unknown object yellow (known: cube, cylinder, block, red cylinder,
   blue box)` (code `unsupported`): `_vision.known()` refused every name outside the five of `sage_namemap.OBJECTS`.
