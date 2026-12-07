@@ -87,6 +87,18 @@ truth find (bare script) never moves.
    `select` (the rule for several matches). An optional entry left out switches its step off; a group saved before
    `free_text` and `select` existed uses the values of `tasks.py` for them.
 
+**The picture on the dashboard** (`skills/_log_image.py`, like kcare_robot's `find`): a vision find pushes the camera panel's
+picture with `log_data({'log_image': ...})`. When it starts it blanks the panel (a black frame, the camera's size: 640 x 480
+from `robot.yaml`, then the size of the last shot of that camera), so the boxes of the last run do not stay on screen. After
+each look (every view, run and place; the last one stays) it pushes the head-camera frame with an orange box, label and
+score for every detection the detector returned, a thicker green box with the asked name and score on each located one, and
+a header line `camera  found: names  NOT FOUND: names` (red when something asked is missing). A look that found nothing
+shows the raw frame plus the header, so the user sees what the robot saw. A find that stops before a picture (unknown
+place, e-stop, cancelled, no card) leaves only the black frame; a bare script or test (truth answer) pushes nothing. The
+boxes need numpy; the labels need cv2 (both come with robot_agent; without cv2 the boxes are drawn and `viz_error` says
+the labels are missing). If drawing fails, the raw JPEG is pushed with `viz_error`. Image work never raises and never
+changes the result, which carries no image bytes (the dashboard reads `log_image` from the step log, not from the result).
+
 **Names: free text, like kcare_robot's `find`.** Any text is a name: `find::yellow`, `find::red cube, blue box`,
 `find::mug`. The text goes to the detector as it is (one request, `yellow.`); nothing is refused for lacking an entry.
 `configs/sage_namemap.OBJECTS` stays as the **aliases**: `cube` = `red cube`, `cylinder` = `blue cylinder`, `block` =

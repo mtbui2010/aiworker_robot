@@ -7,14 +7,15 @@ entry then has `facts`, measured from the depth). A running robot looks with `ca
 (_vision.py; entries also have box, score, count; the result has `detector`, the card line that served). A missing or
 unusable card is an error, never answered from the truth. Only a bare script or test (no agent, no named robot) reads
 the scene server's GET /scene (simulation ground truth, `camera`, `views` and `once` not used). Orientation is not
-reported (angles zero).
+reported (angles zero). A vision find also pushes the dashboard's camera picture (`log_data` `log_image`, _log_image.py):
+black at the start, then the frame with every detection boxed and the located ones highlighted; never in the result.
 
 `inputs` is kcare_robot's syntax `names[@place][|N]`: any text is an object name (the five names of
 sage_namemap.OBJECTS are aliases with declared facts), '@place' a place of the site, '|N' the number of runs.
 """
 from robot_body.skill.find import asked_names
 
-from aiworker_robot.skills import _places, _vision
+from aiworker_robot.skills import _log_image, _places, _vision
 from aiworker_robot.skills._common import skill
 from aiworker_robot.skills.goto import move_to
 from aiworker_robot.skills.scene import scene_info
@@ -137,8 +138,9 @@ def _find(inputs, camera, look_down, views, once):
     detector = _vision.declared_detector()
     if detector is None:
         return _from_truth(names, camera)
-    return _search(names, camera, _flag(look_down, 'look_down'), detector, place, runs, _views(views),
-                   _flag(once, 'once'))
+    arguments = (_flag(look_down, 'look_down'), detector, place, runs, _views(views), _flag(once, 'once'))
+    _log_image.blank(camera)  # the dashboard picture is black until this find has looked: not the last run's boxes
+    return _search(names, camera, *arguments)
 
 
 def body_of_held(name):
