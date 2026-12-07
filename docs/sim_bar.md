@@ -17,6 +17,25 @@ The dashboard's Map tab shows a top-down picture of the workbench with the place
 
 `AIWORKER_SIM_BAR=off` leaves the agent without these two device agents (nothing else changes).
 
+## How the two agents get attached (`sim_agent.attach`, called by `serve.py` after the app is built)
+
+| Case | What happens | The line in the agent log |
+|---|---|---|
+| ROS on, the node exists | the agents are put into `node.agents` at once | `Sim bar agents sim_command, sim_pose -> <scene>/sim/command` |
+| ROS on, no node yet (the usual start) | `dm._get_ros_node` is wrapped once; right after robot_agent makes the node the agents are put in | `Sim bar agents not attached yet: they join when the ROS node is made ...`, later the `Sim bar agents ... ->` line |
+| ROS off (`ROBOT_AGENT_ROS=off`, http cameras) | a small stand-in `SimNode` holds them | the `->` line |
+| `AIWORKER_SIM_BAR=off` | nothing, nothing wrapped | `... not attached: AIWORKER_SIM_BAR is off` |
+| no `robot_agent` state / error | the API goes on without the bar | `... not attached: <reason>` |
+
+Why the wrap: robot_agent makes its ROS node lazily, on the first ROS connection (`DeviceManager._get_ros_node`). `create_app` loads
+the saved connections (`connections.json` of the site: the four `ros_topic` cameras) in a background thread, so the node is made
+a moment after `serve.py` asks for it; an attach that only looks at `dm._ros_node` finds `None` and (before this fix) gave up silently,
+leaving the dashboard without `sim_command` / `sim_pose` (no map, no reset buttons). The wrapper puts the agents in when the node
+is made, never replaces agents already there, and a failure in it is printed and never reaches robot_agent's caller. If the node
+was made while the wrapper was being set, `attach` sees it and registers at once. No node is forced: with `ros_topic` cameras the
+first saved connection makes it; with no ROS connection at all there is no `node.agents` to ask, so the bar waits for one.
+Check a start: `grep "Sim bar agents" sim/out/api_8211_humble.log` and `curl :8211/agent/sim_command/get`.
+
 ## `state`
 
 `{ok, scene, dirty, scene_def: {}, scenes: [], objects, furniture: {}, catalog: {}, spots, robot, caps}`:

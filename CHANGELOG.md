@@ -1,5 +1,17 @@
 # Changelog
 
+## sim-bar-ros-attach: the Sim bar agents are attached also when robot_agent's ROS node is made after serve.py (owner found live 2026-12-07)
+- Bug: with ROS on (`ros_topic` cameras) `sim_agent.attach` returned silently when `dm._ros_node` was still None; robot_agent makes
+  that node lazily (the saved connections load in a thread), so `sim_command` / `sim_pose` were never registered:
+  `GET /agent/sim_command/get` -> `No device agent "sim_command"`, the dashboard had no map and no reset buttons.
+- Fix: `attach` wraps `dm._get_ros_node` once; right after the real node is made the two agents join `node.agents` (never replacing
+  existing ones); a node that is already there, or made while the wrapper is set, gets them at once. The no-ROS path (SimNode) and
+  `AIWORKER_SIM_BAR=off` are as before (off now wraps nothing and says so).
+- No path is silent now: every case that does not attach prints one line saying why, and the late attach prints the same
+  `Sim bar agents sim_command, sim_pose -> <scene>/sim/command` line as the early one (`serve.py` uses `sim_agent.attached_line`).
+- Tests: `tests/test_sim_agent.py` `LateAttachTest`, `NotAttachedSaysWhyTest` (a fake manager with a lazy `_get_ros_node`). Not
+  verified: a real ROS node. Docs: `docs/sim_bar.md`.
+
 ## sim-bar: the Map tab's picture and Sim bar (`↺ objects`, `↺ everything`) for the workbench (owner request 2026-12-07, phase G1)
 - Why: kcare's Map tab has a top-down map and a Sim bar; the AI Worker's sim had neither, and the owner put the items back by hand
   with a script of skill calls. Scene: `workbench_pick_place` only; scenes and object editing are G2 / G3 (refused by name).

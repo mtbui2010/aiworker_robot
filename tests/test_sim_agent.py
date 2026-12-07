@@ -1,11 +1,14 @@
 """The device agents the Map tab's Sim bar talks to through robot_agent (POST /agent/<name>/send): what they send to the scene
 server and how they answer, and that they are put where robot_agent looks (`dm._ros_node.agents`). A fake scene server."""
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
+import contextlib
+import io
 import json
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
+from unittest import mock
 
 from aiworker_robot import sim_agent
 from aiworker_robot.configs import tasks
@@ -130,6 +133,125 @@ class AttachTest(unittest.TestCase):
         manager = SimpleNamespace(_ros_node=None)
         self.assertIsNone(sim_agent.attach(manager, 'http://127.0.0.1:1', ros=False, enabled=False))
         self.assertIsNone(manager._ros_node)
+
+
+class LazyManager:
+    """What robot_agent's DeviceManager does: `_ros_node` is None until the first `_get_ros_node()` makes the node."""
+
+    def __init__(self, node=None):
+        self._ros_node, self.made = node, 0
+
+    def _get_ros_node(self):
+        if self._ros_node is None:
+            self.made += 1
+            self._ros_node = SimpleNamespace(agents={})
+        return self._ros_node
+
+
+def run_attach(manager, **kwargs):
+    """attach(...) -> (what it returned, what it printed)."""
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        node = sim_agent.attach(manager, LateAttachTest.URL, **kwargs)
+    return node, out.getvalue()
+
+
+class LateAttachTest(unittest.TestCase):
+    """With ROS the node is made on the first ROS connection, after serve.py attached: the agents join when it is made."""
+    URL = 'http://127.0.0.1:1'
+    NAMES = [tasks.SIM_AGENT, tasks.POSE_AGENT]
+
+    def test_with_ros_and_no_node_yet_the_agents_join_the_node_when_it_is_made(self):
+        manager = LazyManager()
+        self.assertIsNone(run_attach(manager, ros=True)[0])
+        self.assertIsNone(manager._ros_node)  # nothing is made up at attach time
+        node = manager._get_ros_node()
+        self.assertEqual(sorted(node.agents), sorted(self.NAMES))
+        self.assertEqual(manager.made, 1)
+
+    def test_a_late_attach_says_so_once_with_the_line_of_an_early_one(self):
+        manager = LazyManager()
+        run_attach(manager, ros=True)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            manager._get_ros_node()
+            manager._get_ros_node()  # the second call says nothing more
+        self.assertEqual(out.getvalue().count('Sim bar agents'), 1)
+        self.assertIn('sim_command, sim_pose -> %s/sim/command' % self.URL, out.getvalue())
+
+    def test_the_node_is_made_once_and_calling_again_does_not_wrap_or_replace_the_agents(self):
+        manager = LazyManager()
+        run_attach(manager, ros=True)
+        run_attach(manager, ros=True)  # a second attach must not wrap again
+        node = manager._get_ros_node()
+        first = dict(node.agents)
+        self.assertIs(manager._get_ros_node(), node)
+        self.assertEqual(manager.made, 1)
+        self.assertTrue(all(node.agents[name] is first[name] for name in self.NAMES))
+
+    def test_the_wrapper_does_not_pile_up_when_attach_is_called_again(self):
+        manager = LazyManager()
+        run_attach(manager, ros=True)
+        wrapped = manager._get_ros_node
+        run_attach(manager, ros=True)
+        self.assertIs(manager._get_ros_node, wrapped)
+
+    def test_a_node_that_is_there_gets_the_agents_at_once_and_nothing_is_wrapped(self):
+        node = SimpleNamespace(agents={})
+        manager = LazyManager(node)
+        self.assertIs(run_attach(manager, ros=True)[0], node)
+        self.assertEqual(sorted(node.agents), sorted(self.NAMES))
+        self.assertNotIn('_get_ros_node', vars(manager))  # still the class's method, not a wrapper
+
+    def test_a_node_made_between_the_check_and_the_wrap_is_not_missed(self):
+        manager = LazyManager()
+        real = manager._get_ros_node
+        original_setattr = LazyManager.__setattr__
+
+        def make_node_while_wrapping(self, name, value):  # the load thread wins the race just as the wrapper is set
+            original_setattr(self, name, value)
+            if name == '_get_ros_node' and self._ros_node is None:
+                real()
+
+        with mock.patch.object(LazyManager, '__setattr__', make_node_while_wrapping):
+            node = run_attach(manager, ros=True)[0]
+        self.assertIs(node, manager._ros_node)
+        self.assertEqual(sorted(node.agents), sorted(self.NAMES))
+
+    def test_the_switch_off_wraps_and_makes_nothing(self):
+        manager = LazyManager()
+        self.assertIsNone(run_attach(manager, ros=True, enabled=False)[0])
+        self.assertNotIn('_get_ros_node', vars(manager))
+        manager._get_ros_node()
+        self.assertEqual(manager._ros_node.agents, {})
+
+    def test_without_ros_the_stand_in_node_is_still_made_and_nothing_is_wrapped(self):
+        manager = LazyManager()
+        node = run_attach(manager, ros=False)[0]
+        self.assertIsInstance(node, sim_agent.SimNode)
+        self.assertNotIn('_get_ros_node', vars(manager))
+
+    def test_a_node_that_cannot_take_the_agents_still_comes_back_and_the_error_is_said(self):
+        manager = LazyManager()
+        run_attach(manager, ros=True)
+        with mock.patch.object(sim_agent, '_put_agents', side_effect=RuntimeError('boom')), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            node = manager._get_ros_node()
+        self.assertIs(node, manager._ros_node)
+        self.assertIn('boom', out.getvalue())
+
+
+class NotAttachedSaysWhyTest(unittest.TestCase):
+    def test_the_switch_off_says_so(self):
+        self.assertIn('AIWORKER_SIM_BAR', run_attach(LazyManager(), ros=True, enabled=False)[1])
+
+    def test_no_node_yet_says_the_agents_come_when_the_ros_node_is_made(self):
+        said = run_attach(LazyManager(), ros=True)[1]
+        self.assertIn('not attached yet', said)
+        self.assertIn('ROS node is made', said)
+
+    def test_a_manager_that_cannot_be_wrapped_says_so(self):
+        said = run_attach(SimpleNamespace(_ros_node=None), ros=True)[1]
+        self.assertIn('not attached', said)
+        self.assertIn('_get_ros_node', said)
 
 
 class AttachNeverStopsTheApiTest(unittest.TestCase):

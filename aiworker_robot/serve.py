@@ -55,8 +55,8 @@ def attach_sim_bar(url):
     except (ImportError, RuntimeError) as err:  # no robot_agent state (a stub app in a test, an agent that did not start)
         print('Sim bar agents not attached: %s' % err, flush=True)
         return
-    if node is not None:
-        print('Sim bar agents %s -> %s/sim/command' % (', '.join(sorted(node.agents)), url.rstrip('/')), flush=True)
+    if node is not None:  # None: attach said why (switch off, or the ROS node is not made yet and will get them)
+        print(sim_agent.attached_line(url), flush=True)
 
 
 def main(argv=None):
