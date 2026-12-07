@@ -15,7 +15,7 @@ from robot_body.skill.find import found
 from robot_body.skill.stop import stop_if_cancelled
 
 from aiworker_robot.configs import sage_namemap, tasks
-from aiworker_robot.skills import _grasp
+from aiworker_robot.skills import _grasp, _log_image
 from aiworker_robot.skills._common import SkillError, number
 from aiworker_robot.skills._identify import declared_fit, free_boxes, identify
 from aiworker_robot.skills._locate3d import NotSeen, seen_free
@@ -102,7 +102,8 @@ def look(names, camera, detector, look_down=True, view=None):
     lines = []  # the card line of each picture asked
     for _ in range(settings['trials']):  # a fresh picture for what the last one missed
         shot = _picture(camera)
-        won, why, free = _seen(detector, shot, settings, asked)
+        detections = []  # everything the detector returns for this picture, for the dashboard image
+        won, why, free = _seen(detector, shot, settings, asked, detections)
         lines.append(detector.used)
         refused.update(why)
         for name, thing in list(pending.items()):
@@ -116,8 +117,9 @@ def look(names, camera, detector, look_down=True, view=None):
             break
     _stop_if_cancelled()  # a stopped run gets no find
     missed = {name: refused.get(thing['words'], '') for name, thing in pending.items()}
-    result = _result(camera, {name: found[name] for name in asked if name in found}, missed,
-                     {name for name in found if asked[name]['body'] is None})
+    located = {name: found[name] for name in asked if name in found}
+    result = _result(camera, located, missed, {name for name in found if asked[name]['body'] is None})
+    _log_image.show(shot, camera, list(asked), detections, located)  # found or not: what the robot saw (never raises)
     return with_detector(result, reported_line(lines))
 
 
@@ -197,11 +199,11 @@ def _picture(camera):
     return shot
 
 
-def _seen(detector, shot, settings, asked):
+def _seen(detector, shot, settings, asked, record=None):
     """What one picture shows of the `asked` names: (won, refused, free).
 
     One request names every object of the table when a table name is asked (so that those names compete), plus every
-    free-text word asked. `won` = {words: things} of the table names (identify), `free` = {word: candidates} of the
+    free-text word asked. `record`, a list, gets every detection the card returned. `won` = {words: things} of the table names (identify), `free` = {word: candidates} of the
     free-text words, `refused` = {words: why a boxed thing was refused}."""
     table = {thing['words']: thing['body'] for thing in sage_namemap.OBJECTS.values()}
     asks_table = any(thing['body'] is not None for thing in asked.values())
@@ -213,6 +215,8 @@ def _seen(detector, shot, settings, asked):
         result = detector.predict(image=shot['rgb_jpeg'], prompt=prompt, **thresholds)  # the model is the line's
     except Exception as err:  # every line failed, or the client library
         raise VisionError('the %s failed: %s' % (CARD, err), 'perception_unavailable') from err
+    if record is not None:
+        record.extend(result.detections)  # kept for the picture shown on the dashboard
     try:
         sizes = _grasp.facts()['objects']
         won, refused = ({}, {})

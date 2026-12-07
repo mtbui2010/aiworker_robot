@@ -16,6 +16,20 @@
   the table in the picture), `test_sim_objects_mujoco.py` (real MuJoCo, skips without it). `reset objects` supersedes the old
   put-the-items-back script. Docs: `docs/sim_bar.md`.
 
+## find-log-image: `find` shows its camera picture on the dashboard like kcare_robot's `find` (owner request 2026-12-07)
+- Why: the dashboard's camera/log panel stayed empty during an aiworker `find`; kcare_robot's `find` blanks it and then
+  shows the detections.
+- `find` (vision): `log_data({'log_image': black frame})` at the start; after each look `log_data({'log_image': frame})`
+  with every detector box (orange, label + score), the located ones green with the asked name, and a header with what was
+  asked / found. A look that found nothing shows the raw frame and the header. New `skills/_log_image.py`; `_vision.look`
+  keeps the detections (`_seen(..., record)`).
+- Never raises, never changes the result and puts no image in it. A drawing failure pushes the raw JPEG with `viz_error`
+  (the path taken where Pillow is missing and cv2 too); without cv2 the boxes are drawn and the labels left out.
+- Not changed: the skill's parameters and result, so the manifest version of `find` stays 1.4 (its pin is in
+  `tests/test_find_vision.py`). No existing test changed. New: `tests/test_find_log_image.py`.
+- Not verified: no live run (the dashboard was not looked at); a real JPEG from the sim camera went through the cv2 decode
+  only in a unit test.
+
 ## find-kcare-like: `find` takes free-text names like kcare_robot's `find` (owner request 2026-12-07; skill `find` 1.4)
 - Why: the plan step `find::yellow` failed with `find: unknown object yellow (known: cube, cylinder, block, red cylinder,
   blue box)` (code `unsupported`): `_vision.known()` refused every name outside the five of `sage_namemap.OBJECTS`.
