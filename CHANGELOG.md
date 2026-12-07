@@ -1,5 +1,10 @@
 # Changelog
 
+## pi05-guide: user guide for recording real two-arm data for pi0.5 (docs only)
+- New `docs/real_data_pi05.md` (Vietnamese first, English small): hardware, leader, bring-up, safety, recording, daily checklist,
+  export to LeRobot v3, sanity check, 10-step `lerobot-train` smoke run, hand-off, and the open hardware questions.
+  Nothing in it has been run on the real robot or with the real LeRobot; each step says so. Photos in `docs/img/`.
+
 ## sim-bar-map-group: the MAP group is served by GET /skill-configs, so the dashboard shows the Map tab and the Sim bar (owner found live 2026-12-07)
 - Bug: the agents attached and the picture was copied, but `GET /skill-configs` had no `MAP`: robot_agent lists only its known groups
   and the groups the site file or the common file holds, and `tasks.MAP` was written to neither (`GET /skill-configs/MAP` alone found it).
