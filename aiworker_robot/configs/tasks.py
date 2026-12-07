@@ -100,6 +100,10 @@ MAP = {
     'sim': {'agent': SIM_AGENT},  # the Sim bar: `state`, `reset` (aiworker_robot/sim_command.py)
 }
 
+# The teleop functions the dashboard lists (robot_agent core/teleop.py): the `leader` node of robot_teleop watches the leader arms
+# and publishes /teleop/leader/state; the two topics default to that convention, so only the name and the label are given.
+TELEOP = {'functions': [{'name': 'leader', 'label': 'Leader arms'}]}
+
 # What a vision `find` does and counts as seen (docs/pick_place.md, "find"). Only the two thresholds are required: an
 # entry left out switches that step off. assumed: measured with grounded-sam in the MuJoCo sim only, not on a robot
 FIND_CONFIGS = {

@@ -107,9 +107,9 @@ Thẻ **Leader arms** nằm trong thanh remote control (bấm nút `⏺` cạnh 
 
 <sub>*The **Leader arms** card sits in the remote-control strip (press the `⏺` button next to the tabs). It only **watches** the leader; making the robot copy the leader is ROBOTIS' own software. The card never sends a joint command.*</sub>
 
-**Điều kiện để thẻ hiện:** hai phần. (1) Node `leader` của `robot_teleop` phải chạy: `ros2 launch robot_teleop leader.launch.py profile:=ffw_sg2_pi05` (đọc `profiles/ffw_sg2_pi05.leader.yaml`; khác với `profiles/ffw_sg2_pi05.yaml` là profile của recorder, xem mục 7). (2) Nhóm cấu hình `TELEOP` của aiworker phải có mục `{'name': 'leader', 'label': 'Leader arms'}` thì bảng điều khiển mới liệt kê chức năng này. **Mục này chưa được thêm** (cần chủ dự án quyết định merge); cho đến lúc đó thẻ không hiện.
+**Điều kiện để thẻ hiện:** hai phần. (1) Node `leader` của `robot_teleop` phải chạy: `ros2 launch robot_teleop leader.launch.py profile:=ffw_sg2_pi05` (đọc `profiles/ffw_sg2_pi05.leader.yaml`; khác với `profiles/ffw_sg2_pi05.yaml` là profile của recorder, xem mục 7). (2) Nhóm cấu hình `TELEOP` của aiworker phải có mục `{'name': 'leader', 'label': 'Leader arms'}` thì bảng điều khiển mới liệt kê chức năng này. **Mục này đã có** trong `aiworker_robot/configs/tasks.py` (nhóm `TELEOP`); chỉ cần node `leader` chạy là thẻ hiện.
 
-<sub>*Two conditions for the card to appear. (1) The `robot_teleop` `leader` node must run: `ros2 launch robot_teleop leader.launch.py profile:=ffw_sg2_pi05` (it reads `profiles/ffw_sg2_pi05.leader.yaml`; the recorder's profile is the other file, `profiles/ffw_sg2_pi05.yaml`, section 7). (2) aiworker's `TELEOP` config group needs the entry `{'name': 'leader', 'label': 'Leader arms'}` so the dashboard lists the function. **That entry is not added yet** (it needs the owner's merge decision); until then the card does not show.*</sub>
+<sub>*Two conditions for the card to appear. (1) The `robot_teleop` `leader` node must run: `ros2 launch robot_teleop leader.launch.py profile:=ffw_sg2_pi05` (it reads `profiles/ffw_sg2_pi05.leader.yaml`; the recorder's profile is the other file, `profiles/ffw_sg2_pi05.yaml`, section 7). (2) aiworker's `TELEOP` config group needs the entry `{'name': 'leader', 'label': 'Leader arms'}` so the dashboard lists the function. **That entry is in place** in `aiworker_robot/configs/tasks.py` (the `TELEOP` group); the card shows once the `leader` node runs.*</sub>
 
 | Trường trên thẻ | Nghĩa là gì | Khi nó đỏ / xám thì làm gì |
 |---|---|---|
@@ -326,6 +326,6 @@ Tự hỏi / Ask yourself:
 | `robot_teleop` `tools/export_lerobot.py`, `tools/check_dataset.py` | xuất và kiểm bộ dữ liệu<br><sub>*export and dataset check*</sub> |
 | `robot_teleop` `docs/design.md` | thiết kế chức năng và dừng khẩn cấp mềm<br><sub>*function design and the software emergency stop*</sub> |
 
-**Chưa kiểm / Not checked:** mọi bước trên robot thật; Jazzy/Zenoh với recorder; LeRobot thật (`lerobot-train`, `lerobot-edit-dataset`); thẻ Leader trên giao diện thật; node `leader` và recorder với ROS thật; mục `TELEOP` `leader` của aiworker chưa được thêm.
+**Chưa kiểm / Not checked:** mọi bước trên robot thật; Jazzy/Zenoh với recorder; LeRobot thật (`lerobot-train`, `lerobot-edit-dataset`); thẻ Leader trên giao diện thật; node `leader` và recorder với ROS thật.
 
-<sub>*Every step on the real robot; Jazzy/Zenoh with the recorder; the real LeRobot (`lerobot-train`, `lerobot-edit-dataset`); the Leader card on a real UI; the `leader` node and the recorder with real ROS; the aiworker `TELEOP` entry for `leader` is not added yet.*</sub>
+<sub>*Every step on the real robot; Jazzy/Zenoh with the recorder; the real LeRobot (`lerobot-train`, `lerobot-edit-dataset`); the Leader card on a real UI; the `leader` node and the recorder with real ROS.*</sub>

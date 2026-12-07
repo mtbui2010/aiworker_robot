@@ -1,5 +1,11 @@
 # Changelog
 
+## teleop-entry: the TELEOP config group lists the `leader` function (Leader arms card)
+- `aiworker_robot/configs/tasks.py`: `TELEOP = {'functions': [{'name': 'leader', 'label': 'Leader arms'}]}` (topics default to
+  `/teleop/leader/state` and `/command`). Without it the dashboard lists no teleop function. `docs/real_data_pi05.md` no longer says "not added yet".
+- Tests: `tests/test_teleop_entry.py` (group exists; robot_agent's own `_functions` parses it; name equals robot_teleop's `leader_core.NAME`).
+  Not run: the card on a real UI or with the real `leader` node.
+
 ## pi05-guide: user guide for recording real two-arm data for pi0.5 (docs only)
 - New `docs/real_data_pi05.md` (Vietnamese first, English small): hardware, leader, bring-up, safety, recording, daily checklist,
   export to LeRobot v3, sanity check, 10-step `lerobot-train` smoke run, hand-off, and the open hardware questions.
