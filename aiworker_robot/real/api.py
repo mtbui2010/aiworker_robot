@@ -427,6 +427,8 @@ class RealApi:
             return Result.make('aborted', 'the gripper position is not known', code='hw_fault', device=DEVICE)
         final = {detail['arm']: mapping.width_of(measured[detail['finger']])}
         if not self._missed(plan.expected, measured):
+            if plan.note:  # arrived at the clipped step: the asked opening is NOT reached, never a false success
+                return Result.make('aborted', plan.note, code='software', device=DEVICE, final=final, data={'clipped': True})
             return Result.make('succeeded', 'at the target', device=DEVICE, final=final)
         moved = detail['before_width'] - final[detail['arm']]
         if detail['closing'] and moved >= self.config.grip_motion_m:

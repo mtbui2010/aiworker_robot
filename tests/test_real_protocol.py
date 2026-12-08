@@ -58,6 +58,7 @@ class Protocol(RealServiceTest):
 
     def test_a_resting_gripper_reports_what_it_was_told_after_a_command(self):
         self.assertIsNone(self.client.joint_state().commands)
+        self.link.positions['gripper_l_joint1'] = sim_angle_of(0.05) - 0.05  # inside one step of the target
         self.client.move_gripper('left', 0.05)
         self.assertAlmostEqual(self.client.joint_state().commands['gripper_l_joint1'], sim_angle_of(0.05), places=3)
 
@@ -69,6 +70,7 @@ class Protocol(RealServiceTest):
         self.assertFalse(reply['blocked'])
 
     def test_a_gripper_is_commanded_by_its_width_and_reports_its_width(self):
+        self.link.positions['gripper_l_joint1'] = sim_angle_of(0.05) - 0.05  # inside one step of the target
         reply = self.client.move_gripper('left', 0.05)
         self.assertTrue(reply['success'], reply)
         self.assertAlmostEqual(reply['final']['left'], 0.05, places=4)
@@ -77,6 +79,7 @@ class Protocol(RealServiceTest):
         self.assertAlmostEqual(goal.points[-1].positions['gripper_l_joint1'], sim_angle_of(0.05), places=3)
 
     def test_a_close_that_stops_on_something_is_done_with_blocked(self):
+        self.link.positions['gripper_l_joint1'] = 0.45  # one clipped step (0.1 rad) of the close passes the obstacle
         self.link.blocked['gripper_l_joint1'] = 0.5
         reply = self.client.move_gripper('left', 0.0)
         self.assertEqual((reply['success'], reply['blocked']), (True, True), reply)
@@ -193,6 +196,7 @@ class SkillsRunUnchanged(RealServiceTest):
         self.assertTrue(head.moveh(ry=3)['isdone'])
 
     def test_grip_to_a_width(self):
+        self.link.positions['gripper_l_joint1'] = sim_angle_of(0.05) - 0.05  # inside one step of the target
         out = grip.grip(arm='left', inputs=50)
         self.assertTrue(out['isdone'], out)
         self.assertAlmostEqual(out['opening_mm'], 50.0, places=0)

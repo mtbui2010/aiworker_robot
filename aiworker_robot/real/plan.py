@@ -114,11 +114,16 @@ def plan_gripper(profile, config, current, name, width, scale):
     finger = mapping.joint
     target = _inside(profile, finger, mapping.angle_of(min(max(width, 0.0), mapping.max_width)))
     before = current[finger]
-    duration = duration_s({finger: target - before}, _speeds(profile, config, [finger], scale), config)
+    wanted = target - before
+    joint = profile.joints[finger]
+    factor = step_scale({finger: wanted}, {finger: step_limit(config, joint.kind, joint.max_step)})  # same clip as the arm joints
+    target = before + wanted * factor  # where this command sends the finger
+    duration = duration_s({finger: wanted * factor}, _speeds(profile, config, [finger], scale), config)
     goals = {profile.controller_of(finger): ([finger], [TrajectoryPoint({finger: target}, duration)])}
     detail = {'arm': name, 'finger': finger, 'before_width': mapping.width_of(before),
               'closing': mapping.width_of(target) < mapping.width_of(before)}
-    return Plan(goals, {finger: target}, duration, gripper=detail)
+    note = _clip_note({finger: before + wanted}, current, {finger: target}) if factor < 1.0 else ''
+    return Plan(goals, {finger: target}, duration, note, gripper=detail)
 
 
 def plan_line(profile, config, kinematics, current, arm, position, quaternion, scale):
