@@ -1,5 +1,18 @@
 # Changelog
 
+## sg2-nv1: Nav2 + AMCL on the saved map in the SG2 sim (job NV1), the base service stays the one writer
+- Installed in `aiworker_jazzy` (12 Nav2 packages by name, NOT nav2-bringup): 55 new packages, 45.7 MB download, about 256 MB on the container's disk; listed in `sim/docker/ros/jazzy.apt` (and `humble.apt`, not run).
+- New `sim/scripts/run_nav.sh start|stop|status|goal X Y YAW|check reach|stop|obstacle ...`: the sim's isolated ROS environment first (as `run_slam.sh`), the package/topic checks, no other `/cmd_vel` writer, then
+  `sim/config/nav/navigation_launch.py` (map_server, AMCL, planner, MPPI controller, smoother, behaviors, bt_navigator, `use_sim_time` false) with `sim/config/nav/navigation_mppi.yaml` (ROBOTIS's omni MPPI values; speeds
+  lowered to the service's 0.1 m/s / 0.2 rad/s; every change is in its header) and the bridge. Nav2's controller and behaviors publish `/nav_cmd_vel`, never `/cmd_vel`.
+- New `aiworker_robot/nav/cmd_bridge.py`: `/nav_cmd_vel` -> short `POST /base/move` steps (0.25 s), clipped to the service's caps with every cut counted and reported, refused when disarmed, idle when Nav2 goes quiet (0.5 s),
+  halted on Stop / disarm / e-stop / cancelled move / busy base (and then Nav2's goals are cancelled); never arms, never publishes; refuses the real robot's ports, other hosts, domain 30, Zenoh.
+- New `aiworker_robot/nav/goal.py` (NavigateToPose client, `python -m aiworker_robot.nav.goal x y yaw`), `nav/nav_check.py` (the measured runs), skill `navigate_to` (`skills/navigate.py`, `configs/nav_pack.py`: what the Map tab's goal action
+  runs; SG2 sim only, in no manifest; hook: 3 lines in `configs/skills_config.py`), scene `sim/scenes/sg2/mapping_room_box.xml` (the room plus one box the saved map does not know).
+- Measured (docs/slam_navigation.md "Navigation in the sim"): four goals reached, true error 0.03 to 0.10 m and 0.001 to 0.04 rad; Stop and disarm in the middle: the base stood still within 0.24 s; a box on the way: the base stopped
+  0.66 m from it by Nav2's costmap (the lidar stop did not act; forced by hand it stopped the base at 0.394 m). NOT working: the north corridor (no progress), so no detour around the box.
+- New tests: `test_nav_bridge.py`, `test_nav_goal.py`, `test_nav_check.py`, `test_nav_skill.py`, `test_nav_files.py`.
+
 ## sg2-sl1: slam_toolbox in the SG2 sim (job SL1), a closed-loop map within 6 cm, the map in the dashboard
 - `/odom`, `/scan` (960 rays, `base_link`, 30 Hz) and `/tf` odom -> base_link were checked in `aiworker_jazzy` (domain 41): they flow, stamps from the wall clock, no fix was needed.
   slam_toolbox 2.8.5 and nav2_map_server installed there (291 packages, 178 MB download, about 1.6 GB installed) and listed in `sim/docker/ros/jazzy.apt` (and `humble.apt`, not run).

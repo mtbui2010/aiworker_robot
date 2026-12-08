@@ -2,7 +2,8 @@
 
 The motion skills and find / pick / place need the scene server started with MOTION=1 (docs/motion_skills.md).
 """
-from .real_pack import OPERATOR_SKILL_CONFIGS, REAL_SKILL_CONFIGS, service_skills_wanted
+from .nav_pack import NAV_SKILL_CONFIGS
+from .real_pack import OPERATOR_SKILL_CONFIGS, REAL_SKILL_CONFIGS, real_mode, service_skills_wanted
 
 SKILL_CONFIGS = {
     'scene_info': ('aiworker_robot.skills.scene', 'scene_info'),  # read the scene server's /scene
@@ -28,3 +29,5 @@ SKILL_CONFIGS = {
 if service_skills_wanted():
     SKILL_CONFIGS.update(REAL_SKILL_CONFIGS)
     SKILL_CONFIGS.update(OPERATOR_SKILL_CONFIGS)  # robot_arm: run by the Arm button, declared in no manifest
+    if not real_mode():  # navigate_to (the Map tab's goal, through Nav2): the SG2 sim only, in no manifest (job NV1)
+        SKILL_CONFIGS.update(NAV_SKILL_CONFIGS)

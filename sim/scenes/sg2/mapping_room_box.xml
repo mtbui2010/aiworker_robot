@@ -1,0 +1,11 @@
+<!-- The mapping room (mapping_room.xml, job SL1) with ONE extra box in the south corridor, on the path from the start to the goal (2.6, -1.1)
+     (job NV1, docs/slam_navigation.md "Navigation in the sim"). The saved map (sim/maps/mapping_room.yaml) was made without it: Nav2's
+     global plan goes through it, the lidar sees it. The box is 0.3 m x 0.3 m x 0.8 m (higher than the lidar, z = 0.344 m) at x = 1.4, y = -1.1;
+     inflated by the robot radius it closes the whole corridor between the centre block and the south wall, so the way round is the north corridor. -->
+<mujoco model="sg2_mapping_room_box">
+  <include file="mapping_room.xml"/>
+
+  <worldbody>
+    <geom name="obstacle_box" type="box" size="0.15 0.15 0.4" pos="1.4 -1.1 0.4" material="cardboard"/>
+  </worldbody>
+</mujoco>

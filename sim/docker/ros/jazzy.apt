@@ -8,3 +8,18 @@ ros-jazzy-rmw-zenoh-cpp
 # rviz_common, Qt5 dev and GraphicsMagick come as dependencies). The next image build gets them from here.
 ros-jazzy-slam-toolbox
 ros-jazzy-nav2-map-server
+# Navigation in the sim (job NV1, sim/scripts/run_nav.sh): the Nav2 nodes it starts, each by name (NOT ros-jazzy-nav2-bringup: with that one
+# apt-get -s counts 498 new packages, with these names 55). Installed by hand into aiworker_jazzy on 2026-12-08: 55 new packages, 45.7 MB to
+# download, about 256 MB more used on the container's disk (df). nav2_map_server is listed above.
+ros-jazzy-nav2-amcl
+ros-jazzy-nav2-planner
+ros-jazzy-nav2-controller
+ros-jazzy-nav2-bt-navigator
+ros-jazzy-nav2-behaviors
+ros-jazzy-nav2-lifecycle-manager
+ros-jazzy-nav2-mppi-controller
+ros-jazzy-nav2-smac-planner
+ros-jazzy-nav2-costmap-2d
+ros-jazzy-nav2-smoother
+ros-jazzy-nav2-navfn-planner
+ros-jazzy-nav2-msgs

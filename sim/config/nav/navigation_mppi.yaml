@@ -1,0 +1,307 @@
+# Nav2 parameters of the SG2 sim (job NV1). Source: ROBOTIS-GIT/ai_worker, ffw_navigation/config/navigation_mppi.yaml (branch jazzy, read
+# 2026-12-08); the values below are THEIRS (omni MPPI, OmniMotionModel AMCL, SmacPlannerHybrid, costmaps on /scan, robot_radius 0.44)
+# except these changes, each one made on purpose and none of them a tuning of the real robot:
+#   1. speeds: vx_max/vy_max 0.55 -> 0.1 m/s and wz_max 0.8 -> 0.2 rad/s, the caps of the base service (BaseConfig: assumed, the owner's
+#      decision), so that Nav2 does not ask for what the service would cut; the sampling noise (vx_std, vy_std, wz_std) is scaled by the same
+#      ratio (0.1/0.55 and 0.2/0.8); the behaviors' turn speeds (spin) likewise (1.0 -> 0.2 rad/s, min 0.4 -> 0.1)
+#   2. general_goal_checker xy_goal_tolerance 0.2 -> 0.1 m (the job wants 0.15 m); yaw_goal_tolerance 0.05 rad kept
+#   3. progress_checker: required_movement_radius 0.5 -> 0.1 m and movement_time_allowance 10 -> 30 s (a base that may only do 0.1 m/s
+#      cannot move 0.5 m in 10 s while it turns on the spot at the goal)
+#   4. only one controller, named FollowPath (ROBOTIS: OmniController) and the one planner named GridBased (ROBOTIS: SmacPlannerHybrid; the class is the same): the
+#      names Nav2's default tree asks for. ROBOTIS's CurveController is picked by their own behaviour tree (ffw_navigation/config/bt/nav_modes.xml and a
+#      custom BT plugin), which is not in this container; Nav2's default behaviour tree is used (the two bt_xml / plugin_lib_names lines are dropped)
+#   5. MPPI temperature 0.25 -> 0.045 and gamma 0.018 -> 0.0033 (x 0.18, the speed ratio): the cost differences between sampled trajectories are
+#      distances covered in the 2 s horizon, so they shrink with the speed cap; with the old temperature the soft-max was flat and Nav2 asked 0.01 m/s
+#   6. not started here, so not in this file: velocity_smoother, collision_monitor (the base service's lidar stop is the guard), waypoint_follower,
+#      docking_server; map_server is added (its yaml file comes from the launch file)
+# No use_sim_time anywhere: the sim has no /clock and stamps with the wall clock; sim/config/nav/navigation_launch.py passes false to every node.
+bt_navigator:
+  ros__parameters:
+    global_frame: map
+    robot_base_frame: base_link
+    odom_topic: /odom
+    bt_loop_duration: 10
+    default_server_timeout: 20
+    wait_for_service_timeout: 1000
+    action_server_result_timeout: 900.0
+    navigators: ["navigate_to_pose", "navigate_through_poses"]
+    navigate_to_pose:
+      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
+    navigate_through_poses:
+      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
+    error_code_names:
+      - compute_path_error_code
+      - follow_path_error_code
+
+controller_server:
+  ros__parameters:
+    controller_frequency: 20.0
+    transform_tolerance: 0.3
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.001
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.3
+    progress_checker_plugin: "progress_checker"
+    goal_checker_plugins: ["general_goal_checker"]
+    controller_plugins: ["FollowPath"]
+
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.1
+      movement_time_allowance: 30.0
+    general_goal_checker:
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.1
+      yaw_goal_tolerance: 0.05
+      stateful: true
+
+    FollowPath:
+      plugin: "nav2_mppi_controller::MPPIController"
+      time_steps: 40
+      model_dt: 0.05
+      batch_size: 1200
+      motion_model: "Omni"
+      vx_std: 0.027
+      vy_std: 0.027
+      wz_std: 0.0875
+      vx_max: 0.1
+      vx_min: -0.1
+      vy_max: 0.1
+      vy_min: -0.1
+      wz_max: 0.2
+      ax_max: 3.0
+      ax_min: -3.0
+      ay_max: 3.0
+      ay_min: -3.0
+      az_max: 3.0
+      iteration_count: 4
+      temperature: 0.045
+      gamma: 0.0033
+      visualize: false
+      TrajectoryVisualizer:
+        trajectory_step: 5
+        time_step: 3
+      critics:
+        - ConstraintCritic
+        - CostCritic
+        - GoalCritic
+        - GoalAngleCritic
+        - PathFollowCritic
+      ConstraintCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 4.0
+      GoalCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 1.2
+      GoalAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 0.25
+      CostCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 4.0
+        critical_cost: 300.0
+        consider_footprint: false
+        collision_cost: 1000000.0
+        near_goal_distance: 1.0
+        trajectory_point_step: 2
+      PathFollowCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        offset_from_furthest: 1
+        threshold_to_consider: 1.2
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      global_frame: odom
+      robot_base_frame: base_link
+      transform_tolerance: 0.3
+      rolling_window: true
+      width: 3
+      height: 3
+      resolution: 0.05
+      robot_radius: 0.44
+      plugins: ["obstacle_layer", "inflation_layer"]
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 3.0
+        inflation_radius: 0.65
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: True
+        observation_sources: scan
+        scan:
+          topic: /scan
+          max_obstacle_height: 2.0
+          clearing: True
+          marking: True
+          data_type: "LaserScan"
+          raytrace_max_range: 3.0
+          raytrace_min_range: 0.0
+          obstacle_max_range: 2.5
+          obstacle_min_range: 0.0
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: True
+      always_send_full_costmap: True
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 1.0
+      publish_frequency: 1.0
+      global_frame: map
+      robot_base_frame: base_link
+      transform_tolerance: 0.3
+      robot_radius: 0.44
+      resolution: 0.05
+      track_unknown_space: true
+      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: True
+        observation_sources: scan
+        scan:
+          topic: /scan
+          max_obstacle_height: 2.0
+          clearing: True
+          marking: False
+          data_type: "LaserScan"
+          raytrace_max_range: 3.0
+          raytrace_min_range: 0.0
+          obstacle_max_range: 2.5
+          obstacle_min_range: 0.0
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: True
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 3.0
+        inflation_radius: 0.7
+      always_send_full_costmap: True
+
+planner_server:
+  ros__parameters:
+    expected_planner_frequency: 20.0
+    planner_plugins: ["GridBased"]
+    costmap_update_timeout: 1.0
+    GridBased:
+      plugin: "nav2_smac_planner::SmacPlannerHybrid"
+      tolerance: 0.5
+      allow_unknown: true
+      use_final_approach_orientation: false
+      minimum_turning_radius: 0.0
+      motion_model_for_search: "REEDS_SHEPP"
+      allow_reverse: true
+      angle_quantization_bins: 24
+      analytic_expansion_ratio: 1.0
+      max_iterations: 40000
+      max_on_approach_iterations: 12000
+      cost_travel_multiplier: 1.0
+      cost_heuristic_multiplier: 2.5
+      non_straight_penalty: 10.5
+      change_penalty: 2.0
+      rotation_penalty: 1.5
+      downsample_costmap: false
+      downsampling_factor: 1
+      smooth_path: true
+      cache_obstacle_heuristic: true
+      smoother:
+        max_iterations: 800
+        w_smooth: 0.9
+        w_data: 0.05
+        tolerance: 1.0e-10
+
+smoother_server:
+  ros__parameters:
+    smoother_plugins: ["simple_smoother"]
+    simple_smoother:
+      plugin: "nav2_smoother::SimpleSmoother"
+      tolerance: 1.0e-10
+      max_its: 200
+      do_refinement: False
+
+behavior_server:
+  ros__parameters:
+    local_costmap_topic: local_costmap/costmap_raw
+    global_costmap_topic: global_costmap/costmap_raw
+    local_footprint_topic: local_costmap/published_footprint
+    global_footprint_topic: global_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]
+    spin:
+      plugin: "nav2_behaviors::Spin"
+    backup:
+      plugin: "nav2_behaviors::BackUp"
+    drive_on_heading:
+      plugin: "nav2_behaviors::DriveOnHeading"
+    wait:
+      plugin: "nav2_behaviors::Wait"
+    assisted_teleop:
+      plugin: "nav2_behaviors::AssistedTeleop"
+    local_frame: odom
+    global_frame: map
+    robot_base_frame: base_link
+    transform_tolerance: 0.3
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 0.2
+    min_rotational_vel: 0.1
+    rotational_acc_lim: 3.2
+
+amcl:
+  ros__parameters:
+    alpha1: 0.4
+    alpha2: 0.4
+    alpha3: 0.4
+    alpha4: 0.4
+    alpha5: 0.4
+    base_frame_id: "base_link"
+    beam_skip_distance: 0.5
+    beam_skip_error_threshold: 0.9
+    beam_skip_threshold: 0.3
+    do_beamskip: false
+    global_frame_id: "map"
+    lambda_short: 0.1
+    laser_likelihood_max_dist: 2.0
+    laser_max_range: 100.0
+    laser_min_range: -1.0
+    laser_model_type: "likelihood_field"
+    max_beams: 60
+    max_particles: 2000
+    min_particles: 500
+    odom_frame_id: "odom"
+    pf_err: 0.05
+    pf_z: 0.99
+    recovery_alpha_fast: 0.0
+    recovery_alpha_slow: 0.0
+    resample_interval: 1
+    robot_model_type: "nav2_amcl::OmniMotionModel"
+    save_pose_rate: 0.5
+    sigma_hit: 0.2
+    tf_broadcast: true
+    transform_tolerance: 1.0
+    update_min_a: 0.01
+    update_min_d: 0.25
+    z_hit: 0.5
+    z_max: 0.05
+    z_rand: 0.5
+    z_short: 0.05
+    scan_topic: /scan
+    map_topic: map
+    set_initial_pose: true
+    always_reset_initial_pose: false
+    first_map_only: false
+    initial_pose:
+      x: 0.0
+      y: 0.0
+      z: 0.0
+      yaw: 0.0
