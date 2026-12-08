@@ -28,7 +28,7 @@ site_connections:
         name: aiworker_sim
         backend: MuJoCo scene of the BG2 (sim/scripts/scene_server.py with robot_body's simros bridge); publishes the topics of profile/ffw_bg2.yaml (job AB)
         robots: [ffw_bg2]
-        leaves_out: [odom, scan]  # connections of the list below that a BG2 does not have: its sim has no base and no lidar (profile base.type none)
+        leaves_out: [odom, scan, map]  # connections of the list below that a BG2 does not have: its sim has no base and no lidar (profile base.type none)
       source: assumed
       ref: owner decision (2026-12-08, robot_body docs/MAP_all_robots.md) - the BG2 has no measured topic list, so its sim uses the SG2's names (same ROBOTIS stack); not measured on a BG2
   # COMMON part: the connections both locations have. Order = the order of the dashboard list.

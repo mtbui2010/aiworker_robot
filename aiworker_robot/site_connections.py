@@ -42,10 +42,10 @@ def sim_only_entries(path=None):
 def entries_for(which, path=None):
     """The connections of location `which`: the common ones (minus what the location leaves out), then (sims) the sim_only ones."""
     entries = common_entries(path)
-    for name in location(which, path).get('leaves_out', ()):  # e.g. a BG2 has no base: no odom, no scan
-        del entries[name]
     if which in SIM_LOCATIONS:  # the real robot has no overview camera
         entries.update(sim_only_entries(path))
+    for name in location(which, path).get('leaves_out', ()):  # e.g. a BG2: no odom, no scan, no SLAM map
+        del entries[name]
     return entries
 
 
