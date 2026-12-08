@@ -1,9 +1,10 @@
 """The AI Worker's config groups read by robot_agent (a site's edit in Global Configs replaces a whole group).
 
-Plain data, no imports: it loads without robot_agent.
+Plain data: it loads without robot_agent (its one import, os, is for the real robot's switch AIWORKER_REAL_ROBOT: AI cards).
 With CONFIG_LAYERS on, a group is the common layer (configs/common/skill_configs.json, written from the values below at
 the first start) with the site's keys merged per key; `required` groups are site-only (robot_agent docs/common_config.md).
 """
+import os  # the process environment: the switch of the real robot
 
 # The common config layer switch: ENV (the scene's places) and MAP (the Map tab: its picture and pixel frame live in the site
 # folder) are site-only, as in kcare; the other groups are shared by every site. A site-only group has to be IN the site's file to
@@ -14,7 +15,7 @@ CONFIG_LAYERS = {'merge': True, 'required': ['ENV', 'MAP'], 'common_file': 'skil
 # user then edits the lines in the dashboard. All on this machine. `find` looks with the camera and the `detector`
 # card; delete the card and find, pick and place answer "not configured".
 # assumed: the owner's choice of models for this robot; the ports are the servers' usual ones
-AI_CARDS = {
+AI_CARDS_ALL = {
     # the mandatory card of every robot (once `llm`); the old id still resolves through the alias
     'vlm': {'kind': 'vlms', 'aliases': ['llm'],
             'servers': [{'provider': 'ollama', 'url': 'http://127.0.0.1:11434', 'model': 'qwen3-vl:8b-instruct'}]},
@@ -24,6 +25,18 @@ AI_CARDS = {
     'detector': {'kind': 'visions', 'skills': ['find', 'pick'],
                  'servers': [{'url': 'http://127.0.0.1:11435', 'model': 'grounded-sam'}]},
 }
+# The real robot (AIWORKER_REAL_ROBOT=1, sim/scripts/run_real.sh) has no detector card: find, pick and place are not part of its
+# dashboard, and a card whose server is not running would be a red entry. vlm and stt stay. The sim declares all three.
+REAL_WITHOUT_CARDS = ('detector',)
+
+
+def ai_cards_for(env):
+    """The AI cards of this start: all of AI_CARDS_ALL, less REAL_WITHOUT_CARDS when `env` says it is the real robot."""
+    real = str(env.get('AIWORKER_REAL_ROBOT', '')).strip().lower() in ('1', 'true', 'yes')  # the reading of configs/real_pack.py
+    return {name: card for name, card in AI_CARDS_ALL.items() if not (real and name in REAL_WITHOUT_CARDS)}
+
+
+AI_CARDS = ai_cards_for(os.environ)  # what robot_agent reads: it imports this module in the API process, where the switch is set
 
 # The named places of the workbench scene (workbench_pick_place), the destinations of "put the cube on the green mat"
 # (robot_agent docs/env.md). The robot has no base: `loc` is where it stands, always the origin (docs/scenes.md), and

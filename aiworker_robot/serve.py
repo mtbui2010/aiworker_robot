@@ -59,15 +59,21 @@ def attach_sim_bar(url):
         print(sim_agent.attached_line(url), flush=True)
 
 
+def requested_camera_kind(requested, env=os.environ):
+    """The camera kind to ask for: the real robot's cameras are ROS topics only, so 'auto' becomes ros_topic there (and a start
+    without rclpy stops, instead of falling back to http frames of a scene server that does not exist)."""
+    return 'ros_topic' if requested == 'auto' and site.is_real_robot(env) else requested
+
+
 def main(argv=None):
     args = parse_args(argv)
-    kind = choose_camera_kind(args.camera_kind, rclpy_importable())
+    kind = choose_camera_kind(requested_camera_kind(args.camera_kind), rclpy_importable())
     set_agent_ros(kind)
     url = scene_address(args.scene_port)
     config_dir = shared.config_dir(args.config_dir, args.run_dir, 'aiworker_api_',
                                    lambda run_dir: site.write_site(run_dir, kind=kind, url=url))
     from robot_agent.app_factory import create_app  # imported late: after ROBOT_AGENT_ROS is set
-    app = shared.build_app(create_app, 'aiworker_robot', config_dir, site.SITE)
+    app = shared.build_app(create_app, 'aiworker_robot', config_dir, site.site_name())  # sg2_yujin on the real robot
     attach_sim_bar(url)  # the Map tab's Sim bar: POST /agent/sim_command/send
     latch_like_scene_server()  # before the first request is served
     print('aiworker_robot API on %s:%d, scene server expected on port %s, configs %s, cameras %s (ROS_DOMAIN_ID=%s)'
