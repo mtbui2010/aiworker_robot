@@ -28,6 +28,9 @@
 - Scene skills (find, pick, place) in sim: the service gets scene routes backed by the sim world; on the real backend they say `unsupported` (no camera or scene there yet).
 - Gripper angles from the URDF finger limits, poses (`ready`, `pick_ready`) found by kinematics on the SG2 model, all `assumed` with "not measured on the robot".
   `allow_assumed_limits` stays false on real until the owner sets it or measures.
+- Added 2026-12-08 (depth, base, SLAM): depth only from the wrist RealSense (ZED has no depth topic); rgb AND depth go to the dashboard as compressed images;
+  the base is driven through the same service (`cmd_vel`) with Arm, cap 0.1 m/s and 0.2 rad/s, a 0.3 s command watchdog and a stop when the lidar sees < 0.4 m;
+  sim base = a kinematic body moved by integrating cmd_vel (no wheel physics), with a fake lidar and odom from the scene; SLAM: research + a slam_toolbox try in the SG2 sim only (not on the real robot).
 - robot_body changes are ADDITIVE (no key rejection, no breaking change for kcare/mir).
 
 ## Facts from the survey
@@ -52,6 +55,10 @@
 | C2 | code (aiworker) | S1, C1 | sim publishes the real topic names: CompressedImage cameras, /joint_states, /odom, /scan, in the container |
 | B1 | code (aiworker) | S1, P2 | go-to as several clipped steps; poses and finger angles from URDF/kinematics; restore init, pick_ready, grip, ready buttons; per-button table on the SG2 sim |
 | B2 | code (aiworker) | B1 | find/pick/place on the SG2 sim scene; scene buttons for SG2 |
+| R1 | research | - | how the SG2 maps: ROBOTIS docs and packages, slam_toolbox / Nav2 / rtabmap options, topics and frames needed (/scan, /odom, /tf), how it joins the dashboard map tab; report only |
+| BA1 | code (aiworker) | S1 | base through the service: `/base/cmd_vel` route, Arm, caps, watchdog, lidar stop; BaseLink in sim (kinematic body, fake lidar from the scene, odom) and Ros2Link (/cmd_vel, /odom, /scan; real untouched until the owner runs it) |
+| DE1 | code (aiworker) | S1, C1 | compressed rgb + depth connections for the wrist cameras (and head rgb) in site_connections.yaml; sim publishes the same topic names; service /rgbd route on the wrist cameras for find/pick/place |
+| SL1 | code (aiworker) | BA1, DE1, R1 | slam_toolbox in the SG2 sim: build a map from the fake lidar while the base drives, show it in the dashboard map tab; docs |
 | D1 | code | P2, B1 | SG2 default, docs, README, make targets, CHANGELOG |
 | V1 | check | all | suites of 4 repos, `verifier`, `reviewer`, screenshots, report, merge question |
 
