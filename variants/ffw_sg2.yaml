@@ -5,8 +5,8 @@
 # finger angles in its hardware_facts); the family file's gripper map (open 0.0, closed 1.1 rad = the URDF limits) is right
 # for it. What differs from ffw_bg2: the profile, the tool point (the URDF end_effector frame) and the camera (the real
 # service serves none yet).
-# NOT overridable here (a variant file may only hold extends, status and capabilities, tests/test_declaration.py):
-# the family `poses` (ready, pick_ready) are ffw_bg2's and are NOT valid for the SG2; the SG2 poses are in profile/ffw_sg2.yaml.
+# The named `poses` (ready, pick_ready) are not here either: robot_body fills them from the profile named above (profile/ffw_sg2.yaml),
+# and the family file no longer holds the ffw_bg2 ones, so the SG2 never gets a BG2 pose.
 extends: ../robot.yaml
 status: skeleton
 capabilities:

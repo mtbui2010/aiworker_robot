@@ -6,7 +6,7 @@
 SCENE_PORT ?= $(ROSENV_SCENE_PORT)
 SCENE_ENV = -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(ROS_ID)$(SCENE_ROS)$(if $(SCENE_MOTION), -e MOTION=$(SCENE_MOTION))$(if $(GIVEN_API_HOST), -e API_HOST=$(GIVEN_API_HOST))$(if $(SAVED_API_HOST), -e API_SAVED_HOST=$(SAVED_API_HOST))$(if $(CONTAINER_API_FILE), -e ROBOT_API_FILE=$(CONTAINER_API_FILE))
 SCENE_MOTION = $(MOTION)
-# ROS=0|1 (rule R14, docs/real_robot.md): handed to the SG2 sim, which publishes ROS by default; only when given, so the BG2 run is unchanged
+# ROS=0|1 (rule R14, docs/real_robot.md): handed to the sim, which publishes ROS by default (the SG2 service and the BG2 scene server); only when given
 SCENE_ROS = $(if $(filter undefined,$(origin ROS)),, -e ROS=$(ROS))
 # API_HOST counts only when given on the make command line or in env.local.mk: one exported in the shell for something
 # else must not open the motion API to the network
@@ -85,9 +85,9 @@ RUN_SCENE_HOST = $(if $(filter 1,$(RUN_MOTION)),127.0.0.1,$(RUN_API_HOST))
 # motion off with API_HOST=0.0.0.0 opens the scene server too: the note says so (the address shown stays 127.0.0.1)
 RUN_OPEN_NOTE = $(if $(filter 1,$(RUN_MOTION)),,$(if $(filter 0.0.0.0,$(GIVEN_API_HOST)), (also on the network)))
 RUN_MOTION_NOTE = motion $(if $(filter 1,$(RUN_MOTION)),on,off)$(if $(or $(GIVEN_API_HOST),$(SAVED_API_HOST)),$(RUN_OPEN_NOTE), (loopback only))
-# the SG2 sim (ROBOT=ffw_sg2) says `ROS: on domain N` / `ROS: off (reason)` in the RUNNING line: the service writes the words into the
-# container's sim/out and make reads them from there (robot_body's ros_cmd key). The BG2 has no ROS side: its line is unchanged.
-RUN_SPEC_ROS_mujoco = $(if $(filter ffw_sg2,$(ROBOT)),ros_cmd=$(DOCKER) exec $(SIM_CONTAINER) cat $(BOX_SIM_OUT)/ros_status_$(SCENE_PORT).txt)
+# the sim (ROBOT=ffw_sg2 or ffw_bg2) says `ROS: on domain N` / `ROS: off (reason)` in the RUNNING line: the service or scene server writes the
+# words into the container's sim/out and make reads them from there (robot_body's ros_cmd key); job AB gave the BG2 the same line as the SG2.
+RUN_SPEC_ROS_mujoco = ros_cmd=$(DOCKER) exec $(SIM_CONTAINER) cat $(BOX_SIM_OUT)/ros_status_$(SCENE_PORT).txt
 define RUN_SPEC_mujoco
 $(call RUN_SPEC_API,aiworker,mujoco)
 $(call RUN_SPEC_SERVICE,scene,http://$(RUN_SCENE_HOST):$(SCENE_PORT))

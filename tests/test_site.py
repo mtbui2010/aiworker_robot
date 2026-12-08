@@ -18,22 +18,34 @@ class SiteTest(unittest.TestCase):
         text = (self.config_dir / 'common' / 'active_location').read_text()
         self.assertEqual(text.strip(), site.SITE)
 
-    def test_connections_are_valid_json_with_the_four_cameras(self):
+    def test_connections_are_valid_json_with_the_cameras_depth_and_joint_states(self):  # job AB: was the four cameras
         path = self.config_dir / 'locations' / site.SITE / 'connections.json'
         connections = json.loads(path.read_text())
-        self.assertEqual([c['name'] for c in connections], ['head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview'])
+        self.assertEqual([c['name'] for c in connections],
+                         ['head_cam', 'wrist_l_cam', 'wrist_r_cam', 'wrist_l_depth', 'wrist_r_depth', 'joint_states', 'overview'])
 
-    def test_default_cameras_are_live_ros_topics_like_kcare(self):
+    def test_default_cameras_are_live_compressed_ros_topics_of_the_real_robots_names(self):  # job AB: was /aiworker/<cam>/image_raw
+        topics = {'head_cam': '/zed/zed_node/rgb/image_rect_color/compressed',
+                  'wrist_l_cam': '/camera_left/camera_left/color/image_rect_raw/compressed',
+                  'wrist_r_cam': '/camera_right/camera_right/color/image_rect_raw/compressed',
+                  'overview': '/sim_overview/color/image_rect_raw/compressed'}
         for conn in site.camera_connections():
+            if conn['name'] not in topics:  # the depth tiles and the joint states: tested with the data file
+                continue
             config = conn['config']
             self.assertEqual(conn['type'], 'ros_topic')
             self.assertTrue(config['is_camera'])
-            self.assertEqual(config['conn_name'], '/aiworker/%s/image_raw' % conn['name'])
+            self.assertEqual(config['conn_name'], topics[conn['name']])
             self.assertEqual(config['conn_type'], 'ros_topic')
             self.assertTrue(config['is_client'])
             self.assertEqual(config['agent_name'], conn['name'])
-            self.assertEqual(config['data_interface'], 'sensor_msgs/msg/Image')
+            self.assertEqual(config['data_interface'], 'sensor_msgs/msg/CompressedImage')
             self.assertEqual(config['decode_func'], 'robot_agent.connect.ros.codecs:decode_imgmsg')  # module:function, not inline code
+
+    def test_no_connection_of_the_bg2_sim_reads_the_old_image_topic(self):
+        for conn in site.camera_connections():
+            self.assertNotIn('image_raw', conn['config']['conn_name'].replace('image_rect_raw', ''), conn['name'])
+            self.assertFalse(conn['config']['conn_name'].startswith('/aiworker'), conn['name'])
 
     def test_the_http_option_keeps_the_on_demand_shape(self):
         connections = site.camera_connections(9123, kind='http')

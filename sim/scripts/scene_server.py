@@ -12,8 +12,10 @@ robot.yaml (variant ROBOT) declares what the robot can do; robot_body must be im
 (ROBOT_BODY_DIR=<a robot_body checkout> or PYTHONPATH). Background scene only unless MOTION=1: then the robot can
 be commanded and its own weight is compensated. It serves 127.0.0.1 unless API_HOST gives another address, which is
 refused with MOTION=1.
-Besides HTTP it publishes every camera as a ROS 2 sensor_msgs/Image topic (camera_publisher.py, about 10 Hz) when
-rclpy is importable; without rclpy it serves HTTP only and logs one line. Usage:
+Besides HTTP it publishes the robot's real-like ROS topics (rule R14, aiworker_robot/sim_ros.py, robot_body's simros bridge on the
+SAME RobotAPI as the HTTP door): the cameras as compressed images, the wrist depth, /joint_states, /estop/state, and it takes the
+controllers' joint_trajectory topics. The names are profile/ffw_bg2.yaml's. ROS is on by default; ROS=0 turns it off, and without
+rclpy it serves HTTP only. The words `ROS: on domain N` / `ROS: off (reason)` are printed and, with ROS_STATUS_FILE, written there. Usage:
   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=9011 python scene_server.py
 BACKEND=issac serves the same routes with Isaac physics and pictures (aiworker_robot/isaac_driver.py; issac_venv):
 the main thread then steps the engine and HTTP is served beside it.
@@ -132,10 +134,10 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")  # one line per command
     door = build_door()                                    # first: a refused address must stop the process
     keep_latch(door.api)                                   # before the first request is served
-    import camera_publisher  # lazy: the HTTP service must not depend on the ROS side
-    world = door.world
-    camera_publisher.start_ros_cameras(world.frame, threading.Lock(), world.driver.camera_names(),
-                                       log=lambda line: print(line, flush=True), sim_time=world.sim_time)
+    from aiworker_robot import sim_ros  # lazy: the HTTP service must not depend on the ROS side
+    # the bridge reads and moves the robot through the door's own API: one e-stop latch, one set of limits; it never raises
+    status, bridge = sim_ros.start_scene_ros(door.api, backend=BACKEND, status_file=os.environ.get("ROS_STATUS_FILE") or None)
+    door.world.ros_bridge = status.on                      # GET /scene tells whether the topics are there
 
     stop, engine_loop = threading.Event(), getattr(door.api.driver, "spin", None) is not None
 
@@ -159,6 +161,7 @@ def main():
         failed(door.api.driver, err)
         raise
     finally:
+        sim_ros.stop_scene_ros(bridge)                     # first: the ROS side talks to the API that is closed next
         door.close()
         door.api.close()
 

@@ -5,8 +5,9 @@
 #   bash scripts/run_scene.sh stop | status | logs
 #
 # start runs TWO servers:
-#   scripts/scene_server.py on $SCENE_PORT (default 9011): HTTP /health, /scene, /snapshot.png, POST /camera/<name>, and the four
-#     cameras as ROS 2 image topics /aiworker/<camera>/image_raw (when rclpy imports; else HTTP only, one log line)
+#   scripts/scene_server.py on $SCENE_PORT (default 9011): HTTP /health, /scene, /snapshot.png, POST /camera/<name>, and the robot's
+#     real-like ROS 2 topics (rule R14: compressed cameras and wrist depth, /joint_states, /estop/state, the controllers' joint_trajectory;
+#     on by default, ROS=0 turns it off, no rclpy = HTTP only; the words `ROS: on domain N` / `ROS: off (reason)` go to $ROS_STATUS_FILE)
 #   the robot_agent API (python -m aiworker_robot.serve) on $PORT (required, no default): the port the dashboard connects to
 # It needs mujoco_venv (scene server) and aiworker_venv (API) under $VENV_ROOT (default /venv): make install SIM=mujoco makes them, make run SIM=mujoco
 # too. API=0 starts the scene server alone, on $PORT.
@@ -92,30 +93,34 @@ setup_ros_env() {
 setup_ros_env
 
 # ROBOT=ffw_sg2: the "scene server" is the ONE motion service on the SG2 in MuJoCo (python -m aiworker_robot.real --link mujoco, DISARMED,
-# loopback) and it publishes ROS like the real robot (rule R14; ROS=0 turns that off). Its ROS side runs in the sim's OWN domain
-# (40 + the profile's port slot), loopback only, with no Zenoh: both servers get that environment, so that the API's ROS connections
-# meet the sim's topics. The BG2 (any other ROBOT) keeps scene_server.py unchanged.
+# loopback) and it publishes ROS like the real robot (rule R14; ROS=0 turns that off). ROBOT=ffw_bg2 on MuJoCo: scene_server.py publishes
+# the BG2's real-like topics the same way (job AB). Either ROS side runs in the sim's OWN domain (40 + the profile's port slot), loopback
+# only, with no Zenoh: both servers get that environment, so that the API's ROS connections meet the sim's topics. Isaac is not touched.
 SG2=0; [ "$ROBOT" = ffw_sg2 ] && [ "$BACKEND" != issac ] && SG2=1
+ROS_PROFILE=; [ "$BACKEND" != issac ] && case "$ROBOT" in ffw_sg2|ffw_bg2) ROS_PROFILE=$ROBOT ;; esac   # the profile whose contract the sim publishes
 SG2_SCENE=$SCENE; [ "$SG2" = 1 ] && case "$SCENE" in */*) ;; *) SG2_SCENE=sg2/$SCENE ;; esac   # the SG2 scenes are in sim/scenes/sg2/
 ROS_STATUS_FILE=$OUT/ros_status_$SCENE_PORT.txt          # the RUNNING line's `ROS: on domain N` / `ROS: off (reason)` (make run reads it)
-setup_sg2_ros_env() {
+setup_sim_ros_env() {
     local domain var
-    domain=$(PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR${PYTHONPATH:+:$PYTHONPATH}" "$PY" -m aiworker_robot.real.sim_ros_backend domain 2>/dev/null) || domain=
+    domain=$(PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR${PYTHONPATH:+:$PYTHONPATH}" "$PY" -m aiworker_robot.real.sim_ros_backend domain "$ROS_PROFILE" 2>/dev/null) || domain=
     for var in $(compgen -e | grep -E '^(ZENOH_|RMW_ZENOH)'); do unset "$var"; done   # no Zenoh setting reaches the sim
     case "${RMW_IMPLEMENTATION:-}" in *zenoh*) export RMW_IMPLEMENTATION=$(release_value RMW_IMPLEMENTATION) ;; esac
     if [ -n "$domain" ]; then
         export ROS_DOMAIN_ID=$domain ROS_LOCALHOST_ONLY=1 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
     else
-        echo "note: the SG2 sim's ROS domain is unknown (robot_body without simros?): the service says ROS: off" >&2
+        echo "note: the $ROS_PROFILE sim's ROS domain is unknown (robot_body without simros?): the sim says ROS: off" >&2
     fi
 }
-[ "$SG2" = 1 ] && setup_sg2_ros_env
+[ -n "$ROS_PROFILE" ] && setup_sim_ros_env
+# ROS=0 (the owner's flag): no topics, so the API's dashboard polls the cameras over HTTP instead of subscribing to topics nobody sends
+ROS_OFF=0; case "$(echo "${ROS:-1}" | tr '[:upper:]' '[:lower:]')" in 0|off|false|no) ROS_OFF=1 ;; esac
 
 is_running() { alive "$PIDFILE"; }
 api_running() { alive "$API_PIDFILE"; }
 
 start_scene() {
     local server
+    rm -f "$ROS_STATUS_FILE"                              # the words of an earlier run must not stand for this one if the start fails
     # PYTHONPATH: the scene server's camera publisher imports aiworker_robot (camera topics); mujoco_venv does not hold the repos, so the
     # repo folder of the read-only parent mount goes on the path (nothing is installed or written there)
     if [ "$BACKEND" = issac ]; then
@@ -130,9 +135,10 @@ start_scene() {
                 --host 127.0.0.1 --port "$SCENE_PORT" --scene "$SG2_SCENE" --latch-dir "$OUT/sg2_sim_latch"
                 --ros-status-file "$ROS_STATUS_FILE")
     else
+        # ROS_STATUS_FILE: where the scene server leaves its `ROS: on domain N` / `ROS: off (reason)` words for make run
         server=(env MUJOCO_GL="${MUJOCO_GL:-egl}" SCENE="$SCENE" ROBOT="$ROBOT" PORT="$SCENE_PORT" API_HOST="$SCENE_HOST"
                 MOTION="$MOTION" PYTHONPATH="$AIWORKER_REPO${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1
-                SCENE_MANIFEST_DIR="$OUT/manifest"
+                SCENE_MANIFEST_DIR="$OUT/manifest" ROS_STATUS_FILE="$ROS_STATUS_FILE"
                 "$PY" "$SIM/scripts/scene_server.py")
     fi
     PROBE=$SCENE_PROBE start_one "scene $SCENE" "$SCENE_PORT" "$PIDFILE" "$LOG" /health "${server[@]}"
@@ -145,6 +151,8 @@ start_api() {
     if [ "$BACKEND" = issac ]; then
         code_path="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}"
         cameras=http                                     # Isaac publishes no ROS image topics: the frames are polled
+    elif [ "$ROS_OFF" = 1 ]; then
+        cameras=http                                     # ROS=0: the sim publishes no topics, so the frames are polled too
     fi
     PROBE=$PROBE_HOST start_one API "$PORT" "$API_PIDFILE" "$API_LOG" /skills \
         env PYTHONPATH="$code_path" PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL="http://$SCENE_PROBE:$SCENE_PORT" ROBOT="$ROBOT" \

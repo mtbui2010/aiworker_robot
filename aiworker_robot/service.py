@@ -33,13 +33,14 @@ class SceneWorld:
 
     def __init__(self, driver, name, robot):
         self.driver, self.name, self.robot = driver, name, robot
+        self.ros_bridge = False  # True once the scene server has started robot_body's ROS bridge (aiworker_robot/sim_ros.py)
 
     def info(self):
         """The /scene body: masses to the gram and positions to the millimetre."""
         items = {name: {'mass_kg': round(item['mass_kg'], 3), 'pos': [round(float(v), 3) for v in item['pos']]}
                  for name, item in self.driver.items().items()}
         return {'scene': self.name, 'robot': self.robot, 'cameras': list(self.driver.camera_names()),
-                'items': items, 'ros_bridge': False}
+                'items': items, 'ros_bridge': bool(self.ros_bridge)}
 
     def frame(self, camera):
         """One frame as the encoders take it; KeyError for a camera the scene does not list."""

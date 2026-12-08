@@ -1,7 +1,8 @@
 """Job C2: `make run SIM=mujoco ROBOT=ffw_sg2` in the container: sim/scripts/run_scene.sh starts the ONE motion service on the SG2
 in MuJoCo (python -m aiworker_robot.real --link mujoco) instead of the BG2's scene_server.py, in the sim's own ROS domain, and the
 RUNNING line carries the ROS words. Run here without docker and without ROS, with fake pythons that record how they were called
-(the same harness idea as tests/test_run_scripts.py). The BG2 start must stay exactly as it was.
+(the same harness idea as tests/test_run_scripts.py). Job AB: the BG2 start is the same scene server, now in the sim's isolated ROS
+domain too, with the same ROS words in the RUNNING line.
 """
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
@@ -121,14 +122,48 @@ class RunSceneForTheSg2(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn('ROS domain is unknown', done.stderr)
 
-    def test_the_bg2_start_is_unchanged(self):
-        calls = self.start(ROBOT='ffw_bg2')
+    def test_the_bg2_start_runs_the_scene_server_in_the_sims_own_isolated_ros_domain(self):
+        calls = self.start(ROBOT='ffw_bg2')  # job AB: the BG2 sim publishes ROS like the robot, so it is isolated like the SG2 sim
         argv = ' '.join(calls['scene']['argv'])
-        self.assertIn('scene_server.py', argv)
+        self.assertIn('scene_server.py', argv)  # still the BG2's scene server, not the SG2's service
         self.assertNotIn('aiworker_robot.real', argv)
-        self.assertEqual(calls['scene']['env']['ROS_DOMAIN_ID'], '52')  # the release's domain, as before
-        self.assertIn('ZENOH_CONFIG_OVERRIDE', calls['scene']['env'])  # nothing is scrubbed for the BG2
         self.assertEqual(calls['scene']['env']['SCENE'], 'x')
+        for who in ('scene', 'api'):
+            env = calls[who]['env']
+            self.assertEqual(env['ROS_DOMAIN_ID'], DOMAIN_ANSWER, who)  # the sim's 40 + slot, not the release's 52
+            self.assertEqual(env['ROS_LOCALHOST_ONLY'], '1', who)
+            self.assertEqual([key for key in env if key.startswith(('ZENOH_', 'RMW_ZENOH'))], [], who)
+            self.assertNotIn('zenoh', env.get('RMW_IMPLEMENTATION', '').lower(), who)
+        status_file = self.sim / 'out' / ('ros_status_%d.txt' % self.scene_port)
+        self.assertEqual(calls['scene']['env']['ROS_STATUS_FILE'], str(status_file))  # make reads the ROS words there
+
+    def test_the_bg2_domain_is_asked_for_its_own_profile(self):
+        path = self.sim / 'venv' / 'mujoco_venv' / 'bin' / 'python'
+        asked = self.sim / 'asked'
+        path.write_text(path.read_text().replace('echo %s; exit 0' % DOMAIN_ANSWER, 'echo "$*" > %s; echo %s; exit 0' % (asked, DOMAIN_ANSWER)))
+        self.start(ROBOT='ffw_bg2')
+        self.assertTrue(asked.read_text().strip().endswith('sim_ros_backend domain ffw_bg2'), asked.read_text())
+
+    def test_ros_0_reaches_the_bg2_scene_server_and_the_api_polls_http_cameras(self):
+        calls = self.start(ROBOT='ffw_bg2', ROS='0')
+        self.assertEqual(calls['scene']['env']['ROS'], '0')
+        self.assertIn('--camera-kind http', ' '.join(calls['api']['argv']))  # no ROS topics: the dashboard polls the scene server
+
+    def test_ros_on_leaves_the_api_cameras_to_auto(self):
+        for robot in ('ffw_bg2', 'ffw_sg2'):
+            calls = self.start(ROBOT=robot)
+            self.assertIn('--camera-kind auto', ' '.join(calls['api']['argv']), robot)
+            script('stop', env=self.env)
+
+    def test_the_isaac_start_stays_outside_ros(self):
+        self.make_python('issac_venv/bin/python', 'scene')  # the Isaac scene server's python
+        self.addCleanup(script, 'stop', env=dict(self.env, BACKEND='issac'))
+        done = script('start', env=dict(self.env, ROBOT='ffw_bg2', BACKEND='issac'))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        calls = {who: json.loads(Path(self.record + '.' + who).read_text()) for who in ('scene', 'api')}
+        self.assertNotEqual(calls['scene']['env'].get('ROS_DOMAIN_ID'), DOMAIN_ANSWER)  # not isolated: Isaac has no ROS side here
+        self.assertNotIn('ROS_STATUS_FILE', calls['scene']['env'])
+        self.assertIn('--camera-kind http', ' '.join(calls['api']['argv']))  # as before: Isaac frames are polled
 
     def test_a_scene_that_does_not_exist_for_the_sg2_is_refused(self):
         done = script('start', env=dict(self.env, ROBOT='ffw_sg2', SCENE='nope'))
@@ -156,10 +191,11 @@ class RunningLineCarriesTheRosWords(unittest.TestCase):
         self.assertEqual(len(found), 1, spec)
         self.assertRegex(found[0], r'^ros_cmd=docker exec aiworker_\w+ cat /workdir/aiworker_robot/sim/out/ros_status_\d+\.txt$')
 
-    def test_the_bg2_spec_has_no_ros_words_so_its_line_is_unchanged(self):
-        _, spec = self.dry_run('ROBOT=ffw_bg2')
-        self.assertTrue(spec, 'the dry run wrote no spec')
-        self.assertNotIn('ros_cmd', spec)
+    def test_the_bg2_spec_reads_the_status_file_from_the_container_too(self):
+        _, spec = self.dry_run('ROBOT=ffw_bg2')  # job AB: the BG2 sim says its ROS words in the RUNNING line like the SG2 sim
+        found = [line for line in spec.splitlines() if line.startswith('ros_cmd=')]
+        self.assertEqual(len(found), 1, spec)
+        self.assertRegex(found[0], r'^ros_cmd=docker exec aiworker_\w+ cat /workdir/aiworker_robot/sim/out/ros_status_\d+\.txt$')
 
     def test_ros_0_is_handed_to_the_scene_script_only_when_given(self):
         given, _ = self.dry_run('ROBOT=ffw_sg2', 'ROS=0')

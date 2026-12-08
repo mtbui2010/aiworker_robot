@@ -205,9 +205,9 @@
       {
         "config": {
           "agent_name": "head_cam",
-          "conn_name": "/aiworker/head_cam/image_raw",
+          "conn_name": "/zed/zed_node/rgb/image_rect_color/compressed",
           "conn_type": "ros_topic",
-          "data_interface": "sensor_msgs/msg/Image",
+          "data_interface": "sensor_msgs/msg/CompressedImage",
           "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
           "is_camera": true,
           "is_client": true
@@ -218,9 +218,9 @@
       {
         "config": {
           "agent_name": "wrist_l_cam",
-          "conn_name": "/aiworker/wrist_l_cam/image_raw",
+          "conn_name": "/camera_left/camera_left/color/image_rect_raw/compressed",
           "conn_type": "ros_topic",
-          "data_interface": "sensor_msgs/msg/Image",
+          "data_interface": "sensor_msgs/msg/CompressedImage",
           "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
           "is_camera": true,
           "is_client": true
@@ -231,9 +231,9 @@
       {
         "config": {
           "agent_name": "wrist_r_cam",
-          "conn_name": "/aiworker/wrist_r_cam/image_raw",
+          "conn_name": "/camera_right/camera_right/color/image_rect_raw/compressed",
           "conn_type": "ros_topic",
-          "data_interface": "sensor_msgs/msg/Image",
+          "data_interface": "sensor_msgs/msg/CompressedImage",
           "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
           "is_camera": true,
           "is_client": true
@@ -243,10 +243,48 @@
       },
       {
         "config": {
-          "agent_name": "overview",
-          "conn_name": "/aiworker/overview/image_raw",
+          "agent_name": "wrist_l_depth",
+          "conn_name": "/camera_left/camera_left/depth/image_rect_raw/compressed",
           "conn_type": "ros_topic",
-          "data_interface": "sensor_msgs/msg/Image",
+          "data_interface": "sensor_msgs/msg/CompressedImage",
+          "decode_func": "aiworker_robot.depth_codecs:decode_depth_compressed",
+          "is_camera": true,
+          "is_client": true
+        },
+        "name": "wrist_l_depth",
+        "type": "ros_topic"
+      },
+      {
+        "config": {
+          "agent_name": "wrist_r_depth",
+          "conn_name": "/camera_right/camera_right/depth/image_rect_raw/compressed",
+          "conn_type": "ros_topic",
+          "data_interface": "sensor_msgs/msg/CompressedImage",
+          "decode_func": "aiworker_robot.depth_codecs:decode_depth_compressed",
+          "is_camera": true,
+          "is_client": true
+        },
+        "name": "wrist_r_depth",
+        "type": "ros_topic"
+      },
+      {
+        "config": {
+          "agent_name": "joint_states",
+          "conn_name": "/joint_states",
+          "conn_type": "ros_topic",
+          "data_interface": "sensor_msgs/msg/JointState",
+          "decode_func": "aiworker_robot.state_codecs:decode_joint_states",
+          "is_client": true
+        },
+        "name": "joint_states",
+        "type": "ros_topic"
+      },
+      {
+        "config": {
+          "agent_name": "overview",
+          "conn_name": "/sim_overview/color/image_rect_raw/compressed",
+          "conn_type": "ros_topic",
+          "data_interface": "sensor_msgs/msg/CompressedImage",
           "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
           "is_camera": true,
           "is_client": true

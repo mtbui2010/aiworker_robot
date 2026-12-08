@@ -1,9 +1,11 @@
 """The site folder robot_agent needs, written by robot_body.launch.site: the active location, the dashboard buttons
 and configs/locations/<site>/connections.json. Which site follows the robot and the backend:
-  BG2 sim (ROBOT=ffw_bg2)            aiworker_sim  the four cameras served by the scene server (camera_topics section of the data file)
+  BG2 sim (ROBOT=ffw_bg2)            aiworker_sim  the real-like list without odom and scan (a BG2 has no base) plus the sim-only overview
   SG2 sim (ROBOT=ffw_sg2...)         sg2_sim       the real connection list plus the sim-only overview camera
   real robot (AIWORKER_REAL_ROBOT=1) sg2_yujin     the three real cameras and the read-only state
-sg2_sim and sg2_yujin are both written from ONE data file, configs/site_connections.yaml (aiworker_robot/site_connections.py).
+All three are written from ONE data file, configs/site_connections.yaml (aiworker_robot/site_connections.py); what each sim publishes is
+declared in its profile (profile/ffw_bg2.yaml, profile/ffw_sg2.yaml) and tests/test_bg2_ros_contract.py, tests/test_sim_ros_contract.py
+keep the two equal.
 Config layers (robot_agent docs/common_config.md): the COMMON part (connection list, button seeds, FIND_CONFIGS) is the same for the
 sim and the real site; the SITE part (name, ENV, MAP) is each location's own. Connections the user added stay across starts."""
 import json
@@ -13,13 +15,15 @@ from pathlib import Path
 
 from robot_body.launch import site as shared
 
-from aiworker_robot import camera_topics, real_topics, site_connections
+from aiworker_robot import real_topics, site_connections
 from aiworker_robot.configs import real_pack, tasks
 
-SITE = 'aiworker_sim'  # name of the site the BG2 simulators run (unchanged: tests/data/sim_site_golden.json)
+SITE = site_connections.location('bg2_sim')['name']  # name of the site the BG2 simulators run (aiworker_sim, unchanged)
+BG2_SIM = 'bg2_sim'  # the data file's location of the BG2 sim
+SG2_SIM = 'sim'  # the data file's location of the SG2 sim
 REAL_SITE = real_topics.location()  # name of the real robot's site (sg2_yujin): a new location, the sim's paths never change
-SG2_SIM_SITE = site_connections.location('sim')['name']  # name of the SG2 sim's site (sg2_sim): the real list in a sim location
-SG2_SIM_ROBOTS = tuple(site_connections.location('sim')['robots'])  # the variants (robot.yaml) whose sim runs as SG2_SIM_SITE
+SG2_SIM_SITE = site_connections.location(SG2_SIM)['name']  # name of the SG2 sim's site (sg2_sim): the real list in a sim location
+SG2_SIM_ROBOTS = tuple(site_connections.location(SG2_SIM)['robots'])  # the variants (robot.yaml) whose sim runs as SG2_SIM_SITE
 ROBOT_VARIABLE = 'ROBOT'  # which variant of robot.yaml runs (the Makefile gives it to the scene server and to the API)
 ROBOT_FILE = Path(__file__).resolve().parent.parent / 'robot.yaml'  # holds default_variant
 CAMERAS = ('head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview')  # camera names of the MuJoCo scenes (overview = seen from outside)
@@ -44,9 +48,9 @@ def scene_url(port=DEFAULT_SCENE_PORT, host='127.0.0.1'):
 
 
 def camera_connections(scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None):
-    """One camera connection per scene camera; `url` (else host and port) is where http frames are asked."""
-    return shared.camera_connections(kind, CAMERAS, url or scene_url(scene_port, host), camera_topics.topic_for,
-                                     DECODE_IMAGE)
+    """The connections of the BG2 sim: the real-like topics its scene server publishes (colour and wrist depth, joint states, the
+    sim-only overview; no odom or scan), or with kind http the four scene cameras polled from `url` (else host and port)."""
+    return sim_connections(BG2_SIM, scene_port, host, kind, url)
 
 
 def is_real_robot(env=os.environ):
@@ -98,12 +102,13 @@ def real_connections():
     return ros_connections(site_connections.entries_for('real'))
 
 
-def sg2_sim_connections(scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None):
-    """The connections of the SG2 sim: the very list of the real robot plus the sim-only overview camera (same topics, types and
-    decoders; the sim publishes the real topic names). Without ROS (kind http) only the cameras exist, polled from the scene server."""
+def sim_connections(location_key, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None):
+    """The connections of a sim location of the data file: the list of the real robot (minus what the location leaves out) plus the
+    sim-only overview camera (same topics, types and decoders; the sim publishes the real topic names). Without ROS (kind http)
+    only the cameras exist, polled from the scene server."""
     if kind not in shared.KINDS:  # a misspelt kind must not become one of them
         raise ValueError('camera kind %r: use one of %s' % (kind, ', '.join(shared.KINDS)))
-    entries = site_connections.entries_for('sim')
+    entries = site_connections.entries_for(location_key)
     if kind == 'ros_topic':
         return ros_connections(entries)
     service_url = url or scene_url(scene_port, host)
@@ -112,8 +117,13 @@ def sg2_sim_connections(scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='r
             if spec.get('camera') and not spec.get('depth')]
 
 
+def sg2_sim_connections(scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None):
+    """The connections of the SG2 sim: the very list of the real robot plus the sim-only overview camera."""
+    return sim_connections(SG2_SIM, scene_port, host, kind, url)
+
+
 def connections_for(env=os.environ, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None):
-    """The connections this start writes: the real list, the SG2 sim's, or the BG2 sim's four cameras."""
+    """The connections this start writes: the real list, the SG2 sim's, or the BG2 sim's."""
     if is_real_robot(env):  # the real robot ignores the scene server and the camera kind
         return real_connections()
     if is_sg2_sim(env):
@@ -137,10 +147,10 @@ def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='r
     name = site_name(env)
     if is_real_robot(env):  # before the shared writer, which only adds the sim's buttons where none are
         seed_real_buttons(run_dir)
-    # the connections are made anew; the shared writer keeps what the user added in the dashboard. `own` = every name of the SG2
-    # data file, so an entry of another kind (a state topic after a switch to http) is dropped and never left over
+    # the connections are made anew; the shared writer keeps what the user added in the dashboard. `own` = every name of the data
+    # file, so an entry of another kind (a state topic after a switch to http) is dropped and never left over
     ours = connections_for(env, scene_port, host, kind, url)
-    own = site_connections.all_names() if name != SITE else ()
+    own = site_connections.all_names()
     config_dir = shared.write_folder(run_dir, name, ours, DEFAULTS_DIR, own=own)
     write_common_layer(config_dir)  # COMMON part: the groups every site shares (once; a file there holds the user's edits)
     write_site_layer(config_dir, name)  # SITE part: the groups of this location only (ENV, MAP)

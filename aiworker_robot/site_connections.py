@@ -1,13 +1,15 @@
-"""Reader of configs/site_connections.yaml: the dashboard connections of the real site and the SG2 sim site (data, not code).
+"""Reader of configs/site_connections.yaml: the dashboard connections of the real site and the two sim sites (data, not code).
 
-camera_topics.py and real_topics.py are thin views of the same file; site.py turns these entries into robot_agent connections.
+real_topics.py is a thin view of the same file; site.py turns these entries into robot_agent connections. Locations: `real` (the SG2's
+robot), `sim` (the SG2 in MuJoCo) and `bg2_sim` (the BG2 in MuJoCo: the same list without what a BG2 does not have).
 """
 from pathlib import Path
 
 import yaml
 
 DATA_FILE = Path(__file__).resolve().parent / 'configs' / 'site_connections.yaml'  # the declared data
-LOCATIONS = ('real', 'sim')  # the two locations of the file
+LOCATIONS = ('real', 'sim', 'bg2_sim')  # the locations of the file
+SIM_LOCATIONS = ('sim', 'bg2_sim')  # the ones that run in a simulator: they get the sim-only connections
 
 
 def load_raw(path=None):
@@ -21,29 +23,29 @@ def _values(section):
 
 
 def location(which, path=None):
-    """The value of location `which` ('real' or 'sim'): its name, its backend note and (sim) the robots it runs for."""
+    """The value of location `which`: its name, its backend note and (sims) the robots it runs for."""
     if which not in LOCATIONS:  # a misspelt location must not pass silently
         raise ValueError('location %r: use one of %s' % (which, ', '.join(LOCATIONS)))
     return load_raw(path)['site_connections']['locations'][which]['value']
 
 
 def common_entries(path=None):
-    """The connections both locations have: {name: {topic, interface, decode, backend[, camera]}}, in dashboard order."""
+    """The connections the real robot and the sims have: {name: {topic, interface, decode, backend[, camera]}}, in dashboard order."""
     return _values(load_raw(path)['site_connections']['connections'])
 
 
 def sim_only_entries(path=None):
-    """The extra connections of the sim location only (the overview camera)."""
+    """The extra connections of the sim locations only (the overview camera)."""
     return _values(load_raw(path)['site_connections']['sim_only'])
 
 
 def entries_for(which, path=None):
-    """The connections of location `which`: the common ones, then (sim only) the sim_only ones."""
+    """The connections of location `which`: the common ones (minus what the location leaves out), then (sims) the sim_only ones."""
     entries = common_entries(path)
-    if which == 'sim':  # the real robot has no overview camera
+    for name in location(which, path).get('leaves_out', ()):  # e.g. a BG2 has no base: no odom, no scan
+        del entries[name]
+    if which in SIM_LOCATIONS:  # the real robot has no overview camera
         entries.update(sim_only_entries(path))
-    elif which != 'real':
-        raise ValueError('location %r: use one of %s' % (which, ', '.join(LOCATIONS)))
     return entries
 
 
