@@ -9,14 +9,14 @@ from aiworker_robot.configs import tasks
 class TeleopEntryTest(unittest.TestCase):
     def test_the_group_lists_the_leader_function(self):
         names = [f['name'] for f in tasks.TELEOP['functions']]  # the entries the dashboard is told about
-        self.assertEqual(names, ['leader'])
+        self.assertEqual(names, ['leader', 'leader_follow'])  # TS1: the Leader follow card's function comes second
 
-    def test_robot_agent_reads_it_as_one_function_with_the_default_topics(self):
+    def test_robot_agent_reads_the_first_as_the_leader_function_with_the_default_topics(self):
         from robot_agent.core import teleop
         functions = teleop._functions(tasks.TELEOP)  # robot_agent's own parsing of the group
-        self.assertEqual(functions, [{'name': 'leader', 'label': 'Leader arms',
-                                      'state_topic': '/teleop/leader/state',
-                                      'command_topic': '/teleop/leader/command'}])
+        self.assertEqual(functions[0], {'name': 'leader', 'label': 'Leader arms',
+                                        'state_topic': '/teleop/leader/state',
+                                        'command_topic': '/teleop/leader/command'})
 
     def test_the_name_is_the_one_robot_teleop_publishes(self):
         try:
