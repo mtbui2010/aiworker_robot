@@ -19,7 +19,13 @@ def grip(node=None, arm='left', inputs=None, speed=1.0):
     if name in reply['final']:
         after_mm = reply['final'][name] * 1000.0
     else:  # a refusal reports no gripper: ask where it is
-        after_mm = _opening_mm(joint_positions(client, [FINGER_JOINTS[name]])[FINGER_JOINTS[name]])
+        try:
+            after_mm = _opening_mm(joint_positions(client, [FINGER_JOINTS[name]])[FINGER_JOINTS[name]])
+        except SkillError:  # a gripper the service does not drive has no reading: say the service's reason, not this one
+            if reply['success'] is not True:
+                # the reply's own reason, with no opening to report
+                return move_result(reply, 'grip %s' % name, opening_mm=None, blocked=False)
+            raise
     result = move_result(reply, 'grip %s' % name, opening_mm=round(after_mm, 1),
                          blocked=reply['success'] and reply['blocked'])
     if result['blocked']:

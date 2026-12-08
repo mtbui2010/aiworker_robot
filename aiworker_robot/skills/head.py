@@ -2,7 +2,7 @@
 import math
 
 from . import _robot_data
-from ._common import SkillError, move_result, number, skill, speed_scale
+from ._common import SkillError, joint_positions, move_result, number, skill, speed_scale
 from ._motion_client import MotionClient
 
 PITCH_JOINT, YAW_JOINT = 'head_joint1', 'head_joint2'
@@ -10,8 +10,11 @@ POSE_NAMES = ('ready', 'home')  # whole poses of the profile that moveh accepts
 
 
 @skill
-def moveh(node=None, inputs=None, ry=None, rz=None, speed=1.0):
-    """inputs = names ('down', 'down,left', 'ready'); ry, rz = degrees or a name; a name in inputs wins."""
+def moveh(node=None, inputs=None, ry=None, rz=None, speed=1.0, dry=None, drz=None):
+    """inputs = names ('down', 'down,left', 'ready'); ry, rz = degrees or a name; a name in inputs wins.
+
+    dry, drz = degrees ADDED to where the head is now (a small nudge, like dlift); not with an absolute angle of that axis.
+    """
     # {name: degrees} tables of the profile
     pitch_names = _robot_data.fact('head.pitch_positions_deg')
     yaw_names = _robot_data.fact('head.yaw_positions_deg')
@@ -20,9 +23,24 @@ def moveh(node=None, inputs=None, ry=None, rz=None, speed=1.0):
         if value is not None:
             targets[joint] = math.radians(_degrees(value, names, key))
     targets.update(_named_targets(inputs, pitch_names, yaw_names))
+    targets.update(_nudged_targets(targets, {PITCH_JOINT: dry, YAW_JOINT: drz}))  # relative angles, from where the head is
     if not targets:
-        raise SkillError('nothing to move: give inputs, ry or rz')
+        raise SkillError('nothing to move: give inputs, ry, rz, dry or drz')
     return _move_head(targets, speed_scale(speed))
+
+
+def _nudged_targets(absolute, offsets):
+    """{joint: rad} of the axes given a relative angle (degrees), counted from the measured angle."""
+    keys = {PITCH_JOINT: 'dry', YAW_JOINT: 'drz'}
+    asked = {joint: number(value, keys[joint]) for joint, value in offsets.items() if value is not None}
+    both = sorted(keys[joint] for joint in asked if joint in absolute)
+    if both:  # one axis cannot be told both where to be and by how much to move
+        raise SkillError('give either an absolute angle (ry, rz, a name) or a relative one for the axis of %s, not both'
+                         % ', '.join(both))
+    if not asked:
+        return {}
+    now = joint_positions(MotionClient(), list(asked))  # the measured head angles, rad
+    return {joint: now[joint] + math.radians(degrees) for joint, degrees in asked.items()}
 
 
 def _degrees(value, names, key):

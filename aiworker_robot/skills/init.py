@@ -4,7 +4,7 @@ Refused, with nothing moved, while a gripper holds something (it would be opened
 raised first (the arms would swing through a bench from down there). Collisions are not checked.
 """
 from . import _grasp, _robot_data
-from ._common import ARM_SIDES, fail, joint_positions, move_result, skill, speed_scale
+from ._common import ARM_SIDES, SkillError, fail, joint_positions, move_result, skill, speed_scale
 from ._motion_client import MotionClient
 from .arm import joint_names
 from .grip import grip
@@ -33,7 +33,13 @@ def init_arm(node=None, speed=1.0):
     scale = speed_scale(speed)
     client = MotionClient()
     grippers = list(_grasp.facts()['gripper_joint'].values())
-    state = joint_positions(client, grippers + [LIFT_JOINT])
+    try:
+        state = joint_positions(client, grippers + [LIFT_JOINT])
+    except SkillError as err:  # a gripper the service does not drive has no finger reading: say what that means
+        if any(joint in str(err) for joint in grippers):
+            return fail('software', 'init_arm refused: the grippers are not driven by this robot\'s service (it reports '
+                        'no finger reading), so they cannot be opened as the last step; nothing moved')
+        raise
     full = _full_hand(state)
     if full:  # nothing may move: the last step would drop it
         return fail('software',  # stop and report, never retried

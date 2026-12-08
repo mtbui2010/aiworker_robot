@@ -1,5 +1,15 @@
 # Changelog
 
+## real-buttons: every button of the real dashboard run offline, and the skills say why a gripper or init button cannot work on the SG2
+- Harness (`tests/real_buttons.py`, `tests/test_real_buttons.py`): the real service on a FakeLink (SG2 profile and kinematics) and every button of
+  `configs/buttons_real.json` run through robot_agent's own plan reader, step runner and `SkillRegistry.execute`, disarmed and armed, from the
+  startup pose and from bent elbows. Checks: disarmed refusals are clear and send nothing, no button passes a profile limit or one clipped step.
+- `grip` no longer hides the service's refusal behind "joint state has no gripper_l_joint1": a gripper the service does not drive says so
+  (the SG2: finger angles unknown). `init_arm` refuses before moving anything and says the grippers are not driven.
+- `moveh` takes `dry` / `drz`: degrees added to where the head is now (new optional parameters, declared in the manifest; nothing else changes).
+- Not verified: anything on a robot, `Ros2Link`. The change of the button set itself is on branch `real-buttons-set` (it needs one edit of an
+  existing test, see its commit message).
+
 ## sg2-ui-config: the dashboard of the real SG2 comes up as location `sg2_yujin` with its own connections
 - With `AIWORKER_REAL_ROBOT=1` the location is `sg2_yujin` (`site.REAL_SITE`, `site.site_name()`; used by `serve.py` too). The sim keeps
   `aiworker_sim` and its output is pinned by a golden (`tests/data/sim_site_golden.json`).

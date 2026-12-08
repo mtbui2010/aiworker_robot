@@ -231,6 +231,8 @@ skills:
         inputs: {type: string}
         ry: {type: string, description: "pitch, degrees or a name"}
         rz: {type: string, description: "yaw, degrees or a name"}
+        dry: {type: number, description: "pitch, degrees ADDED to where the head is (not with ry or a pitch name)"}
+        drz: {type: number, description: "yaw, degrees ADDED to where the head is (not with rz or a yaw name)"}
         speed: {type: number, default: 1.0}
       required: []
     pre: []
