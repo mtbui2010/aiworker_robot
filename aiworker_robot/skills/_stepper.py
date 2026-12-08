@@ -105,10 +105,12 @@ def _was_clipped(reply):
 
 
 def _stop_pressed(client, stops_then):
-    """True when the service has counted a stop since `stops_then` (its count at the end of the last step).
+    """True when the service has counted a stop since `stops_then` (its count at the start of the FIRST step of the move).
 
     A stop that lands between two steps cancels nothing (no goal runs) and leaves the robot armed, so the next step would
-    start. A service with no such count (the BG2 sim's) never says so."""
+    start. The baseline is kept for the whole move: a step is stamped with the count at ITS start, so a stop that came
+    after one /safety read would sit inside the next step's stamp and never be seen if each step were the baseline.
+    A service with no such count (the BG2 sim's) never says so."""
     if stops_then is None:
         return False
     try:
@@ -121,6 +123,7 @@ def _repeat(client, send, share_of, budget_s):
     """Send until the target is reached, a step does not simply continue, no progress is made, or the budget ends."""
     budget = BUDGET_S if budget_s is None else budget_s
     started, steps, reached, start = time.monotonic(), 0, 0.0, None
+    stops_then = None  # the service's stop count when the move began (the first step's stamp), kept for the whole move
     while True:
         reply = send()
         steps += 1
@@ -136,7 +139,9 @@ def _repeat(client, send, share_of, budget_s):
         if share is not None and share < reached + MIN_PROGRESS:  # a clipped step must get closer
             return _with_start(_stalled(reply, steps, reached), start)
         reached = reached if share is None else share
-        if _stop_pressed(client, reply.get('stops')):  # the Stop button, between two steps
+        if stops_then is None:
+            stops_then = reply.get('stops')  # taken once, from the first cut step
+        if _stop_pressed(client, stops_then):  # the Stop button, between two steps
             return _with_start(_pressed_stop(reply, steps, reached), start)
         if time.monotonic() - started >= budget or steps >= MAX_STEPS:
             return _with_start(_in_progress(reply, steps, reached, budget), start)
