@@ -6,6 +6,7 @@ the service and its safety layer UNCHANGED (the clip and the limits are never by
   - the target is reached (the last step succeeds),
   - a step is refused, stopped (Stop, disarm, emergency stop), or fails: that reply is returned as it is, with the
     service's own reason, and no further step is sent,
+    or the Stop button was pressed between two steps (the service counts stops in /safety; nothing runs to be cancelled then),
   - a step makes no progress: a blocked failure (never an endless loop),
   - the time budget ends: the move is `in_progress` (not an error), with the reached `fraction` of the way.
 A reply is the dict of MotionClient._reply, plus `steps` (requests made), `fraction` (share of the way, 1.0 = there)
@@ -13,6 +14,8 @@ and, for a move that stopped at the budget, `partial` true.
 """
 import math
 import time
+
+from robot_body.skill.client import ServiceError
 
 BUDGET_S = 120.0  # a move that is still under way after this many seconds is reported as in progress
 MAX_STEPS = 400  # the most requests one move makes (the budget is the usual end)
@@ -30,7 +33,7 @@ def go_joints(client, targets, scale=1.0, budget_s=None):
     def share(reply):
         return joint_fraction(start, targets, reply['final'])
 
-    return _repeat(lambda: client.move_joints(targets, scale), share, budget_s)
+    return _repeat(lambda: client.move_joints(targets, scale), share, budget_s, _stop_watch(client))
 
 
 def go_cartesian(client, arm, position, quaternion, scale=1.0, budget_s=None):
@@ -42,7 +45,7 @@ def go_cartesian(client, arm, position, quaternion, scale=1.0, budget_s=None):
         return line_fraction(start['position'], start['quaternion'], position, quaternion,
                              now['position'], now['quaternion'])
 
-    return _repeat(lambda: client.move_cartesian(arm, position, quaternion, scale), share, budget_s)
+    return _repeat(lambda: client.move_cartesian(arm, position, quaternion, scale), share, budget_s, _stop_watch(client))
 
 
 def go_gripper(client, name, width_m, scale=1.0, budget_s=None):
@@ -52,7 +55,7 @@ def go_gripper(client, name, width_m, scale=1.0, budget_s=None):
     def share(reply):
         return _width_fraction(start, width_m, reply['final'].get(name))
 
-    reply = _repeat(lambda: client.move_gripper(name, width_m, scale), share, budget_s)
+    reply = _repeat(lambda: client.move_gripper(name, width_m, scale), share, budget_s, _stop_watch(client))
     return _held_something(reply, name, start, width_m)
 
 
@@ -101,7 +104,28 @@ def _was_clipped(reply):
     return reply['success'] is not True and reply['status'] == 'aborted' and bool(reply.get('clipped'))
 
 
-def _repeat(send, share_of, budget_s):
+def _stop_watch(client):
+    """A function that says whether the Stop button was pressed since now, from the `stops` count of the service's /safety.
+
+    A stop that lands between two steps cancels nothing (no goal runs) and leaves the robot armed, so the next step would
+    start. A service with no such route (the BG2 sim's) gives a watch that never fires."""
+    def count():
+        try:
+            return client.fetch('/safety', None, ('stops',))['stops']
+        except (ServiceError, AttributeError, KeyError):  # no route, or a service that does not count
+            return None
+
+    first = count()
+    return lambda: first is not None and count() != first
+
+
+def _pressed_stop(reply, steps, reached):
+    """The reply of a move whose next step was not sent because the Stop button was pressed after the last one."""
+    return dict(reply, success=False, status='canceled', code='cancelled', steps=steps, fraction=reached, clipped=False,
+                message='cancelled: the Stop button was pressed after step %d, no further step was sent' % steps)
+
+
+def _repeat(send, share_of, budget_s, stop_watch=lambda: False):
     """Send until the target is reached, a step does not simply continue, no progress is made, or the budget ends."""
     budget = BUDGET_S if budget_s is None else budget_s
     started, steps, reached = time.monotonic(), 0, 0.0
@@ -114,6 +138,8 @@ def _repeat(send, share_of, budget_s):
         if share < reached + MIN_PROGRESS:  # a clipped step must get closer
             return _stalled(reply, steps, reached)
         reached = share
+        if stop_watch():  # the Stop button, between two steps
+            return _pressed_stop(reply, steps, reached)
         if time.monotonic() - started >= budget or steps >= MAX_STEPS:
             return _in_progress(reply, steps, reached, budget)
 

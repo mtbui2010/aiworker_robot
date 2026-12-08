@@ -134,7 +134,8 @@ python -m aiworker_robot.real --host 127.0.0.1 --port 9010 [--profile ffw_sg2] [
 |---|---|
 | Starts disarmed | every move is refused (`rejected`, "disarmed") until the operator arms it (the Arm button / `POST /arm`) |
 | Arm | refused while e-stopped, link down or the joint state stale |
-| Step clip | per command, from the MEASURED position: 0.1 rad per joint, 0.02 m lift. The whole joint vector is scaled so its direction is kept. The clipped step is sent and the result is `aborted` / `software` with "step limited ..." (never a false success): repeat the command to go on. The gripper's finger is clipped the same way (on a profile that has a gripper map) |
+| Step clip | per command, from the MEASURED position: 0.1 rad per joint, 0.02 m lift. The whole joint vector is scaled so its direction is kept. The clipped step is sent and the result is `aborted` / `software` with "step limited ..." (never a false success): repeat the command to go on, which the SKILLS do themselves now (below). The gripper's finger is clipped the same way (on a profile that has a gripper map) |
+| Assumed finger angles | the SG2's finger angles are `assumed` (URDF limits, not measured). On the robot's own link (`Ros2Link`, `HARDWARE` true) a gripper command is `rejected` ("software") with the reason, unless the profile says `allow_assumed_limits: true` or states the three finger facts as `sourced`. The sim links (`mujoco`, `fake`) move the grippers. The assumed step and speed caps are not asked: they only make a move smaller or slower |
 | Speed | duration = largest `|delta| / (max speed x speed_scale)`, at least 0.5 s; the lift has its own m/s cap; the profile's `max_velocity` wins when slower |
 | Limits | profile limits; a target past one is `rejected` / `unreachable`, nothing sent |
 | Watchdog | a thread and every running move: joint state older than `stale_s`, a non-finite reading, or the controllers' action servers gone -> disarm + cancel. Nothing re-arms by itself |
@@ -176,22 +177,33 @@ fail with a 404 note.
 
 ## Dashboard buttons
 
-`aiworker_robot/configs/buttons_real.json` and `button_groups_real.json` are the real robot's defaults: the `Safety` group first (its name
-carries the warning "use Physical AI Manager or this UI, one at a time, never both"), then the sim's motion buttons that the SG2 can do
-now; the scene tasks (find, pick, place) are left out.
+ONE button set serves the SG2, real and sim: `aiworker_robot/configs/buttons_real.json` and `button_groups_real.json` (the names stay).
+The `Safety` group comes first (its name carries the warning "use Physical AI Manager or this UI, one at a time, never both"); then
+`Ready` (`init`, `pick ready`, `work ready`), `Head`, `Lift`, `Arm L`, `Arm R`, `Grip` (L/R open and close). The motion buttons are the BG2 sim's
+(`buttons.json`) with the same labels and sizes (head names, lift 5 cm, tool lines 5 cm, tool roll 30 deg), plus `work ready`; the scene tasks
+(find, pick, place) are left out (job B2). The BG2 sim keeps `buttons.json` as it was.
 
-Left out because the SG2 profile does not have what they need (nothing is invented): `init` (`init_arm` ends by opening both grippers),
-`pick ready` (no `pick_ready` pose), and the four gripper buttons (open/close finger angles unknown, the grippers are not driven; the `Ready`
-and `Grip` groups are gone with them). The profile now states those facts (assumed: finger angles from the URDF limits, `pick_ready` and
-`work_ready` found by kinematics); the buttons come back with job B1 of docs/MAP.md, after they ran green on the SG2 sim. Sized to the step clip (0.1 rad per joint, 0.02 m lift):
-the nudge buttons move one small step per press (head 5 deg with `moveh::dry=` / `drz=`, lift 1.5 cm, tool roll 5 deg, tool line 1 cm), so
-each finishes and reports done; a bigger step is clipped and reported as not done. `highest`, `lowest` and `ready` go to a place: a far one
-takes several presses. At the SG2's startup pose (every joint 0, a straight arm) the straight-line buttons are mostly refused (a singularity,
-the message says which waypoint); bend the elbows first. `tests/test_real_buttons.py` and `tests/test_real_button_set.py` run every button
-through robot_agent's own plan runner on a FakeLink service. With `AIWORKER_REAL_ROBOT=1`, `aiworker_robot/site.py` writes these files into a NEW run folder
-(`sim/out/real_api_8210`); a folder that already has button files keeps them (they are the user's edits). The sim's `buttons.json` is
-unchanged, so the sim never shows the Safety group. A test (`tests/test_real_integration.py`) checks that every skill a real button names is
-listed and declared in real mode.
+**A button is one press, several commands.** The service clips every command (0.1 rad per joint, 0.02 m lift), so the skills (movej, movet,
+movel, moveh, lift, dlift, grip, init_arm; `skills/_stepper.py`) split a far target into several requests, each through the service and its
+safety layer unchanged, until the target is reached; they stop at once when a step is refused (the service's reason is the answer), at
+Stop, Disarm or an emergency stop, or when a step gains nothing (`blocked`). A move still under way after 120 s ends as `in progress`
+(`status: in_progress`, `partial: true`, `fraction`, the failure code `timeout`): not an error, press the button again to go on. A close that
+stops on an object after moving is done with `blocked: true`, also when the last step began on the object.
+Each step ends at rest (the service waits for the joints), so a long move is stop-and-go, about 0.6 s a step.
+
+The straight-line buttons need the kinematics engine (the sim python; on the robot the service's `--kinematics`). A line can leave an
+arm's reach (the service says which waypoint is unreachable) and, at a straight arm, a singularity. `docs/sg2_buttons.md` is the table of
+every button on the SG2 sim from four states. `site.py` writes this set into a NEW run folder for the real robot (`AIWORKER_REAL_ROBOT=1`,
+`sim/out/real_api_8210`) and for the SG2 sim (`ROBOT=ffw_sg2*`, location `sg2_sim`); a folder that already has button files keeps them (they are the
+user's edits). The SG2 sim lists the service's Arm, Disarm, Stop and Status skills like the robot (`real_pack.service_skills_wanted`), and
+is not the real robot. Tests: `tests/test_sg2_buttons.py` (the set and the seeding), `tests/test_real_buttons.py` and
+`tests/test_real_button_set.py` (every button through robot_agent's plan runner on a FakeLink service), `tests/test_goto_*.py` (the steps),
+`tests/test_sg2_sim_buttons.py` (the real service on MuJoCo). A test (`tests/test_real_integration.py`) checks that every skill a real
+button names is listed and declared in real mode.
+
+**The gripper on the robot.** The SG2's finger angles are `assumed` (URDF limits). On the robot's own link the service refuses a gripper
+command, with that reason, unless the profile sets `allow_assumed_limits: true` (so the four grip buttons and the last step of `init`
+say so on the robot until the owner measures the angles or allows them). On the sim they move.
 
 ## Dashboard connections of the real robot
 

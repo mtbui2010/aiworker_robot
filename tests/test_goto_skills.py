@@ -157,6 +157,26 @@ class Interruptions(RealButtonsTest):
         self.assertIn('cancel', out['msg'])
         self.assertEqual(len(self.link.sent), 3)
 
+    def test_the_stop_button_between_two_steps_ends_the_sequence_and_is_counted_in_the_safety_status(self):
+        from aiworker_robot.skills.arm import movej  # noqa: PLC0415
+        self.arm()
+        self.assertEqual(self.api.safety()['stops'], 0)
+        real_send = self.link.send_trajectory
+        seen = []
+
+        def send(controller, joints, points):
+            seen.append(controller)
+            goal = real_send(controller, joints, points)  # an instant goal: it has ended when the stop comes
+            if len(seen) == 3:
+                self.api.stop()  # the STOP button, just after a step
+            return goal
+
+        self.link.send_trajectory = send
+        out = movej(None, arm='left', r0=-40)
+        self.assertFalse(out['isdone'], out)
+        self.assertEqual(len(self.link.sent), 3)  # no step after the stop
+        self.assertEqual(self.api.safety()['stops'], 1)
+
     def test_an_emergency_stop_in_the_middle_ends_the_sequence(self):
         from aiworker_robot.skills.lift import lift  # noqa: PLC0415
         self.arm()

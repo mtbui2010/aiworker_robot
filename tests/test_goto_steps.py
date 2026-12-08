@@ -120,6 +120,48 @@ class JointSteps(unittest.TestCase):
         self.assertEqual(len(client.calls), 2)
 
 
+class StopBetweenSteps(unittest.TestCase):
+    """A Stop (POST /stop) that lands between two requests cancels nothing that runs: the service counts it, the stepper sees it."""
+
+    class Counting(ClippingClient):
+        """A client whose service counts the stops and reports them in /safety; `stop_after` = the call after which one lands."""
+
+        def __init__(self, stop_after, **kwargs):
+            super().__init__({'a': 0.0}, **kwargs)
+            self.stops, self.stop_after = 0, stop_after
+
+        def fetch(self, path, body=None, keys=()):
+            return {'armed': True, 'stops': self.stops}
+
+        def move_joints(self, targets, speed_scale=1.0):
+            out = super().move_joints(targets, speed_scale)
+            if len(self.calls) == self.stop_after:
+                self.stops += 1  # the Stop button, pressed as this step ended
+            return out
+
+    def test_a_stop_between_two_steps_ends_the_move_before_the_next_step(self):
+        client = self.Counting(stop_after=2)
+        out = _stepper.go_joints(client, {'a': 0.9})
+        self.assertEqual((out['success'], out['status']), (False, 'canceled'))
+        self.assertIn('Stop', out['message'])
+        self.assertEqual(len(client.calls), 2)  # nothing was sent after the stop
+
+    def test_without_a_stop_the_extra_read_changes_nothing(self):
+        client = self.Counting(stop_after=99)
+        self.assertTrue(_stepper.go_joints(client, {'a': 0.3})['success'])
+        self.assertEqual(len(client.calls), 3)
+
+    def test_a_service_with_no_safety_route_is_moved_as_before(self):
+        from robot_body.skill.client import ServiceError  # noqa: PLC0415
+
+        class NoRoute(ClippingClient):
+            def fetch(self, path, body=None, keys=()):
+                raise ServiceError('/safety refused (404)', 404, may_have_left=False)
+
+        client = NoRoute({'a': 0.0})
+        self.assertTrue(_stepper.go_joints(client, {'a': 0.3})['success'])
+
+
 class GripperSteps(unittest.TestCase):
     """A gripper closes in clipped steps; stopping on something that holds is a success with `blocked`."""
 

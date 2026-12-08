@@ -39,5 +39,7 @@ A target over a limit is rejected by the service (`code: unreachable`); nothing 
   command that squeezes by less than the margin is not seen; a gripper a move is still using is not judged. A scene
   server that reports no `commands` (older robot_body) leaves only the angle: a half-open empty hand then reads as full.
 - The same skills run against the REAL robot through `aiworker_robot/real/` (a service with the same protocol, disarmed at
-  start, step-clipped and speed-limited): `docs/real_robot.md`. There a move bigger than one step is cut and reported as
-  not arrived, and `robot_arm` must be called first.
+  start, step-clipped and speed-limited): `docs/real_robot.md`. There the service cuts a move bigger than one step and
+  reports it as not arrived; the skills (movej, movel, movet, moveh, lift, dlift, grip, init_arm; `skills/_stepper.py`)
+  ask again, each request through the service's safety layer, until the target is reached, a step is refused or
+  stopped, or 120 s are over (`in progress`, with `fraction`). `robot_arm` must be called first.

@@ -58,6 +58,7 @@ class RealApi:
         self._note = 'the service starts disarmed'  # why it is not armed, or what happened last
         self._running = {}  # {controller: _Running}
         self._commanded = {}  # {finger joint: the angle it was told}, for `commanded_width`
+        self._stops = 0  # how many times stop() was called (the Stop button, a cancel): see stop()
         self._closed = False
         self._stop_watch = threading.Event()
         self._latch = Unsaved() if latch_dir is None else LatchFile(
@@ -162,7 +163,12 @@ class RealApi:
         return _answer(True, 'disarmed: commands are refused, the controllers hold')
 
     def stop(self):
-        """Cancel the running goals; the controllers hold where they are. Works armed or not."""
+        """Cancel the running goals; the controllers hold where they are. Works armed or not.
+
+        Every call is counted (`stops` of /safety): a skill that makes a move in several steps reads it between two steps, because
+        a stop that lands when no goal runs cancels nothing and the robot stays armed."""
+        with self._lock:
+            self._stops += 1
         failed = self._cancel_goals()
         if failed:
             return _answer(False, 'cancel failed: %s (use the remote E-STOP)' % failed)
@@ -205,7 +211,7 @@ class RealApi:
         with self._lock:
             sample = self.link.sample()
             age = None if sample is None else round(self.link.now() - sample.stamp, 3)
-            return {'armed': self._armed, 'estopped': self._estopped, 'stale': self._reading()[0] is None,
+            return {'armed': self._armed, 'estopped': self._estopped, 'stale': self._reading()[0] is None, 'stops': self._stops,
                     'link': 'ok' if self.link.connected() else 'down',
                     'step_limit_rad': self.config.step_rad, 'step_limit_m': self.config.step_m,
                     'max_speed_rad_s': self.config.max_speed_rad_s, 'max_speed_m_s': self.config.max_speed_m_s,
