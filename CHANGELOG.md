@@ -1,5 +1,24 @@
 # Changelog
 
+## sg2-ba1: the base through the real motion service (kinematic body and fake lidar in the sim, Ros2Link written, not run)
+- Routes: `POST /base/move {vx, vy, wz, duration_s}` (a Result), `POST /base/stop`, `GET /base/state`, `GET /scan`. Same safety as the arms:
+  needs Arm, e-stop latch refuses, stop/disarm/e-stop end a move; caps 0.1 m/s and 0.2 rad/s (profile `base.limits`, `assumed`) clipped AND
+  reported (`aborted`/`software`, `data.clipped`, as the arm step clip); a command is a velocity with a duration (service renews 50 ms commands,
+  none longer than the 0.3 s watchdog); lidar stop at 0.4 m in the direction of motion (whole scan for a turn), no fresh scan = no motion.
+- `real/base.py` (rules, `BaseState`, `BaseScan`), `real/base_drive.py` (the move loop), `BaseLink` in `link.py` (additive to `RosLink`:
+  `has_base`, `send_base_velocity`, `stop_base`, `base_pose`, `scan`), `FakeLink(base=True)` (a point model), `real/mujoco_base.py`
+  (`KinematicBase`: mocap body moved each tick, new contacts with the scene stop it, odometry with optional noise, `mj_multiRay` lidar merged
+  into 960 rays in `base_link`), `real/ros2_base.py` + `Ros2Link` (`/cmd_vel` Twist, `/odom`, `/scan`; NOT run on any robot).
+- `sim/scripts/scene_loader.py`: the welded SG2 base is now a mocap body (same pose until a link moves it). The SG2 MJCF has no lidar bodies:
+  the mounts come from the profile (`base.lidars`, from the URDF).
+- Profile `ffw_sg2.yaml`: `hardware_facts.base.limits`, `base.lidars`, `base.scan`; `capabilities` keeps `base_motion` off (the real base was never driven).
+  `RealProfile` has `base_limits` and `lidars`. `--link fake` has a base; `--odom-noise` for the sim.
+- Skill `move_base(dx, dy, drz, speed)` (real mode, `skills/base.py`, `manifest_real.yaml`) and the button group `Base` in `buttons_real.json`
+  (0.1 m and 15 deg steps, STOP base). `buttons.json` (BG2) is unchanged. `MotionClient.base_state`, `base_move` (Stop watched).
+- Tests: `test_base_rules.py`, `test_base_link.py` (one base contract for FakeLink and MujocoLink), `test_base_mujoco.py` (wall, lidar distances, odometry),
+  `test_base_service.py`, `test_base_skill.py`, `test_base_ros2.py` (stand-in rclpy), `tests/data/sg2_wall_scene.xml`.
+- `tests/real_fixture.py` (helper, not a test): class attribute `base` (default False).
+
 ## sg2-c1: one data file for the connections of the real site and the SG2 sim site
 - `configs/site_connections.yaml` (read by `aiworker_robot/site_connections.py`) replaces `real_topics.yaml` and `camera_topics.yaml`: sections
   `locations` (real `sg2_yujin`, sim `sg2_sim`, each with a note), `connections` (the common list: 3 cameras as `CompressedImage` on the real topics,

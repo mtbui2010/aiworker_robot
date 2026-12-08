@@ -153,6 +153,63 @@ Same as the sim's scene server: `GET /state`, `/health`, `/capabilities`, `/tool
 |---|---|
 | `GET /safety` | `{armed, estopped, stale, link: ok|down, step_limit_rad, step_limit_m, max_speed_rad_s, max_speed_m_s, stale_after_s, state_age_s, message}` |
 | `POST /arm`, `/disarm`, `/stop` | `{success, message}`; `/arm` needs `Content-Type: application/json` |
+| `POST /base/move`, `POST /base/stop`, `GET /base/state`, `GET /scan` | the base: next section |
+
+## The base (swerve): `/base/move`, `/base/stop`, `/base/state`, `/scan`
+
+The swerve base is driven through the SAME service and the same safety, written for the robot but **never run on it** (see "What is NOT
+verified"). On the SG2 sim (`--link mujoco`) it is a kinematic body and runs today. A move is a **velocity with a duration**, never a latch.
+
+| Route | Body / answer |
+|---|---|
+| `POST /base/move` | `{vx, vy, wz, duration_s}` (m/s forward, m/s left, rad/s turn left, seconds; all required but the zero ones; JSON content type). Blocks until the move ends and answers a Result (`ok, status, code, msg, final, data`) like `/command`. `final` = the odometry pose `{x, y, yaw}`; `data` = `asked`, `applied`, `clipped`, `moved` (`dx` forward, `dy` left, `dyaw`, in the frame the base started in), `obstacle_m` when the lidar stopped it |
+| `POST /base/stop` | `{success, message}`: stop the base now, armed or not. `/stop`, `/cancel`, `/disarm`, `/estop` stop it too |
+| `GET /base/state` | `{armed, estopped, pose, velocity, moving, blocked, last_limit, nearest_obstacle, scan_age_s, limits}`; 501 when the link has no base |
+| `GET /scan` | the merged lidar scan in `base_link`: `{frame, angle_min, angle_max, angle_increment, range_min, range_max, ranges, t}` (a ray with no return carries `range_max`); 501 when the link has no lidar |
+
+| Rule | Behaviour |
+|---|---|
+| Arm | needs Arm like the arms: disarmed -> `rejected` "disarmed"; e-stop latched -> `estopped`; nothing is sent to the link |
+| Speed caps | 0.1 m/s over the ground, 0.2 rad/s (`hardware_facts.base.limits` of the profile, `assumed`: the owner's decision, not a motor rating). A faster request is cut with its direction kept, the cut command RUNS at the cap, and the answer is `aborted` / `software` with "... cut to the cap ..." and `data.clipped` (never a silent clip, never a false success: as the arm step clip). One command runs at most 5 s (a longer one is cut and says so) |
+| Watchdog | 0.3 s. The service keeps a move alive by renewing a SHORT command (no command to the link is longer than 0.3 s) every 50 ms; the link stops the base by itself when the duration is over. A service that hangs, a link that fails or a lost renewal stops the base within 0.3 s. A stale joint state disarms (the arms' watchdog) and stops it |
+| Lidar stop | the nearest return of `/scan` inside `stop_distance_m` = 0.4 m in the direction of motion (atan2(vy, vx) with 60 deg each side, `assumed`) stops it (`aborted` / `blocked`, "lidar stop: something at 0.31 m ..."); a turn looks at the WHOLE scan. An obstacle already inside 0.4 m refuses the move before anything is sent; no fresh scan (older than 1 s) refuses it too (`hw_fault`): the base does not move blind |
+| Stop, disarm, e-stop | end a running move at once (`canceled`, or `estopped` for the latch) and tell the link to stop; the next move is not affected by an earlier stop |
+| Busy | a second move while one runs answers `busy` |
+
+Link methods (`aiworker_robot/real/link.py`, `BaseLink`, additive to `RosLink`; a link without a base keeps `has_base()` False and the service
+answers `unsupported`/501): `send_base_velocity(vx, vy, wz, duration_s)`, `stop_base()`, `base_pose()` (a `BaseState`: odometry x, y, yaw, the
+velocity applied now, `blocked`, stamp) and `scan()` (a `BaseScan`: 960 rays, `angle_min` -pi, increment 0.006544985, range 0.05-20 m, frame
+`base_link`, as ROBOTIS's merged `/scan`). Three implementations:
+
+- **FakeLink(joints, base=True)** (tests, `--link fake`): a point that follows the command on the link's fake clock, obstacle points for a lidar.
+- **MujocoLink** (`--link mujoco`): `base_link` of the SG2 scene is a MuJoCo **mocap body** (`scene_loader._weld_base`: no joint, same pose as before
+  until moved). Each 10 ms tick the physics thread integrates the command (omnidirectional, no wheel physics, the wheels are visual) into a new
+  pose and takes it only if the whole robot touches nothing NEW of the scene there (contacts of robot geoms against anything else, compared with
+  the ones it had): else the command is dropped, `blocked` says what ("stopped by wall_ahead") and the base stays out of the wall (a tick is
+  1 mm at the speed cap, 2 cm at 2 m/s: no tunnelling). The odometry is the integrated applied motion, exact by default; `--odom-noise 0.05` makes
+  every step 5 % off (gaussian, relative; seeded in tests). The lidar is `mujoco.mj_multiRay` from the two lidars (frames `lidar_l_link`,
+  `lidar_r_link`; 4 x 960 native rays each), the hit points put in `base_link` and binned by bearing from the base origin, nearest per bin: the
+  merged scan the robot makes. **The scanned model has no lidar bodies** (the MJCF of the menagerie lacks `lidar_l_link`/`lidar_r_link`), so the
+  mounts come from the profile (`hardware_facts.base.lidars`, read from the URDF); a model that has bodies of those names is read from the model.
+  The robot's own parts are skipped (geom groups 2 and 3, the base body, and a ray that hits a hand is cast on past it). Not modelled: the real
+  lidars' blind sector (45-315 deg of each), noise. A 2D lidar at 0.34 m does not see a table top: the bench is stopped by the collision, not by the lidar.
+- **Ros2Link** (`--link ros2`, the robot): publishes `geometry_msgs/Twist` on `/cmd_vel` (repeated every 50 ms while a command lasts, then one zero;
+  one zero on stop and on close, silent if it never drove), reads `/odom` (`nav_msgs/Odometry`) and `/scan` (`sensor_msgs/LaserScan`). **Written, not run**:
+  tested only with a stand-in rclpy (what it publishes and how it converts the messages), never against rclpy or the robot. The topic types and QoS
+  are read from ROBOTIS's code (`docs/slam_navigation.md`), not seen on the robot; `/cmd_vel` may want `TwistStamped` on this robot's controller.
+
+One writer on `/cmd_vel` (`docs/slam_navigation.md`): while this service drives, Mobile Teleop and Nav2 must not publish it. The skill `move_base` and the
+dashboard group `Base` (below) are the way to use the routes.
+
+### Skill `move_base` and the `Base` buttons
+
+`move_base(dx=, dy=, drz=, speed=)`: dx m forward (negative = back), dy m left, drz degrees left (negative = right), at most 1 m and 90 deg per call.
+It asks the service for its caps (`GET /base/state`), cuts the translation and then the turn into steps of at most 1 s at the caps times `speed`,
+sends each to `POST /base/move` (the agent's Stop is watched: it cancels the running step) and stops at the first step that does not succeed, saying
+how far the base got (`moved` in the result, measured by the odometry). Only real mode (`AIWORKER_REAL_ROBOT=1`): the registry and
+`manifest_real.yaml` have it, the BG2 sim's pack does not. The group `Base` of `buttons_real.json`: forward/back/left/right 0.1 m, turn left/right 15 deg,
+STOP base (= `robot_stop`); Arm first. `buttons.json` (BG2) is unchanged. The SG2 sim's site (`sg2_sim`) still seeds `buttons.json`, as before (the
+sim will use the real set when the SG2 becomes the sim's default, job D1).
 
 ## Arm, Disarm, Stop (dashboard group `Safety`)
 
@@ -257,6 +314,11 @@ Config layers as in robot_agent (`docs/common_config.md`): the COMMON part (conn
 - That the PC at `192.168.6.10` reaches `tcp/192.168.6.2:7447` from inside the container (host network is the design, not a measurement).
 - The SG2 numbers that are `assumed`: speed and step caps, the all-zero `ready` pose, the tool point. The URDF kinematics are tested against
   hand-computed poses, not against the real arm. Straight lines are tested on a FakeLink with the mujoco engine only; there is no collision check.
+- The base on the robot (`Ros2Link` base half, `/cmd_vel`, `/odom`, `/scan`): written and tested with a stand-in rclpy and the sim only. Unknown until
+  the owner runs it: whether `/cmd_vel` is `Twist` or `TwistStamped`, the QoS, whether the swerve controller takes 0.1 m/s and 20 Hz commands as
+  expected, the real `/scan` ray count, how much of the robot's own body the real lidars see below 0.4 m (it would trip the lidar stop), and that
+  the 0.3 s command watchdog and the lidar stop work on hardware. The caps (0.1 m/s, 0.2 rad/s, 0.3 s, 0.4 m, the 60 deg sector) are the owner's
+  decision recorded as `assumed`, not measured. In the sim the base is a kinematic body: no wheel slip, no swerve geometry, no inertia.
 - The grippers: not driven until the open/close finger angles are measured on the SG2. The buttons that need named poses were not run:
   the SG2 profile has a `ready` pose (assumed) but no `pick_ready`, so the `pick ready` button is expected to fail; `init_arm` is untested too.
 - The dashboard connections (section above): the topic names were given by the lead, not seen by this code; that the three camera and four state

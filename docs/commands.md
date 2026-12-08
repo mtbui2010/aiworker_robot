@@ -23,7 +23,9 @@ The dispatch is thin: the `Makefile` sets `SIM_DEFAULT=mujoco` and `SIM_FLOW_MOD
 - `sim-sg2`: the SG2 in MuJoCo on this host, no docker (`PY=<a python with mujoco>`, the robot model fetched; `SG2_PORT` 9013, `SG2_SCENE`
   `sg2/workbench_pick_place`): `python -m aiworker_robot.real --link mujoco`, the ONE motion service of the real robot on the sim link.
   DISARMED, loopback only, same `/command`, `/state`, `/arm`, `/stop` and safety layer; plus `/scene`, `/rgbd`, `/snapshot.png` and
-  `/camera/<name>.png` from the simulated world. The container flow (`make sim ROBOT=ffw_sg2`) is not wired yet (the variant is still a skeleton).
+  `/camera/<name>.png` from the simulated world, and the base: `POST /base/move`, `POST /base/stop`, `GET /base/state`, `GET /scan`
+  (a kinematic body with a fake lidar; needs Arm, 0.1 m/s and 0.2 rad/s caps, lidar stop at 0.4 m; `docs/real_robot.md`, "The base";
+  `python -m aiworker_robot.real --link mujoco --odom-noise 0.05` makes the odometry drift). The container flow (`make sim ROBOT=ffw_sg2`) is not wired yet (the variant is still a skeleton).
 
 - `install`: ensures the container `aiworker_<distro>` (builds the image `aiworker:<distro>` and creates the container when missing), then makes `aiworker_venv` inside it (`/venv/aiworker_venv`: the robot software and the sim API). `make install SIM=mujoco` makes the container first, then `mujoco_venv` (and `aiworker_venv` when absent); `SIM=issac` the same with `issac_venv` (`ISSAC_SPEC` etc.: command line, else the defaults of `jazzy.env`; humble needs an explicit `ISSAC_SPEC`). The other sim's venv is never touched. Details: `docs/containers.md`.
   To install into a python you already have (same words as kcare_robot): `make install USE_CURRENT=1` (the `python3` on PATH,
