@@ -43,8 +43,9 @@ class OnlyWhatTheSg2Has(RealButtonsTest):
                         with self.subTest(button=button['id']):
                             _robot_data.pose(pose)  # SkillError when the profile has no such pose
 
-    def test_no_gripper_or_init_button_while_the_profile_states_no_finger_angles(self):
-        self.assertEqual(self.profile.grippers, {})  # the SG2: open and close angles unknown, nothing is invented
+    def test_no_gripper_or_init_button_until_they_have_run_green_on_the_sg2_sim(self):
+        # the profile now assumes the finger angles (URDF limits); the buttons stay out until job B1 has run them on the sim
+        self.assertEqual(sorted(self.profile.grippers), ['left', 'right'])
         for button in real_buttons():
             with self.subTest(button=button['id']):
                 self.assertFalse({'grip', 'init_arm'} & {name for name, _ in steps_of(button)})
