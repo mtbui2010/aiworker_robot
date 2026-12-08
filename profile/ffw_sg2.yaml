@@ -1,0 +1,706 @@
+# AI Worker FFW-SG2 (the real robot, ROS 2 Jazzy) as robot_body's RobotProfile: 19 joints, in the same order as ffw_bg2.
+# Limits are read from the robot's own URDF (copied to profile/ffw_sg2/, see SOURCE.md there) = `sourced`; everything we
+# did not measure is `assumed` (speed caps, step caps, the `ready` pose). NOT KNOWN for this robot and therefore not
+# invented: the gripper open/close angles (null below) and a `pick_ready` pose (absent).
+# The swerve base joints (3 steer, 3 drive) and the 3 mimic finger joints per gripper are not in the 19: the real service
+# does not drive the base, and the finger joints 2..4 follow gripper_*_joint1.
+# Two parts in one file, like ffw_bg2: the robot_body schema below, and `hardware_facts:` (read by aiworker_robot/profile.py).
+name: ffw_sg2
+extends: null
+joints:
+- name: lift_joint
+  kind: prismatic
+  unit: m
+  lower:
+    value: -0.5
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:648 (<limit> of lift_joint)
+  upper:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:648 (<limit> of lift_joint)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:61 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.05
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 648); the real service derives the move time from it
+  max_step:
+    value: 0.02
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: head_joint1
+  kind: revolute
+  unit: rad
+  lower:
+    value: -0.2317
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:678 (<limit> of head_joint1)
+  upper:
+    value: 0.6951
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:678 (<limit> of head_joint1)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:48 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 678); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: head_joint2
+  kind: revolute
+  unit: rad
+  lower:
+    value: -0.35
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:708 (<limit> of head_joint2)
+  upper:
+    value: 0.35
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:708 (<limit> of head_joint2)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:48 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 708); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_l_joint1
+  kind: revolute
+  unit: rad
+  lower:
+    value: -3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:790 (<limit> of arm_l_joint1)
+  upper:
+    value: 3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:790 (<limit> of arm_l_joint1)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 790); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_l_joint2
+  kind: revolute
+  unit: rad
+  lower:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:820 (<limit> of arm_l_joint2)
+  upper:
+    value: 3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:820 (<limit> of arm_l_joint2)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 820); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_l_joint3
+  kind: revolute
+  unit: rad
+  lower:
+    value: -3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:850 (<limit> of arm_l_joint3)
+  upper:
+    value: 3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:850 (<limit> of arm_l_joint3)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 850); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_l_joint4
+  kind: revolute
+  unit: rad
+  lower:
+    value: -2.9361
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:880 (<limit> of arm_l_joint4)
+  upper:
+    value: 1.0786
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:880 (<limit> of arm_l_joint4)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 880); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_l_joint5
+  kind: revolute
+  unit: rad
+  lower:
+    value: -3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:910 (<limit> of arm_l_joint5)
+  upper:
+    value: 3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:910 (<limit> of arm_l_joint5)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 910); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_l_joint6
+  kind: revolute
+  unit: rad
+  lower:
+    value: -1.57
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:940 (<limit> of arm_l_joint6)
+  upper:
+    value: 1.57
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:940 (<limit> of arm_l_joint6)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 940); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_l_joint7
+  kind: revolute
+  unit: rad
+  lower:
+    value: -1.5804
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:970 (<limit> of arm_l_joint7)
+  upper:
+    value: 1.8201
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:970 (<limit> of arm_l_joint7)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 970); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: gripper_l_joint1
+  kind: revolute
+  unit: rad
+  lower:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1307 (<limit> of gripper_l_joint1)
+  upper:
+    value: 1.1
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1307 (<limit> of gripper_l_joint1)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 6.5 at line 1307); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_r_joint1
+  kind: revolute
+  unit: rad
+  lower:
+    value: -3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1034 (<limit> of arm_r_joint1)
+  upper:
+    value: 3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1034 (<limit> of arm_r_joint1)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1034); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_r_joint2
+  kind: revolute
+  unit: rad
+  lower:
+    value: -3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1064 (<limit> of arm_r_joint2)
+  upper:
+    value: 0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1064 (<limit> of arm_r_joint2)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1064); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_r_joint3
+  kind: revolute
+  unit: rad
+  lower:
+    value: -3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1094 (<limit> of arm_r_joint3)
+  upper:
+    value: 3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1094 (<limit> of arm_r_joint3)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1094); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_r_joint4
+  kind: revolute
+  unit: rad
+  lower:
+    value: -2.9361
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1124 (<limit> of arm_r_joint4)
+  upper:
+    value: 1.0786
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1124 (<limit> of arm_r_joint4)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1124); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_r_joint5
+  kind: revolute
+  unit: rad
+  lower:
+    value: -3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1154 (<limit> of arm_r_joint5)
+  upper:
+    value: 3.14
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1154 (<limit> of arm_r_joint5)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1154); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_r_joint6
+  kind: revolute
+  unit: rad
+  lower:
+    value: -1.57
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1184 (<limit> of arm_r_joint6)
+  upper:
+    value: 1.57
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1184 (<limit> of arm_r_joint6)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1184); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: arm_r_joint7
+  kind: revolute
+  unit: rad
+  lower:
+    value: -1.8201
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1214 (<limit> of arm_r_joint7)
+  upper:
+    value: 1.5804
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1214 (<limit> of arm_r_joint7)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1214); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+- name: gripper_r_joint1
+  kind: revolute
+  unit: rad
+  lower:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1482 (<limit> of gripper_r_joint1)
+  upper:
+    value: 1.1
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower.urdf:1482 (<limit> of gripper_r_joint1)
+  home:
+    value: 0.0
+    source: sourced
+    ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34 (the follower startup pose, all joints 0)
+  max_velocity:
+    value: 0.3
+    source: assumed
+    ref: our conservative cap, not a motor rating (the URDF says velocity 6.5 at line 1482); the real service derives the move time from it
+  max_step:
+    value: 0.1
+    source: assumed
+    ref: our per-command clip of a target change; the real service refuses or clips a larger step
+poses:  # named poses beyond home; plain numbers inside the limits
+  ready:  # assumed: the robot's own all-zero startup pose (hardware_facts.poses.ready); no tested ready pose exists yet
+    lift_joint: 0.0
+    head_joint1: 0.0
+    head_joint2: 0.0
+    arm_l_joint1: 0.0
+    arm_l_joint2: 0.0
+    arm_l_joint3: 0.0
+    arm_l_joint4: 0.0
+    arm_l_joint5: 0.0
+    arm_l_joint6: 0.0
+    arm_l_joint7: 0.0
+    gripper_l_joint1: 0.0
+    arm_r_joint1: 0.0
+    arm_r_joint2: 0.0
+    arm_r_joint3: 0.0
+    arm_r_joint4: 0.0
+    arm_r_joint5: 0.0
+    arm_r_joint6: 0.0
+    arm_r_joint7: 0.0
+    gripper_r_joint1: 0.0
+  # pick_ready: NOT known for the SG2 (ffw_bg2's was found in the BG2 sim model); deliberately absent, not copied
+contract:
+  ros_profiles:
+    value:
+    - jazzy
+    source: sourced
+    ref: the robot runs ROS 2 Jazzy with rmw_zenoh_cpp (owner, 2026-12-08)
+  joint_states_topic:
+    value: /joint_states
+    source: sourced
+    ref: the follower's joint_state_broadcaster, 100 Hz (read from the robot, 2026-12-08)
+  command_dim:
+    value: 19
+    source: sourced
+    ref: joints of the four joint_trajectory_controllers below (1 lift + 2 head + 2 x (7 arm + 1 gripper))
+  policy_action_dim:
+    value: null
+    source: assumed
+    ref: the policy layout of the real robot is not in our documents
+  controllers:
+    value:
+      arm_l_controller: [arm_l_joint1, arm_l_joint2, arm_l_joint3, arm_l_joint4, arm_l_joint5, arm_l_joint6, arm_l_joint7, gripper_l_joint1]
+      arm_r_controller: [arm_r_joint1, arm_r_joint2, arm_r_joint3, arm_r_joint4, arm_r_joint5, arm_r_joint6, arm_r_joint7, gripper_r_joint1]
+      head_controller: [head_joint1, head_joint2]
+      lift_controller: [lift_joint]
+    source: sourced
+    ref: ffw_bringup config ffw_sg2_follower_ai_hardware_controller.yaml on the robot (joints of each joint_trajectory_controller, position command), read 2026-12-08
+  action_pattern:
+    value: /<controller>/follow_joint_trajectory
+    source: sourced
+    ref: control_msgs/action/FollowJointTrajectory of each controller; the executors in profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml use it
+ports:
+  slot:
+    value: 1
+    source: assumed
+    ref: the same repo and ports as ffw_bg2 (real API 8210, real motion service 9010); no second slot was allocated for the SG2
+capabilities:
+- realtime_clock
+
+hardware_facts:  # older fact tree (aiworker_robot/profile.py); not part of the robot_body schema
+  # Every value is a fact: {value, source, ref}. sourced = read from ref; assumed = our guess or unknown; null = unknown.
+  # URDF = profile/ffw_sg2/ffw_sg2_follower.urdf (ROBOTIS ai_worker, Apache-2.0).
+
+  variant:
+    value: ffw_sg2
+    source: sourced
+    ref: the robot's URDF name ffw_sg2_follower (profile/ffw_sg2/ffw_sg2_follower.urdf:6)
+
+  arms:
+    count:
+      value: 2
+      source: sourced
+      ref: URDF joints arm_l_joint1..7 and arm_r_joint1..7
+    joints_per_arm:
+      value: 7
+      source: sourced
+      ref: URDF joints arm_l_joint1..7 and arm_r_joint1..7
+    joint_names:
+      value:
+        left: [arm_l_joint1, arm_l_joint2, arm_l_joint3, arm_l_joint4, arm_l_joint5, arm_l_joint6, arm_l_joint7]
+        right: [arm_r_joint1, arm_r_joint2, arm_r_joint3, arm_r_joint4, arm_r_joint5, arm_r_joint6, arm_r_joint7]
+      source: sourced
+      ref: URDF joint names, the same as the arm controllers' joints
+    payload_kg_per_arm:
+      value: 3
+      source: assumed
+      ref: the AI Worker page gives 3 kg per arm (https://ai.robotis.com/ai_worker/hardware_ai_worker.html); the SG2 rating itself was not read
+
+  grippers:
+    count:
+      value: 2
+      source: sourced
+      ref: URDF joints gripper_l_joint1 and gripper_r_joint1
+    model:
+      value: RH-P12-RN
+      source: sourced
+      ref: URDF link names gripper_l_rh_p12_rn_base and gripper_r_rh_p12_rn_base
+    dof:
+      value: 1
+      source: sourced
+      ref: URDF; gripper_*_joint1 is the only commanded finger joint, joints 2..4 mimic it
+    opening_mm:
+      value: [0, 107.6]
+      source: assumed
+      ref: the RH-P12-RN open range from https://ai.robotis.com/ai_worker/hardware_ai_worker.html; not measured on the SG2
+    joint_at_open_rad:
+      value: null
+      source: assumed
+      ref: UNKNOWN for the SG2 (the joint range is 0..1.1 but which end is open was not read from the robot); not guessed
+    joint_at_closed_rad:
+      value: null
+      source: assumed
+      ref: UNKNOWN for the SG2 (see joint_at_open_rad); not guessed
+
+  head:
+    pitch_positions_deg:  # head_joint1
+      value: {straight: 0, down: 30, up: -10}
+      source: assumed
+      ref: names and angles are our choice for moveh (as ffw_bg2), inside the head_joint1 limits; the sign convention is not checked on the SG2
+    yaw_positions_deg:  # head_joint2
+      value: {front: 0, left: 18, right: -18}
+      source: assumed
+      ref: names and angles are our choice for moveh (as ffw_bg2), inside the head_joint2 limits; the sign convention is not checked on the SG2
+
+  lift:
+    dof:
+      value: 1
+      source: sourced
+      ref: URDF joint lift_joint (prismatic)
+    range_mm:
+      value: [0, 500]
+      source: sourced
+      ref: URDF lift_joint limit lower -0.5 upper 0.0 m (profile/ffw_sg2/ffw_sg2_follower.urdf:648)
+    joint_name:
+      value: lift_joint
+      source: sourced
+      ref: URDF joint lift_joint
+
+  base:
+    type:
+      value: swerve
+      source: sourced
+      ref: URDF joints left_wheel_steer/drive, right_wheel_steer/drive, rear_wheel_steer/drive; the real service does not drive it
+
+  cameras:
+    head:
+      model:
+        value: Stereolabs ZED
+        source: assumed
+        ref: URDF has zed_camera_link and zed_*_camera_frame links; the exact model is not in the URDF
+      resolution:
+        value: null
+        source: assumed
+        ref: not read from the robot
+      topic:
+        value: null
+        source: assumed
+        ref: the camera topics were not read; the real service does not serve cameras yet
+    wrist_left:
+      model:
+        value: null
+        source: assumed
+        ref: URDF has camera_left_link; the model is not in the URDF
+      resolution:
+        value: null
+        source: assumed
+        ref: not read from the robot
+      topic:
+        value: null
+        source: assumed
+        ref: not read from the robot
+    wrist_right:
+      model:
+        value: null
+        source: assumed
+        ref: URDF has camera_right_link; the model is not in the URDF
+      resolution:
+        value: null
+        source: assumed
+        ref: not read from the robot
+      topic:
+        value: null
+        source: assumed
+        ref: not read from the robot
+
+  action:
+    dim:
+      value: null
+      source: assumed
+      ref: the policy layout of the real robot is not in our documents (the command has 19 joints, see contract.command_dim)
+    names:
+      value: null
+      source: assumed
+      ref: depends on the policy layout
+    units:
+      value: null
+      source: assumed
+      ref: depends on the policy layout
+
+  state:
+    dim:
+      value: null
+      source: assumed
+      ref: /joint_states of the robot also carries the swerve base joints and the mimic fingers; the state layout is not fixed
+    names:
+      value: null
+      source: assumed
+      ref: depends on the state layout
+    units:
+      value: null
+      source: assumed
+      ref: depends on the state layout
+
+  capabilities:
+    value: [arms_bimanual, lift, gripper_parallel]
+    source: assumed
+    ref: the hardware has cameras and a swerve base, but the real service offers neither yet, so base_motion, head_camera and wrist_cameras stay off
+
+  limits:
+    payload_kg_both_arms:
+      value: 6
+      source: assumed
+      ref: twice payload_kg_per_arm; not read for the SG2
+
+  fps:
+    value: 100
+    source: sourced
+    ref: controller_manager update_rate 100 Hz and /joint_states at 100 Hz (read from the robot, 2026-12-08)
+
+  sim:
+    model:
+      value: ffw_sg2
+      source: assumed
+      ref: skeleton entry in sim/models.yaml; no scene was built for it, the real robot is the target
+
+  poses:  # what the poses of the robot_body section rest on
+    ready:
+      value: all joints at their home (0), the robot's own startup pose
+      source: assumed
+      ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml is the robot's startup pose; no tested ready pose for the SG2 exists
+    pick_ready:
+      value: null
+      source: assumed
+      ref: UNKNOWN for the SG2; the BG2 one was found in the BG2 sim model and is not valid here; not invented
+
+  kinematics:  # the model that tool_pose / movel / movet use (aiworker_robot/urdf_kinematics.py)
+    urdf:
+      value: profile/ffw_sg2/ffw_sg2_follower.urdf
+      source: sourced
+      ref: copied unchanged from ROBOTIS ai_worker ffw_description (Apache-2.0), see profile/ffw_sg2/SOURCE.md
+    root_link:
+      value: base_link
+      source: sourced
+      ref: URDF; the root frame of every pose
+    tool_link:
+      value: {left: end_effector_l_link, right: end_effector_r_link}
+      source: sourced
+      ref: URDF end_effector_l_joint / end_effector_r_joint, fixed at (0, 0, -0.215) from arm_l_link7 / arm_r_link7

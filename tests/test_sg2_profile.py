@@ -1,0 +1,234 @@
+"""profile/ffw_sg2.yaml and variants/ffw_sg2.yaml: the real FFW-SG2 as data, checked against its URDF copy.
+
+Limits come from the URDF (sourced); everything not measured is `assumed`; the gripper open/close angles and a
+pick_ready pose are unknown and stay null / absent. The sim default stays ffw_bg2.
+"""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
+import os
+import sys
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from unittest import mock
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the helper next to the tests, also under -m unittest
+from body_needed import needs_body  # noqa: E402
+
+from aiworker_robot import profile  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+PROFILE = ROOT / 'profile' / 'ffw_sg2.yaml'
+URDF = ROOT / 'profile' / 'ffw_sg2' / 'ffw_sg2_follower.urdf'
+
+JOINTS = (  # same order as ffw_bg2: lift, head, left arm + gripper, right arm + gripper
+    ['lift_joint', 'head_joint1', 'head_joint2']
+    + ['arm_l_joint%d' % i for i in range(1, 8)] + ['gripper_l_joint1']
+    + ['arm_r_joint%d' % i for i in range(1, 8)] + ['gripper_r_joint1'])
+CONTROLLERS = {  # joints of each joint_trajectory_controller on the robot (controller yaml in SOURCE.md)
+    'arm_l_controller': ['arm_l_joint%d' % i for i in range(1, 8)] + ['gripper_l_joint1'],
+    'arm_r_controller': ['arm_r_joint%d' % i for i in range(1, 8)] + ['gripper_r_joint1'],
+    'head_controller': ['head_joint1', 'head_joint2'],
+    'lift_controller': ['lift_joint'],
+}
+
+
+def urdf_limits():
+    """{joint: (lower, upper, velocity)} read from the URDF copy."""
+    out = {}
+    for joint in ET.parse(URDF).getroot().findall('joint'):
+        limit = joint.find('limit')
+        if limit is not None and joint.get('type') in ('revolute', 'prismatic') and 'wheel' not in joint.get('name'):
+            out[joint.get('name')] = (float(limit.get('lower')), float(limit.get('upper')), float(limit.get('velocity')))
+    return out
+
+
+class Files(unittest.TestCase):
+    def test_the_urdf_copy_has_a_source_note_with_the_license(self):
+        note = (ROOT / 'profile' / 'ffw_sg2' / 'SOURCE.md').read_text()
+        for word in ('Apache-2.0', 'ROBOTIS', 'ffw_sg2_follower.urdf'):
+            self.assertIn(word, note)
+        self.assertTrue(URDF.is_file())
+
+
+class RobotBodySection(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = yaml.safe_load(PROFILE.read_text())
+        cls.joints = {j['name']: j for j in cls.data['joints']}
+
+    def test_19_joints_in_the_bg2_order(self):
+        self.assertEqual([j['name'] for j in self.data['joints']], JOINTS)
+
+    def test_the_controllers_cover_exactly_the_profile_joints(self):
+        contract = self.data['contract']['controllers']
+        self.assertEqual(contract['source'], 'sourced')
+        self.assertEqual(contract['value'], CONTROLLERS)
+        self.assertEqual(sorted(sum(CONTROLLERS.values(), [])), sorted(JOINTS))
+
+    def test_limits_are_the_urdf_limits_and_sourced(self):
+        limits = urdf_limits()
+        for name in JOINTS:
+            joint = self.joints[name]
+            self.assertEqual((joint['lower']['value'], joint['upper']['value']), limits[name][:2], name)
+            self.assertEqual((joint['lower']['source'], joint['upper']['source']), ('sourced', 'sourced'), name)
+            self.assertIn('ffw_sg2_follower.urdf', joint['lower']['ref'], name)
+
+    def test_the_wrist_joint7_limits_differ_from_the_bg2_ones(self):
+        self.assertEqual((self.joints['arm_l_joint7']['lower']['value'], self.joints['arm_l_joint7']['upper']['value']),
+                         (-1.5804, 1.8201))
+        self.assertEqual((self.joints['arm_r_joint7']['lower']['value'], self.joints['arm_r_joint7']['upper']['value']),
+                         (-1.8201, 1.5804))
+
+    def test_speed_caps_and_steps_are_our_assumed_values_below_the_urdf_speed(self):
+        limits = urdf_limits()
+        for name in JOINTS:
+            joint = self.joints[name]
+            self.assertEqual(joint['max_velocity']['source'], 'assumed', name)
+            self.assertLess(joint['max_velocity']['value'], limits[name][2], name)
+            self.assertEqual(joint['max_step']['source'], 'assumed', name)
+        self.assertEqual(self.joints['arm_l_joint1']['max_velocity']['value'], 0.3)  # rad/s, the safe default
+        self.assertEqual(self.joints['arm_l_joint1']['max_step']['value'], 0.1)  # rad per command
+        self.assertEqual(self.joints['lift_joint']['max_step']['value'], 0.02)  # m per command
+
+    def test_home_is_the_robots_own_zero_pose(self):
+        for name in JOINTS:
+            self.assertEqual(self.joints[name]['home']['value'], 0.0, name)
+            self.assertIn('initial_positions', self.joints[name]['home']['ref'], name)
+
+    def test_ready_is_all_zero_and_flagged_assumed_and_there_is_no_pick_ready(self):
+        self.assertEqual(set(self.data['poses']), {'ready'})  # a pick_ready is not known: not invented
+        self.assertEqual(self.data['poses']['ready'], {name: 0.0 for name in JOINTS})
+        facts = self.data['hardware_facts']['poses']
+        self.assertEqual(facts['ready']['source'], 'assumed')
+        self.assertIsNone(facts['pick_ready']['value'])
+
+    @needs_body
+    def test_robot_body_checks_the_profile(self):
+        from robot_body.profile.loader import load_profile
+        loaded = load_profile(PROFILE)
+        self.assertEqual(loaded.names(), JOINTS)
+        self.assertEqual(loaded.joint('lift_joint').unit, 'm')
+
+
+class FactTree(unittest.TestCase):
+    """The older fact tree, read by aiworker_robot/profile.py."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = profile.load('ffw_sg2')
+
+    def test_it_loads_and_names_the_robot(self):
+        self.assertEqual(profile.check(self.p), [])
+        self.assertEqual(profile.value(self.p, 'variant'), 'ffw_sg2')
+        self.assertEqual(profile.value(self.p, 'arms.joints_per_arm'), 7)
+
+    def test_joint_names_are_known_facts(self):
+        names = profile.value(self.p, 'arms.joint_names')
+        self.assertEqual(names, {'left': JOINTS[3:10], 'right': JOINTS[11:18]})
+        self.assertEqual(profile.value(self.p, 'lift.joint_name'), 'lift_joint')
+
+    def test_unknown_gripper_angles_stay_null(self):
+        self.assertIsNone(profile.value(self.p, 'grippers.joint_at_open_rad'))
+        self.assertIsNone(profile.value(self.p, 'grippers.joint_at_closed_rad'))
+        self.assertEqual(self.p['grippers']['joint_at_open_rad']['source'], 'assumed')
+
+    def test_the_swerve_base_exists_but_base_motion_is_not_offered(self):
+        self.assertEqual(profile.value(self.p, 'base.type'), 'swerve')
+        self.assertFalse(profile.has(self.p, 'base_motion'))
+        self.assertTrue(profile.has(self.p, 'arms_bimanual'))
+
+    def test_the_model_facts_point_at_the_urdf_copy(self):
+        path = ROOT / profile.value(self.p, 'kinematics.urdf')
+        self.assertEqual(path, URDF)
+        self.assertEqual(profile.value(self.p, 'kinematics.tool_link')['left'], 'end_effector_l_link')
+
+
+@needs_body
+class Variant(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from robot_body.unified.declaration import load_declaration
+        cls.made = load_declaration(ROOT / 'robot.yaml', 'ffw_sg2', None)
+        cls.data = yaml.safe_load(PROFILE.read_text())
+
+    def test_it_stays_a_skeleton_that_make_run_refuses(self):
+        from robot_body.unified.declaration import DeclarationError
+        self.assertEqual(self.made.status, 'skeleton')
+        with self.assertRaises(DeclarationError) as raised:
+            self.made.require_supported()
+        self.assertIn('ffw_bg2', str(raised.exception))
+        self.assertIn('base', self.made.capabilities)
+
+    def test_the_declared_joints_equal_the_sg2_profile(self):
+        declared = self.made.capabilities['joints']['joints']
+        fingers = ('gripper_l_joint1', 'gripper_r_joint1')
+        joints = [j for j in self.data['joints'] if j['name'] not in fingers]
+        self.assertEqual(sorted(declared), sorted(j['name'] for j in joints))
+        for joint in joints:
+            for key in ('lower', 'upper', 'home', 'max_velocity'):
+                self.assertEqual(declared[joint['name']][key], joint[key]['value'], (joint['name'], key))
+
+    def test_the_tool_is_the_urdf_end_effector_frame(self):
+        tools = self.made.capabilities['joints']['tools']
+        for arm, letter in (('left', 'l'), ('right', 'r')):
+            self.assertEqual(tools[arm]['link'], 'arm_%s_link7' % letter)
+            self.assertEqual(tools[arm]['position'], [0.0, 0.0, -0.215])  # end_effector_*_joint of the URDF
+
+    def test_the_default_variant_is_untouched(self):
+        from robot_body.unified.declaration import load_declaration
+        self.assertEqual(load_declaration(ROOT / 'robot.yaml', None, 'mujoco').variant, 'ffw_bg2')
+
+
+class Selection(unittest.TestCase):
+    """skills/_robot_data.py picks the profile by AIWORKER_PROFILE (default ffw_bg2)."""
+
+    def setUp(self):
+        from aiworker_robot.skills import _robot_data
+        self.data = _robot_data
+
+    def with_env(self, name):
+        env = {k: v for k, v in os.environ.items() if k != 'AIWORKER_PROFILE'}
+        if name is not None:
+            env['AIWORKER_PROFILE'] = name
+        return mock.patch.dict(os.environ, env, clear=True)
+
+    def test_default_is_ffw_bg2(self):
+        with self.with_env(None):
+            self.assertEqual(self.data.limits('arm_l_joint7'), (-1.8201, 1.5804))
+            self.assertEqual(self.data.pose('pick_ready')['arm_l_joint2'], 0.925)  # the bg2 pose, as before
+
+    def test_an_empty_value_is_the_default(self):
+        with self.with_env(''):
+            self.assertEqual(self.data.limits('arm_l_joint7'), (-1.8201, 1.5804))
+
+    def test_ffw_sg2_by_environment(self):
+        with self.with_env('ffw_sg2'):
+            self.assertEqual(self.data.limits('arm_l_joint7'), (-1.5804, 1.8201))
+            self.assertEqual(set(self.data.pose('ready').values()), {0.0})
+            self.assertEqual(self.data.home('lift_joint'), 0.0)
+
+    def test_sg2_has_no_pick_ready_and_says_so(self):
+        from aiworker_robot.skills._common import SkillError
+        with self.with_env('ffw_sg2'):
+            with self.assertRaises(SkillError) as raised:
+                self.data.pose('pick_ready')
+        self.assertIn('unknown pose', str(raised.exception))
+
+    def test_a_missing_profile_is_a_skill_error_not_a_crash(self):
+        from aiworker_robot.skills._common import SkillError
+        with self.with_env('no_such_robot'):
+            with self.assertRaises(SkillError) as raised:
+                self.data.limits('lift_joint')
+        self.assertIn('no_such_robot', str(raised.exception))
+
+    def test_a_path_like_name_is_refused(self):
+        from aiworker_robot.skills._common import SkillError
+        with self.with_env('../robot'):
+            with self.assertRaises(SkillError):
+                self.data.limits('lift_joint')
+
+
+if __name__ == '__main__':
+    unittest.main()

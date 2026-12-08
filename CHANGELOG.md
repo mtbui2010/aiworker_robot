@@ -7,6 +7,14 @@
   parity with the sim). NOT verified: anything on a robot, `Ros2Link` against rclpy.
 - The four skills are listed and declared only with `AIWORKER_REAL=1` (`configs/real_pack.py`, `configs/manifest_real.yaml`, merged by the adapter): five existing test modules pin the exact skill set of the sim, so the sim's pack is unchanged.
 
+## sg2-profile: the FFW-SG2 as data, a URDF kinematic model, and profile selection by `AIWORKER_PROFILE`
+- `profile/ffw_sg2.yaml` (19 joints, limits `sourced` from the robot's URDF copied to `profile/ffw_sg2/`, speed/step caps and the
+  all-zero `ready` pose `assumed`; gripper open/close angles null and no `pick_ready`, because they are not known),
+  `variants/ffw_sg2.yaml` (SG2 joints and tool point; still a skeleton, the sim refuses it).
+- `aiworker_robot/urdf_kinematics.py`: forward kinematics from a URDF and a kinematics-only MJCF for robot_body's `Chain`.
+- `skills/_robot_data.py`: the profile is `AIWORKER_PROFILE` (default `ffw_bg2`, so the sim is unchanged).
+- Tests: `tests/test_sg2_profile.py`, `tests/test_urdf_kinematics.py`. Not run: anything on the real robot. See `docs/profiles.md`.
+
 ## teleop-entry: the TELEOP config group lists the `leader` function (Leader arms card)
 - `aiworker_robot/configs/tasks.py`: `TELEOP = {'functions': [{'name': 'leader', 'label': 'Leader arms'}]}` (topics default to
   `/teleop/leader/state` and `/command`). Without it the dashboard lists no teleop function. `docs/real_data_pi05.md` no longer says "not added yet".
