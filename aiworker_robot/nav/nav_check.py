@@ -25,6 +25,7 @@ from . import goal as goal_tools
 from ..slam_drive import post_json, refuse_real
 
 SAMPLE_EVERY_S = 0.5
+STOP_SAMPLE_EVERY_S = 0.1  # a Stop or a disarm must be seen to a tenth of a second (job NV2: "stood still within 0.3 s")
 REST_SPEED_M_S = 0.002  # below this the base counts as standing still
 SETTLE_S = 6.0  # keep watching this long after a Stop or a disarm
 HOWS = {'stop': '/stop', 'disarm': '/disarm'}  # the e-stop latches a file shared by the services of this host: not tried on a live sim
@@ -40,6 +41,15 @@ class Sample:
     yaw: float
     speed: float
     near: object
+
+
+def sample_period(kind, requested=None):
+    """Seconds between two readings of the base: the one asked for, else 0.1 s for a Stop run and 0.5 s for the others."""
+    if requested is None:
+        return STOP_SAMPLE_EVERY_S if kind == 'stop' else SAMPLE_EVERY_S
+    if requested <= 0:
+        raise ValueError('the sample period must be positive, got %r' % (requested,))
+    return requested
 
 
 def sample_of(body, t):
@@ -86,11 +96,12 @@ def _get(url, path):
 
 
 class Sampler(threading.Thread):
-    """Reads the base state every SAMPLE_EVERY_S until `stop_event` is set."""
+    """Reads the base state every `period` seconds until `stop_event` is set."""
 
-    def __init__(self, url, started):
+    def __init__(self, url, started, period=SAMPLE_EVERY_S):
         super().__init__(daemon=True)
         self.url, self.started, self.samples, self.stop_event, self.last_limit = url, started, [], threading.Event(), None
+        self.period = period
 
     def run(self):
         while not self.stop_event.is_set():
@@ -100,7 +111,7 @@ class Sampler(threading.Thread):
                 self.last_limit = body.get('last_limit') or self.last_limit
             except OSError:
                 pass  # one missed reading is a gap in the table, not a failure of the run
-            self.stop_event.wait(SAMPLE_EVERY_S)
+            self.stop_event.wait(self.period)
 
 
 def _bridge_counts(path):
@@ -120,7 +131,7 @@ def run(args):
     armed = post_json(args.url, '/arm')
     if not armed.get('success'):
         return {'error': 'arm refused: %s' % armed.get('message', armed), 'ok': False}
-    sampler = Sampler(args.url, started)
+    sampler = Sampler(args.url, started, sample_period(args.kind, getattr(args, 'sample_every', None)))
     sampler.start()
     before = _bridge_counts(args.stats)
     event_at = []
@@ -193,6 +204,7 @@ def main(argv=None):
     parser.add_argument('--after', type=float, default=20.0, help='stop: seconds after the goal was sent')
     parser.add_argument('--how', choices=sorted(HOWS), default='stop', help='stop: end the run with /stop or /disarm')
     parser.add_argument('--timeout', type=float, default=240.0, help='seconds to wait for Nav2')
+    parser.add_argument('--sample-every', type=float, default=None, help='seconds between two readings of the base (default 0.1 for stop, else 0.5)')
     args = parser.parse_args(argv)
     report = run(args)
     print(json.dumps(report))

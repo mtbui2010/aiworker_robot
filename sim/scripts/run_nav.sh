@@ -82,7 +82,8 @@ publishers_of() {
     done
     echo "${count:-0}"
 }
-lifecycle_state() { ros2 lifecycle get "/$1" 2>/dev/null | head -n 1; }
+# `ros2 lifecycle get` has no timeout of its own: a node whose reply is lost (seen in NV2, 8 minutes) would hang this script, so it gets 10 s
+lifecycle_state() { timeout 10 ros2 lifecycle get "/$1" 2>/dev/null | head -n 1; }
 # the node's published topics, asked again until the list is there (discovery); empty after 5 tries
 node_publishes() {
     local info tries
