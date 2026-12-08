@@ -36,7 +36,3 @@ real_topics:
       value: {topic: /scan, interface: sensor_msgs/msg/LaserScan, decode: 'aiworker_robot.state_codecs:decode_scan'}
       source: sourced
       ref: topic list of the robot (lidar, read only)
-    estop_state:
-      value: {topic: /estop/state, interface: std_msgs/msg/String, decode: 'aiworker_robot.state_codecs:decode_estop'}
-      source: sourced
-      ref: 'robot_agent connect/ros/estop_state.py (JSON {"estopped": bool}, transient_local; the agent publishes it on a change only)'

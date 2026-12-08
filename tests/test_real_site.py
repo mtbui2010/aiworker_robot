@@ -26,8 +26,7 @@ REAL_STATE = {  # connection name -> (topic, message type)
     'joint_states': ('/joint_states', 'sensor_msgs/msg/JointState'),
     'odom': ('/odom', 'nav_msgs/msg/Odometry'),
     'scan': ('/scan', 'sensor_msgs/msg/LaserScan'),
-    'estop_state': ('/estop/state', 'std_msgs/msg/String'),
-}
+}  # /estop/state is left out on purpose: the agent publishes it only on a change, so the entry would stay red
 FORBIDDEN_WORDS = ('follow_joint_trajectory', 'joint_trajectory', 'cmd_vel', 'goal', 'command')  # nothing here may drive the robot
 
 

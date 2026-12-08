@@ -194,7 +194,6 @@ The connections come from data, `aiworker_robot/configs/real_topics.yaml` (each 
 | `joint_states` | `/joint_states` | `sensor_msgs/msg/JointState` |
 | `odom` | `/odom` | `nav_msgs/msg/Odometry` |
 | `scan` | `/scan` | `sensor_msgs/msg/LaserScan` |
-| `estop_state` | `/estop/state` | `std_msgs/msg/String` |
 
 - No `overview` camera (the robot has none) and no `/aiworker/...` sim topic. The compressed topics are chosen for less Zenoh traffic (not measured); the decoder is
   robot_agent's `decode_imgmsg`, which reads both `Image` and `CompressedImage`. The state topics are decoded by `aiworker_robot/state_codecs.py`
@@ -211,8 +210,9 @@ The connections come from data, `aiworker_robot/configs/real_topics.yaml` (each 
 - **QoS (known limit).** robot_agent's topic subscription is always `qos=10` (reliable, volatile): `DeviceManager.add_connect` passes only
   `data_interface`, the codecs and the timeout from a connection, so a connection cannot ask for `best_effort` or `transient_local`. A publisher
   that is `best_effort` only, or a subscriber that must get a retained value, would show a red entry here; the fix is in robot_agent (a `qos` key
-  of the connection), not in this repo. `estop_state` is such a case: the agent publishes `/estop/state` only on a change ("a fresh agent says
-  nothing") and this subscriber is volatile, so it stays without data (red) until the first e-stop press or release.
+  of the connection), not in this repo. `/estop/state` is such a case and is NOT connected: the agent publishes it only on a change ("a fresh
+  agent says nothing") and this subscriber is volatile, so the entry would stay red until the first e-stop press or release. The e-stop is read
+  through the motion service (`GET /safety`, the `robot_safety::` skill). `state_codecs.decode_estop` is kept for when a `qos` key exists.
 - The API process gets the robot's network settings from `run_real.sh` (`RMW_IMPLEMENTATION`, `ROS_DOMAIN_ID`, `ZENOH_CONFIG_OVERRIDE` are exported
   before both servers start; `make run` passes the first two with `docker exec -e`).
 
