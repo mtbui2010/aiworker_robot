@@ -15,6 +15,10 @@ ROBOT_ROOT_BODY = "arm_base_link"                  # the robot model's torso bod
 BASE_FREE_JOINT = "floating_base"                  # the free joint a model gives its base (BG2 has none)
 BASE_BODY = "base_link"                            # the body that carries it
 BASE_WELD_Z = 0.0033                               # m: where the free base came to rest on the floor (6 s run of mujoco 3.17)
+# The menagerie MJCF mounts the SG2 torso at x = 0.0055; the robot's URDF (the model of the motion service, so of every tool pose)
+# has the lift joint origin at x = -0.0199 (profile/ffw_sg2/ffw_sg2_follower.urdf:646). Left as it is, the hands stand 25.4 mm
+# ahead of where the service believes (measured by comparing the forward kinematics of both on three poses) and a grasp misses.
+TORSO_X_OF_URDF = -0.0199                          # m: the torso's x in base_link, as the URDF has it
 
 # Cameras added to the robot bodies (the model has none). Poses are assumptions, not measured on a robot:
 # name -> (parent body, position in the parent frame, xyaxes of the camera in the parent frame).
@@ -79,9 +83,18 @@ def _weld_base(spec):
     spec.body(BASE_BODY).mocap = True  # movable by the link, still where it was until it is moved
 
 
+def _align_torso_to_urdf(spec):
+    """Put the SG2's torso (lift, head, arms) where the URDF has it: only a model with a free base is the SG2."""
+    if spec.joint(BASE_FREE_JOINT) is None:  # the BG2's own model is what its tests and kinematics were made on
+        return
+    torso = spec.body(ROBOT_ROOT_BODY)
+    torso.pos = [TORSO_X_OF_URDF, torso.pos[1], torso.pos[2]]
+
+
 def compile_model(path, gravity_compensation=False):
     """The model of one scene file with what the robot model lacks: the cameras, a welded base, optionally no sag."""
     spec = mujoco.MjSpec.from_file(str(path))
+    _align_torso_to_urdf(spec)  # before the weld: it looks for the free joint
     _weld_base(spec)
     _add_robot_cameras(spec)
     if gravity_compensation:
