@@ -62,6 +62,13 @@ Same as the sim's scene server: `GET /state`, `/health`, `/capabilities`, `/tool
 Skills (`skills/robot_safety.py`, always return `{isdone, msg}`): `robot_arm`, `robot_disarm`, `robot_stop`,
 `robot_safety` (read only). On the sim's scene server those routes do not exist and the skills fail with a 404 note.
 
+**They are listed only in real mode: `AIWORKER_REAL=1`** (set by the run wiring of the real robot). Without it the
+sim's skill table and manifest are exactly what they were (tests pin their exact set). The table is
+`configs/skills_config.py` (`REAL_SKILL_CONFIGS` in `configs/real_pack.py` is added when the switch is on), the
+declaration is `configs/manifest_real.yaml`, merged into `manifest.yaml` by the adapter. `robot_agent`'s
+`check_manifest` reads the literal `SKILL_CONFIGS` and `manifest.yaml` only, so it does not see the real part; the real
+part is tested by `tests/test_real_skills.py`.
+
 ## What is not verified
 
 - Anything on a robot: the action names, the joint names in `/joint_states`, QoS, how the controller reacts to a cancel

@@ -3,28 +3,62 @@ import offline_guard  # noqa: F401, I001  (first: the suite must not reach a run
 import importlib
 import os
 import unittest
+from unittest import mock
 
 from real_fixture import RealServiceTest
 
-from aiworker_robot.configs.skills_config import SKILL_CONFIGS
+from aiworker_robot.configs import real_pack, skills_config
 from aiworker_robot.skills import robot_safety
 
 NAMES = ('robot_arm', 'robot_disarm', 'robot_stop', 'robot_safety')
+try:
+    import robot_agent  # noqa: F401
+    HAVE_ROBOT_AGENT = True
+except ImportError:  # system python has no robot_agent: those tests skip
+    HAVE_ROBOT_AGENT = False
 
 
 class Registered(unittest.TestCase):
-    def test_the_four_skills_are_registered_and_callable(self):
+    """The four skills exist in real mode only (AIWORKER_REAL=1): the sim's pack stays what it was."""
+
+    def test_the_sim_table_does_not_list_them(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(real_pack.REAL_ENV, None)
+            self.assertFalse(real_pack.real_mode())
+            for name in NAMES:
+                self.assertNotIn(name, importlib.reload(skills_config).SKILL_CONFIGS)
+        importlib.reload(skills_config)  # back to the table of the unchanged environment
+
+    def test_real_mode_lists_the_four_and_each_is_callable(self):
+        with mock.patch.dict(os.environ, {real_pack.REAL_ENV: '1'}):
+            table = importlib.reload(skills_config).SKILL_CONFIGS
+        importlib.reload(skills_config)
         for name in NAMES:
-            module, func = SKILL_CONFIGS[name]
+            module, func = table[name]
             self.assertTrue(callable(getattr(importlib.import_module(module), func)), name)
 
-    def test_the_manifest_declares_them(self):
-        import yaml  # noqa: PLC0415
-        from aiworker_robot.configs import skills_config  # noqa: PLC0415
-        path = os.path.join(os.path.dirname(skills_config.__file__), 'manifest.yaml')
-        with open(path, encoding='utf-8') as handle:
-            declared = {spec['name'] for spec in yaml.safe_load(handle)['skills']}
+    def test_the_switch_reads_1_true_and_yes_only(self):
+        for value, expected in (('1', True), ('true', True), ('YES', True), ('0', False), ('', False), ('no', False)):
+            self.assertIs(real_pack.real_mode({real_pack.REAL_ENV: value}), expected, value)
+        self.assertFalse(real_pack.real_mode({}))
+
+    def test_the_sim_manifest_is_unchanged_and_the_real_one_adds_the_four(self):
+        sim = real_pack.manifest_data({})
+        real = real_pack.manifest_data({real_pack.REAL_ENV: '1'})
+        self.assertFalse(set(NAMES) & {skill['name'] for skill in sim['skills']})
+        self.assertEqual({skill['name'] for skill in real['skills']} - {skill['name'] for skill in sim['skills']},
+                         set(NAMES))
+        self.assertTrue({'RobotArm', 'RobotDisarm', 'RobotStop', 'RobotSafety'} <= set(real['pack']['actions']))
+
+    @unittest.skipUnless(HAVE_ROBOT_AGENT, 'needs robot_agent (python of env sym)')
+    def test_robot_agent_reads_the_real_manifest_and_the_adapter_declares_the_four(self):
+        from aiworker_robot.configs.adapter import Adapter  # noqa: PLC0415
+        with mock.patch.dict(os.environ, {real_pack.REAL_ENV: '1'}):
+            declared = {skill.name for skill in Adapter().manifest.skills}
         self.assertTrue(set(NAMES) <= declared, set(NAMES) - declared)
+        with mock.patch.dict(os.environ, {}):
+            os.environ.pop(real_pack.REAL_ENV, None)
+            self.assertFalse(set(NAMES) & {skill.name for skill in Adapter().manifest.skills})
 
 
 class Skills(RealServiceTest):

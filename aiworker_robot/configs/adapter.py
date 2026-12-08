@@ -10,12 +10,14 @@ from robot_agent.contract import Manifest, NamemapAdapter
 from robot_body.skill.hooks import HOOK_TIMEOUT_S, RobotHooks
 
 from ..skills._motion_client import MotionClient
-from . import sage_namemap
+from . import real_pack, sage_namemap
 
 
 class Adapter(RobotHooks, NamemapAdapter):
     def __init__(self):
-        super().__init__(sage_namemap, Manifest.from_yaml(Path(__file__).with_name('manifest.yaml')))
+        # manifest.yaml; with AIWORKER_REAL=1 also the safety skills of the real service (real_pack.py)
+        path = Path(__file__).with_name('manifest.yaml')
+        super().__init__(sage_namemap, Manifest.from_dict(real_pack.manifest_data(), source=str(path)))
 
     def hook_client(self):
         return MotionClient(read_timeout_s=HOOK_TIMEOUT_S)  # the same server the skills move
