@@ -9,6 +9,12 @@ CHECK_GOALS := $(filter-out help,$(MAKECMDGOALS))
 
 # ROS 2 release: one file sim/docker/ros/<ROS_DISTRO>.env, read into ROSENV_<KEY> variables below
 # SIM=issac picks jazzy by itself (robot_body mk/distro.mk, before the release file is read); else humble
+# The REAL robot (a run|status|logs goal without SIM) is ROS 2 Jazzy too: the AI Worker is a Jazzy robot (mk/real.mk)
+ifeq ($(strip $(SIM)),)
+  ifneq ($(filter run status logs,$(MAKECMDGOALS)),)
+    ROS_DISTRO ?= jazzy
+  endif
+endif
 -include $(ROBOT_BODY_DIR)/mk/distro.mk
 # READ_ROS_ENV (KEY=value -> ROSENV_KEY), ROS_UNKNOWN, PORT_DEFAULT_GOALS, BODY_PORT
 -include $(ROBOT_BODY_DIR)/mk/repo.mk
