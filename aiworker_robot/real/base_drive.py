@@ -188,6 +188,8 @@ class BaseDrive:
     def state(self):
         """The body of GET /base/state without the arm's flags (the api adds `armed` and `estopped`)."""
         pose = self.link.base_pose()
+        if pose is None:  # a real link answers None until its first /odom message: say so, as the other routes without data do
+            raise LinkError('no odometry has arrived yet (is the base driver publishing /odom?)')
         scan = self.link.scan()
         near, bearing = nearest_return(scan) if scan is not None else (None, None)
         config = self.config
