@@ -214,8 +214,14 @@ class MujocoLinkOnly(unittest.TestCase):
         self.assertEqual(new.wait(10).status, 'succeeded')
 
     def test_the_fingers_are_not_driven_while_the_profile_does_not_state_open_and_closed(self):
-        link = self.opened()
-        self.assertEqual(PROFILE.grippers, {})  # the SG2 profile says null for both angles
+        from dataclasses import replace
+
+        from aiworker_robot.real.mujoco_link import MujocoLink
+        # the SG2 profile now states the angles (assumed, P2): a profile that does not has no gripper map
+        self.assertEqual(sorted(PROFILE.grippers), ['left', 'right'])
+        link = MujocoLink(replace(PROFILE, grippers={}))
+        link.open()
+        self.addCleanup(link.close)
         with self.assertRaises(LinkError) as caught:
             link.send_trajectory(ARM, ['gripper_l_joint1'], move('gripper_l_joint1', 0.5, 0.6))
         self.assertIn('unsupported', str(caught.exception))

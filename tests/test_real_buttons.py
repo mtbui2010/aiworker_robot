@@ -103,14 +103,16 @@ class UndrivenGrippers(RealButtonsTest):
 class DrivenGrippers(RealButtonsTest):
     """With the SG2 profile's assumed finger angles (URDF limits) the service drives the grippers, one clipped step at a time."""
 
-    def test_grip_close_sends_one_clipped_finger_step_and_says_so(self):
+    def test_grip_close_sends_clipped_finger_steps_until_closed(self):
         from aiworker_robot.skills.grip import grip  # noqa: PLC0415
         self.arm()
         out = grip(None, arm='left', inputs='close')
         self.assertNotIn('not driven', out['msg'])
-        self.assertIn('gripper_l_joint1', self.link.sent[-1].joints)  # the finger joint was commanded
-        sent = self.link.sent[-1].points[-1].positions['gripper_l_joint1']
-        self.assertAlmostEqual(sent, 0.1, places=6)  # from open (0.0) one 0.1 rad step towards closed (1.1)
+        self.assertTrue(out['isdone'], out)  # the skill asks again, step by step (job B1)
+        self.assertIn('gripper_l_joint1', self.link.sent[0].joints)  # the finger joint was commanded
+        first = self.link.sent[0].points[-1].positions['gripper_l_joint1']
+        self.assertAlmostEqual(first, 0.1, places=6)  # from open (0.0) the first step is one 0.1 rad step towards closed (1.1)
+        self.assertAlmostEqual(self.link.positions['gripper_l_joint1'], 1.1, places=6)
 
 
 @unittest.skipUnless(HAVE_ROBOT_AGENT, 'needs robot_agent (python of env sym)')
@@ -127,13 +129,13 @@ class HeadNudge(RealButtonsTest):
         self.assertAlmostEqual(self.link.positions['head_joint1'], 0.2 + 0.05236, places=4)
         self.assertAlmostEqual(self.link.positions['head_joint2'], -0.1 - 0.03491, places=4)
 
-    def test_a_nudge_larger_than_the_clip_is_clipped_and_reported_as_not_done(self):
+    def test_a_nudge_larger_than_the_clip_is_made_in_clipped_steps(self):
         from aiworker_robot.skills.head import moveh  # noqa: PLC0415
         self.arm()
-        out = moveh(None, drz=20)
-        self.assertFalse(out['isdone'], out)
-        self.assertIn('step limited', out['msg'])
-        self.assertAlmostEqual(self.link.positions['head_joint2'], 0.0, places=4)  # -0.1 + the 0.1 rad step
+        out = moveh(None, drz=20)  # 0.349 rad: more than the 0.1 rad clip, so the skill asks again (job B1)
+        self.assertTrue(out['isdone'], out)
+        self.assertAlmostEqual(self.link.positions['head_joint2'], -0.1 + 0.34907, places=4)
+        self.assertEqual(len(self.link.sent), 4)  # 0.1 + 0.1 + 0.1 + 0.049 rad
 
     def test_an_absolute_and_a_relative_angle_of_one_axis_are_refused(self):
         from aiworker_robot.skills.head import moveh  # noqa: PLC0415
@@ -152,7 +154,7 @@ class HeadNudge(RealButtonsTest):
 class ArmedButtonsCheck:
     """The armed checks, run from two starting states (the subclasses): a joint of the link stays inside its limits."""
 
-    def test_no_button_moves_a_joint_past_a_limit_or_by_more_than_one_clipped_step(self):
+    def test_no_button_moves_a_joint_past_a_limit_or_sends_a_command_of_more_than_one_clipped_step(self):
         for button in real_buttons():
             with self.subTest(button=button['id']):
                 self.reset(armed=True)
@@ -163,7 +165,7 @@ class ArmedButtonsCheck:
                 for joint, value in self.link.positions.items():
                     lower, upper = self.profile.limits(joint)
                     self.assertTrue(lower - 1e-9 <= value <= upper + 1e-9, (joint, value))
-                    self.assertLessEqual(abs(value - before[joint]), self.limit_of_step(joint) + 1e-9, (joint, message))
+                self.assert_every_command_inside_the_clip(before, message)  # a button is several commands now, each one clipped
 
     def test_a_button_that_fails_says_why_and_never_in_a_mysterious_way(self):
         for button in real_buttons():

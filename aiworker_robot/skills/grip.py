@@ -3,7 +3,7 @@
 A close that stops short of its target after moving is done with `blocked: true` (usually an object between the
 fingers, judged by the service); the caller checks what it holds. A width the gripper does not have is rejected.
 """
-from . import _robot_data
+from . import _robot_data, _stepper
 from ._common import SkillError, arm_name, joint_positions, move_result, number, skill, speed_scale
 from ._motion_client import FINGER_JOINTS, MotionClient
 
@@ -15,7 +15,7 @@ def grip(node=None, arm='left', inputs=None, speed=1.0):
     target_mm = _wanted_mm(inputs)
     scale = speed_scale(speed)
     client = MotionClient()
-    reply = client.move_gripper(name, target_mm / 1000.0, scale)
+    reply = _stepper.go_gripper(client, name, target_mm / 1000.0, scale)  # in finger steps if the opening is far
     if name in reply['final']:
         after_mm = reply['final'][name] * 1000.0
     else:  # a refusal reports no gripper: ask where it is

@@ -66,6 +66,7 @@ class RealApi:
         self._note = 'the service starts disarmed'  # why it is not armed, or what happened last
         self._running = {}  # {controller: _Running}
         self._commanded = {}  # {finger joint: the angle it was told}, for `commanded_width`
+        self._stops = 0  # how many times stop() was called (the Stop button, a cancel): see stop()
         self._closed = False
         self._stop_watch = threading.Event()
         self._latch = Unsaved() if latch_dir is None else LatchFile(
@@ -171,7 +172,12 @@ class RealApi:
         return _answer(True, 'disarmed: commands are refused, the controllers hold')
 
     def stop(self):
-        """Cancel the running goals; the controllers hold where they are. Works armed or not."""
+        """Cancel the running goals; the controllers hold where they are. Works armed or not.
+
+        Every call is counted (`stops` of /safety): a skill that makes a move in several steps reads it between two steps, because
+        a stop that lands when no goal runs cancels nothing and the robot stays armed."""
+        with self._lock:
+            self._stops += 1
         failed = self._cancel_goals()
         if failed:
             return _answer(False, 'cancel failed: %s (use the remote E-STOP)' % failed)
@@ -214,7 +220,7 @@ class RealApi:
         with self._lock:
             sample = self.link.sample()
             age = None if sample is None else round(self.link.now() - sample.stamp, 3)
-            return {'armed': self._armed, 'estopped': self._estopped, 'stale': self._reading()[0] is None,
+            return {'armed': self._armed, 'estopped': self._estopped, 'stale': self._reading()[0] is None, 'stops': self._stops,
                     'link': 'ok' if self.link.connected() else 'down',
                     'step_limit_rad': self.config.step_rad, 'step_limit_m': self.config.step_m,
                     'max_speed_rad_s': self.config.max_speed_rad_s, 'max_speed_m_s': self.config.max_speed_m_s,
@@ -358,11 +364,41 @@ class RealApi:
         if key == ('joints', 'move'):
             plan = planning.plan_joints(self.profile, self.config, current, params.get('targets'), scale)
         elif key == ('gripper', 'move'):
+            self._check_gripper_may_move()
             plan = planning.plan_gripper(self.profile, self.config, current, params.get('name'), params.get('width'),
                                          scale)
         else:
             plan = self._line_plan(current, params, scale)
+        plan.start = self._start_of(plan, current)
+        with self._lock:
+            plan.stops = self._stops  # a Stop that lands during the step shows in the next count
         return self._execute(plan)
+
+    @staticmethod
+    def _start_of(plan, current):
+        """Where a move began: {joint: value}, a gripper {arm: width}. A clipped reply carries it (see _clipped_data)."""
+        if plan.gripper:
+            return {plan.gripper['arm']: plan.gripper['before_width']}
+        return {name: current[name] for name in plan.expected}
+
+    def _clipped_data(self, plan):
+        """The `data` of a reply that was cut to the step limit: where the move began and the stops seen when it began.
+
+        A skill that goes on in steps says how far a stopped move got from `start`, and compares `stops` with the service's
+        /safety before each step: a Stop that lands during or between steps cancels nothing more, and only the count shows it."""
+        return {'clipped': True, 'start': dict(plan.start), 'stops': plan.stops}
+
+    def _check_gripper_may_move(self):
+        """Rejection when the robot's own hardware would be driven to finger angles that nobody measured.
+
+        The step and speed caps are `assumed` too, but they only make a move smaller or slower; a finger angle is where the
+        gripper GOES, so an assumed one needs the profile's `allow_assumed_limits: true` (as robot_body's hardware backend
+        does for an assumed limit). A sim link has no hardware to hurt and is not asked."""
+        profile = self.profile
+        if self.link.HARDWARE and profile.grippers and profile.gripper_assumed and not profile.allow_assumed_limits:
+            raise planning.Rejection('software', 'refused: the gripper angles of profile %s are assumed (URDF limits, not measured '
+                                     'on the robot), and a real gripper is not driven to an assumed angle. Measure them and '
+                                     'state them as sourced, or set allow_assumed_limits: true in the profile' % profile.name)
 
     def _line_plan(self, current, params, scale):
         try:
@@ -480,7 +516,7 @@ class RealApi:
                                final=measured)
         if plan.note:
             return Result.make('aborted', plan.note, code='software', device=DEVICE, final=measured,
-                               data={'clipped': True})
+                               data=self._clipped_data(plan))
         return Result.make('succeeded', 'at the target', device=DEVICE, final=measured)
 
     def _judge_gripper(self, plan, measured):
@@ -491,7 +527,8 @@ class RealApi:
         final = {detail['arm']: mapping.width_of(measured[detail['finger']])}
         if not self._missed(plan.expected, measured):
             if plan.note:  # arrived at the clipped step: the asked opening is NOT reached, never a false success
-                return Result.make('aborted', plan.note, code='software', device=DEVICE, final=final, data={'clipped': True})
+                return Result.make('aborted', plan.note, code='software', device=DEVICE, final=final,
+                                   data=self._clipped_data(plan))
             return Result.make('succeeded', 'at the target', device=DEVICE, final=final)
         moved = detail['before_width'] - final[detail['arm']]
         if detail['closing'] and moved >= self.config.grip_motion_m:

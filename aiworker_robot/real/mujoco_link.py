@@ -30,6 +30,7 @@ SETTLE_S = 2.0  # after the last point's time the joints may take this long to a
 TOLERANCE_RAD = 0.01  # a revolute joint within this of the last point has arrived (the sim's tolerance, robot.yaml)
 TOLERANCE_M = 0.003  # the lift within this has arrived (robot.yaml)
 REST_SPEED = 0.01  # rad/s or m/s: a joint slower than this has stopped (a goal succeeds when it is near AND at rest)
+DEAD_BAND_SHARE = 4.0  # a servo's dry-friction dead band is brought under 1/this of the goal tolerance (_trim_friction)
 START_WAIT_S = 10.0  # open() waits this long for the physics thread's first state
 STOP_WAIT_S = 5.0  # close() waits this long for the physics thread to end
 
@@ -85,6 +86,7 @@ class MujocoLink(RosLink):
         self.profile = profile
         self.world = MujocoWorld(scene, profile.poses.get('ready', {}))
         self._indices = self._find_joints()  # {joint: (qpos address, actuator)}
+        self._trim_friction()
         self._steps = max(1, round(TICK_S / self.world.model.opt.timestep))  # physics steps in one tick
         self._active = []  # goals that run
         self._hold = self._measured()  # {joint: where its servo is told to be}; written to the actuators every tick
@@ -96,6 +98,26 @@ class MujocoLink(RosLink):
         tick_s = self._steps * self.world.model.opt.timestep  # sim seconds one tick advances
         self._base = KinematicBase(self.world.model, self.world.data, profile.lidars, tick_s, odom_noise, seed) \
             if profile.lidars else None
+
+    def _tolerance(self, name):
+        """How near a joint must be to its target for a goal to have arrived: rad, or m for the lift."""
+        return TOLERANCE_M if self.profile.joints[name].kind == 'prismatic' else TOLERANCE_RAD
+
+    def _trim_friction(self):
+        """Lower the dry friction of a joint whose servo cannot get through it to the goal's tolerance.
+
+        A servo with gain kp stops where kp * error = f, the friction loss of its joint: up to f / kp before its target. The SG2
+        lift (f 100 N, kp 10000 N/m) stopped 0.01 m short, more than the 0.003 m a goal is judged by: every lift step aborted.
+        The friction is brought down so that the dead band is a share of the tolerance; the servo's gain, and with it the force
+        it can push with against an obstacle, stay the model's own."""
+        model = self.world.model
+        for name, (_, servo, dof) in self._indices.items():
+            gain = model.actuator_gainprm[servo][0]
+            widest = gain * self._tolerance(name) / DEAD_BAND_SHARE  # the friction a servo of this gain can get through
+            if gain > 0 and model.dof_frictionloss[dof] > widest:
+                LOG.info('joint %s: friction loss %g lowered to %g (the servo of gain %g stopped %.4f short of a tolerance of %g)',
+                         name, model.dof_frictionloss[dof], widest, gain, model.dof_frictionloss[dof] / gain, self._tolerance(name))
+                model.dof_frictionloss[dof] = widest
 
     def _find_joints(self):
         """{joint: (qpos address, actuator index, dof address)} of every profile joint; LinkError for one the model lacks."""
@@ -290,7 +312,6 @@ class MujocoLink(RosLink):
     def _missed(self, goal, measured):
         """The sentence of the first joint that is not within tolerance of the last point, else ''."""
         for name in goal.joints:
-            tolerance = TOLERANCE_M if self.profile.joints[name].kind == 'prismatic' else TOLERANCE_RAD
-            if abs(measured[name] - goal.final[name]) > tolerance:
+            if abs(measured[name] - goal.final[name]) > self._tolerance(name):
                 return '%s is at %.4f, wanted %.4f' % (name, measured[name], goal.final[name])
         return ''

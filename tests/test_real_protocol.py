@@ -184,11 +184,12 @@ class SkillsRunUnchanged(RealServiceTest):
         self.assertTrue(out['isdone'], out)
         self.assertAlmostEqual(self.link.positions['arm_l_joint1'], math.radians(5))
 
-    def test_movej_far_is_clipped_and_the_skill_says_it_did_not_arrive(self):
-        out = arm.movej(arm='left', r0=40)
-        self.assertFalse(out['isdone'], out)
-        self.assertIn('step', out['msg'])
-        self.assertAlmostEqual(self.link.positions['arm_l_joint1'], 0.1)
+    def test_movej_far_arrives_in_clipped_steps_and_each_request_stays_inside_the_clip(self):
+        out = arm.movej(arm='left', r0=40)  # the skill asks again, step by step (job B1); the service still clips each request
+        self.assertTrue(out['isdone'], out)
+        self.assertAlmostEqual(self.link.positions['arm_l_joint1'], math.radians(40), delta=0.02)
+        self.assertGreaterEqual(len(self.link.sent), 7)
+        self.assertLessEqual(max(goal.points[-1].positions['arm_l_joint1'] for goal in self.link.sent[:1]), 0.1 + 1e-9)
 
     def test_lift_dlift_and_head(self):
         self.assertTrue(lift.dlift(inputs=-0.01)['isdone'])

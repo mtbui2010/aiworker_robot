@@ -1,5 +1,5 @@
 """Lift skills: the height of the lift joint in metres (0 = top); a height past a limit is rejected by the service."""
-from . import _robot_data
+from . import _robot_data, _stepper
 from ._common import SkillError, joint_positions, move_result, number, skill, speed_scale
 from ._motion_client import MotionClient
 
@@ -35,6 +35,6 @@ def _height(inputs):
 
 
 def _move_lift(client, what, height, speed):
-    reply = client.move_joints({LIFT_JOINT: height}, speed_scale(speed))
+    reply = _stepper.go_joints(client, {LIFT_JOINT: height}, speed_scale(speed))  # in 0.02 m steps if it is far
     final = reply['final'].get(LIFT_JOINT)
     return move_result(reply, what, position=None if final is None else round(final, 4))

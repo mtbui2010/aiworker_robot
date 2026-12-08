@@ -82,9 +82,9 @@ class SimService(unittest.TestCase):
         self.assertEqual(self.client.capabilities()['backend'], 'mujoco')
         self.assertTrue(self.client.health()['ok'])
 
-    def test_the_state_has_the_joints_of_the_profile_but_the_fingers_whose_angles_are_unknown(self):
-        fingers = set(self.profile.finger_arms())  # with no gripper map the service reports no finger (B1 restores it)
-        self.assertEqual(set(self.client.joint_state()), set(self.profile.joint_names()) - fingers)
+    def test_the_state_has_every_joint_of_the_profile_the_fingers_too(self):
+        # the SG2 profile states the finger angles (assumed, P2), so the service reports the fingers (B1)
+        self.assertEqual(set(self.client.joint_state()), set(self.profile.joint_names()))
         self.assertEqual(len(self.profile.joint_names()), 19)
 
     def test_a_joint_move_arrives_at_the_measured_target(self):
@@ -126,10 +126,13 @@ class SimService(unittest.TestCase):
         self.assertAlmostEqual(self.joint('arm_l_joint3'), held, delta=0.005)
         self.assertLess(held, start + 0.09)
 
-    def test_a_gripper_command_is_not_driven_because_the_sg2_profile_has_no_finger_angles(self):
-        reply = self.client.move_gripper('left', 0.05)
-        self.assertFalse(reply['success'], reply)
-        self.assertIn('not driven', reply['message'])
+    def test_a_gripper_command_moves_the_finger_on_the_sim_link(self):
+        # the SG2 profile states the finger angles (assumed), and the sim link is not the robot's hardware: it moves (B1)
+        reply = self.client.move_gripper('left', 0.1)  # 0.078 rad from open: inside one 0.1 rad step
+        self.assertTrue(reply['success'], reply)
+        self.assertAlmostEqual(reply['final']['left'], 0.1, delta=0.003)
+        self.assertGreater(self.joint('gripper_l_joint1'), 0.05)
+        self.assertTrue(self.client.move_gripper('left', 0.1076)['success'])  # open again for the tests after this one
 
     # ----- the world: base, cameras, scene routes -----
     def test_the_base_is_welded(self):

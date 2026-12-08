@@ -176,12 +176,12 @@ class RealButtons(unittest.TestCase):
         for scene_skill in ("find::", "pick::", "place::"):  # the real service has no scene (contract: not in scope)
             self.assertNotIn(scene_skill, plans)
 
-    NOT_ON_THE_SG2 = {"init", "pick_ready", "l_open", "l_close", "r_open", "r_close"}  # no pose / no finger angles in profile/ffw_sg2.yaml
+    NOT_ON_THE_SG2 = set()  # init, pick ready, the four grip buttons are back: the SG2 profile has the poses and the finger angles (job B1)
 
     def test_the_motion_buttons_of_the_sim_are_all_there(self):
         real = {b["id"] for b in self.load("buttons_real.json")}  # ids, not plans: the plans may be sized to the SG2's step clip
         sim = {b["id"] for b in self.load("buttons.json") if b["group"] != "task"}
-        self.assertEqual(sim - real, self.NOT_ON_THE_SG2)  # only the buttons the SG2 cannot do are missing
+        self.assertEqual(sim - real, self.NOT_ON_THE_SG2)  # nothing is missing: the skills split a long move into clipped steps
 
     def test_the_sim_buttons_do_not_get_the_safety_group(self):
         self.assertNotIn("safety", {b["group"] for b in self.load("buttons.json")})

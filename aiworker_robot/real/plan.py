@@ -32,6 +32,8 @@ class Plan:
     duration_s: float
     note: str = ''  # not empty = the target was cut down; says how
     gripper: dict = field(default_factory=dict)  # {'arm', 'finger', 'closing', 'before_width', 'width'} of a gripper move
+    start: dict = field(default_factory=dict)  # where the move began ({joint: value}, a gripper: {arm: width}); set by the service
+    stops: int = 0  # how many stops the service had seen when it took the command; set by the service
 
 
 def number(value, name):

@@ -64,6 +64,8 @@ class RealProfile:
     poses: dict = field(default_factory=dict)  # {'ready': {joint: value}}: the profile's named poses (the sim starts in `ready`)
     base_limits: dict = field(default_factory=dict)  # {max_linear_m_s, ...}: the base facts the profile states (none: the defaults)
     lidars: dict = field(default_factory=dict)  # {'left': {frame, x, y, z, yaw_rad}} where the lidars sit in base_link
+    gripper_assumed: bool = False  # True when any finger fact (opening, open angle, closed angle) is not `sourced`
+    allow_assumed_limits: bool = False  # the profile's own switch: an assumed number may drive the robot's hardware
 
     def joint_names(self):
         return list(self.joints)
@@ -110,7 +112,8 @@ def load_real_profile(name, profile_dir=None, robot=ROBOT):
                    if facts.value(tree, 'base.limits.' + key) is not None}  # only what the profile states
     lidars = {side: dict(facts.value(tree, 'base.lidars.' + side)) for side in ('left', 'right')
               if facts.value(tree, 'base.lidars.' + side) is not None}
-    return RealProfile(str(name), joints, controllers, arms, grippers, poses, base_limits, lidars)
+    return RealProfile(str(name), joints, controllers, arms, grippers, poses, base_limits, lidars,
+                       gripper_assumed=_gripper_assumed(tree), allow_assumed_limits=body.allow_assumed_limits is True)
 
 
 def _limits(spec):
@@ -137,6 +140,13 @@ def _gripper_known(tree):
     from .. import profile as facts  # noqa: PLC0415
 
     return all(facts.value(tree, path) is not None for path in GRIPPER_FACTS)
+
+
+def _gripper_assumed(tree):
+    """True when a finger fact the map rests on is anything but `sourced` (an unknown source counts as assumed)."""
+    from .. import profile as facts  # noqa: PLC0415
+
+    return any((facts.get_fact(tree, path) or {}).get('source') != 'sourced' for path in GRIPPER_FACTS)
 
 
 def _gripper(tree, finger):
