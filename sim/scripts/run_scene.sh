@@ -146,8 +146,12 @@ start_api() {
         code_path="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}"
         cameras=http                                     # Isaac publishes no ROS image topics: the frames are polled
     fi
+    # the skills read the robot's facts (poses, finger angles, grasp data) from the profile AIWORKER_PROFILE names: the SG2's, not the
+    # BG2's, which they read when it is not set (so the BG2's command is unchanged)
+    local profile_env=(); [ "$SG2" = 1 ] && profile_env=(AIWORKER_PROFILE=ffw_sg2)
     PROBE=$PROBE_HOST start_one API "$PORT" "$API_PIDFILE" "$API_LOG" /skills \
         env PYTHONPATH="$code_path" PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL="http://$SCENE_PROBE:$SCENE_PORT" ROBOT="$ROBOT" \
+        "${profile_env[@]}" \
         "$API_PY" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --scene-port "$SCENE_PORT" \
         --run-dir "$OUT/${PREFIX}api_$PORT" --camera-kind "$cameras"
 }
