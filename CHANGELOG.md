@@ -1,5 +1,10 @@
 # Changelog
 
+## sg2-fx: a Disarm or a Stop at the service ends the Leader follow (job FX)
+- `configs/adapter.py`: new hook `safety_status(node=None)` -> `{armed, stops}` from GET `/safety` (1 s timeout; `{}` = not known, e.g. a scene server without the route). robot_agent's teleop bridge reads it while a function marked `needs_armed` is on and switches that function off on a Disarm or a Stop.
+- `configs/tasks.py`: the `leader_follow` TELEOP entry has `needs_armed: True` (robot_agent refuses its Start while disarmed; the key is new in robot_agent, older ones ignore it).
+- New `tests/test_safety_status_hook.py` (the hook on the real-service fake, 404 = not known, the TELEOP mark and robot_agent's reading of it). Sim run and numbers: robot_teleop `docs/follow_sim.md` "Disarm and Stop". No old test edited.
+
 ## sg2-ts1: the Leader follow function on the dashboard, tried on the SG2 sim (job TS1)
 - `configs/tasks.py`: TELEOP lists `leader_follow` ('Leader follow') after `leader`. New `tests/test_teleop_follow_entry.py` (the list, robot_agent's reading of it, the name robot_teleop publishes, the follow command topics against the sim's contract).
 - `docs/real_robot.md` "Leader follow on the sim". Measured numbers are in robot_teleop `docs/follow_sim.md`.

@@ -9,8 +9,12 @@ from pathlib import Path
 from robot_agent.contract import Manifest, NamemapAdapter
 from robot_body.skill.hooks import HOOK_TIMEOUT_S, RobotHooks
 
+from robot_body.skill.client import ServiceError
+
 from ..skills._motion_client import MotionClient
 from . import real_pack, sage_namemap
+
+SAFETY_READ_S = 1.0  # the teleop bridge polls GET /safety about ten times a second while a function is on
 
 
 class Adapter(RobotHooks, NamemapAdapter):
@@ -21,3 +25,13 @@ class Adapter(RobotHooks, NamemapAdapter):
 
     def hook_client(self):
         return MotionClient(read_timeout_s=HOOK_TIMEOUT_S)  # the same server the skills move
+
+    def safety_status(self, node=None):
+        """{armed, stops} of the service's GET /safety, for robot_agent's teleop bridge (it switches a teleop function off on a Disarm
+        or a Stop, which the service cannot do: the functions publish to the controllers). {} = not known (a scene server without
+        /safety, or no answer)."""
+        try:
+            reply = MotionClient(read_timeout_s=SAFETY_READ_S).fetch('/safety', None, ('armed',))  # short: it is polled
+        except ServiceError:
+            return {}
+        return {key: reply[key] for key in ('armed', 'stops') if key in reply}
