@@ -1,5 +1,12 @@
 # Changelog
 
+## real-ros: the real robot motion service `aiworker_robot/real/` (ROS 2, safety layer) and the skills robot_arm, robot_disarm, robot_stop, robot_safety
+- Same HTTP protocol as the sim scene server (`MotionClient` and the skills run unchanged); starts DISARMED; step clip, speed limit,
+  watchdog (stale state or lost link disarms and cancels), stop, e-stop latch. `docs/real_robot.md`.
+- Tests: `tests/test_real_link.py`, `test_real_safety.py`, `test_real_protocol.py`, `test_real_skills.py` (a FakeLink only; protocol
+  parity with the sim). NOT verified: anything on a robot, `Ros2Link` against rclpy.
+- Registering the four skills makes `tests/test_manipulation_pack.py` (its exact `SKILLS` set) fail until that set lists them: left for the owner of that test.
+
 ## teleop-entry: the TELEOP config group lists the `leader` function (Leader arms card)
 - `aiworker_robot/configs/tasks.py`: `TELEOP = {'functions': [{'name': 'leader', 'label': 'Leader arms'}]}` (topics default to
   `/teleop/leader/state` and `/command`). Without it the dashboard lists no teleop function. `docs/real_data_pi05.md` no longer says "not added yet".

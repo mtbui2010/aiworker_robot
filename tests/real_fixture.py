@@ -22,6 +22,7 @@ FIXTURE_PROFILE = 'ffw_sg2fix'  # the file written below, in a temporary folder
 # SG2 limits that differ from the BG2 file (profile/ffw_bg2.yaml): the test must read them from the profile
 SG2_DIFFERENT = {'arm_l_joint7': (-1.5804, 1.8201), 'arm_r_joint7': (-1.8201, 1.5804), 'arm_r_joint2': (-3.14, 0.0)}
 _folder = []  # the temporary folder, made once
+_folder_cache = {}  # the loaded profile, made once
 
 
 def profile_dir():
@@ -38,7 +39,10 @@ def profile_dir():
 
 
 def real_profile():
-    return load_real_profile(FIXTURE_PROFILE, profile_dir())
+    """The loaded profile, made once (it is immutable data)."""
+    if 'profile' not in _folder_cache:
+        _folder_cache['profile'] = load_real_profile(FIXTURE_PROFILE, profile_dir())
+    return _folder_cache['profile']
 
 
 class RealServiceTest(unittest.TestCase):
@@ -51,11 +55,10 @@ class RealServiceTest(unittest.TestCase):
     def setUp(self):
         self.profile = real_profile()
         self.link = FakeLink(self.profile.joint_names())
-        self.build()
         old = os.environ.get('AIWORKER_SCENE_URL')
-        os.environ['AIWORKER_SCENE_URL'] = self.url
         self.addCleanup(lambda: os.environ.pop('AIWORKER_SCENE_URL', None) if old is None
                         else os.environ.__setitem__('AIWORKER_SCENE_URL', old))
+        self.build()
 
     def build(self):
         """(Re)build the api and the service on the same link, for example after a changed latch folder."""
@@ -66,6 +69,7 @@ class RealServiceTest(unittest.TestCase):
         self.addCleanup(self.service.close)
         self.addCleanup(self.api.close)
         self.url = 'http://127.0.0.1:%d' % self.service.port
+        os.environ['AIWORKER_SCENE_URL'] = self.url  # the skills find the service here
 
     def run_in_thread(self, func, *args):
         """Run `func` in a thread; returns (thread, outcome dict with 'value')."""

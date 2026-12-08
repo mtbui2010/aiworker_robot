@@ -32,6 +32,10 @@ pack:
     MoveTool: {rules: declared, source: "skills/arm.py:116-129 moves one tool, no gripper command; assumed: see above"}
     Lift: {rules: declared, source: "skills/lift.py:8-13 moves the lift joint only; assumed: see above"}
     LiftBy: {rules: declared, source: "skills/lift.py:16-25 moves the lift joint only; assumed: see above"}
+    RobotArm: {class: sense, plan_step: false, rules: declared, source: "skills/robot_safety.py POST /arm of the real service; changes no plan state"}
+    RobotDisarm: {class: sense, plan_step: false, rules: declared, source: "skills/robot_safety.py POST /disarm of the real service; changes no plan state"}
+    RobotStop: {class: sense, plan_step: false, rules: declared, source: "skills/robot_safety.py POST /stop of the real service; changes no plan state"}
+    RobotSafety: {class: sense, plan_step: false, rules: declared, source: "skills/robot_safety.py GET /safety of the real service; read only"}
 skills:
   - name: scene_info
     action: Observe
@@ -341,4 +345,53 @@ skills:
     verify: []
     interruptible: true
     errors: [grasp_failed, hw_fault, software]
+    version: "1.0"
+
+  # --- the safety skills of the REAL robot service (aiworker_robot/real, docs/real_robot.md); the sim has no such routes ---
+  - name: robot_arm
+    action: RobotArm
+    description: "Allow motion on the real robot (it starts disarmed). Refused while e-stopped, with the link down or a stale joint state."
+    params: {type: object, properties: {}, required: []}
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [hw_fault, software]
+    version: "1.0"
+
+  - name: robot_disarm
+    action: RobotDisarm
+    description: "Refuse motion on the real robot again; running goals are cancelled and the controllers hold."
+    params: {type: object, properties: {}, required: []}
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [hw_fault, software]
+    version: "1.0"
+
+  - name: robot_stop
+    action: RobotStop
+    description: "Cancel the running goals of the real robot now; the controllers hold where they are."
+    params: {type: object, properties: {}, required: []}
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [hw_fault, software]
+    version: "1.0"
+
+  - name: robot_safety
+    action: RobotSafety
+    description: "Read the safety status of the real robot service: armed, e-stopped, stale joint state, link, step and speed limits."
+    params: {type: object, properties: {}, required: []}
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [hw_fault, software]
     version: "1.0"

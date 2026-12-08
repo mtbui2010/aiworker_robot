@@ -1,0 +1,20 @@
+# The ROS 2 controllers of the real AI Worker, as declared data (CONTRACT_real.md "Robot facts").
+# Source: ffw_bringup/config/ffw_sg2_rev1_follower/ffw_sg2_follower_ai_hardware_controller.yaml, read from the robot's
+# files (joint_trajectory_controller, position command, allow_partial_joints_goal true on the arm and head ones).
+# Each controller takes its goals at /<controller>/follow_joint_trajectory (control_msgs/action/FollowJointTrajectory).
+# The swerve base controllers are left out on purpose: this service does not move the base.
+ffw_sg2:
+  source: sourced
+  ref: "ffw_sg2_follower_ai_hardware_controller.yaml of the robot (CONTRACT_real.md)"
+  controllers:
+    arm_l_controller: [arm_l_joint1, arm_l_joint2, arm_l_joint3, arm_l_joint4, arm_l_joint5, arm_l_joint6, arm_l_joint7, gripper_l_joint1]
+    arm_r_controller: [arm_r_joint1, arm_r_joint2, arm_r_joint3, arm_r_joint4, arm_r_joint5, arm_r_joint6, arm_r_joint7, gripper_r_joint1]
+    head_controller: [head_joint1, head_joint2]
+    lift_controller: [lift_joint]
+  arms:  # the 7 arm joints and the finger joint (the other finger joints are mimic joints, never commanded)
+    left:
+      joints: [arm_l_joint1, arm_l_joint2, arm_l_joint3, arm_l_joint4, arm_l_joint5, arm_l_joint6, arm_l_joint7]
+      gripper: gripper_l_joint1
+    right:
+      joints: [arm_r_joint1, arm_r_joint2, arm_r_joint3, arm_r_joint4, arm_r_joint5, arm_r_joint6, arm_r_joint7]
+      gripper: gripper_r_joint1

@@ -21,4 +21,9 @@ SKILL_CONFIGS = {
     'pick': ('aiworker_robot.skills.pick', 'pick'),
     'place': ('aiworker_robot.skills.pick', 'place'),
     'grasp_succeed': ('aiworker_robot.skills.pick', 'grasp_succeed'),
+    # the safety layer of the REAL robot service (aiworker_robot/real); the sim's scene server has no such routes
+    'robot_arm': ('aiworker_robot.skills.robot_safety', 'robot_arm'),
+    'robot_disarm': ('aiworker_robot.skills.robot_safety', 'robot_disarm'),
+    'robot_stop': ('aiworker_robot.skills.robot_safety', 'robot_stop'),
+    'robot_safety': ('aiworker_robot.skills.robot_safety', 'robot_safety'),
 }

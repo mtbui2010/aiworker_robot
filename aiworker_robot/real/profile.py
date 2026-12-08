@@ -1,0 +1,136 @@
+"""RealProfile: what the real service needs of a robot profile, read from the profile files and controllers.yaml.
+
+Joint limits and speeds come from `profile/<name>.yaml` through robot_body's profile loader (never from code); the
+gripper mapping from its `hardware_facts` (the same facts the skills use); the controllers from controllers.yaml.
+A missing limit, joint or fact stops the start: nothing is guessed.
+"""
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+CONTROLLERS_FILE = Path(__file__).resolve().parent / 'controllers.yaml'
+ROBOT = 'ffw_sg2'  # the key of controllers.yaml; the real robot of the contract
+
+
+class RealProfileError(ValueError):
+    """The profile, the controllers file or a fact cannot be used."""
+
+
+@dataclass(frozen=True)
+class JointLimits:
+    """One joint: kind (revolute or prismatic), limits (rad or m) and the profile's speed fact if it has one."""
+
+    name: str
+    kind: str
+    lower: float
+    upper: float
+    max_velocity: float = None
+
+
+@dataclass(frozen=True)
+class GripperMap:
+    """The linear map between the opening (m) and the finger joint (rad); the facts are the skills' own."""
+
+    joint: str
+    closed_mm: float
+    open_mm: float
+    at_open_rad: float
+    at_closed_rad: float
+
+    @property
+    def max_width(self):
+        return self.open_mm / 1000.0
+
+    def angle_of(self, width_m):
+        """The finger joint value of an opening in m (the formula of the skills' finger_angle)."""
+        share = (width_m * 1000.0 - self.closed_mm) / (self.open_mm - self.closed_mm)
+        return self.at_closed_rad + (self.at_open_rad - self.at_closed_rad) * share
+
+    def width_of(self, angle):
+        """The opening in m of a finger joint value."""
+        share = (angle - self.at_closed_rad) / (self.at_open_rad - self.at_closed_rad)
+        return (self.closed_mm + (self.open_mm - self.closed_mm) * share) / 1000.0
+
+
+@dataclass(frozen=True)
+class RealProfile:
+    name: str
+    joints: dict  # {joint: JointLimits}
+    controllers: dict  # {controller: [joint, ...]}
+    arms: dict  # {'left': {'joints': [...], 'gripper': finger joint}}
+    grippers: dict  # {'left': GripperMap}
+
+    def joint_names(self):
+        return list(self.joints)
+
+    def limits(self, name):
+        """(lower, upper) of a joint, or None when the profile has none."""
+        joint = self.joints.get(name)
+        return None if joint is None else (joint.lower, joint.upper)
+
+    def controller_of(self, name):
+        for controller, names in self.controllers.items():
+            if name in names:
+                return controller
+        return None
+
+    def finger_arms(self):
+        """{finger joint: arm name}."""
+        return {spec['gripper']: arm for arm, spec in self.arms.items()}
+
+
+def load_real_profile(name, profile_dir=None, robot=ROBOT):
+    """The RealProfile of profile/<name>.yaml; RealProfileError for anything missing or inconsistent."""
+    from robot_body.profile.loader import load_profile  # noqa: PLC0415  (robot_body is a dependency of the repo)
+    from robot_body.profile.schema import ProfileError  # noqa: PLC0415
+
+    from .. import profile as facts  # noqa: PLC0415  (the hardware_facts reader)
+
+    folder = Path(profile_dir) if profile_dir else facts.PROFILE_DIR
+    path = folder / (str(name) + '.yaml')
+    if not path.is_file():
+        raise RealProfileError('profile file not found: %s' % path)
+    try:
+        body = load_profile(path)
+        tree = facts.load(name, folder)
+    except (ProfileError, facts.ProfileError) as err:
+        raise RealProfileError('profile %s is not usable: %s' % (name, err)) from err
+    joints = {spec.name: _limits(spec) for spec in body.joints}
+    declared = _declared(robot)
+    controllers = {controller: list(names) for controller, names in declared['controllers'].items()}
+    missing = sorted({joint for names in controllers.values() for joint in names} - set(joints))
+    if missing:  # a controller joint with no limits would be commanded unchecked
+        raise RealProfileError('profile %s has no limits for %s' % (name, ', '.join(missing)))
+    arms = {arm: {'joints': list(spec['joints']), 'gripper': spec['gripper']} for arm, spec in declared['arms'].items()}
+    grippers = {arm: _gripper(tree, spec['gripper']) for arm, spec in arms.items()}
+    return RealProfile(str(name), joints, controllers, arms, grippers)
+
+
+def _limits(spec):
+    """JointLimits of a robot_body JointSpec."""
+    speed = None if spec.max_velocity is None else spec.max_velocity.value
+    return JointLimits(spec.name, spec.kind, float(spec.lower.value), float(spec.upper.value), speed)
+
+
+def _declared(robot):
+    """The controllers.yaml block of a robot."""
+    data = yaml.safe_load(CONTROLLERS_FILE.read_text(encoding='utf-8'))
+    if robot not in data:
+        raise RealProfileError('controllers.yaml has no robot %r (has: %s)' % (robot, ', '.join(sorted(data))))
+    return data[robot]
+
+
+def _gripper(tree, finger):
+    """The GripperMap of the profile's gripper facts; a missing fact stops the start."""
+    from .. import profile as facts  # noqa: PLC0415
+
+    values = [facts.value(tree, path) for path in ('grippers.opening_mm', 'grippers.joint_at_open_rad',
+                                                   'grippers.joint_at_closed_rad')]
+    if any(value is None for value in values):
+        raise RealProfileError('the profile does not state the gripper facts (grippers.opening_mm, '
+                               'joint_at_open_rad, joint_at_closed_rad)')
+    (closed_mm, open_mm), at_open, at_closed = values
+    if open_mm == closed_mm or at_open == at_closed:
+        raise RealProfileError('the gripper facts give no range')
+    return GripperMap(finger, float(closed_mm), float(open_mm), float(at_open), float(at_closed))

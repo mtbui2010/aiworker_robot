@@ -38,3 +38,6 @@ A target over a limit is rejected by the service (`code: unreachable`); nothing 
   command (`/state` `commanded_width`; there is no force sensor). A parked or still settling gripper is not holding; a
   command that squeezes by less than the margin is not seen; a gripper a move is still using is not judged. A scene
   server that reports no `commands` (older robot_body) leaves only the angle: a half-open empty hand then reads as full.
+- The same skills run against the REAL robot through `aiworker_robot/real/` (a service with the same protocol, disarmed at
+  start, step-clipped and speed-limited): `docs/real_robot.md`. There a move bigger than one step is cut and reported as
+  not arrived, and `robot_arm` must be called first.
