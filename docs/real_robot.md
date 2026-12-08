@@ -1,8 +1,9 @@
 # The real robot (ROBOTIS AI Worker FFW-SG2)
 
-`make run|status|logs` WITHOUT `SIM` start, show and read the logs of the software that talks to the real robot from this PC.
-Status of this page: written from the ROBOTIS documentation and from the commands saved for the lab robot; **nothing here has been run
-against the robot** (see "What is NOT verified").
+`make run|status|logs` WITHOUT `SIM` start, show and read the logs of the software that talks to the real robot from this PC:
+the real motion service (`aiworker_robot/real/`, ROS 2, with a safety layer) and the robot_agent API in front of it.
+Status of this page: written from the ROBOTIS documentation, from the commands saved for the lab robot and from tests on a
+`FakeLink` (a robot in memory); **nothing here has been run against the robot** (see "What is NOT verified").
 
 !!! danger "Safety first"
     - Starting `make run` never moves the robot: the motion service starts **DISARMED** and refuses every move until a person
@@ -18,14 +19,45 @@ against the robot** (see "What is NOT verified").
 ```
 PC 192.168.6.10/24 ---- LAN cable ---- robot 192.168.6.2 (ai_worker container, Zenoh router tcp/192.168.6.2:7447)
  container aiworker_jazzy (host network)
-   python -m aiworker_robot.real  127.0.0.1:9010   the motion service (ROS 2 to the robot), DISARMED at start
+   python -m aiworker_robot.real  127.0.0.1:9010   the motion service (ROS 2 to the robot), DISARMED at start,
+                                                   --profile ffw_sg2 --kinematics aiworker_robot.real.sg2_kinematics:build
    python -m aiworker_robot.serve 8210             robot_agent API, AIWORKER_SCENE_URL=http://127.0.0.1:9010,
-                                                   AIWORKER_PROFILE=ffw_sg2, dashboard buttons of the real robot
+                                                   AIWORKER_PROFILE=ffw_sg2, AIWORKER_REAL_ROBOT=1
 ```
 
 The skills do not change: they reach the robot only through `aiworker_robot/skills/_motion_client.py` (HTTP to `AIWORKER_SCENE_URL`).
-The real service speaks the same protocol as the sim's scene server, backed by ROS 2, plus `GET /safety`, `POST /arm`, `/disarm`, `/stop`.
-Scope: read state; arms (movej, movel, movet), lift, head, gripper. Not the swerve base, not find/pick/place.
+The real service speaks the same protocol as the sim's scene server, backed by the robot's own `joint_trajectory_controller`s.
+Scope: read state; arms (`movej`, `movel`, `movet`), lift, head. Not the swerve base, not `find`/`pick`/`place` (no cameras here).
+The grippers are **not driven yet**: the profile does not know which finger angle is open (see "Profile").
+
+## The one environment switch: `AIWORKER_REAL_ROBOT=1`
+
+`sim/scripts/run_real.sh` sets it for the API. With it (`1`, `true` or `yes`):
+
+- the four safety skills `robot_arm`, `robot_disarm`, `robot_stop`, `robot_safety` are listed (`configs/skills_config.py`,
+  `REAL_SKILL_CONFIGS` in `configs/real_pack.py`) and declared (`configs/manifest_real.yaml`, merged into `manifest.yaml` by the adapter);
+- the dashboard of a NEW run folder starts from `configs/buttons_real.json` / `button_groups_real.json` (`site.py`).
+
+Without it the sim's skill table, manifest and buttons are exactly what they were (five existing test modules pin the skill set).
+`AIWORKER_PROFILE=ffw_sg2` (selects the robot's facts in `skills/_robot_data.py`) is a separate variable and never means "real robot".
+`robot_agent`'s `check_manifest` reads `manifest.yaml` only, so it does not see the real part; `tests/test_real_skills.py` does.
+
+## Profile, limits and kinematics
+
+The service reads everything about the robot from `profile/ffw_sg2.yaml` (limits are `sourced` from the robot's URDF copy in
+`profile/ffw_sg2/`, see `docs/profiles.md`) and the controllers from `aiworker_robot/real/controllers.yaml` (sourced from the robot's controller yaml):
+
+- **Limits**: `lower`/`upper` of each joint (for example `arm_l_joint7` [-1.5804, 1.8201], `arm_r_joint7` [-1.8201, 1.5804],
+  `arm_r_joint2` [-3.14, 0], `lift_joint` [-0.5, 0]). A joint with no limits, or a missing profile, stops the start.
+- **Steps and speed**: the per-command step is the smaller of the command line (`--step-limit-rad`, `--step-limit-m`) and the profile's
+  `max_step`; the speed is the smaller of `--max-speed-*` and the profile's `max_velocity`. The SG2's caps are `assumed` (ours, not a motor rating).
+- **Gripper**: the open/close finger angles of the SG2 are not known, so `profile/ffw_sg2.yaml` states them as null and the service
+  does NOT drive the grippers: `gripper/move` is `rejected` ("not driven"), `GET /state` has no gripper, `/capabilities` lists none.
+  Nothing is guessed. A profile that states them (the BG2 one) gets the full gripper map.
+- **Kinematics**: `--kinematics aiworker_robot.real.sg2_kinematics:build` gives the service the SG2 model from the URDF
+  (`aiworker_robot/urdf_kinematics.py`): `GET /tool_pose` is plain Python; the straight line of `movel`/`movet` needs the mujoco engine
+  and robot_body's `Chain` in the container (without them a line is refused with that said). Without `--kinematics`, `GET /tool_pose`
+  answers 501 and `joints/move_linear` is `unsupported`. Poses are in the URDF root frame, with the measured lift.
 
 ## The network settings (source)
 
@@ -71,10 +103,54 @@ The simulator is untouched: it keeps `rmw_fastrtps_cpp` and domain 52. The apt l
    `RUNNING aiworker real: API http://127.0.0.1:8210, scene http://127.0.0.1:9010, ...`.
 5. **Look before touching.** `make status` prints both servers and the safety state (`armed: false`). In the container,
    `ros2 topic echo /joint_states` should show messages (ROBOTIS guide, section 5; `ros2 daemon stop` first after a change of settings).
-   The dashboard's `Safety` group has `robot_safety::` (read-only status).
+   The dashboard's `Safety` group has `robot_safety::` (read-only status). Read first (`arm_joints`, `arm_pose`), move later.
 6. **Arm.** Only when Physical AI Manager is NOT driving the robot and a way to cut power is within reach: `Arm` (`robot_arm::`), then small moves.
 7. **Finish.** `Disarm`, then `make terminate 8210 9010` (also what the RUNNING line prints). `make logs` shows the two logs
    (`sim/out/real_service_9010.log`, `sim/out/real_api_8210.log` in the container). Stop the robot software on the robot with Ctrl+C or `stop_robot`.
+
+## The motion service
+
+```
+python -m aiworker_robot.real --host 127.0.0.1 --port 9010 [--profile ffw_sg2] [--link ros2|fake] [--kinematics module:factory]
+```
+
+- `--link ros2` (default) opens rclpy: `/joint_states` and one `FollowJointTrajectory` action client per controller
+  (`/<controller>/follow_joint_trajectory`). The ROS environment (RMW, domain id, Zenoh router) is the process
+  environment's: nothing is set here.
+- `--link fake` serves a robot in memory (every goal arrives at once): for the skills and the dashboard with no robot.
+- Loopback only: a non-loopback `--host` stops the start. A page of another web site is refused (Host and Origin).
+- Safety numbers (defaults, all changeable): `--step-limit-rad 0.1`, `--step-limit-m 0.02`, `--max-speed-rad-s 0.3`,
+  `--max-speed-m-s 0.03` (assumed), `--stale-s 1.0`. `--latch-dir` holds the saved e-stop latch (default `sim/out`).
+
+### The safety layer
+
+| Rule | Behaviour |
+|---|---|
+| Starts disarmed | every move is refused (`rejected`, "disarmed") until `robot_arm` / `POST /arm` |
+| Arm | refused while e-stopped, link down or the joint state stale |
+| Step clip | per command, from the MEASURED position: 0.1 rad per joint, 0.02 m lift. The whole joint vector is scaled so its direction is kept. The clipped step is sent and the result is `aborted` / `software` with "step limited ..." (never a false success): repeat the command to go on |
+| Speed | duration = largest `|delta| / (max speed x speed_scale)`, at least 0.5 s; the lift has its own m/s cap; the profile's `max_velocity` wins when slower |
+| Limits | profile limits; a target past one is `rejected` / `unreachable`, nothing sent |
+| Watchdog | a thread and every running move: joint state older than `stale_s`, a non-finite reading, or the controllers' action servers gone -> disarm + cancel. Nothing re-arms by itself |
+| Stop | `POST /stop`, `POST /cancel`, `robot_stop`: cancel the running goals; the controllers hold. Works armed or not; stays armed |
+| Disarm | cancels the running goals and refuses moves |
+| E-stop | `POST /estop` (software; never a replacement for the hard button): disarm, cancel, latch, saved in a file so a restart is still stopped. Only `POST /estop/clear` releases it, and it does not arm |
+| Busy | a second command for a controller that still moves answers `busy` |
+| Timeout | a move that outlives 2 x its planned time + 5 s is cancelled (`timeout`) |
+
+A result is judged on the MEASURED joints (within 0.02 rad / 0.005 m after a settle wait), not on the controller's word:
+the `joint_trajectory_controller` of this robot has no goal tolerance set, so "succeeded" only means the time ran out.
+(With a gripper map, a close that stops short after moving at least 1 mm is `succeeded` with `blocked` true, the sim's rule.)
+
+### Routes
+
+Same as the sim's scene server: `GET /state`, `/health`, `/capabilities`, `/tool_pose?arm=`, `POST /command`, `/cancel`,
+`/estop`, `/estop/clear`. `GET /state` answers 503 while the joint state is stale. Added:
+
+| Route | Answer |
+|---|---|
+| `GET /safety` | `{armed, estopped, stale, link: ok|down, step_limit_rad, step_limit_m, max_speed_rad_s, max_speed_m_s, stale_after_s, state_age_s, message}` |
+| `POST /arm`, `/disarm`, `/stop` | `{success, message}`; `/arm` needs `Content-Type: application/json` |
 
 ## Arm, Disarm, Stop (dashboard group `Safety`)
 
@@ -85,27 +161,32 @@ The simulator is untouched: it keeps `rmw_fastrtps_cpp` and domain 52. The apt l
 | STOP | `robot_stop::` | cancel the running goal and hold |
 | Safety status | `robot_safety::` | read-only: armed, estopped, stale, link, step limit, speed limit |
 
-Rules of the service (the contract of this work; the service itself is `aiworker_robot/real/`, another part of the repo): it starts disarmed;
-every move is refused while disarmed; each command is clipped per step (default 0.1 rad per joint, 0.02 m for the lift) and is slow (duration
-from a maximum joint speed, default 0.3 rad/s); stale `/joint_states` (more than 1 s) or a lost link disarms and cancels; an E-STOP latch
-follows robot_body and never clears by itself.
+The skills (`skills/robot_safety.py`) always return `{isdone, msg}`. On the sim's scene server those routes do not exist and the skills
+fail with a 404 note.
 
 ## Dashboard buttons
 
 `aiworker_robot/configs/buttons_real.json` and `button_groups_real.json` are the real robot's defaults: the `Safety` group first (its name
 carries the warning "use Physical AI Manager or this UI, one at a time, never both"), then the sim's motion buttons; the scene tasks
-(find, pick, place) are left out. `run_real.sh` sets `AIWORKER_REAL_ROBOT=1` for its API, and `aiworker_robot/site.py` then writes these files
-into a NEW run folder (`sim/out/real_api_8210`); a folder that already has button files keeps them (they are the user's edits). The sim's
-`buttons.json` is unchanged, so the sim never shows the Safety group.
+(find, pick, place) are left out. With `AIWORKER_REAL_ROBOT=1`, `aiworker_robot/site.py` writes these files into a NEW run folder
+(`sim/out/real_api_8210`); a folder that already has button files keeps them (they are the user's edits). The sim's `buttons.json` is
+unchanged, so the sim never shows the Safety group. A test (`tests/test_real_integration.py`) checks that every skill a real button names is
+listed and declared in real mode.
 
 ## What is NOT verified
 
-- No part of this was run against the robot, and no `make run` of the real robot was run at all: the tests are dry runs with `DOCKER=echo`
-  and read the scripts as text.
-- `aiworker_robot.real` (the service) and the four safety skills belong to another work stream; `run_real.sh` calls the documented command line
-  `python -m aiworker_robot.real --host 127.0.0.1 --port 9010 --profile ffw_sg2` and stops with a clear line if the module is absent.
-- Whether `aiworker_jazzy` has `rmw_zenoh_cpp` (it did not when this was written) and whether `aiworker_venv` sees `rclpy` there.
+- Anything on the robot. No test, and nothing in this package, has ever sent a command to a real robot, and no `make run` of the real
+  robot was run: the run tests are dry runs with `DOCKER=echo` and read the scripts as text; the service tests use a `FakeLink`.
+  Treat the first run on the robot as an untested bring-up (read-only first).
+- `Ros2Link` against rclpy (rclpy is not installed in the test pythons; only its goal builder is tested): the action names, the joint names in
+  `/joint_states`, QoS, how a controller reacts to a cancel (the hold after a cancel is the controller's own behaviour, assumed), the real speed of a move.
+- Whether `aiworker_jazzy` has `rmw_zenoh_cpp` (it did not when this was written), whether `aiworker_venv` there sees `rclpy`, and whether
+  it has mujoco and robot_body's `Chain` for `movel`/`movet`.
 - That the PC at `192.168.6.10` reaches `tcp/192.168.6.2:7447` from inside the container (host network is the design, not a measurement).
+- The SG2 numbers that are `assumed`: speed and step caps, the all-zero `ready` pose, the tool point. The URDF kinematics are tested against
+  hand-computed poses, not against the real arm. Straight lines are tested on a FakeLink with the mujoco engine only; there is no collision check.
+- The grippers: not driven until the open/close finger angles are measured on the SG2. The buttons that need named poses were not run:
+  the SG2 profile has a `ready` pose (assumed) but no `pick_ready`, so the `pick ready` button is expected to fail; `init_arm` is untested too.
 - The camera connections: they are the sim's (`/aiworker/<camera>/image_raw`) and show nothing from the real cameras.
 - The `ssh_sg2` alias and `run_robot` are the owner's private shell setup, read from saved copies: this repo never runs `ssh` or touches the robot PC.
-- The sim's motion buttons that depend on named poses (`ready`, `pick_ready`, `init`) need those poses in the SG2 profile.
+- The remote E-STOP is broken at the time of writing and the robot has torque off: do not command it.

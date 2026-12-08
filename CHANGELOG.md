@@ -1,11 +1,19 @@
 # Changelog
 
+## real-int: the real robot streams (real-ros, sg2-profile, real-run) merged and joined
+- One switch, `AIWORKER_REAL_ROBOT=1` (was `AIWORKER_REAL` for the skills and `AIWORKER_REAL_ROBOT` for the buttons): the four safety skills, the
+  manifest and the dashboard buttons follow it (`configs/real_pack.py`, `site.py`).
+- The real service starts on `profile/ffw_sg2.yaml`: limits, step caps (`max_step`, the smaller of it and the command line) and speeds. The SG2's
+  gripper angles are unknown, so the grippers are not driven (rejected, no gripper in `/state`) instead of the service failing to start.
+- `--kinematics aiworker_robot.real.sg2_kinematics:build` (passed by `sim/scripts/run_real.sh`): `GET /tool_pose`, `movel`, `movet` on the SG2 from its URDF.
+- `docs/real_robot.md` is one page. Tests: `tests/test_real_integration.py` (a FakeLink only). Not run: anything on the robot, `Ros2Link`.
+
 ## real-ros: the real robot motion service `aiworker_robot/real/` (ROS 2, safety layer) and the skills robot_arm, robot_disarm, robot_stop, robot_safety
 - Same HTTP protocol as the sim scene server (`MotionClient` and the skills run unchanged); starts DISARMED; step clip, speed limit,
   watchdog (stale state or lost link disarms and cancels), stop, e-stop latch. `docs/real_robot.md`.
 - Tests: `tests/test_real_link.py`, `test_real_safety.py`, `test_real_protocol.py`, `test_real_skills.py` (a FakeLink only; protocol
   parity with the sim). NOT verified: anything on a robot, `Ros2Link` against rclpy.
-- The four skills are listed and declared only with `AIWORKER_REAL=1` (`configs/real_pack.py`, `configs/manifest_real.yaml`, merged by the adapter): five existing test modules pin the exact skill set of the sim, so the sim's pack is unchanged.
+- The four skills are listed and declared only with `AIWORKER_REAL_ROBOT=1` (`configs/real_pack.py`, `configs/manifest_real.yaml`, merged by the adapter): five existing test modules pin the exact skill set of the sim, so the sim's pack is unchanged.
 
 ## sg2-profile: the FFW-SG2 as data, a URDF kinematic model, and profile selection by `AIWORKER_PROFILE`
 - `profile/ffw_sg2.yaml` (19 joints, limits `sourced` from the robot's URDF copied to `profile/ffw_sg2/`, speed/step caps and the
