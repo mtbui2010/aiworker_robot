@@ -322,10 +322,10 @@ class BackendOnMuJoCo(unittest.TestCase):
             self.assertGreater(int((depth > 0).sum()), 0, camera)  # the camera sees something of the scene
             self.assertLess(int(depth.max()), 30000, camera)  # millimetres of a room, not metres
 
-    def test_the_estop_is_not_latched_by_default_and_there_is_no_base_yet(self):
+    def test_the_estop_is_not_latched_by_default_and_the_base_of_ba1_gives_odom_and_scan(self):
         self.assertFalse(self.backend.estop())
-        self.assertIsNone(self.backend.odom())
-        self.assertIsNone(self.backend.scan())
+        self.assertIsNotNone(self.backend.odom())  # BA1's kinematic base reports its pose
+        self.assertEqual(len(self.backend.scan().ranges), 960)  # and the fake lidar sweep
 
     def test_rule_r14_is_proven_on_the_real_backend_too(self):
         self.assertEqual(r14_problems(self.body, self.backend), [])
