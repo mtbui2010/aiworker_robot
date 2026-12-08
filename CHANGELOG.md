@@ -21,7 +21,7 @@
   the "live ROS topics like kcare" test checks the compressed real-like topics; new "no connection reads the old topic"), `test_site_connections_data.py` (overview
   topic from the profile + `/compressed`; `camera_topics` import and `test_camera_topics_keeps_the_bg2_names` removed; `Bg2SiteUnchangedTest` is now `Bg2SiteIsTheGoldenOneTest`
   plus a migration test), `test_sim_ros_run.py` (`test_the_bg2_start_is_unchanged` and `test_the_bg2_spec_has_no_ros_words_so_its_line_is_unchanged` replaced by the new BG2
-  start/spec tests), `tests/data/sim_site_golden.json` (only the `ros_topic.connections` part regenerated; the http part is untouched).
+  start/spec tests), `test_run_scripts.py` (2 tests of `RunSceneRosEnvTest` pinned the release-file domain 77 / an explicit 88 for the BG2 start; now the isolated 41 of the profile), `tests/data/sim_site_golden.json` (only the `ros_topic.connections` part regenerated; the http part is untouched).
 - Docs: `docs/real_robot.md` (new section with the container proof), `docs/api.md`, `docs/MAP.md`, `docs/slam_navigation.md`, `docs/explain/32_mujoco_driver_and_cameras.md`
   and its demo `docs/explain/tools/mujoco_cameras_demo.py` (re-run). `website/docs/api.md` is a snapshot pinned to commit 692cfbd and is left as it is.
 - Known: the BG2 and the SG2 sim share slot 1, so both use domain 41 and must not run together. `/joint_states` falls to 69-82 Hz while all picture topics are read
