@@ -46,6 +46,16 @@
   `test_sg2_grasp_facts.py::test_the_sg2_states_its_own_tool_frame_pads_stance_and_pitches` (pad centre 0.0). `tests/sg2_tasks_table.py` CASES: the block rows are 0.82 and 0.90.
 - Not verified: the robot; every number is the sim's finger model, one run per row.
 
+## sg2-nav2: the detour round the box works, the north corridor is passable (job NV2, follow-up of NV1); 3 values of `navigation_mppi.yaml`, no new scene
+- Causes found with evidence (docs/slam_navigation.md "NV2"): the north corridor is 1.4 m wide, passable for the 0.88 m circle (centre cell 52 of 100, not occupied), so no wide-corridor scene was added; MPPI stood at its mouth because
+  `CostCritic` `cost_weight` 4.0 outweighed the goal/path critics by about 460 to 1 at the 0.1 m/s cap (base command 0.0017 m/s); and the global costmap's scan layer had `marking: False`, so the planner drew the path straight through a box the saved map does not know.
+- `navigation_mppi.yaml` (header items 7 to 9): global costmap scan `marking` True; `CostCritic` `cost_weight` 4.0 -> 0.3 (0.72, the speed ratio, was not enough: 3 of 5 runs stood at the mouth); AMCL `transform_tolerance` 1.0 -> 3.0
+  (a 0.4 to 1.8 s late `map -> odom` aborted about 6 of 30 runs on the shared host: "Lookup would require extrapolation into the future"). The batch, steps and iterations of MPPI are unchanged: it held 20 Hz in all 12 final runs (0 slow-cycle lines); NV1's 9.2 Hz was host load.
+- `sim/scripts/run_nav.sh`: `ros2 lifecycle get` gets a 10 s timeout (one hung for 8 minutes on a lost reply). `aiworker_robot/nav/nav_check.py`: a Stop/disarm run reads the base every 0.1 s (`sample_period`, `--sample-every`; was 0.5 s).
+- Measured (domain 46 in the container, scene `mapping_room_box`, goal (2.6, -1.1, 0)): 4 of 4 detours reached the goal (path 4.33 to 4.40 m, 96 to 103 s, true error 0.067 to 0.094 m and 0.005 to 0.011 rad, nearest lidar return 0.464 to 0.510 m,
+  0 lidar stops, 0 collisions); Stop twice and disarm twice in the middle of the detour: still within 0.019 to 0.095 s, 0.000 m moved after; the north corridor goals (2.6, 1.0, 0) twice and (2.6, 1.0, -1.57) once reached (70 to 80 s, error 0.02 to 0.105 m); 1 run of 12 aborted at 5 s on a DDS "acknowledge goal request" timeout (not fixed).
+- New tests: `tests/test_nav_detour.py` (17 tests, red with the NV1 yaml or code: marking, cost weight, AMCL tolerance, header, docs; the corridor numbers from the scene files; the 0.1 s sampling; the lifecycle timeout). OLD TESTS EDITED: none.
+
 ## sg2-nv1: Nav2 + AMCL on the saved map in the SG2 sim (job NV1), the base service stays the one writer
 - Installed in `aiworker_jazzy` (12 Nav2 packages by name, NOT nav2-bringup): 55 new packages, 45.7 MB download, about 256 MB on the container's disk; listed in `sim/docker/ros/jazzy.apt` (and `humble.apt`, not run).
 - New `sim/scripts/run_nav.sh start|stop|status|goal X Y YAW|check reach|stop|obstacle ...`: the sim's isolated ROS environment first (as `run_slam.sh`), the package/topic checks, no other `/cmd_vel` writer, then

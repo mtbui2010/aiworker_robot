@@ -83,7 +83,7 @@ refuse the real robot's service ports (8210, 9010) and any other host. Nothing w
 | `run_nav.sh start\|stop\|status\|goal X Y YAW\|check reach\|stop\|obstacle X Y YAW`: isolated env, package and topic checks, the one-writer check, the launch file, the bridge | `sim/scripts/run_nav.sh` |
 | The bridge: listens to `/nav_cmd_vel` and sends each Twist as short `POST /base/move` steps; clips to the service's caps and reports every cut; refuses when disarmed; halts on Stop, disarm, e-stop, a cancelled move or a busy base, and then cancels Nav2's goals | `aiworker_robot/nav/cmd_bridge.py` |
 | The goal sender: `python -m aiworker_robot.nav.goal X Y YAW [--degrees]` (NavigateToPose, rclpy): one JSON line with Nav2's status, the pose in the map frame, the error, `reached` within 0.15 m and 0.2 rad | `aiworker_robot/nav/goal.py` |
-| The measured runs: reach, Stop or disarm in the middle, an obstacle (arms the service for the run, disarms at the end) | `aiworker_robot/nav/nav_check.py` |
+| The measured runs: reach, Stop or disarm in the middle (the base is read every 0.1 s in a Stop run, 0.5 s otherwise, `--sample-every` overrides), an obstacle (arms the service for the run, disarms at the end) | `aiworker_robot/nav/nav_check.py` |
 | The Map tab's goal skill `navigate_to(x, y, rz)` (runs the goal sender as a child, Stop interrupts it); sim only, in no manifest | `aiworker_robot/skills/navigate.py`, `configs/nav_pack.py` |
 | The room with one extra box on the way (the saved map does not know it): `obstacle_box` at (1.4, -1.1), 0.3 m | `sim/scenes/sg2/mapping_room_box.xml` |
 
@@ -134,20 +134,77 @@ default behaviour tree asks for: ROBOTIS's `nav_modes.xml` and its custom BT plu
 All four are inside 0.15 m and 0.2 rad. Nav2 asked for at most 0.070 m/s (cap 0.1) and 0.2003 rad/s; the "clipped" steps are turns asked 0.2003 rad/s, cut to 0.200 and reported by the bridge (`last_clip`), never silent. Through the dashboard's route
 (`POST /skill/navigate_to` of the API on 8241, the skill the Map tab runs): (0.5, -1.0, 0 deg) ended 0.096 m / 0.001 rad from the goal (AMCL's reading), a direct call of the skill (1.5, -1.1, 90 deg): 0.013 m / 0.037 rad (AMCL's reading).
 With the odometry biased (+3 % distances, +4 % turns, `ODOM_BIAS="0.03 0.04"`) the goal (2.6, -1.1, 0) was reached in 71.9 s: Nav2 (AMCL) believed 0.105 m / 0.001 rad from the goal, the biased odometry read (2.574, -1.142),
-0.079 m further on than AMCL's x, which is the drift AMCL removed (a 3 % bias over 3.1 m is about 0.09 m); the true pose is not readable over HTTP, so there is no true error for this run. The MPPI loop did not hold its 20 Hz in the container: "Current loop rate is 9.2 Hz" (24 cores shared with the other sims; batch 1200 x 40 steps x 4 iterations).
+0.079 m further on than AMCL's x, which is the drift AMCL removed (a 3 % bias over 3.1 m is about 0.09 m); the true pose is not readable over HTTP, so there is no true error for this run. The MPPI loop did not hold its 20 Hz in the container: "Current loop rate is 9.2 Hz" (24 cores shared with the other sims; batch 1200 x 40 steps x 4 iterations); NV2 measured why, see "NV2" below.
 
 | Ending a run | Result |
 |---|---|
 | Stop (`POST /stop`) 20.0 s into the goal (base at 0.40, -0.75) | stood still 0.21 s later, moved 0.000 m after the next second; the bridge halted once ("the service answered canceled"); Nav2's goal was cancelled by the bridge (status `canceled`) |
 | Disarm (`POST /disarm`) 20.0 s in (base at 0.48, -0.74) | stood still 0.24 s later, moved 0.000 m after; `last_limit` "disarmed on request"; goal cancelled |
 | The agent's cancel (`POST /agent/cancel`) in the middle of `navigate_to` through the API | base stopped at (1.32, -1.03), the skill answered `cancelled` ("stopped at (1.28, -0.98)") |
-| A box on the way (scene `mapping_room_box`: 0.3 m box at (1.4, -1.1) the saved map does not know; the goal (2.6, -1.1, 0)) | the base stopped 0.66 m from the box and stayed (nearest lidar return 0.658 m over 202 s, path 1.57 m): **Nav2's costmap acted** (robot radius 0.44 m + inflation), the lidar stop did not (0 answers `lidar stop`), no collision. No detour was found (see below): Nav2 reported "Failed to make progress" after about 70 s, cleared the local costmap, spun, and the run was ended by its 200 s limit |
+| A box on the way, NV1 yaml, before NV2's fixes (scene `mapping_room_box`: 0.3 m box at (1.4, -1.1) the saved map does not know; the goal (2.6, -1.1, 0)) | the base stopped 0.66 m from the box and stayed (nearest lidar return 0.658 m over 202 s, path 1.57 m): **Nav2's costmap acted** (robot radius 0.44 m + inflation), the lidar stop did not (0 answers `lidar stop`), no collision. No detour was found (see below): Nav2 reported "Failed to make progress" after about 70 s, cleared the local costmap, spun, and the run was ended by its 200 s limit |
 | The lidar stop as the last guard (no Nav2 goal: `ros2 topic pub -r 20 /nav_cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.1}}"` from the start, the centre block 1.0 m ahead) | the base drove to x = 0.606 m and stopped with the nearest return at 0.394 m (< 0.40): the bridge counted 136 `lidar stop` answers, 0 collisions, `/base/state` says `last_limit: obstacle` |
 
-**Does not work yet, found on the way.** (1) The north corridor between the centre block and the shelf (1.4 m wide, 0.52 m left after the 0.44 m robot radius is added on both sides) is not passable for Nav2: two goals through it
-((2.6, 1.0, -1.57) and (2.6, 1.0, 0)) ended with a timeout and with "Failed to make progress" with the base standing at about (1.0, 1.0); the cause was not found (the hybrid planner with a 0.88 m circle in a 0.52 m gap, MPPI cost,
-or the heading of the path: not isolated). So a box in the south corridor cannot be driven around, and the obstacle run ends with the base standing. (2) A goal whose heading asks the Reeds-Shepp planner for a turn in a narrow place can wander (the
-goal (2.6, 1.0, -1.57) did). (3) The goal checker ends a goal at 0.1 m from the goal, so the true error was 0.103 m once: the 0.15 m of the job is met, not a tighter number.
+**Did not work in NV1, found on the way (1 is solved by NV2, see below).** (1) The north corridor between the centre block and the shelf (1.4 m wide, 0.52 m left after the 0.44 m robot radius is added on both sides) was not passable for Nav2: two goals through it
+((2.6, 1.0, -1.57) and (2.6, 1.0, 0)) ended with a timeout and with "Failed to make progress" with the base standing at about (1.0, 1.0); the cause was not found then. So a box in the south corridor could not be driven around, and the obstacle run ended with the base standing.
+(2) A goal whose heading asks the Reeds-Shepp planner for a turn in a narrow place can wander (the goal (2.6, 1.0, -1.57) did; NV2 ran it once more, see below). (3) The goal checker ends a goal at 0.1 m from the goal, so the true error was 0.103 m once: the 0.15 m of the job is met, not a tighter number.
+
+### NV2 (2026-12-08): why there was no detour, and what fixed it
+
+Job NV2 looked for the two NV1 failures, a detour round the box and an MPPI loop at 9.2 Hz instead of 20 Hz. Each fix is one value of `navigation_mppi.yaml` and is in its header (items 7 to 9); the scene `mapping_room_box.xml` is untouched and no wide-corridor scene was needed.
+
+| Question | Evidence | Answer |
+|---|---|---|
+| Is the north corridor too narrow for the 0.88 m circle? | Scene numbers (test `Corridors`): centre block y <= 0.3, shelf y >= 1.7, so 1.4 m wide; centre line 0.7 m from both faces, 0.26 m beyond the 0.44 m inscribed radius. The global costmap read back (`/global_costmap/costmap`, x = 1.3): 99 (inscribed) up to y = 0.74 and from y = 1.26, **52 at the centre (y = 1.0)**, 70 at 0.89 and 1.19, 95 at 0.79 and 1.29 | **No, it is passable**: a 0.52 m band of non-inscribed cells stays. The inflated centre is a costly cell (about 115 of 253), not an occupied one. The planner found the path: a straight line along y = 1.0 (`/plan`), 1.6 m to the goal |
+| Is it the planner? | `/plan` while the base stood at (1.00, 0.98): 23 poses, 1.60 m, along y = 1.00 to the goal | No: the plan was fine; the controller did not follow it |
+| Is it the progress checker or the 0.1 m/s cap? | `/nav_cmd_vel` over 6 s at the standstill: 95 messages, mean speed **0.0017 m/s**, turn 0.012 rad/s; the progress checker only reports what that makes | No: the cause is why MPPI asked for nothing. "Failed to make progress" is the effect |
+| Is it the lidar seeing the robot's own body? | The service's nearest return at the start is 1.0 m (the centre block, bearing 0) and 0.46 m or more in every NV2 detour run; the local costmap is 0 under the base | No |
+| MPPI's cost critic | `CostCritic` adds the costmap value of the cell under every trajectory point (0..253, averaged) times `cost_weight` 4.0; the goal and path critics are in metres (weight 5), and at 0.1 m/s a 2 s horizon gains about 0.2 m = 1. Entering the corridor costs 4 x 115 = 460, standing at its mouth does not | **This is the cause of the standstill.** Setting `cost_weight` to 0.72 on the running controller (`ros2 param set`) at the standstill: the base drove on within seconds and went through at 0.1 m/s |
+| Why no detour round the box? | The global plan (`/plan`) of the box run went straight through the box (1.44, -0.96); the global costmap's obstacle layer had `marking: False` (ROBOTIS's value: it only clears), so a box the saved map does not know was never in it; only the local costmap (marking on) saw it and stopped MPPI 0.66 m before | **Second cause.** `marking: True` in the global costmap's scan source |
+
+Weight of the cost critic, measured on the goal (2.6, 1.0, 0) from the start (fresh sim and Nav2 per run, the weight set live before the goal; every run that ended in "Failed to make progress" is counted, runs ended by something else are named):
+
+| `cost_weight` | Result |
+|---|---|
+| 4.0 (ROBOTIS, NV1) | stood at (1.0, 0.98) for the whole run (NV1: 2 goals; NV2: 90 s watched, then 0.72 set live) |
+| 0.72 (x speed ratio, first try) | 3 runs stood at the mouth (at (0.75, 0.92) for 170 s with "Failed to make progress" x 4; for 135 s; for 120 s at (0.99, 0.96)); 1 run passed after about 50 s of dithering at the mouth; 1 ended by a transform error (below) |
+| 0.3 | 3 runs: passed in 69 s, 72 s, 73 s (3.07 to 3.14 m; error 0.06 to 0.08 m); 1 more ended by a transform error (below) |
+| 0.1 | 3 runs passed in 73 s, 71 s and (earlier) 74 s; 2 ended by a transform error (below) |
+| 0.05 | 1 run ended by a transform error |
+
+0.3 is in the yaml (x 0.075 of ROBOTIS's; the lethal and inscribed cells still cost `collision_cost` 1e6, so only the preference for clearance is weaker; the nearest return stayed at 0.46 m or more, outside the lidar stop's 0.4 m).
+A weight of 0.1 would do as well; no run showed a difference. The ratio of the cost term to the progress term is the thing to retune if the speed caps ever change.
+
+**A third finding, not about corridors.** In 6 of the 30 or so runs of NV2 on this shared host (load average 4 to 20 on 24 cores, other agents' sims and tests running in the same container) the goal was aborted within 5 to 40 s although nothing was wrong:
+"Exception in transformPose: Lookup would require extrapolation into the future ... from frame [map] to frame [odom]" (the latest `map -> odom` was 0.3 to 1.4 s older than the path's stamp), or once "Timed out while waiting for action server to acknowledge goal request for follow_path"
+(the BT's goal to the controller, 5 s in). A probe of `/scan` and `/tf` during a run saw gaps of 0.64 s in `/scan` and 0.55 s in `map -> odom` (the sim or the host stalls now and then). Jazzy's default behaviour tree (`navigate_to_pose_w_replanning_and_recovery.xml`) retries FollowPath once (`number_of_retries="1"`) and at once (the log shows the second goal 3 ms after the first abort), so a stall of a second ends the goal.
+Change made: AMCL `transform_tolerance` 1.0 -> 3.0 (it stamps `map -> odom` that far ahead of its last scan); the 12 runs after it with the final yaml (4 full detours, 4 detours ended by Stop or disarm, 4 north-corridor goals) had one failure, the acknowledge timeout below, and no transform error: that is not proof that it cannot happen.
+Raising the controller's and the costmaps' own `transform_tolerance` from 0.3 to 2.0 was tried and did NOT help (the error comes from a lookup without that timeout), so it was reverted. The 5 s acknowledge timeout was seen once and not addressed. If it keeps happening: a behaviour tree with a pause before the retry (ROBOTIS ships its own; not in this container).
+
+**Proof runs** (container `aiworker_jazzy`, scene `mapping_room_box`, goal (2.6, -1.1, 0), a fresh sim and Nav2 per run, yaml as committed; the odometry is exact, so the base service's pose is the true pose; "AMCL" is Nav2's own belief):
+
+| Run | Path, time | Nearest lidar return | End error: true / AMCL | Bridge |
+|---|---|---|---|---|
+| Detour 1 | 4.34 m, 100 s (via the north corridor) | 0.489 m | 0.094 m, 0.010 rad / 0.095 m, 0.002 rad | 328 steps, 1 clipped turn (0.2009 -> 0.200 rad/s), **0 lidar stops, 0 collisions** |
+| Detour 2 | 4.39 m, 96 s | 0.465 m | 0.088 m, 0.011 rad / 0.099 m, 0.001 rad | 332 steps, 1 clipped, 0 lidar stops, 0 collisions |
+| Detours 3 and 4 (the runs meant for a Stop at 120 s and a disarm at 150 s, which came after the goal: no stop test) | 4.33 m, 103 s and 4.40 m, 101 s | 0.51 m, 0.464 m | 0.067 m, 0.005 rad and 0.077 m, 0.011 rad (true) | 0 lidar stops, 0 collisions |
+| Stop (`POST /stop`) 55.0 s in, at 2.38 m of the detour | the base stood still **0.026 s** after the call (sampled every 0.1 s), 0.000 m moved over the next second, goal `canceled`, `last_limit` "stopped" | 0.469 m | | 1 halt |
+| Stop 62.0 s in, 2.74 m | stood still **0.019 s** after, 0.000 m after | 0.464 m | | 1 halt |
+| Disarm 58.0 s in, 2.58 m | stood still **0.093 s** after, 0.000 m after, `last_limit` "disarmed on request" | 0.466 m | | 1 halt |
+| Disarm 66.0 s in, 2.93 m | stood still **0.095 s** after, 0.000 m after | 0.464 m | | 1 halt |
+| North corridor goal (2.6, 1.0, 0), run 1 | aborted after 5 s: "Timed out while waiting for action server to acknowledge goal request for follow_path" (the base had moved 0.12 m) | 0.96 m | | 8 steps |
+| North corridor goal (2.6, 1.0, 0), runs 2 and 3 | 3.09 m, 72 s and 2.98 m, 70 s | 0.572 m, 0.586 m | 0.095 m, 0.012 rad / 0.094 m, 0.002 rad and 0.105 m, 0.012 rad (true) | 239 steps, 1 and 2 clipped turns |
+| North corridor goal (2.6, 1.0, -1.57) (the heading that wandered in NV1) | 3.16 m, 80 s | 0.601 m | 0.021 m, 0.049 rad (true) | 23 clipped turns (0.2009 to 0.200 rad/s) |
+
+All four full detours with the final yaml reached the goal (the same scene with the NV1 yaml never did: it stopped 0.66 m before the box, NV1 table above). The path is 4.3 to 4.4 m against 3.1 m for the south corridor, 96 to 103 s: the box is in the global costmap from the start (the lidar sees it from 1.8 m), so the plan went north at once.
+Nobody needed the lidar stop (the nearest return was 0.46 m or more; the stop's 0.4 m was not reached, `lidar_stops` 0 in all) and no collision was counted. "Stood still" is the first reading of `/base/state` with speed 0.002 m/s or less after the call, read every 0.1 s (`nav_check.sample_period`): "within 0.3 s" holds in the four runs (0.019 to 0.095 s),
+not a finer claim. Whether the base was moving at the very moment of the call is shown by the path so far (2.4 to 2.9 m, the base drives the whole time), not by a speed reading before the call.
+
+**MPPI's rate: not a config problem, the host.** With batch 1200 x 40 steps x 4 iterations (ROBOTIS's) the controller held 20 Hz: no `Control loop missed its desired rate` line in any of the 12 proof runs after the last edit (about 890 s of control in all, host load average about 8) and 19.75 Hz counted on `/nav_cmd_vel` (237 messages in 12 s) at load 4.6, the controller at about 18 % of a core (9 ms per cycle).
+At load 15 to 20 the same config ran 15 to 19 Hz with the controller at 94 % of a core (55 warnings in 6 s), and the three NV2 runs with a transform stall had 21 to 29 slow cycles. `iteration_count` 4 -> 2 saved only about a quarter of the controller's CPU (14 % against 18 %; the other 9 ms of fixed work, costmaps and TF, stay), and 1 showed 18 Hz in one window, so the yaml's batch, steps and iterations were NOT changed.
+So: **20 Hz is achievable when the host has room; NV1's 9.2 Hz was most likely the load of the other sims** (the load of that run was not recorded, so this is the best explanation, not a measurement of NV1). The environment cannot be loaded on purpose here (other agents share the host), so no run at a chosen load exists.
+
+**The sim ran on domain 46, not 41, for these runs.** Another agent's sim (port 9049, the workbench scene) was publishing `/odom` and `/tf` on domain 41 in the same container (`aiworker_jazzy`) the whole time, so two bases would have fought. The runs used a private copy of the tree in the container with the profile's `ports.slot` 6 (domain 46, the same isolation: loopback, no Zenoh);
+only that number differs from the committed `profile/ffw_sg2.yaml` (slot 1). The other agent's processes were not touched.
 
 **The Map tab's goal action.** robot_agent and the dashboard already have it: the MAP skill config's `goal` entry names a skill that the Map tab runs with `x`, `y` (metres) and `rz` (degrees) when you click a free spot
 (`robotapp/frontend/components/MapPanel.tsx` `goTo`, docs `robotapp/website/docs/modules/map.md`). What was missing was a skill with that meaning for the SG2: `move_base` is relative (a few centimetres), `move_to` names a place and moves nothing.
@@ -160,8 +217,9 @@ the time to turn the wheels is not in these numbers. ROBOTIS runs a velocity smo
 odometry and clocks go through Zenoh (domain 30); the sim's are domain 41, fastrtps, wall clock. The real E-STOP (remote) was reported broken: the software e-stop (`POST /estop`) is what the bridge honours, and it was NOT tried live (its latch file is shared by the services of one host, the owner's real
 service on 9010 among them): only the unit tests cover it. MPPI costs, the 0.44 m robot radius and the inflation are ROBOTIS's numbers, not fitted to the SG2's body.
 
-**Not verified.** Anything on the real robot. `aiworker_humble` (Nav2 was not installed or run there). A click on the Map tab in a browser. The TRUE error of a run with odometry error (the true pose is not readable over HTTP, so the one run with `ODOM_BIAS="0.03 0.04"` has no true number); repeated runs of one goal (each number above is one run); a goal
-in the north corridor; a detour around an obstacle; several goals in a row without a restart of Nav2; the e-stop live; the bridge's behaviour when Nav2 dies in the middle of a goal (covered by the unit test of the 0.5 s command timeout, not killed live); `make run SIM=mujoco` (the runs used `run_scene.sh` through `docker exec`).
+**Not verified.** Anything on the real robot. `aiworker_humble` (Nav2 was not installed or run there). A click on the Map tab in a browser. The TRUE error of a run with odometry error (the true pose is not readable over HTTP, so the one run with `ODOM_BIAS="0.03 0.04"` has no true number); repeated runs of one goal for the NV1 tables above (each number there is one run; NV2's detour and north-corridor goals were repeated, 2 to 4 times, see NV2);
+several goals in a row without a restart of Nav2 (NV2 started Nav2 fresh for every run); NV2: a Stop or disarm (4 runs) is proven for a detour in the sim only, not on the real swerve base; the AMCL tolerance as a cure of the transform aborts (12 runs without one,
+not a proof); the 5 s "acknowledge goal request" abort (seen once, not understood, no fix); a loaded host at a chosen load; the runs were on domain 46, not 41 (another agent held 41), with a private copy of the committed tree and only the profile's slot changed (the committed one is slot 1); the e-stop live; the bridge's behaviour when Nav2 dies in the middle of a goal (covered by the unit test of the 0.5 s command timeout, not killed live); `make run SIM=mujoco` (the runs used `run_scene.sh` through `docker exec`).
 
 ## Checklist for the real robot (later)
 1. Read-only checks of section 4 (topics, QoS, frames, rates, clocks, packages). Stop if `tf2_echo odom base_link` does not move with the base or `/scan` is not in `base_link`.

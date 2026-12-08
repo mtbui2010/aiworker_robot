@@ -14,6 +14,19 @@
 #      distances covered in the 2 s horizon, so they shrink with the speed cap; with the old temperature the soft-max was flat and Nav2 asked 0.01 m/s
 #   6. not started here, so not in this file: velocity_smoother, collision_monitor (the base service's lidar stop is the guard), waypoint_follower,
 #      docking_server; map_server is added (its yaml file comes from the launch file)
+#   7. (job NV2) global_costmap obstacle_layer scan marking False -> True: with False the global costmap only CLEARED, so a box the saved map
+#      does not know was never in it: the planner drew the path straight through the box, the local costmap stopped MPPI 0.66 m before it and
+#      the run ended with "Failed to make progress" (NV1). With True the box is in the global costmap, the planner's next plan (1 Hz) goes round.
+#   8. (job NV2) CostCritic cost_weight 4.0 -> 0.72 (x 0.18, the speed ratio, as in 5): the critic adds the costmap value of the cell under every
+#      point of a trajectory (0..253). The north corridor is 1.4 m wide, so its centre line is 0.7 m from both faces: costmap value about 115
+#      (0.7 - 0.44 m of inflation), not occupied. A trajectory that enters it paid about 4 x 115 = 460 more than one that stood still at its
+#      mouth, while the 0.1 m/s cap lets the goal and path critics (metres, weight 5) gain about 1 in 2 s: MPPI chose to stand (0.002 m/s) and
+#      Nav2 ended with "Failed to make progress". Measured: with 4.0 the base stood at (1.0, 0.98) for 90 s; setting 0.72 live, it drove through.
+#      Lethal and inscribed cells still cost collision_cost (1e6), so this does not let MPPI cut a corner. Weight 0.72 (the speed ratio) was
+#      not enough (stood at the mouth in 3 of 4 runs); 0.3 and 0.1 passed in every run that no transform error ended (docs/slam_navigation.md).
+#   9. (job NV2) amcl transform_tolerance 1.0 -> 3.0: AMCL stamps map -> odom that far ahead of its last scan. In some runs on the shared host
+#      the scan or AMCL was 0.4 to 1.8 s late, the stamp ran out, the controller's lookup failed ("Lookup would require extrapolation into
+#      the future ... [map] to frame [odom]") and the BT's single retry failed with it: the goal was aborted although nothing was wrong.
 # No use_sim_time anywhere: the sim has no /clock and stamps with the wall clock; sim/config/nav/navigation_launch.py passes false to every node.
 bt_navigator:
   ros__parameters:
@@ -104,7 +117,7 @@ controller_server:
       CostCritic:
         enabled: true
         cost_power: 1
-        cost_weight: 4.0
+        cost_weight: 0.3
         critical_cost: 300.0
         consider_footprint: false
         collision_cost: 1000000.0
@@ -174,7 +187,7 @@ global_costmap:
           topic: /scan
           max_obstacle_height: 2.0
           clearing: True
-          marking: False
+          marking: True
           data_type: "LaserScan"
           raytrace_max_range: 3.0
           raytrace_min_range: 0.0
@@ -288,7 +301,7 @@ amcl:
     save_pose_rate: 0.5
     sigma_hit: 0.2
     tf_broadcast: true
-    transform_tolerance: 1.0
+    transform_tolerance: 3.0
     update_min_a: 0.01
     update_min_d: 0.25
     z_hit: 0.5
