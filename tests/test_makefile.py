@@ -143,19 +143,35 @@ class MakefileCase(unittest.TestCase):
         self.assertNotIn("PORT=8211", make("-n", "run", "SIM=mujoco", "PORT=9999").stdout)
 
     def test_real_run_refusal_names_the_real_port_8210(self):
-        for goal in ("run", "status", "logs"):  # terminate is by PORT, no real-robot refusal
-            result = make(goal)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("8210", result.stderr, goal)
-        self.assertIn("8210", make("help").stdout)  # help also says where the real robot will be
+        # changed 2026-12-08 (owner): no SIM is wired to the real-robot hooks (mk/real.mk); it names port 8210 and refuses a release that is not jazzy
+        for goal in ("run", "status", "logs"):  # terminate is by PORT, no real-robot hook
+            result = make("-n", goal)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("run_real.sh", result.stdout, goal)
+            self.assertIn("PORT=8210", result.stdout, goal)
+            refused = make("-n", goal, "ROS_DISTRO=humble")
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn("jazzy", refused.stderr, goal)
+        self.assertIn("8210", make("help").stdout)  # help also says where the real robot is
 
-    def test_status_and_logs_without_sim_are_refused_like_on_the_other_robots(self):
+    def test_status_and_logs_without_sim_are_wired_to_the_real_robot_and_start_nothing(self):
+        # changed 2026-12-08 (owner): they used to be refused like on the other robots
         for goal in ("status", "logs"):
-            result = make(goal)
-            lines = result.stderr.strip().splitlines()
-            self.assertEqual((result.returncode, result.stdout, len(lines)), (2, "", 1), result.stderr)
-            self.assertIn("real robot: no launcher wired yet", lines[0])
-            self.assertIn("use SIM=<mujoco|issac> or make sim (the real robot API port: 8210)", lines[0])
+            dry = make("-n", goal)
+            self.assertEqual((dry.returncode, dry.stderr), (0, ""), dry.stderr)
+            self.assertIn(f"run_real.sh {goal}", dry.stdout)
+            self.assertNotIn("run_real.sh start", dry.stdout)
+            self.assertNotIn("run_scene.sh", dry.stdout)  # not the simulator
+            result = make(goal)  # DOCKER=echo: the container is "not running", so no action reaches it
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("is not running", result.stdout)
+            self.assertNotIn("run_real.sh", result.stdout)
+
+    def test_real_run_with_the_container_not_running_stops_before_any_docker_action(self):
+        result = make("run", "RUN_VERDICT=0")  # DOCKER=echo: the container never reads as running
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("is not running", result.stdout + result.stderr)
+        self.assertNotIn("run_real.sh", result.stdout + result.stderr)  # no stop, no start
 
     def test_ci_is_the_tests_with_robot_body_required(self):
         out = make("-n", "ci").stdout

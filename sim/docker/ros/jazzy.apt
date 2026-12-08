@@ -1,1 +1,5 @@
 # extras of this release on top of common.apt (none known before the first build; add what the build log shows missing)
+# rmw_zenoh_cpp: the middleware of the real AI Worker (RMW_IMPLEMENTATION=rmw_zenoh_cpp, mk/real.mk). The package name is the one ROBOTIS
+# gives for an external PC: https://docs.robotis.com/docs/systems/aiworker/quick_start_guide/in_depth_guide/external_ros2_communication
+# It is picked up by the next image build or install; nothing installs it into a running container. The simulator keeps fastrtps.
+ros-jazzy-rmw-zenoh-cpp

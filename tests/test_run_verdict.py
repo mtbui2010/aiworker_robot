@@ -145,10 +145,13 @@ class RunVerdictTest(unittest.TestCase):
         self.assertIn('API environment missing', last)
 
     def test_the_real_robot_without_a_launcher_fails_with_the_reason(self):
-        code, output, last = self.run_make('ok', 'run')
+        # changed 2026-12-08 (owner): the real robot has a launcher (mk/real.mk); with the fake docker nothing starts, so nothing answers
+        ports = free_port(), free_port()  # never the real 8210 / 9010
+        code, output, last = self.run_make('ok', 'run', 'PORT=%d' % ports[0], 'REAL_SERVICE_PORT=%d' % ports[1], 'RUN_VERDICT_TIMEOUT=1')
         self.assertNotEqual(code, 0, output)
         self.assertTrue(last.startswith('FAILED aiworker real: '), output)
-        self.assertIn('no launcher', last)
+        self.assertNotIn('no launcher', last)
+        self.assertNotIn('RUNNING', output)
 
     def issac(self, fake, *words):
         return self.run_make(fake, 'check', 'SIM=issac', 'ROS_DISTRO=jazzy', 'PORT=%d' % free_port(),

@@ -1,78 +1,111 @@
-# The real robot motion service (`aiworker_robot/real/`)
+# The real robot (ROBOTIS AI Worker FFW-SG2)
 
-The skills reach a robot only through `skills/_motion_client.py` (HTTP, `AIWORKER_SCENE_URL`). This package is a second
-server for that same protocol, backed by ROS 2 and the robot's own `joint_trajectory_controller`s, with a safety layer in
-front. The skills run unchanged. Scope: arms (`movej`, `movel`, `movet`), lift, head, grippers. Not the swerve base, not
-`find`/`pick`/`place` (no cameras here).
+`make run|status|logs` WITHOUT `SIM` start, show and read the logs of the software that talks to the real robot from this PC.
+Status of this page: written from the ROBOTIS documentation and from the commands saved for the lab robot; **nothing here has been run
+against the robot** (see "What is NOT verified").
 
-**Status: written and tested against a `FakeLink` only.** No test, and nothing in this package, has ever sent a command to
-a real robot. `Ros2Link` is not exercised by any test (rclpy is not installed in the test python); only its goal builder
-is. Treat the first run on the robot as an untested bring-up (read-only first).
+!!! danger "Safety first"
+    - Starting `make run` never moves the robot: the motion service starts **DISARMED** and refuses every move until a person
+      presses **Arm** (`robot_arm::`). Bringing the robot up with `run_robot` (on the robot) is another matter: ROBOTIS says
+      "Starting robot bringup will cause the robot to move" (Bringup Guide).
+    - The robot's physical remote E-STOP was reported broken and its torque was OFF when this was written. Do not arm until a working
+      way to cut power is within reach.
+    - **One controller at a time**: Physical AI Manager (the ROBOTIS recorder UI) and this repo's dashboard must never both drive the
+      robot. There is no code that arbitrates it: it is a rule for the people. The dashboard shows it on the `Safety` group.
 
-## Run
+## What runs where
 
 ```
-python -m aiworker_robot.real --host 127.0.0.1 --port 9010 [--profile ffw_sg2] [--link ros2|fake]
+PC 192.168.6.10/24 ---- LAN cable ---- robot 192.168.6.2 (ai_worker container, Zenoh router tcp/192.168.6.2:7447)
+ container aiworker_jazzy (host network)
+   python -m aiworker_robot.real  127.0.0.1:9010   the motion service (ROS 2 to the robot), DISARMED at start
+   python -m aiworker_robot.serve 8210             robot_agent API, AIWORKER_SCENE_URL=http://127.0.0.1:9010,
+                                                   AIWORKER_PROFILE=ffw_sg2, dashboard buttons of the real robot
 ```
 
-- `--link ros2` (default) opens rclpy: `/joint_states` and one `FollowJointTrajectory` action client per controller
-  (`/<controller>/follow_joint_trajectory`). The ROS environment (RMW, domain id, Zenoh router) is the process
-  environment's: nothing is set here.
-- `--link fake` serves a robot in memory (every goal arrives at once): for the skills and the dashboard with no robot.
-- Loopback only: a non-loopback `--host` stops the start. A page of another web site is refused (Host and Origin).
-- Limits come from `profile/<name>.yaml` (robot_body's profile loader: `lower`, `upper`, `max_velocity`); the gripper map
-  from its `hardware_facts` (the numbers the skills use); controllers from `aiworker_robot/real/controllers.yaml`
-  (sourced from the robot's controller yaml). A joint with no limits, or a missing profile, stops the start.
-- `--kinematics module:factory` (optional) gives a robot_body `ArmKinematics` built from the `RealProfile`. Without it
-  `GET /tool_pose` answers 501 and `joints/move_linear` is `unsupported`, so `movel`/`movet` fail with that said.
-- Safety numbers (defaults, all changeable): `--step-limit-rad 0.1`, `--step-limit-m 0.02`, `--max-speed-rad-s 0.3`,
-  `--max-speed-m-s 0.03` (assumed), `--stale-s 1.0`. `--latch-dir` holds the saved e-stop latch (default `sim/out`).
+The skills do not change: they reach the robot only through `aiworker_robot/skills/_motion_client.py` (HTTP to `AIWORKER_SCENE_URL`).
+The real service speaks the same protocol as the sim's scene server, backed by ROS 2, plus `GET /safety`, `POST /arm`, `/disarm`, `/stop`.
+Scope: read state; arms (movej, movel, movet), lift, head, gripper. Not the swerve base, not find/pick/place.
 
-## The safety layer
+## The network settings (source)
 
-| Rule | Behaviour |
-|---|---|
-| Starts disarmed | every move is refused (`rejected`, "disarmed") until `robot_arm` / `POST /arm` |
-| Arm | refused while e-stopped, link down or the joint state stale |
-| Step clip | per command, from the MEASURED position: 0.1 rad per joint, 0.02 m lift. The whole joint vector is scaled so its direction is kept. The clipped step is sent and the result is `aborted` / `software` with "step limited ..." (never a false success): repeat the command to go on. The gripper has no step clip (full travel 1.1 rad), only the speed limit |
-| Speed | duration = largest `|delta| / (max speed x speed_scale)`, at least 0.5 s; the lift has its own m/s cap; the profile's `max_velocity` wins when slower |
-| Limits | profile limits; a target past one is `rejected` / `unreachable`, nothing sent |
-| Watchdog | a thread and every running move: joint state older than `stale_s`, a non-finite reading, or the controllers' action servers gone -> disarm + cancel. Nothing re-arms by itself |
-| Stop | `POST /stop`, `POST /cancel`, `robot_stop`: cancel the running goals; the controllers hold. Works armed or not; stays armed |
-| Disarm | cancels the running goals and refuses moves |
-| E-stop | `POST /estop` (software; never a replacement for the hard button): disarm, cancel, latch, saved in a file so a restart is still stopped. Only `POST /estop/clear` releases it, and it does not arm |
-| Busy | a second command for a controller that still moves answers `busy` |
-| Timeout | a move that outlives 2 x its planned time + 5 s is cancelled (`timeout`) |
+ROBOTIS docs, In-depth Guide, "External ROS 2 Communication"
+(https://docs.robotis.com/docs/systems/aiworker/quick_start_guide/in_depth_guide/external_ros2_communication): "By default, the robot's ROS 2
+nodes use the local Zenoh router. To communicate from another PC, configure the external ROS 2 environment to connect to the robot's router
+over the network." For the external PC:
 
-A result is judged on the MEASURED joints (within 0.02 rad / 0.005 m after a settle wait), not on the controller's word:
-the `joint_trajectory_controller` of this robot has no goal tolerance set, so "succeeded" only means the time ran out.
-A gripper close that stops short after moving at least 1 mm is `succeeded` with `blocked` true (the sim's rule; there is
-no force sensor, check what is held with `grasp_succeed`).
+```
+source /opt/ros/jazzy/setup.bash
+export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+export ROS_DOMAIN_ID=30
+export ZENOH_CONFIG_OVERRIDE='transport/shared_memory/enabled=true;mode="client";connect/endpoints=["tcp/192.168.6.2:7447"]'
+```
 
-## Routes
+"30 is the default ROS domain used by the AI Worker services" ("RMW & ROS Domain ID" page: `RMW_IMPLEMENTATION=rmw_zenoh_cpp`, `ROS_DOMAIN_ID=30`
+are the defaults inside the `ai_worker` container). The same page says to install `ros-jazzy-rmw-zenoh-cpp` on the PC.
 
-Same as the sim's scene server: `GET /state`, `/health`, `/capabilities`, `/tool_pose?arm=`, `POST /command`, `/cancel`,
-`/estop`, `/estop/clear`. `GET /state` answers 503 while the joint state is stale. Added:
+Here these are DATA, not typed by hand:
 
-| Route | Answer |
-|---|---|
-| `GET /safety` | `{armed, estopped, stale, link: ok|down, step_limit_rad, step_limit_m, max_speed_rad_s, max_speed_m_s, stale_after_s, state_age_s, message}` |
-| `POST /arm`, `/disarm`, `/stop` | `{success, message}`; `/arm` needs `Content-Type: application/json` |
+| What | Where | Value |
+|---|---|---|
+| `RMW_IMPLEMENTATION`, `ROS_DOMAIN_ID`, router endpoint | `sim/docker/ros/jazzy.env` keys `REAL_RMW_IMPLEMENTATION`, `REAL_DOMAIN_ID`, `REAL_ZENOH_ENDPOINT` (source in the file) | `rmw_zenoh_cpp`, `30`, `tcp/192.168.6.2:7447` |
+| the Zenoh client line | built by `sim/scripts/run_real.sh` from the endpoint | the `ZENOH_CONFIG_OVERRIDE` above |
+| the apt package | `sim/docker/ros/jazzy.apt` | `ros-jazzy-rmw-zenoh-cpp` |
+| the robot profile | `AIWORKER_PROFILE` (`REAL_PROFILE`) | `ffw_sg2` |
 
-Skills (`skills/robot_safety.py`, always return `{isdone, msg}`): `robot_arm`, `robot_disarm`, `robot_stop`,
-`robot_safety` (read only). On the sim's scene server those routes do not exist and the skills fail with a 404 note.
+On the make line they can be overridden: `REAL_ZENOH_ENDPOINT=tcp/<ip>:7447`, `REAL_DOMAIN_ID=<n>`, `REAL_PROFILE=...`, `REAL_SERVICE_PORT=<n>`.
+The simulator is untouched: it keeps `rmw_fastrtps_cpp` and domain 52. The apt line takes effect at the next image build or install of the
+`aiworker_jazzy` container; nothing installs it into a running container (`make run` of the real robot installs nothing).
 
-**They are listed only in real mode: `AIWORKER_REAL=1`** (set by the run wiring of the real robot). Without it the
-sim's skill table and manifest are exactly what they were (tests pin their exact set). The table is
-`configs/skills_config.py` (`REAL_SKILL_CONFIGS` in `configs/real_pack.py` is added when the switch is on), the
-declaration is `configs/manifest_real.yaml`, merged into `manifest.yaml` by the adapter. `robot_agent`'s
-`check_manifest` reads the literal `SKILL_CONFIGS` and `manifest.yaml` only, so it does not see the real part; the real
-part is tested by `tests/test_real_skills.py`.
+## Bring-up order
 
-## What is not verified
+1. **Network.** Cable between the PC and the robot. PC address `192.168.6.10/24` (robot `192.168.6.2`). Check with `ping -c 1 192.168.6.2`.
+2. **Robot software, on the robot.** `ssh_sg2` (an alias in the lab PC's `~/.bashrc` for `ssh robotis@192.168.6.2`; it asks for the robot
+   password). On the robot PC the shell function `run_robot` (with `stop_robot`) does, as saved for this lab: stop an earlier bring-up; start
+   `ros2 run rmw_zenoh_cpp rmw_zenohd` inside the `ai_worker` container when no router runs; then, in the foreground,
+   `ros2 launch ffw_bringup ffw_sg2_follower_ai.launch.py`. Ctrl+C stops the robot software. Keep that terminal open. The controllers move the
+   robot to the all-zero start pose (5 s) when they come up: people and objects away.
+3. **PC, container.** `make container-up` if `aiworker_jazzy` is not running (`make run` does not start it and installs nothing), and an image
+   that has `rmw_zenoh_cpp` (`sim/docker/ros/jazzy.apt`: rebuild the image once; `run_real.sh` prints a note when the library is missing).
+4. **PC, software.** `make run` (no `SIM`): the container script starts the motion service (DISARMED), then the API; the last line is
+   `RUNNING aiworker real: API http://127.0.0.1:8210, scene http://127.0.0.1:9010, ...`.
+5. **Look before touching.** `make status` prints both servers and the safety state (`armed: false`). In the container,
+   `ros2 topic echo /joint_states` should show messages (ROBOTIS guide, section 5; `ros2 daemon stop` first after a change of settings).
+   The dashboard's `Safety` group has `robot_safety::` (read-only status).
+6. **Arm.** Only when Physical AI Manager is NOT driving the robot and a way to cut power is within reach: `Arm` (`robot_arm::`), then small moves.
+7. **Finish.** `Disarm`, then `make terminate 8210 9010` (also what the RUNNING line prints). `make logs` shows the two logs
+   (`sim/out/real_service_9010.log`, `sim/out/real_api_8210.log` in the container). Stop the robot software on the robot with Ctrl+C or `stop_robot`.
 
-- Anything on a robot: the action names, the joint names in `/joint_states`, QoS, how the controller reacts to a cancel
-  (the hold after a cancel is the controller's own behaviour, assumed), the speed of a real move.
-- `Ros2Link` against rclpy (only its goal builder is tested).
-- The SG2 kinematic model (another stream): the tests use a toy model.
-- The remote E-STOP is broken at the time of writing and the robot has torque off: do not command it.
+## Arm, Disarm, Stop (dashboard group `Safety`)
+
+| Button | Skill | What it means |
+|---|---|---|
+| Arm | `robot_arm::` | allow moves; refused while the E-STOP is latched or the joint states are stale |
+| Disarm | `robot_disarm::` | refuse every move again |
+| STOP | `robot_stop::` | cancel the running goal and hold |
+| Safety status | `robot_safety::` | read-only: armed, estopped, stale, link, step limit, speed limit |
+
+Rules of the service (the contract of this work; the service itself is `aiworker_robot/real/`, another part of the repo): it starts disarmed;
+every move is refused while disarmed; each command is clipped per step (default 0.1 rad per joint, 0.02 m for the lift) and is slow (duration
+from a maximum joint speed, default 0.3 rad/s); stale `/joint_states` (more than 1 s) or a lost link disarms and cancels; an E-STOP latch
+follows robot_body and never clears by itself.
+
+## Dashboard buttons
+
+`aiworker_robot/configs/buttons_real.json` and `button_groups_real.json` are the real robot's defaults: the `Safety` group first (its name
+carries the warning "use Physical AI Manager or this UI, one at a time, never both"), then the sim's motion buttons; the scene tasks
+(find, pick, place) are left out. `run_real.sh` sets `AIWORKER_REAL_ROBOT=1` for its API, and `aiworker_robot/site.py` then writes these files
+into a NEW run folder (`sim/out/real_api_8210`); a folder that already has button files keeps them (they are the user's edits). The sim's
+`buttons.json` is unchanged, so the sim never shows the Safety group.
+
+## What is NOT verified
+
+- No part of this was run against the robot, and no `make run` of the real robot was run at all: the tests are dry runs with `DOCKER=echo`
+  and read the scripts as text.
+- `aiworker_robot.real` (the service) and the four safety skills belong to another work stream; `run_real.sh` calls the documented command line
+  `python -m aiworker_robot.real --host 127.0.0.1 --port 9010 --profile ffw_sg2` and stops with a clear line if the module is absent.
+- Whether `aiworker_jazzy` has `rmw_zenoh_cpp` (it did not when this was written) and whether `aiworker_venv` sees `rclpy` there.
+- That the PC at `192.168.6.10` reaches `tcp/192.168.6.2:7447` from inside the container (host network is the design, not a measurement).
+- The camera connections: they are the sim's (`/aiworker/<camera>/image_raw`) and show nothing from the real cameras.
+- The `ssh_sg2` alias and `run_robot` are the owner's private shell setup, read from saved copies: this repo never runs `ssh` or touches the robot PC.
+- The sim's motion buttons that depend on named poses (`ready`, `pick_ready`, `init`) need those poses in the SG2 profile.

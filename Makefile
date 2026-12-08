@@ -38,11 +38,13 @@ endif
 
 # what robot.mk needs: the sims and their hooks (mk/<mode>.mk); the real robot has no launcher yet
 SIM_DEFAULT = mujoco
-# no REAL_RUN / REAL_STATUS / REAL_LOGS yet (REAL_TERMINATE is unused: terminate is by PORT): run|status|logs without SIM are refused by robot.mk
-# the refusal names where the real robot's API will be (port 8210 of slot 1), as on the other robots
+# the real robot (run|status|logs without SIM): its hooks REAL_RUN / REAL_STATUS / REAL_LOGS are mk/real.mk (REAL_TERMINATE is
+# unused: terminate is by PORT). REAL_API_PORT is the real robot's API port (8210 of slot 1), as on the other robots.
 REAL_API_PORT = $(REAL_PORT)
 
 include mk/mujoco.mk
+# after mujoco.mk: it reads the API and code-folder variables of that file; before robot.mk, which reads the hooks
+include mk/real.mk
 # the Isaac sim lives in its own file; ISSAC_MK is a variable so a test can point it at a missing file
 ISSAC_MK ?= mk/issac.mk
 # the sims of the shared run flow, set before the Isaac file because that file reads it. Without the file Isaac
@@ -60,7 +62,7 @@ endif
 # robot.mk goes after the mode files: it makes run|terminate|status|logs|check of the flow modes from their hooks
 -include $(ROBOT_BODY_MK)
 help: ## show this list
-	@echo "make run|status|logs = the REAL robot (no launcher yet: refused; its API port will be 8210); the simulator: SIM=mujoco|issac or make sim|sim-status|sim-logs"
+	@echo "make run|status|logs = the REAL robot FFW-SG2 (container aiworker_jazzy, rmw_zenoh_cpp, API 8210, motion service 9010, starts DISARMED; docs/real_robot.md); the simulator: SIM=mujoco|issac or make sim|sim-status|sim-logs"
 	@echo "make terminate <port> = stop whatever listens on TCP port <n> (real 8210, mujoco 8211, issac 8212, scene 9011 humble / 9012 jazzy); a port is required (PORT=<n> also works), SIM is ignored, ANY process on that port is stopped, not only ours"
 	@echo "  make run SIM=<mode> starts two servers: stop both with make terminate-<mode>; it installs what is missing first (AUTO_INSTALL=0 only checks)"
 	@echo "make check [SIM=mujoco|issac] = the one-shot test of that sim (no SIM = mujoco); SIM=issac picks ROS_DISTRO=jazzy by itself"
@@ -81,6 +83,7 @@ ci: ## what runs before a commit (a missing robot_body is a failure here, not a 
 	REQUIRE_ROBOT_BODY=1 $(MAKE) test
 
 # what the verdict checks: RUN_SPEC_<mode> of mk/<mode>.mk (written only inside the verdict tool); end of the unwrapped part
-RUN_SPEC = $(RUN_SPEC_$(SIM))
+# (no SIM = the real robot: RUN_SPEC_real of mk/real.mk)
+RUN_SPEC = $(RUN_SPEC_$(or $(strip $(SIM)),real))
 $(RUN_VERDICT_WRITE)
 endif

@@ -2,6 +2,7 @@
 and configs/locations/<SITE>/connections.json (the four cameras served by the scene server).
 Connections the user added stay across starts."""
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -14,7 +15,9 @@ SITE = 'aiworker_sim'  # name of the one site this package runs
 CAMERAS = ('head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview')  # camera names of the MuJoCo scenes (overview = seen from outside)
 DEFAULT_SCENE_PORT = 9011  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
 DEFAULTS_DIR = Path(__file__).resolve().parent / 'configs'  # the shipped dashboard buttons
-SHARED_GROUPS = ('FIND_CONFIGS',)  # config groups every site shares (the common layer); ENV and MAP are the site's own
+REAL_ROBOT_VARIABLE = 'AIWORKER_REAL_ROBOT'  # set to 1 by sim/scripts/run_real.sh: the API of the real robot, not of a simulator
+REAL_BUTTON_FILES = {'buttons.json': 'buttons_real.json', 'button_groups.json': 'button_groups_real.json'}  # shipped for it
+SHARED_GROUPS =('FIND_CONFIGS',)  # config groups every site shares (the common layer); ENV and MAP are the site's own
 ADDED_LATER_SITE_GROUPS = ('MAP',)  # site groups that older starts did not write: added to a site file that lacks them
 KINDS = shared.KINDS  # ros_topic = live stream of the ROS images the scene server publishes; http = one frame per request
 # robot_agent imports this function to turn an Image message into a frame (kcare's connections.json holds the same call as inline
@@ -33,8 +36,26 @@ def camera_connections(scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ro
                                      DECODE_IMAGE)
 
 
-def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None):
+def is_real_robot(env=os.environ):
+    """True for the run of the real robot: sim/scripts/run_real.sh sets AIWORKER_REAL_ROBOT=1 for its API (never a simulator's)."""
+    return env.get(REAL_ROBOT_VARIABLE) == '1'
+
+
+def seed_real_buttons(run_dir):
+    """The real robot's dashboard starts from its own buttons (the sim's motion buttons plus the safety group, no scene tasks).
+    Written only where the shared writer would write the sim's: a file already there holds the user's edits."""
+    common = Path(run_dir) / 'configs' / 'common'
+    common.mkdir(parents=True, exist_ok=True)
+    for name in shared.BUTTON_FILES:
+        target = common / name
+        if not target.exists():
+            target.write_text((DEFAULTS_DIR / REAL_BUTTON_FILES[name]).read_text())
+
+
+def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None, env=os.environ):
     """Write <run_dir>/configs/...; return the config dir to hand to robot_agent."""
+    if is_real_robot(env):  # before the shared writer, which only adds the sim's buttons where none are
+        seed_real_buttons(run_dir)
     # the cameras are made anew; the shared writer keeps what the user added in the dashboard
     config_dir = shared.write_folder(run_dir, SITE, camera_connections(scene_port, host, kind, url), DEFAULTS_DIR)
     write_layers(config_dir)  # the common file and the site file of the config layers

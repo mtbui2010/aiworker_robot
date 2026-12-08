@@ -65,19 +65,27 @@ def same_body_name(text: str) -> str:
 class RealRobotRefusal(unittest.TestCase):
     """No SIM: stop with the message before any recipe (so before docker or a port) and exit non-zero."""
 
+    # changed 2026-12-08 (owner): no SIM is the real robot's hooks of mk/real.mk (REAL_RUN / REAL_STATUS / REAL_LOGS), no longer refused
     def test_each_run_type_goal_refuses_without_sim(self):
         for goal in ("run", "status", "logs"):  # terminate is by PORT now (test_terminate_port.py)
             with self.subTest(goal=goal):
-                result = make(goal)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn(NO_LAUNCHER, result.stderr)
-                self.assertEqual(result.stdout, "")  # nothing would be executed: no docker, no kill, no port
+                result = make(goal, drop=("ROS_DISTRO",))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn(NO_LAUNCHER, result.stderr)  # wired: no refusal any more
+                self.assertIn(f"run_real.sh {goal}" if goal != "run" else "run_real.sh start", result.stdout)
+                self.assertNotIn("run_scene.sh", result.stdout)  # the real robot, not a simulator
+                refused = make(goal, "ROS_DISTRO=humble")  # the AI Worker is jazzy: any other release stops before a recipe
+                self.assertNotEqual(refused.returncode, 0)
+                self.assertIn("jazzy", refused.stderr)
+                self.assertEqual(refused.stdout, "")  # nothing would be executed: no docker, no kill, no port
 
     def test_ros_distro_alone_no_longer_starts_a_sim(self):
         result = make("run", "ROS_DISTRO=jazzy")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(NO_LAUNCHER, result.stderr)
-        self.assertNotIn("aiworker_jazzy", result.stdout + result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn(NO_LAUNCHER, result.stderr)
+        self.assertIn("aiworker_jazzy", result.stdout)  # the real robot's container
+        self.assertIn("run_real.sh", result.stdout)
+        self.assertNotIn("run_scene.sh", result.stdout)  # still no sim implied by the release
         self.assertNotIn("implied", result.stdout + result.stderr)
 
     def test_help_and_test_goals_do_not_need_sim(self):
