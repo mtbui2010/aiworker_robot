@@ -24,7 +24,7 @@ class Sg2ButtonSet(unittest.TestCase):
         self.groups = [group['id'] for group in load('button_groups_real.json')]
 
     def test_the_groups_are_safety_ready_head_lift_two_arms_and_grip(self):
-        self.assertEqual(self.groups, ['safety', 'ready', 'head', 'lift', 'arm_l', 'arm_r', 'grip'])
+        self.assertEqual(self.groups, ['safety', 'ready', 'base', 'head', 'lift', 'arm_l', 'arm_r', 'grip'])
 
     def test_the_ready_group_has_init_pick_ready_and_work_ready(self):
         ready = [button['id'] for button in self.buttons.values() if button['group'] == 'ready']
@@ -47,7 +47,9 @@ class Sg2ButtonSet(unittest.TestCase):
 
     def test_nothing_else_is_there_but_the_safety_buttons_and_work_ready(self):
         sim = {button['id'] for button in load('buttons.json') if button['group'] != 'task'}
-        self.assertEqual(set(self.buttons) - sim, {'work_ready', 'safety_arm', 'safety_disarm', 'safety_stop', 'safety_status'})
+        base = {'base_forward', 'base_back', 'base_left', 'base_right', 'base_turn_left', 'base_turn_right', 'base_stop'}
+        self.assertEqual(set(self.buttons) - sim,
+                         {'work_ready', 'safety_arm', 'safety_disarm', 'safety_stop', 'safety_status'} | base)  # + BA1's base group
 
     def test_no_scene_task_is_offered_and_every_group_has_a_button(self):
         plans = ' '.join(button['plan'] for button in self.buttons.values())
