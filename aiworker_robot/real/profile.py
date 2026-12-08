@@ -62,6 +62,8 @@ class RealProfile:
     arms: dict  # {'left': {'joints': [...], 'gripper': finger joint}}
     grippers: dict  # {'left': GripperMap}
     poses: dict = field(default_factory=dict)  # {'ready': {joint: value}}: the profile's named poses (the sim starts in `ready`)
+    gripper_assumed: bool = False  # True when any finger fact (opening, open angle, closed angle) is not `sourced`
+    allow_assumed_limits: bool = False  # the profile's own switch: an assumed number may drive the robot's hardware
 
     def joint_names(self):
         return list(self.joints)
@@ -104,7 +106,8 @@ def load_real_profile(name, profile_dir=None, robot=ROBOT):
     # a robot whose open/close angles are not stated has no gripper map: its grippers are not driven, nothing is guessed
     grippers = {arm: _gripper(tree, spec['gripper']) for arm, spec in arms.items()} if _gripper_known(tree) else {}
     poses = {pose: {joint: float(value) for joint, value in values.items()} for pose, values in body.poses.items()}
-    return RealProfile(str(name), joints, controllers, arms, grippers, poses)
+    return RealProfile(str(name), joints, controllers, arms, grippers, poses, _gripper_assumed(tree),
+                       body.allow_assumed_limits is True)
 
 
 def _limits(spec):
@@ -130,6 +133,13 @@ def _gripper_known(tree):
     from .. import profile as facts  # noqa: PLC0415
 
     return all(facts.value(tree, path) is not None for path in GRIPPER_FACTS)
+
+
+def _gripper_assumed(tree):
+    """True when a finger fact the map rests on is anything but `sourced` (an unknown source counts as assumed)."""
+    from .. import profile as facts  # noqa: PLC0415
+
+    return any((facts.get_fact(tree, path) or {}).get('source') != 'sourced' for path in GRIPPER_FACTS)
 
 
 def _gripper(tree, finger):

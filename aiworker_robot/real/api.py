@@ -311,11 +311,24 @@ class RealApi:
         if key == ('joints', 'move'):
             plan = planning.plan_joints(self.profile, self.config, current, params.get('targets'), scale)
         elif key == ('gripper', 'move'):
+            self._check_gripper_may_move()
             plan = planning.plan_gripper(self.profile, self.config, current, params.get('name'), params.get('width'),
                                          scale)
         else:
             plan = self._line_plan(current, params, scale)
         return self._execute(plan)
+
+    def _check_gripper_may_move(self):
+        """Rejection when the robot's own hardware would be driven to finger angles that nobody measured.
+
+        The step and speed caps are `assumed` too, but they only make a move smaller or slower; a finger angle is where the
+        gripper GOES, so an assumed one needs the profile's `allow_assumed_limits: true` (as robot_body's hardware backend
+        does for an assumed limit). A sim link has no hardware to hurt and is not asked."""
+        profile = self.profile
+        if self.link.HARDWARE and profile.grippers and profile.gripper_assumed and not profile.allow_assumed_limits:
+            raise planning.Rejection('software', 'refused: the gripper angles of profile %s are assumed (URDF limits, not measured '
+                                     'on the robot), and a real gripper is not driven to an assumed angle. Measure them and '
+                                     'state them as sourced, or set allow_assumed_limits: true in the profile' % profile.name)
 
     def _line_plan(self, current, params, scale):
         try:

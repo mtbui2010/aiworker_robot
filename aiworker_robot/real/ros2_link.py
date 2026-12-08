@@ -109,6 +109,8 @@ class _Ros2Goal(Goal):
 class Ros2Link(RosLink):
     """`controllers` = {controller: [joint, ...]} from the profile (one action client each)."""
 
+    HARDWARE = True  # the robot's own controllers: an assumed finger angle is not sent unless the profile allows it
+
     def __init__(self, controllers, joint_states_topic=JOINT_STATES_TOPIC, server_wait_s=SERVER_WAIT_S):
         self.controllers = dict(controllers)
         self.topic, self.server_wait_s = joint_states_topic, server_wait_s

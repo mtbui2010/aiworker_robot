@@ -57,6 +57,10 @@ class Goal(ABC):
 class RosLink(ABC):
     """Read the joint state, send a trajectory to a controller, cancel, tell the time."""
 
+    # True only for a link that drives the robot's own hardware (Ros2Link): an `assumed` finger angle is then refused
+    # unless the profile allows it (RealApi). A sim or fake link moves the grippers whatever the angles are.
+    HARDWARE = False
+
     @abstractmethod
     def open(self):
         """Start the link (LinkError when it cannot); calling it twice is fine."""
