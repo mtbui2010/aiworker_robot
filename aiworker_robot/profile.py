@@ -52,11 +52,26 @@ def load_body(name, directory=None):
         raise ProfileError('profile %r invalid:\n  %s' % (name, str(err).replace('; ', '\n  '))) from err
 
 
+TOO_OLD = 'robot_body is too old: needs robot_body.profile.schema.fact_tree_dict (merge robot_body ros-all)'
+
+
+def require_fact_tree_dict():
+    """robot_body's `fact_tree_dict`; ProfileError with one actionable sentence when this robot_body has not got it.
+
+    `make run` picks robot_body main, which has not got it until robot_body ros-all is merged: the start path checks this
+    first, so that the owner reads what to do instead of an ImportError traceback."""
+    try:
+        from robot_body.profile.schema import fact_tree_dict  # noqa: PLC0415
+    except ModuleNotFoundError as err:  # no robot_body at all, a different problem from an old one
+        raise ProfileError('robot_body is not importable (set PYTHONPATH or ROBOT_BODY_DIR): %s' % err) from err
+    except ImportError as err:  # robot_body is there but the function is not
+        raise ProfileError(TOO_OLD) from err
+    return fact_tree_dict
+
+
 def tree_of(body):
     """The `hardware_facts` of a RobotProfile as a plain {key: fact-dict or group} tree."""
-    from robot_body.profile.schema import fact_tree_dict  # noqa: PLC0415
-
-    return fact_tree_dict(body.hardware_facts)
+    return require_fact_tree_dict()(body.hardware_facts)
 
 
 def checked_tree(body):

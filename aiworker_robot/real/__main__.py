@@ -20,6 +20,7 @@ from pathlib import Path
 
 from robot_body.unified.service import loopback
 
+from ..profile import ProfileError, require_fact_tree_dict
 from .api import RealApi
 from .link import FakeLink
 from .profile import RealProfileError, load_real_profile
@@ -133,8 +134,9 @@ def main(argv=None):
     args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
     try:
+        require_fact_tree_dict()  # first: an old robot_body is one clear sentence, not a traceback half way through the start
         api, service = build(args)
-    except (ValueError, RealProfileError, SafetyConfigError, OSError, RuntimeError, ImportError) as err:
+    except (ValueError, RealProfileError, SafetyConfigError, OSError, RuntimeError, ImportError, ProfileError) as err:
         print('FAILED real robot service: %s' % err, flush=True)
         return 1
     signal.signal(signal.SIGTERM, _leave)  # a stop of the container ends like Ctrl-C: goals cancelled, link closed
