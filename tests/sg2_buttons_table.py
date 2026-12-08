@@ -14,7 +14,9 @@ STARTS = ('ready', 'pick_ready', 'work_ready')
 # (pattern in the message, what it means): refusals that are the safety layer or the geometry doing its job
 BY_DESIGN = (
     (re.compile(r'is outside \['), 'at its limit: a target past a joint limit is refused'),
-    (re.compile(r'waypoint \d+/\d+ is unreachable|no joint values reach|singular'), 'out of reach or singular: the line leaves the workspace'),
+    (re.compile(r'waypoint \d+/\d+ is unreachable|no joint values reach'), 'out of reach: the line leaves the arm\'s workspace from a straight arm'),
+    (re.compile(r'first waypoint of the line is already beyond the step limit'),
+     'singular: a straight arm (ready) needs more than one joint step for the first 5 mm; go to pick ready or work ready first'),
 )
 READ_ONLY = ('safety_arm', 'safety_disarm', 'safety_stop', 'safety_status', 'l_joints', 'r_joints', 'l_pose', 'r_pose')
 

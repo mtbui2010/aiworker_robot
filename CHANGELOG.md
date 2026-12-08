@@ -13,10 +13,12 @@
 - Gripper safety: `RosLink.HARDWARE` (true for `Ros2Link` only), `RealProfile.gripper_assumed` / `allow_assumed_limits`. On the robot's own link an
   assumed finger angle is refused with the reason unless the profile sets `allow_assumed_limits: true`; the sim links move the grippers.
 - Defect found by the button table and fixed: the SG2 lift stopped 1 cm short of its target in MuJoCo (dry friction 100 N / gain 10000 N/m),
-  so every lift step aborted; `MujocoLink._stiffen_servos` raises the gain of a servo whose dead band is wider than a quarter of the tolerance.
+  so every lift step aborted; `MujocoLink._trim_friction` lowers the friction of a joint whose dead band is wider than a quarter of the tolerance
+  (lift 100 N -> 7.5 N; the servo gains stay the model's, so an obstacle is pushed with the same force as before).
 - `docs/sg2_buttons.md`: every button from four states on the SG2 sim; `tests/sg2_sim_buttons.py` (runner) and `tests/sg2_buttons_table.py`.
 - Old tests edited (contract: tests that pin the old split): `tests/test_real_protocol.py` (1), `tests/test_real_run.py` (1),
-  `tests/test_real_button_set.py` (2 + the GOTO_IDS exclusion), `tests/test_real_buttons.py` (3), see the commits. New: `test_goto_steps.py`,
+  `tests/test_real_button_set.py` (2 + the GOTO_IDS exclusion), `tests/test_real_buttons.py` (3), `tests/test_mujoco_link.py` (1),
+  `tests/test_real_sim_service.py` (2), see the commits. New: `test_goto_steps.py`,
   `test_goto_skills.py`, `test_real_gripper_safety.py`, `test_sg2_buttons.py`, `test_sg2_sim_pack.py`, `test_mujoco_servos.py`,
   `test_sg2_sim_buttons.py`.
 
