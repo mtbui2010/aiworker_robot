@@ -25,7 +25,7 @@
 # The life of the servers (pid files, wait, stop, status, logs) is robot_body's mk/sh/sim_proc.sh (SIM_PROC_SH overrides).
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # the sim/ folder of the checkout that runs
 SCENE=${SCENE:-workbench_pick_place}
-ROBOT=${ROBOT:-ffw_bg2}
+ROBOT=${ROBOT:-ffw_sg2}   # the SG2 is the default robot; ROBOT=ffw_bg2 selects the BG2
 PORT=${PORT:?PORT is not set: the API port comes from the Makefile (robot_body ports: mujoco 8211, issac 8212)}
 WITH_API=${API:-1}
 if [ "$WITH_API" = 1 ]; then SCENE_PORT=${SCENE_PORT:-9011}; else SCENE_PORT=$PORT; fi   # without the API the scene server keeps PORT
@@ -156,9 +156,9 @@ start_api() {
     elif [ "$ROS_OFF" = 1 ]; then
         cameras=http                                     # ROS=0: the sim publishes no topics, so the frames are polled too
     fi
-    # the skills read the robot's facts (poses, finger angles, grasp data) from the profile AIWORKER_PROFILE names: the SG2's, not the
-    # BG2's, which they read when it is not set (so the BG2's command is unchanged)
-    local profile_env=(); [ "$SG2" = 1 ] && profile_env=(AIWORKER_PROFILE=ffw_sg2)
+    # the skills read the robot's facts (poses, finger angles, grasp data) from the profile AIWORKER_PROFILE names: the SG2 and the BG2
+    # each get their own (the code's fallback is the SG2); another variant gets none and so reads the fallback
+    local profile_env=(); case "$ROBOT" in ffw_sg2|ffw_bg2) profile_env=(AIWORKER_PROFILE=$ROBOT) ;; esac
     PROBE=$PROBE_HOST start_one API "$PORT" "$API_PIDFILE" "$API_LOG" /skills \
         env PYTHONPATH="$code_path" PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL="http://$SCENE_PROBE:$SCENE_PORT" ROBOT="$ROBOT" \
         "${profile_env[@]}" \

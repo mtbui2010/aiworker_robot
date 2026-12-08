@@ -27,8 +27,8 @@ class VariantFile(unittest.TestCase):
         for fact in ('/zed/', '/leader/', 'fps'):
             self.assertNotIn(fact, text)  # no data-collection facts here
 
-    def test_the_default_variant_stays_ffw_bg2(self):
-        self.assertEqual(yaml.safe_load((ROOT / 'robot.yaml').read_text())['default_variant'], 'ffw_bg2')
+    def test_the_default_variant_is_ffw_sg2_since_d1(self):  # D1: was "stays ffw_bg2"
+        self.assertEqual(yaml.safe_load((ROOT / 'robot.yaml').read_text())['default_variant'], 'ffw_sg2')
 
 
 @needs_body
@@ -41,9 +41,9 @@ class Loaded(unittest.TestCase):
         with self.assertRaises(DeclarationError):
             made.require_supported()
 
-    def test_the_default_load_is_still_ffw_bg2(self):
+    def test_the_default_load_is_ffw_sg2_since_d1(self):  # D1: was "still ffw_bg2"
         from robot_body.unified.declaration import load_declaration
-        self.assertEqual(load_declaration(ROOT / 'robot.yaml', None, 'mujoco').variant, 'ffw_bg2')
+        self.assertEqual(load_declaration(ROOT / 'robot.yaml', None, 'mujoco').variant, 'ffw_sg2')
 
 
 if __name__ == '__main__':

@@ -5,6 +5,28 @@
 - `docs/real_robot.md` "Leader follow on the sim". Measured numbers are in robot_teleop `docs/follow_sim.md`.
 - Old test NOT edited: `tests/test_teleop_entry.py` still asserts the group has only `leader`, so 2 of its tests now fail; the proposed change is waiting for the owner's approval.
 
+## sg2-d1: the SG2 is the default robot of this repo, the BG2 stays selectable (job D1)
+- Defaults now `ffw_sg2`: `robot.yaml` `default_variant` (so `site.site_name` gives `sg2_sim`), `mk/common.mk` `ROBOT ?=` (with `SIM=issac` it stays `ffw_bg2`: the Isaac driver is the BG2's),
+  `sim/scripts/run_scene.sh` `ROBOT=${ROBOT:-ffw_sg2}`, `skills/_robot_data.py` `DEFAULT_PROFILE`. The real run was already the SG2 (`mk/real.mk`, `run_real.sh`, `real/__main__.py`).
+  `run_scene.sh` gives the API `AIWORKER_PROFILE=$ROBOT` for `ffw_sg2` and `ffw_bg2` (the BG2 asked for no profile before, because it was the fallback); other variants get none.
+- `variants/ffw_sg2.yaml` is `status: supported` and has a `base` block (0.1 m/s, 0.2 rad/s as `real/base.py`, tolerances and timeout; every value `assumed`, "not measured on the robot"): robot_body's
+  declaration check of `make run SIM=mujoco` refused a skeleton, so the default could not start. `ffw_sg2_pi05` and `ffw_sh5` stay skeletons. The SG2 sim itself is still the ONE motion service on `--link mujoco`, not robot_body's driver.
+- Ports and domains are unchanged: the SG2 and the BG2 share slot 1 (8210/9010 real, 8211 sim API, 9011/9012 scene, sim ROS domain 41), so they never run together.
+- `make help` names the defaults. Docs: `docs/commands.md` ("The two robots": ports/domains table, how to start the real robot, the SG2 sim, the BG2 sim, SLAM, Nav2), `README.md`, `CLAUDE.md`, `docs/real_robot.md`
+  pointer, `docs/MAP.md` (results table with the commit of every finished job, and what is NOT verified).
+- New tests: `tests/test_sg2_default.py` (a bare `make -n run SIM=mujoco` gives `-e ROBOT=ffw_sg2`, `ROBOT=ffw_bg2` gives the BG2, same ports, the declaration of the default passes, Isaac keeps the BG2, help text, `default_variant`, site, profile, script).
+- OLD TESTS EDITED (they pinned the old default; the owner allowed it):
+  `test_declaration.py` (`DefaultVariant`: 4 tests now name `ffw_bg2`, the first renamed `test_ffw_bg2_has_arms_grippers_and_cameras_but_no_base`; `Skeletons.test_sg2_adds_a_base_and_is_refused` -> `..._is_supported_since_d1`),
+  `test_sg2_profile.py` (`Variant`: skeleton test -> supported, default variant -> `ffw_sg2`; `Selection`: `test_default_is_ffw_bg2` -> `test_default_is_ffw_sg2`, `test_an_empty_value_is_the_default` expects the SG2 limits, new `test_ffw_bg2_by_environment` keeps the old assertions),
+  `test_pi05_variant.py` (2: default variant `ffw_sg2`), `test_one_profile.py` (1: default variant `ffw_sg2`), `test_run_verdict.py` (the skeleton list is `ffw_sg2_pi05`, `ffw_sh5`),
+  `test_sg2_sim_profile_env.py` (1: the new `case "$ROBOT"` line), `test_sg2_grasp_facts.py` (1: names `ffw_bg2`),
+  `test_run_scripts.py` (3 env dicts) and `test_issac_live.py` (1 env dict, 3 loads): `ROBOT=ffw_bg2` added, the scripts' default is the SG2 now;
+  `test_motion_provider.py`, `test_http_door_parity.py`, `test_lift_contact.py`, `test_unified_driver.py`, `test_rgbd_sim.py`, `test_sim_objects_mujoco.py` (one `load_declaration` each): the variant `ffw_bg2` is named.
+  `test_real_site.py` (2: the BG2 site is chosen with `ROBOT=ffw_bg2`), `test_real_run.py` (1: the sim run folder names `ROBOT=ffw_bg2`),
+  `test_real_sim_service.py`, `test_rgbd_wrist.py`, `test_sim_ros_start.py` (`--profile ffw_sg2` named: the suite's `AIWORKER_PROFILE` is the BG2's now), `test_start_clearance.py` (the BG2 scenes are not run for the SG2, whose scenes are in `sim/scenes/sg2/`).
+  Helper (not a test): `tests/offline_guard.py` sets `ROBOT=ffw_bg2` and `AIWORKER_PROFILE=ffw_bg2` for the whole suite, so the older skill, site and run-script tests (written for the BG2 default) run as the BG2; `test_sg2_default.py` tests the defaults themselves.
+- Not verified: no `make run` was started (dry runs and tests only; no restart, no robot); `make check SIM=mujoco` is still the BG2's one-shot (`tests/live_smoke.py`).
+
 ## sg2-nv1: Nav2 + AMCL on the saved map in the SG2 sim (job NV1), the base service stays the one writer
 - Installed in `aiworker_jazzy` (12 Nav2 packages by name, NOT nav2-bringup): 55 new packages, 45.7 MB download, about 256 MB on the container's disk; listed in `sim/docker/ros/jazzy.apt` (and `humble.apt`, not run).
 - New `sim/scripts/run_nav.sh start|stop|status|goal X Y YAW|check reach|stop|obstacle ...`: the sim's isolated ROS environment first (as `run_slam.sh`), the package/topic checks, no other `/cmd_vel` writer, then

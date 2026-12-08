@@ -261,9 +261,9 @@ class DeclarationPointsAtTheProfile(unittest.TestCase):
         self.assertEqual(self.load('ffw_sg2').capabilities['joints']['joints']['arm_l_joint7']['lower'], -1.5804)
         self.assertEqual(self.load('ffw_bg2').capabilities['joints']['joints']['arm_l_joint7']['lower'], -1.8201)
 
-    def test_the_default_variant_is_untouched_here(self):
+    def test_the_default_variant_is_the_sg2_since_d1(self):  # D1: was "untouched here" (ffw_bg2)
         from robot_body.unified.declaration import load_declaration
-        self.assertEqual(load_declaration(ROOT / 'robot.yaml', None, 'mujoco').variant, 'ffw_bg2')
+        self.assertEqual(load_declaration(ROOT / 'robot.yaml', None, 'mujoco').variant, 'ffw_sg2')
 
 
 if __name__ == '__main__':

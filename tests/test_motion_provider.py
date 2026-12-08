@@ -52,7 +52,7 @@ def provider(test, **options):
     from robot_body.unified.declaration import load_declaration
 
     from aiworker_robot.service import AiworkerAPI
-    declaration = load_declaration(ROOT / 'robot.yaml', backend='fake')
+    declaration = load_declaration(ROOT / 'robot.yaml', 'ffw_bg2', backend='fake')  # D1: the BG2 is named, the default is the SG2 now
     driver = commanded_fake(declaration, **options)
     driver.holding_joints = lambda arm: ('lift_joint',)  # as the MuJoCo driver says
     api = AiworkerAPI(declaration, driver, log=lambda record: None)

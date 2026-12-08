@@ -52,7 +52,7 @@ def stub_driver(masses=None, positions=None):
         def frame(self, name):
             return CameraFrame(name, 640, 480, 'rgb8', bytes(640 * 480 * 3), self.now())
 
-    world = World(load_declaration(ROOT / 'robot.yaml', backend='fake'))
+    world = World(load_declaration(ROOT / 'robot.yaml', 'ffw_bg2', backend='fake'))  # D1: the BG2 is named, the default is the SG2 now
     world.step(1.23456)  # the clock the recording was made with
     return world
 

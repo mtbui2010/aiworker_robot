@@ -1,6 +1,7 @@
-# FFW-SG2: the family on the REAL robot (ROS 2), with its own joint limits and tool frame from profile/ffw_sg2.yaml.
-# Still a skeleton for the SIM: no scene, no driver for the swerve base; `make run ROBOT=ffw_sg2` is refused (the model file
-# exists, sim/models.yaml). The real service reads this declaration without running it (docs/profiles.md).
+# FFW-SG2: the DEFAULT robot of this repo, the family with its own joint limits and tool frame from profile/ffw_sg2.yaml.
+# Supported since job D1 so that `make run SIM=mujoco` (SG2 by default) passes robot_body's declaration check; the SG2 sim itself
+# is the ONE motion service on --link mujoco (run_scene.sh, docs/commands.md), not robot_body's driver. The real service reads this
+# declaration without running it (docs/profiles.md).
 # An OVERLAY: no joint facts here. `joints.profile` points at the SG2's own profile (limits, speeds, home, 19 joints, the
 # finger angles in its hardware_facts); the family file's gripper map (open 0.0, closed 1.1 rad = the URDF limits) is right
 # for it. What differs from ffw_bg2: the profile, the tool point (the URDF end_effector frame) and the camera (the real
@@ -8,9 +9,19 @@
 # The named `poses` (ready, pick_ready) are not here either: robot_body fills them from the profile named above (profile/ffw_sg2.yaml),
 # and the family file no longer holds the ffw_bg2 ones, so the SG2 never gets a BG2 pose.
 extends: ../robot.yaml
-status: skeleton
+status: supported
 capabilities:
-  base: {}
+  base:  # the swerve base is driven through the service's /base/cmd_vel (aiworker_robot/real/base.py: 0.1 m/s, 0.2 rad/s); every value assumed
+    max_linear_speed: {value: 0.1, source: assumed, ref: "owner cap on the real base (real/base.py); not measured on the robot"}
+    max_angular_speed: {value: 0.2, source: assumed, ref: "owner cap on the real base (real/base.py); not measured on the robot"}
+    max_relative_distance: {value: 2.0, source: assumed, ref: "largest one go-to of the sim; not measured on the robot"}
+    max_relative_rotation: {value: 3.14, source: assumed, ref: "half a turn; not measured on the robot"}
+    position_tolerance: {value: 0.05, source: assumed, ref: "end of a base move; not measured on the robot"}
+    yaw_tolerance: {value: 0.05, source: assumed, ref: "end of a base turn; not measured on the robot"}
+    timeout:
+      factor: {value: 2.0, source: assumed, ref: "deadline = expected time x factor + margin"}
+      margin_s: {value: 15.0, source: assumed, ref: "leaves the settle time inside the deadline"}
+      settle_s: {value: 2.0, source: assumed, ref: "the kinematic sim base stops at once; not measured on the robot"}
   camera: null  # the real service does not serve cameras yet
   joints:
     profile: ../profile/ffw_sg2.yaml  # relative to this file

@@ -70,3 +70,31 @@ Real robot (192.168.6.2), Isaac, the swerve base, RustDesk, leader teleop, push.
 
 ## Results and what is not checked
 (filled by each job when it finishes)
+
+| job | commit (branch merged into sg2-sim) | result in one line |
+|---|---|---|
+| P1 | robot_body 046b8b2 (branch profile-ext) | RobotProfile has the optional `tool` and `hardware_facts` fields, additive; new-robot writes a profile |
+| P2 | 809ee3d (sg2-p2) | one profile file per robot, read by robot_body's reader; SG2 finger angles 0.0 / 1.1 rad and poses `pick_ready`, `work_ready` found by kinematics, all `assumed` |
+| S1 | e391973 (sg2-s1) | the real service runs on MuJoCo: `MujocoLink`, `--link mujoco`, SG2 scene in `sim/scenes/sg2/`, scene routes (501 on the robot link) |
+| C1 | 7892873 (sg2-c1) | `configs/site_connections.yaml`: one data file, real `sg2_yujin` and sim `sg2_sim` equal except names, backend and `overview` |
+| DE1 | f915e4f (sg2-de1) | wrist depth tiles as compressed 16-bit PNG with their own decoder; `/rgbd` of the wrist cameras tested on the sim, 501 on the real link |
+| BA1 | 14a830f (sg2-ba1) | base through the service: `/base/move`, `/base/stop`, `/base/state`, `/scan`; caps 0.1 m/s and 0.2 rad/s, 0.3 s watchdog, lidar stop 0.4 m; kinematic sim base; `Ros2Link` base half written, not run |
+| C2 | 2734af3 (sg2-c2) | the SG2 sim publishes the robot's ROS topics (compressed cameras, depth, `/joint_states`, `/odom`, `/scan`, `/estop/state`) in its own domain 41, and takes the controller trajectories |
+| B1 | 1796360 (sg2-b1) | every SG2 button and motion skill on the SG2 sim (43 of 43 green, `docs/sg2_buttons.md`); a far target in several clipped steps; lift friction defect fixed |
+| AB | 2f657e9 (sg2-ab) | the BG2 sim publishes the real-like ROS topics through robot_body's simros; the old `/aiworker/<cam>/image_raw` is removed |
+| SL1 | cc38e52 (sg2-sl1) | slam_toolbox in the SG2 sim: closed-loop map within 6 cm (max), `/map` in the Map tab; `docs/slam_navigation.md` |
+| NV1 | 3e491cc (sg2-nv1) | Nav2 + AMCL on the saved map, the base service stays the one writer; 4 goals reached (error 0.03 to 0.10 m), Stop within 0.24 s; no detour around the box |
+| B2 | f10417c (sg2-b2) | find / pick / place on the SG2 sim (find within 3 cm, pick lifts more than 5 cm, place within 4 cm); torso 25.4 mm offset fixed; the 0.6 kg block is not lifted |
+| D1 | sg2-d1 (this change) | SG2 is the default robot (`default_variant`, `ROBOT`, `AIWORKER_PROFILE`, `run_scene.sh`), the SG2 declaration is `supported`, BG2 selectable with `ROBOT=ffw_bg2`; docs and help text |
+| TS1, V1 | later | teleop chain on the SG2 sim; verification of the 4 repos |
+
+Ports and domains (SG2 and BG2 share slot 1, so they never run together): real API 8210 and service 9010, sim API 8211 (issac 8212), scene 9011 humble / 9012 jazzy, sim ROS domain 41 (40 + slot); kcare_robot 40, mir_robot 42. How to start each one: `docs/commands.md` "The two robots".
+
+NOT verified (from the CHANGELOG and `docs/real_robot.md` "What is NOT verified"):
+- Anything on the real robot, and `Ros2Link` against a real rclpy (action names, QoS, `/cmd_vel` Twist or TwistStamped, the real `/scan`, the 0.3 s watchdog and the lidar stop on hardware).
+- Every SG2 finger angle, pose, speed cap and the base limits are `assumed` ("not measured on the robot"); `allow_assumed_limits` stays false on the real link.
+- The real `/rgbd` (501), the real Map tab (still the sim's picture), and that the dashboard connections come up green on the robot.
+- The BG2 sim's topic names are the SG2's (not measured on a BG2); the SG2 and BG2 sim ROS side was run in the containers only (the SG2's in `aiworker_jazzy`), not in `aiworker_humble` for the SG2.
+- B2: the 0.6 kg block is not lifted in the sim and the block at its spawn place (x 0.82 m) is out of the left arm's reach. NV1: no detour around the box (north corridor makes no progress); the lidar stop did not act in the box run (Nav2's costmap stopped the base at 0.66 m first). SL1: one run only.
+- `/joint_states` falls to 69-82 Hz while all picture topics are read (robot_body's single-thread executor).
+- D1: `make run SIM=mujoco` with the SG2 default was checked as dry runs and tests only, not started (no restart allowed); `make check SIM=mujoco` is still the BG2 smoke test.

@@ -190,7 +190,7 @@ class RunVerdictTest(unittest.TestCase):
         self.assertFalse((self.sim / 'all.pids').exists())  # no server was started
 
     def test_a_skeleton_variant_is_refused_before_anything_is_touched(self):
-        for robot in ('ffw_sg2', 'ffw_sh5'):
+        for robot in ('ffw_sg2_pi05', 'ffw_sh5'):  # D1: ffw_sg2 is supported (the default robot) and is no longer in this list
             code, output, last = self.mujoco('ok', 'ROBOT=%s' % robot)
             self.assertNotEqual(code, 0, output)
             self.assertTrue(last.startswith('FAILED aiworker mujoco: '), output)

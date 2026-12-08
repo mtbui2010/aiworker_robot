@@ -70,7 +70,8 @@ class RunSceneTest(unittest.TestCase):
         self.fake.write_text(FAKE_SERVER)
         self.scene_port, self.api_port = free_port(), free_port()
         self.env = {'SIM_ROOT': str(self.sim), 'VENV_ROOT': str(self.sim / 'venv'), 'SCENE': 'x', 'PORT': str(self.api_port), 'SCENE_PORT': str(self.scene_port),
-                    'PYTHON': sys.executable, 'API_HOST': '127.0.0.1', 'ROS_DISTRO': 'humble'}
+                    'PYTHON': sys.executable, 'API_HOST': '127.0.0.1', 'ROS_DISTRO': 'humble',
+                    'ROBOT': 'ffw_bg2'}  # D1: the script's default robot is the SG2 now; these tests are about the BG2 start
         self.addCleanup(run, 'run_scene.sh', 'stop', env=self.env)
 
     def test_the_other_distro_neither_overwrites_nor_stops_our_api(self):
@@ -263,7 +264,7 @@ class RunSceneFindsRobotBodyTest(unittest.TestCase):
                 'import os, pathlib\npathlib.Path(os.environ["OUT_NOTE"]).write_text(os.environ.get("ROBOT_BODY_DIR", ""))\n'
                 + FAKE_SERVER)
             note = Path(tmp) / 'note.txt'
-            env = {'SIM_ROOT': str(sim), 'SCENE': 'x', 'PYTHON': sys.executable, 'API': '0', 'API_HOST': '127.0.0.1',
+            env = {'SIM_ROOT': str(sim), 'SCENE': 'x', 'PYTHON': sys.executable, 'API': '0', 'API_HOST': '127.0.0.1', 'ROBOT': 'ffw_bg2',  # D1: BG2 start
                    'PORT': str(free_port()), 'OUT_NOTE': str(note), 'AIWORKER_CODE': '/parent', **extra}
             try:
                 run('run_scene.sh', 'start', env=env)
@@ -309,6 +310,7 @@ class RunSceneRosEnvTest(unittest.TestCase):
                                'exec %s %s "$@"\n' % (sys.executable, fake))
         venv_python.chmod(0o755)
         self.env = {'SIM_ROOT': str(self.sim), 'VENV_ROOT': str(self.sim / 'venv'), 'SCENE': 'x', 'PYTHON': sys.executable, 'API_HOST': '127.0.0.1',
+                    'ROBOT': 'ffw_bg2',  # D1: the script's default robot is the SG2 now; this is the BG2 start
                     'PORT': str(free_port()), 'SCENE_PORT': str(free_port()), 'OUT_NOTE': str(self.note),
                     'ROS_DISTRO': 'humble', 'ROS_SETUP': str(self.setup_bash), 'ROS_DOMAIN_ID': '', 'RMW_IMPLEMENTATION': '',
                     'FAKE_ROS_SOURCED': ''}

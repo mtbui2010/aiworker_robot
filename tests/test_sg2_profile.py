@@ -155,12 +155,9 @@ class Variant(unittest.TestCase):
         cls.made = load_declaration(ROOT / 'robot.yaml', 'ffw_sg2', None)
         cls.data = yaml.safe_load(PROFILE.read_text())
 
-    def test_it_stays_a_skeleton_that_make_run_refuses(self):
-        from robot_body.unified.declaration import DeclarationError
-        self.assertEqual(self.made.status, 'skeleton')
-        with self.assertRaises(DeclarationError) as raised:
-            self.made.require_supported()
-        self.assertIn('ffw_bg2', str(raised.exception))
+    def test_it_is_supported_since_d1_so_that_make_run_accepts_the_default(self):  # D1: was "stays a skeleton that make run refuses"
+        self.assertEqual(self.made.status, 'supported')
+        self.made.require_supported()
         self.assertIn('base', self.made.capabilities)
 
     def test_the_declared_joints_equal_the_sg2_profile(self):
@@ -177,9 +174,9 @@ class Variant(unittest.TestCase):
             self.assertEqual(tools[arm]['link'], 'arm_%s_link7' % letter)
             self.assertEqual(tools[arm]['position'], [0.0, 0.0, -0.215])  # end_effector_*_joint of the URDF
 
-    def test_the_default_variant_is_untouched(self):
+    def test_the_default_variant_is_the_sg2_since_d1(self):  # D1: was "untouched" (ffw_bg2)
         from robot_body.unified.declaration import load_declaration
-        self.assertEqual(load_declaration(ROOT / 'robot.yaml', None, 'mujoco').variant, 'ffw_bg2')
+        self.assertEqual(load_declaration(ROOT / 'robot.yaml', None, 'mujoco').variant, 'ffw_sg2')
 
 
 class Selection(unittest.TestCase):
@@ -195,14 +192,19 @@ class Selection(unittest.TestCase):
             env['AIWORKER_PROFILE'] = name
         return mock.patch.dict(os.environ, env, clear=True)
 
-    def test_default_is_ffw_bg2(self):
+    def test_default_is_ffw_sg2(self):  # D1: was test_default_is_ffw_bg2; the SG2 is the default robot now
         with self.with_env(None):
+            self.assertEqual(self.data.limits('arm_l_joint7'), (-1.5804, 1.8201))
+            self.assertEqual(set(self.data.pose('ready').values()), {0.0})
+
+    def test_ffw_bg2_by_environment(self):  # D1: the old default's assertions, now selected by name
+        with self.with_env('ffw_bg2'):
             self.assertEqual(self.data.limits('arm_l_joint7'), (-1.8201, 1.5804))
             self.assertEqual(self.data.pose('pick_ready')['arm_l_joint2'], 0.925)  # the bg2 pose, as before
 
     def test_an_empty_value_is_the_default(self):
         with self.with_env(''):
-            self.assertEqual(self.data.limits('arm_l_joint7'), (-1.8201, 1.5804))
+            self.assertEqual(self.data.limits('arm_l_joint7'), (-1.5804, 1.8201))  # D1: the SG2's
 
     def test_ffw_sg2_by_environment(self):
         with self.with_env('ffw_sg2'):

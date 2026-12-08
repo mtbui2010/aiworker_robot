@@ -67,6 +67,7 @@ help: ## show this list
 	@echo "  make run SIM=<mode> starts two servers: stop both with make terminate-<mode>; it installs what is missing first (AUTO_INSTALL=0 only checks)"
 	@echo "make check [SIM=mujoco|issac] = the one-shot test of that sim (no SIM = mujoco); SIM=issac picks ROS_DISTRO=jazzy by itself"
 	@echo "make <target> [SIM=mujoco|issac] [ROS_DISTRO=humble|jazzy] [ROBOT=...] [SCENE=...] [PORT=...] [ROS_ID=...]"
+	@echo "defaults: SIM=mujoco only with make sim*/SIM=; ROS_DISTRO=humble (the real robot: jazzy); ROBOT=ffw_sg2 (the SG2; ROBOT=ffw_bg2 selects the BG2; SIM=issac keeps the BG2); SG2 and BG2 share ports 8210/9010/8211/9012 and ROS domain 41, never run both"
 	@echo "API port (PORT): real 8210, SIM=mujoco 8211, SIM=issac 8212 (same for humble and jazzy); scene port 9011 humble / 9012 jazzy"
 	@grep -h -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/^([a-zA-Z_-]+):.*## (.*)$$/  \1\t\2/'
 

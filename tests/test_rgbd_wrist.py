@@ -89,7 +89,8 @@ class WristShotOnTheSimLink(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from aiworker_robot.real.__main__ import build, parse_args  # noqa: PLC0415
-        args = parse_args(['--port', '0', '--link', 'mujoco', '--latch-dir', tempfile.mkdtemp(prefix='wrist_latch_')])
+        # D1: the profile is named: the suite's AIWORKER_PROFILE is the BG2's (tests/offline_guard.py), the service is the SG2's
+        args = parse_args(['--port', '0', '--link', 'mujoco', '--profile', 'ffw_sg2', '--latch-dir', tempfile.mkdtemp(prefix='wrist_latch_')])
         cls.api, cls.service = build(args)
         cls.service.start()
         cls.url = 'http://127.0.0.1:%d' % cls.service.port

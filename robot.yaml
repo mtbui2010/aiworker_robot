@@ -5,9 +5,10 @@
 # names its own profile and so gets its own poses. There is no `poses` block here: the poses are declared ONCE, in the profile
 # (the MuJoCo driver reads `declaration.poses`; tests/test_declaration.py checks they are the profile's). Needs a robot_body that
 # fills poses from the profile (robot_body branch ros-all / RB2); an older one loads no pose and the driver refuses to start.
-# variants/<name>.yaml extends this file; ROBOT=<name> picks one. ffw_bg2 is the only supported build.
+# variants/<name>.yaml extends this file; ROBOT=<name> picks one. The default is the SG2 (ffw_sg2); the BG2 (ffw_bg2) is selectable.
+# This file itself holds the BG2 facts (its joints profile below); the SG2 variant overlays them.
 robot: aiworker
-default_variant: ffw_bg2
+default_variant: ffw_sg2
 
 capabilities:
   joints:  # lift, head and both arms (and the finger joints), from the profile

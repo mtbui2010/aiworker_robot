@@ -190,7 +190,7 @@ class RealButtons(unittest.TestCase):
         from aiworker_robot import site
         for real, buttons, groups in ((True, "buttons_real.json", "button_groups_real.json"),
                                       (False, "buttons.json", "button_groups.json")):
-            env = {"AIWORKER_REAL_ROBOT": "1"} if real else {"AIWORKER_PROFILE": "ffw_sg2"}  # the profile alone never means real
+            env = {"AIWORKER_REAL_ROBOT": "1"} if real else {"AIWORKER_PROFILE": "ffw_sg2", "ROBOT": "ffw_bg2"}  # the profile alone never means real; D1: the BG2 sim is named
             with tempfile.TemporaryDirectory() as run_dir:
                 common = site.write_site(run_dir, kind="http", env=env) / "common"
                 self.assertEqual(json.loads((common / "buttons.json").read_text()), self.load(buttons))

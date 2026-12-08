@@ -58,7 +58,8 @@ class SimService(unittest.TestCase):
     def setUpClass(cls):
         from aiworker_robot.real.__main__ import build, parse_args
         cls.latch = Path(tempfile.mkdtemp(prefix='sim_latch_'))
-        args = parse_args(['--port', '0', '--link', 'mujoco', '--latch-dir', str(cls.latch)])
+        # D1: the profile is named: the suite's AIWORKER_PROFILE is the BG2's (tests/offline_guard.py), the service is the SG2's
+        args = parse_args(['--port', '0', '--link', 'mujoco', '--profile', 'ffw_sg2', '--latch-dir', str(cls.latch)])
         cls.api, cls.service = build(args)
         cls.service.start()
         cls.url = 'http://127.0.0.1:%d' % cls.service.port

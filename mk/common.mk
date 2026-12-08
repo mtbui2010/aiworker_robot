@@ -32,7 +32,8 @@ export ROS_DISTRO
 # robot: ROBOT names a variant of the family (variants/<ROBOT>.yaml; robot.yaml is the declaration) and its facts live in
 # profile/<ROBOT>.yaml (PROFILE_DIR is a variable so tests can point it at a made-up folder). A variant without a profile of
 # its own is a skeleton: `make run` refuses it (mk/mujoco.mk declared-robot) and the family's ports come from FAMILY_PROFILE.
-ROBOT       ?= ffw_bg2
+# the default robot is the SG2; the Isaac driver is the BG2's, so SIM=issac keeps the BG2 unless ROBOT is named
+ROBOT       ?= $(if $(filter issac,$(SIM)),ffw_bg2,ffw_sg2)
 PROFILE_DIR ?= profile
 FAMILY_PROFILE = $(PROFILE_DIR)/ffw_bg2.yaml
 PORT_PROFILE = $(or $(wildcard $(PROFILE_DIR)/$(ROBOT).yaml),$(FAMILY_PROFILE))

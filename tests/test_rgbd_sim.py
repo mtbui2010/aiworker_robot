@@ -40,7 +40,7 @@ SURFACE_TOL_M = 0.003
 
 def declaration(backend='mujoco'):
     from robot_body.unified.declaration import load_declaration
-    return load_declaration(ROOT / 'robot.yaml', backend=backend)
+    return load_declaration(ROOT / 'robot.yaml', 'ffw_bg2', backend=backend)  # D1: the BG2 is named, the default is the SG2 now
 
 
 def make_driver(**options):

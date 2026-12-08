@@ -20,6 +20,10 @@ import tempfile
 DEAD_URL = 'http://127.0.0.1:1'  # nothing listens on port 1
 # every variable that tells the skills or robot_agent where a service is
 SERVICE_ENV = {'AIWORKER_SCENE_URL': DEAD_URL, 'OLLAMA_URL': DEAD_URL}
+# D1: the SG2 is the default robot of the repo, and most tests were written when the default was the BG2: they run as the BG2
+# by naming it (ROBOT for the Makefile, run_scene.sh and site.py; AIWORKER_PROFILE for the skills). tests/test_sg2_default.py
+# removes both to test the defaults themselves.
+LEGACY_ROBOT_ENV = {'ROBOT': 'ffw_bg2', 'AIWORKER_PROFILE': 'ffw_bg2'}
 LOOPBACK_NAMES = ('', 'localhost', '0.0.0.0', '::', '::1')
 
 _own_ports = set()  # TCP ports bound by this process
@@ -65,6 +69,7 @@ def guarded_connect_ex(sock, address):
 def install():
     """Redirect the service variables and guard the sockets of this process."""
     os.environ.update(SERVICE_ENV)  # overrides the shell: a value there may name a live sim
+    os.environ.update(LEGACY_ROBOT_ENV)  # D1: the older tests were written for the BG2; the SG2 default has its own tests
     latch_folder = tempfile.mkdtemp(prefix='aiworker_test_latch_')  # inherited by the servers the tests start
     os.environ['ROBOT_LATCH_DIR'] = latch_folder
     atexit.register(shutil.rmtree, latch_folder, ignore_errors=True)

@@ -30,7 +30,8 @@ def running_variants():
     from robot_body.unified.declaration import load_declaration
     found = [load_declaration(ROOT / 'robot.yaml', path.stem, 'mujoco')
              for path in sorted((ROOT / 'variants').glob('*.yaml'))]
-    return [declaration for declaration in found if declaration.status == 'supported']
+    # D1: the SG2 is supported too now, but its scenes are in sim/scenes/sg2/ (tests/test_sg2_scene.py); these are the BG2's scenes
+    return [declaration for declaration in found if declaration.status == 'supported' and declaration.variant != 'ffw_sg2']
 
 
 @unittest.skipUnless(READY, 'needs mujoco, robot_body and sim/scripts/fetch_models.sh to have run')

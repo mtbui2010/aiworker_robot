@@ -1,6 +1,6 @@
 """The robot facts the motion skills use, read from profile/<name>.yaml (nothing is repeated in code).
 
-The profile is ffw_bg2 unless the environment variable AIWORKER_PROFILE names another one (ffw_sg2 for the real robot).
+The profile is ffw_sg2 (the default robot) unless the environment variable AIWORKER_PROFILE names another one (ffw_bg2).
 
 Joint limits, home and named poses come from the robot_body section; gripper and head facts from
 `hardware_facts`. A fact that is missing or null makes the skill refuse; it is never guessed.
@@ -10,13 +10,13 @@ import os
 
 from ._common import SkillError
 
-DEFAULT_PROFILE = 'ffw_bg2'  # what every sim run uses
-PROFILE_ENV = 'AIWORKER_PROFILE'  # names another file of profile/ (ffw_sg2 for the real robot)
+DEFAULT_PROFILE = 'ffw_sg2'  # the default robot of this repo
+PROFILE_ENV = 'AIWORKER_PROFILE'  # names another file of profile/ (ffw_bg2 for the BG2 sim)
 HOME_POSE = 'home'  # the pose made of every joint's `home` fact
 
 
 def profile_name():
-    """The selected profile: AIWORKER_PROFILE when set and not empty, else ffw_bg2."""
+    """The selected profile: AIWORKER_PROFILE when set and not empty, else ffw_sg2."""
     return os.environ.get(PROFILE_ENV, '').strip() or DEFAULT_PROFILE
 
 

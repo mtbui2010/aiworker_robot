@@ -40,7 +40,8 @@ The grippers are driven with the profile's finger angles, which are the URDF lim
 - the dashboard of a NEW run folder starts from `configs/buttons_real.json` / `button_groups_real.json` (`site.py`).
 
 Without it the sim's skill table, manifest and buttons are exactly what they were (five existing test modules pin the skill set).
-`AIWORKER_PROFILE=ffw_sg2` (selects the robot's facts in `skills/_robot_data.py`) is a separate variable and never means "real robot".
+`AIWORKER_PROFILE=ffw_sg2` (selects the robot's facts in `skills/_robot_data.py`; since job D1 `ffw_sg2` is also the default when it is not set, and the BG2 sim gets `AIWORKER_PROFILE=ffw_bg2` from `run_scene.sh`) is a separate variable and never means "real robot".
+The SG2 is the default robot of the repo (`ROBOT=ffw_bg2` selects the BG2); ports, domains and how to start each robot: `docs/commands.md` "The two robots".
 `robot_agent`'s `check_manifest` reads `manifest.yaml` only, so it does not see the real part; `tests/test_real_skills.py` does.
 
 ## Profile, limits and kinematics

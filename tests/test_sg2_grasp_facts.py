@@ -33,7 +33,7 @@ def facts_of(profile):
 @needs_body
 class OwnFactsReplaceTheDefaults(unittest.TestCase):
     def test_the_bg2_has_none_so_its_facts_are_the_file_as_it_was(self):
-        data = facts_of(None)
+        data = facts_of('ffw_bg2')  # D1: named, a variable that is not set means the SG2 now
         self.assertEqual(data['tool_down_deg'], [180.0, 0.0, 0.0])  # the tool frame the code always assumed
         self.assertIsNone(data['grip_centre_in_tool_m'])  # the BG2's rule: a horizontal shift of pad_offset_m
         self.assertEqual(data['stance']['pose'], 'pick_ready')

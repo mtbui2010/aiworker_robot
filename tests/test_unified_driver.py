@@ -28,7 +28,7 @@ except ImportError:  # system python has no mujoco: the tests skip
 
 def declaration():
     from robot_body.unified.declaration import load_declaration
-    return load_declaration(ROOT / 'robot.yaml', backend='mujoco')
+    return load_declaration(ROOT / 'robot.yaml', 'ffw_bg2', backend='mujoco')  # D1: the BG2 is named, the default is the SG2 now
 
 
 def make_driver(**options):
