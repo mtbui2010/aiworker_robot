@@ -1,0 +1,62 @@
+# MAP: SG2 on one profile, one service, two backends (sim MuJoCo, real ROS)
+
+## Goal and how it is checked
+- ONE RobotProfile per robot (robot_body format) read by sim and real; `make new-robot` writes one too.
+- ONE motion service (`aiworker_robot/real/`, HTTP, Arm, step clip, limits): `--link mujoco` (new MujocoLink) or `--link ros2`.
+  Buttons and skills behave the same on both; only the link differs.
+- SG2 is the default robot of this repo; `ROBOT=ffw_bg2` still works.
+- Dashboard connections: the same data file for both sites, same topics and decoders, only the backend differs. Locations: real `sg2_yujin`,
+  sim `sg2_sim`. Config has a common part and a site part (like robot_agent).
+- Every SG2 button and skill (motion, grip, init, pick_ready, find, pick, place) runs green on the SG2 sim BEFORE anything goes to the real robot.
+- Check: the suites of robot_body, aiworker_robot, kcare_robot, mir_robot (baselines below) + a per-button table on sim + screenshots.
+
+## Cover table (9 items)
+| # | Item | State |
+|---|---|---|
+| 1 | Scope | answered: robot_body (profile schema, new-robot template), aiworker_robot (profile, service, sim, connections, buttons). kcare_robot and mir_robot only checked, not edited |
+| 2 | Variants | answered: SG2 default, BG2 selectable; sim = MuJoCo, base welded; Isaac out of scope; real untouched in this round |
+| 3 | User input | default: buttons and skills as today plus restored init, pick_ready, grip, ready; Vietnamese/English dashboard unchanged |
+| 4 | Behaviour | default: unsupported is said (R5); go-to moves run as several clipped steps (a partial move is "in progress", not an error); over limit is rejected |
+| 5 | Data and config | answered: one profile file per robot; one `site_connections.yaml` (backend field); common + site layers; sim publishes the real topic names |
+| 6 | Reference | robot_agent config layers (common/locations), robot_body RobotProfile, the real service (RosLink, FakeLink, Ros2Link) |
+| 7 | Done is | all buttons and skills of the SG2 green on sim, both env suites at baseline or better, 4 repos green, per-button table, 3 real dashboard screenshots |
+| 8 | Resources | answered: containers aiworker_humble/jazzy (install allowed, restart aiworker_jazzy allowed), GPU render allowed, small downloads allowed |
+| 9 | Permissions | answered: edit old tests (listed in the report), robot_body merges itself when the 4 repos are green, aiworker_robot merge asks, no push, NO real robot |
+
+## Decisions (2026-12-08)
+- One service, two links. Old tests may be edited and are listed. SG2 default. Same connection content, different location names.
+- Scene skills (find, pick, place) in sim: the service gets scene routes backed by the sim world; on the real backend they say `unsupported` (no camera or scene there yet).
+- Gripper angles from the URDF finger limits, poses (`ready`, `pick_ready`) found by kinematics on the SG2 model, all `assumed` with "not measured on the robot".
+  `allow_assumed_limits` stays false on real until the owner sets it or measures.
+- robot_body changes are ADDITIVE (no key rejection, no breaking change for kcare/mir).
+
+## Facts from the survey
+- Profile today: three dialects. robot_body RobotProfile holds joints, poses, cameras, contract, ports, capabilities. aiworker adds `hardware_facts`
+  and `kinematics.tool_link` (profile/ffw_sg2.yaml:508, :694), which robot_body silently drops; `aiworker_robot/profile.py` reads the same file a second time.
+  `make new-robot` writes no profile. Pinning tests: aiworker tests/test_declaration.py:37,46,68,109; tests/test_sg2_profile.py:61-197; tests/test_real_run.py;
+  robot_body tests/newrobot/test_new_robot.py:169; kcare tests/test_declaration.py:61-118 (do not break).
+- Link: `RosLink` (real/link.py) = open, close, now, connected, sample, send_trajectory(controller, joints, points)->Goal, cancel_all. FakeLink and Ros2Link implement it.
+  The sim does NOT use it today (it uses robot_body's RobotAPI + MotionProvider, scene_server.py, mujoco_driver.py).
+- SG2 MJCF loads in mujoco 3.17 (nq 38, nu 25): 6 wheel joints, lift, head x2, arms 7+7, 4 fingers per gripper with mimic, position servos, NO cameras (scene_loader adds them).
+- Sim ROS today: only Image on /aiworker/<cam>/image_raw (camera_publisher.py). Real: CompressedImage on /zed/..., /camera_left/..., /camera_right/... and /joint_states, /odom, /scan.
+- Buttons: 41 sim, 36 real (6 removed on the real set: init, pick ready, 4 grip).
+- Baselines on aiworker main 04e0b0d: sym 1216 tests / 15 PIL errors; sim 1215 tests / 6 errors; 0 failures.
+
+## Jobs
+| id | kind | blocked by | what |
+|---|---|---|---|
+| P1 | code (robot_body) | - | RobotProfile: optional `tool` (kinematics) and `hardware_facts` fields, additive; new-robot template writes `profile/<name>.yaml`; docs, CHANGELOG, tests |
+| P2 | code (aiworker) | P1 | move SG2 and BG2 hardware_facts and tool into the new fields; one reader; one file per robot; drop the duplicated variant data; list edited old tests |
+| S1 | code (aiworker) | - | MujocoLink (RosLink on MuJoCo), SG2 scene (cameras added, base welded, ready pose), `--link mujoco`, scene routes (scene, rgbd, camera) on the service for sim, `unsupported` on real |
+| C1 | code (aiworker) | - | `configs/site_connections.yaml` (backend field) + writer, common/site layers, tests that the sim and real sites are equal except names and backend |
+| C2 | code (aiworker) | S1, C1 | sim publishes the real topic names: CompressedImage cameras, /joint_states, /odom, /scan, in the container |
+| B1 | code (aiworker) | S1, P2 | go-to as several clipped steps; poses and finger angles from URDF/kinematics; restore init, pick_ready, grip, ready buttons; per-button table on the SG2 sim |
+| B2 | code (aiworker) | B1 | find/pick/place on the SG2 sim scene; scene buttons for SG2 |
+| D1 | code | P2, B1 | SG2 default, docs, README, make targets, CHANGELOG |
+| V1 | check | all | suites of 4 repos, `verifier`, `reviewer`, screenshots, report, merge question |
+
+## Not in scope
+Real robot (192.168.6.2), Isaac, the swerve base, RustDesk, leader teleop, push.
+
+## Results and what is not checked
+(filled by each job when it finishes)
