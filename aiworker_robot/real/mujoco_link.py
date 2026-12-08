@@ -12,13 +12,15 @@ How a goal ends, as the Link contract (link.py) says and FakeLink does:
   rejected   the controller does not own one of the joints, like a joint_trajectory_controller refusing the goal.
 A trajectory that cannot even be sent (link not open, unknown controller, bad times) is a LinkError, like Ros2Link.
 The fingers are driven only when the profile states the open and closed angles (profile.grippers); else `unsupported`.
+The base (BaseLink) is a kinematic body: each tick moves it by the velocity command and the scene stops it (mujoco_base.py).
 Needs mujoco and the robot model: import it for a sim link only (python -m aiworker_robot.real --link mujoco).
 """
 import logging
 import threading
 import time
 
-from .link import ABORTED, CANCELED, REJECTED, SUCCEEDED, Goal, GoalOutcome, LinkError, RosLink, Sample
+from .link import ABORTED, CANCELED, REJECTED, SUCCEEDED, Goal, GoalOutcome, LinkError, RosLink, Sample, check_velocity
+from .mujoco_base import KinematicBase
 from .mujoco_world import DEFAULT_SCENE, MujocoWorld
 from .ros2_link import goal_fields
 
@@ -79,7 +81,7 @@ class _MujocoGoal(Goal):
 class MujocoLink(RosLink):
     """`profile` is the RealProfile (the joints, the controllers, the fingers' map, the ready pose)."""
 
-    def __init__(self, profile, scene=DEFAULT_SCENE):
+    def __init__(self, profile, scene=DEFAULT_SCENE, odom_noise=0.0, seed=None):
         self.profile = profile
         self.world = MujocoWorld(scene, profile.poses.get('ready', {}))
         self._indices = self._find_joints()  # {joint: (qpos address, actuator)}
@@ -90,6 +92,10 @@ class MujocoLink(RosLink):
         self._guard = threading.Lock()  # open and close, one at a time
         self._thread, self._stop, self._error = None, threading.Event(), ''
         self._fed = threading.Event()  # the first state has been published
+        # the base: only a profile that states where its lidars sit has one; odom_noise = relative error of every odometry step
+        tick_s = self._steps * self.world.model.opt.timestep  # sim seconds one tick advances
+        self._base = KinematicBase(self.world.model, self.world.data, profile.lidars, tick_s, odom_noise, seed) \
+            if profile.lidars else None
 
     def _find_joints(self):
         """{joint: (qpos address, actuator index, dof address)} of every profile joint; LinkError for one the model lacks."""
@@ -128,6 +134,7 @@ class MujocoLink(RosLink):
         if thread is None:
             return
         self.cancel_all()
+        self.stop_base()
         self._stop.set()
         thread.join(STOP_WAIT_S)
         self.world.close()
@@ -144,6 +151,44 @@ class MujocoLink(RosLink):
 
     def sim_world(self):
         return self.world
+
+    # ----- BaseLink: a velocity with a duration, the odometry, the lidar -----
+    def has_base(self):
+        return self._base is not None
+
+    def send_base_velocity(self, vx, vy, wz, duration_s):
+        if self._base is None:
+            raise LinkError('this profile states no lidar mounts, so the sim has no base')
+        if not self.connected():
+            raise LinkError('the MuJoCo link is not open')
+        check_velocity(vx, vy, wz, duration_s)
+        with self.world.lock:
+            self._base.command(vx, vy, wz, self.now() + duration_s)
+
+    def stop_base(self):
+        if self._base is not None:
+            with self.world.lock:
+                self._base.stop()
+
+    def base_pose(self):
+        """The BaseState of the odometry; its stamp is the physics thread's last tick (a stuck thread makes it age)."""
+        return self._base_state(truth=False)
+
+    def true_base_pose(self):
+        """Where the body really is (the odometry may carry noise); for tests and for a scorer, never for the robot."""
+        return self._base_state(truth=True)
+
+    def _base_state(self, truth):
+        if self._base is None:
+            raise LinkError('this link has no base')
+        with self.world.lock:
+            return self._base.state(self._sample.stamp if self._sample else self.now(), truth)
+
+    def scan(self):
+        if self._base is None:
+            raise LinkError('this link has no lidar')
+        with self.world.lock:
+            return self._base.scan(self._sample.stamp if self._sample else self.now())
 
     def send_trajectory(self, controller, joints, points):
         if not self.connected():
@@ -214,6 +259,8 @@ class MujocoLink(RosLink):
                 self._follow(goal, data.time - goal.started_at)
             for name, target in self._hold.items():
                 data.ctrl[self._indices[name][1]] = target
+            if self._base is not None:
+                self._base.tick(self.now())  # the base moves before the physics step, so the step sees its new pose
             self.world.step(self._steps)
             self._sample = Sample(self._measured(), self.now())
         self._fed.set()

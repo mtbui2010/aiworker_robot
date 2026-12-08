@@ -52,10 +52,11 @@ class RealServiceTest(unittest.TestCase):
     config = {}  # SafetyConfig fields a test class changes
     kinematics = None  # an ArmKinematics, or None (no tool pose, no straight line)
     latch_dir = None  # a folder for the saved e-stop latch, or None (no file)
+    base = False  # True: the FakeLink has a mobile base (a point that follows base commands) and a lidar
 
     def setUp(self):
         self.profile = real_profile()
-        self.link = FakeLink(self.profile.joint_names())
+        self.link = FakeLink(self.profile.joint_names(), base=self.base)
         old = os.environ.get('AIWORKER_SCENE_URL')
         self.addCleanup(lambda: os.environ.pop('AIWORKER_SCENE_URL', None) if old is None
                         else os.environ.__setitem__('AIWORKER_SCENE_URL', old))
