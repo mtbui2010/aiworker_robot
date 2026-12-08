@@ -477,3 +477,11 @@ a trajectory on `head_controller`/`lift_controller`/`arm_r_controller` (only `ar
   QoS match with the publishers (reliable assumed). The Map tab of the real location still shows the sim's picture.
 - The `ssh_sg2` alias and `run_robot` are the owner's private shell setup, read from saved copies: this repo never runs `ssh` or touches the robot PC.
 - The remote E-STOP is broken at the time of writing and the robot has torque off: do not command it.
+
+## Leader follow on the sim (job TS1)
+The dashboard's Leader follow card (robot_teleop's `leader_follow` node: the follower arms copy the leader arms while a pedal, a spoken "go" or Start says go) was run end to end on the SG2 sim, never on the robot.
+- `configs/tasks.py` TELEOP lists `leader_follow` ('Leader follow') after `leader`; robot_agent turns that into `/teleop/leader_follow/...` routes (mode, enable, disable, realign) and the card.
+- How: start the SG2 sim in `aiworker_jazzy` (`sim/scripts/run_scene.sh start` with `ROBOT=ffw_sg2`, free ports, ROS domain 41 on loopback; never 8210 / 9010), then in robot_teleop inside the container `python3 -m tools.sim_follow --list` shows the scenarios.
+  The node's command topics `/arm_l_controller/joint_trajectory` and `/arm_r_controller/joint_trajectory` are the ones the sim's bridge listens on (`tests/test_teleop_follow_entry.py` compares robot_teleop's profile with robot_body's contract). The real robot's names stay UNVERIFIED.
+- Numbers, stop paths and findings (the sim's follower lags 0.4 to 0.8 s behind the command, disarm does not stop the follow, host load can trigger the 0.2 s stale stop): robot_teleop `docs/follow_sim.md`.
+- Not run: the real pedal and microphone, the real controllers, the robot.

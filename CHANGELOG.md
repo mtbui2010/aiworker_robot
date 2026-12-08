@@ -1,5 +1,10 @@
 # Changelog
 
+## sg2-ts1: the Leader follow function on the dashboard, tried on the SG2 sim (job TS1)
+- `configs/tasks.py`: TELEOP lists `leader_follow` ('Leader follow') after `leader`. New `tests/test_teleop_follow_entry.py` (the list, robot_agent's reading of it, the name robot_teleop publishes, the follow command topics against the sim's contract).
+- `docs/real_robot.md` "Leader follow on the sim". Measured numbers are in robot_teleop `docs/follow_sim.md`.
+- Old test NOT edited: `tests/test_teleop_entry.py` still asserts the group has only `leader`, so 2 of its tests now fail; the proposed change is waiting for the owner's approval.
+
 ## sg2-nv1: Nav2 + AMCL on the saved map in the SG2 sim (job NV1), the base service stays the one writer
 - Installed in `aiworker_jazzy` (12 Nav2 packages by name, NOT nav2-bringup): 55 new packages, 45.7 MB download, about 256 MB on the container's disk; listed in `sim/docker/ros/jazzy.apt` (and `humble.apt`, not run).
 - New `sim/scripts/run_nav.sh start|stop|status|goal X Y YAW|check reach|stop|obstacle ...`: the sim's isolated ROS environment first (as `run_slam.sh`), the package/topic checks, no other `/cmd_vel` writer, then
