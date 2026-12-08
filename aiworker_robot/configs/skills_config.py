@@ -2,6 +2,7 @@
 
 The motion skills and find / pick / place need the scene server started with MOTION=1 (docs/motion_skills.md).
 """
+from .real_pack import REAL_SKILL_CONFIGS, real_mode
 
 SKILL_CONFIGS = {
     'scene_info': ('aiworker_robot.skills.scene', 'scene_info'),  # read the scene server's /scene
@@ -22,3 +23,7 @@ SKILL_CONFIGS = {
     'place': ('aiworker_robot.skills.pick', 'place'),
     'grasp_succeed': ('aiworker_robot.skills.pick', 'grasp_succeed'),
 }
+# the safety skills of the REAL robot service (docs/real_robot.md) are listed only with AIWORKER_REAL=1: the sim's
+# scene server has no routes for them, so the sim's table stays what it was
+if real_mode():
+    SKILL_CONFIGS.update(REAL_SKILL_CONFIGS)
