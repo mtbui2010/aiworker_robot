@@ -1,7 +1,7 @@
 """The SG2 has ONE button set, for the real robot and for the SG2 in the sim (buttons_real.json, button_groups_real.json).
 
 It is the BG2 sim's motion buttons with the same sizes (the skills split a long move into clipped steps now) plus the
-Safety group; the scene tasks (find, pick, place) are not in it. The BG2 sim keeps buttons.json as it was.
+Safety group; the scene tasks (find, pick, place) are not in it (the SG2 sim folder adds them, job B2). The BG2 sim keeps buttons.json as it was.
 """
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json

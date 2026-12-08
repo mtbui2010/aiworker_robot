@@ -1,5 +1,26 @@
 # Changelog
 
+## sg2-b2: find, pick and place on the SG2 sim, through the one motion service
+- `find` looks down itself (head tilt 35 deg) and gives each item's base-frame pose from the HEAD camera's RGB-D shot (`GET /rgbd`; the real robot
+  has depth only at the wrists, so a wrist camera is the way there). `pick` and `place` move only through the service (Arm, 0.1 rad / 0.02 m
+  clip, limits, straight lines by the URDF kinematics). Measured numbers: `docs/sg2_buttons.md` ("The scene tasks on the SG2 sim").
+- Defect found and fixed: the MJCF torso sat 25.4 mm off the URDF in x, so every pose the service computed missed by that much;
+  `sim/scripts/scene_loader.py` aligns it (`tests/test_sg2_scene_urdf.py`: links 1, 4 and 7 within 2 mm of the URDF at every named pose).
+- `profile/ffw_sg2.yaml`: pose `grasp_ready` and `hardware_facts.grasp` (tool frame down angles, pad centre in the tool frame, pitches, stance,
+  per-object grasp depth), all `assumed`, "not measured on the robot". `skills/_grasp.py` overlays them on `configs/grasp.json` (BG2 defaults
+  unchanged: `tool_down_deg` [180,0,0], `grip_centre_in_tool_m` null); `skills/pick.py` uses `_grasp.tool_point`/`grip_rise`.
+- `site.py`: the `sg2_sim` folder gets the BG2 sim's three task buttons (`find_cube`, `pick_cube`, `place_left`) and the `Task` group exactly;
+  `sg2_yujin` (real) is unchanged. `skills/scene.py`: a 501 from the service is `unsupported`, so the real service refuses find, pick and place
+  clearly and no trajectory is sent. `sim/scripts/run_scene.sh`: the SG2 sim's API gets `AIWORKER_PROFILE=ffw_sg2` (the BG2's command is unchanged).
+- New tests: `test_sg2_scene_urdf`, `test_sg2_grasp_facts`, `test_sg2_task_buttons`, `test_sg2_sim_profile_env`, `test_sg2_pick_place` (the world: find
+  within 3 cm, pick lifts more than 5 cm, place within 4 cm, Stop / disarm / e-stop in the middle end cleanly, a missing item, the block's limits);
+  helpers `tests/sg2_vision.py`, `tests/sg2_tasks_table.py`.
+- Old tests edited (a new pose is pinned): `test_one_profile.py::test_the_poses_exist_inside_the_limits`, `test_sg2_profile.py::
+  test_ready_is_all_zero_and_the_found_poses_are_flagged_assumed` (the pose set now includes `grasp_ready`), `test_sg2_buttons.py::
+  test_the_sg2_in_the_sim_gets_the_sg2_set_and_the_scene_tasks` (the sim folder now also has the task buttons).
+- Not done: the 0.6 kg block is not lifted in the sim (see the doc); the block at its spawn place (x 0.82 m) is out of the left arm's reach; nothing
+  was run on the robot, and every grasp number is the sim's.
+
 ## sg2-c2: the SG2 sim publishes the robot's ROS topics (robot_body rule R14), isolated from the real robot
 - `profile/ffw_sg2.yaml`: a `cameras` section (head_cam, wrist_l_cam, wrist_r_cam: the colour topics read from the robot on 2026-12-08, size 640x480
   `assumed`, "not measured") and the `contract` keys of robot_body's simros (`joint_states_hz`, `odom_topic/_hz`, `scan_topic/_hz`, `camera_hz`,
