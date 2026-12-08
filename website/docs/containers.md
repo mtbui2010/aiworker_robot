@@ -35,7 +35,7 @@ make install SIM=mujoco            container first -> mujoco_venv (+ aiworker_ve
 make run SIM=mujoco                scene server + API in the container, motion on
 make run SIM=issac                 the same two servers, live, on Isaac Lab (port 8212)
 make check SIM=issac               installs what is missing, then the one-shot Isaac view
-make run                           refused: no real-robot launcher yet (port 8210)
+make run                           the real robot FFW-SG2: motion service 9010 + API 8210 (docs/real_robot.md)
 ```
 
 `make install USE_CURRENT=1` (or `PYTHON=<path>`) installs into a python you already have, with no container. A container made with another configuration is refused until `make install RECREATE=1`. The tests of the declaration are dry runs: `tests/test_container.py`.

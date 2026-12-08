@@ -30,12 +30,7 @@ What it does, in order (`docs/commands.md`):
 `make run` ends with `RUNNING` or `FAILED` (`docs/commands.md`, "The last line of `make run`"). `RUNNING` is printed only after the API's `/skills` and the scene server's `/health` answer. The whole output is kept in `run/last-run-mujoco.log`. `RUN_VERDICT=0` switches this off. No sample line is shown here because no run was made.
 
 !!! danger "`make run` without `SIM` means the real robot"
-    It is refused. This repo has no real-robot launcher yet. `ROS_DISTRO` alone does not start a sim. Output of the dry run `make -n run` on 2026-12-03 (paths shortened):
-
-    ```
-    Makefile:36: the real robot's API port will be 8210 (robot_body ports, slot 1, every distro)
-    robot_body/mk/robot.mk:57: *** real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=<mujoco|issac> or make sim.  Stop.
-    ```
+    It starts the real motion service (port 9010, DISARMED) and the API (8210) in the container `aiworker_jazzy`, for the FFW-SG2 over rmw_zenoh. It moves nothing by itself, but read `docs/real_robot.md` first (network, one controller at a time, what is not verified). `ROS_DISTRO` alone does not start a sim.
 
 `make sim` is the short form of `make run SIM=mujoco`; `make sim-status` and `make sim-logs` go with it.
 
@@ -54,7 +49,7 @@ Read it: the scene is `workbench_pick_place` by default (`SCENE=` changes it), t
 
 | What | Port | Where it comes from |
 |---|---|---|
-| real robot API | 8210 | refused for now |
+| real robot API | 8210 | robot_body ports; the real motion service behind it is 9010 (`docs/real_robot.md`) |
 | sim API, `SIM=mujoco` | 8211 | both humble and jazzy |
 | `SIM=issac` | 8212 reserved | the Isaac view has no API and listens on nothing |
 | scene server | 9011 humble, 9012 jazzy | `sim/docker/ros/<distro>.env` |

@@ -1,6 +1,6 @@
 # The API for robot_agent
 
-`make run SIM=mujoco` starts two servers in the container (`docs/api.md`): the MuJoCo **scene server** on `SCENE_PORT` (9011 humble, 9012 jazzy) and the **robot_agent API** on `PORT` (8211). The dashboard (robotapp) talks to the API; the scene server renders the cameras, answers `/scene` and moves the simulated robot. The real robot would use 8210; there is no launcher for it. Not run here (2026-12-03).
+`make run SIM=mujoco` starts two servers in the container (`docs/api.md`): the MuJoCo **scene server** on `SCENE_PORT` (9011 humble, 9012 jazzy) and the **robot_agent API** on `PORT` (8211). The dashboard (robotapp) talks to the API; the scene server renders the cameras, answers `/scene` and moves the simulated robot. The real robot uses 8210 (`make run` without `SIM`, `docs/real_robot.md`; not run against a robot). The sim part was not run here (2026-12-03).
 
 !!! note "Newer than GitHub"
     The motion skills, `find`, `pick`, `place`, `grasp_succeed` and the buttons are not yet on GitHub.

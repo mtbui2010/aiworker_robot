@@ -29,7 +29,7 @@ make install SIM=mujoco                           container first -> mujoco_venv
 make install [SIM=...] USE_CURRENT=1 [FORCE=1]    NO container: into the python active now (also PYTHON=<path>)
 make run SIM=mujoco                               scene server (mujoco_venv, SCENE_PORT) + API (aiworker_venv, PORT) in the container
 make check SIM=issac                                ensure-issac first (container, aiworker_venv, issac_venv: installed only when missing or import isaaclab fails; AUTO_INSTALL=0 only checks), then the view
-make run                                          refused: aiworker has no real-robot launcher yet (its API port will be 8210)
+make run                                          the REAL robot (docs/real_robot.md): motion service 9010 + API 8210 in aiworker_jazzy; installs nothing
 ```
 
 `make check-deps [SIM=...]` checks the venvs without installing. A container made with another configuration is
