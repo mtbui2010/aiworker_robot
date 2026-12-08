@@ -111,6 +111,17 @@ class RealButtonsTest(unittest.TestCase):
         config = self.api.config
         return config.step_m if self.profile.joints[joint].kind == 'prismatic' else config.step_rad
 
+    def assert_every_command_inside_the_clip(self, before, message=''):
+        """Every command a button sent to the link moved each joint by at most one clipped step from where it stood.
+
+        A button may send many commands now (the skills split a long move); the service's clip holds for each of them."""
+        where = dict(before)
+        for goal in self.link.sent:
+            for point in goal.points:
+                for joint, value in point.positions.items():
+                    self.assertLessEqual(abs(value - where[joint]), self.limit_of_step(joint) + 1e-9, (joint, message))
+            where.update(goal.points[-1].positions)
+
     def press(self, button):
         """Press a button: (isdone, [step result]) of its plan."""
         return run_plan(self.registry, button['plan'])

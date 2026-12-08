@@ -117,8 +117,9 @@ def connections_for(env=os.environ, scene_port=DEFAULT_SCENE_PORT, host='127.0.0
 
 
 def seed_real_buttons(run_dir):
-    """The real robot's dashboard starts from its own buttons (the sim's motion buttons plus the safety group, no scene tasks).
-    Written only where the shared writer would write the sim's: a file already there holds the user's edits."""
+    """The SG2's dashboard starts from its ONE button set, for the real robot and for the SG2 sim (buttons_real.json: the BG2
+    sim's motion buttons in the same sizes plus the safety group, no scene tasks).
+    Written only where the shared writer would write the BG2 sim's: a file already there holds the user's edits."""
     common = Path(run_dir) / 'configs' / 'common'
     common.mkdir(parents=True, exist_ok=True)
     for name in shared.BUTTON_FILES:
@@ -130,7 +131,7 @@ def seed_real_buttons(run_dir):
 def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None, env=os.environ):
     """Write <run_dir>/configs/...; return the config dir to hand to robot_agent."""
     name = site_name(env)
-    if is_real_robot(env):  # before the shared writer, which only adds the sim's buttons where none are
+    if name != SITE:  # the SG2, real or sim: before the shared writer, which only adds the BG2 sim's buttons where none are
         seed_real_buttons(run_dir)
     # the connections are made anew; the shared writer keeps what the user added in the dashboard. `own` = every name of the SG2
     # data file, so an entry of another kind (a state topic after a switch to http) is dropped and never left over
