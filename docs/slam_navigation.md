@@ -71,6 +71,98 @@ file with ROBOTIS's yaml was.
 a longer or larger map; the real lidars' blind sectors and noise; loop closure as a distinct event (the log was not read for it: the map is closed and within 6 cm, but the cause was not isolated);
 `make run SIM=mujoco ROBOT=ffw_sg2 SCENE=mapping_room` (the run above used `run_scene.sh` through `docker exec`, ports 8239/9039); the Map tab picture was seen by one headless Chrome on the owner's dashboard at :3007.
 
+## Navigation in the sim (job NV1, 2026-12-08): Nav2 + AMCL on the saved map, the base service stays the one writer
+
+Sim only, like the section above: `run_nav.sh` and the bridge refuse any environment that is not the sim's own domain 41 on loopback with no Zenoh, the bridge and the goal sender
+refuse the real robot's service ports (8210, 9010) and any other host. Nothing was run on the robot, and Nav2 is not started on it (checklist 6 below stays as it was).
+
+| Piece | Where |
+|---|---|
+| Nav2 nodes with ROBOTIS's `navigation_mppi.yaml` (omni MPPI, AMCL OmniMotionModel, SmacPlannerHybrid, costmaps on `/scan`); the changes are listed in its header | `sim/config/nav/navigation_mppi.yaml` |
+| The launch file: map_server + AMCL, planner, MPPI controller, smoother, behaviors, bt_navigator; `use_sim_time` false; the controller and the behaviors write `nav_cmd_vel`, NOT `cmd_vel` | `sim/config/nav/navigation_launch.py` |
+| `run_nav.sh start\|stop\|status\|goal X Y YAW\|check reach\|stop\|obstacle X Y YAW`: isolated env, package and topic checks, the one-writer check, the launch file, the bridge | `sim/scripts/run_nav.sh` |
+| The bridge: listens to `/nav_cmd_vel` and sends each Twist as short `POST /base/move` steps; clips to the service's caps and reports every cut; refuses when disarmed; halts on Stop, disarm, e-stop, a cancelled move or a busy base, and then cancels Nav2's goals | `aiworker_robot/nav/cmd_bridge.py` |
+| The goal sender: `python -m aiworker_robot.nav.goal X Y YAW [--degrees]` (NavigateToPose, rclpy): one JSON line with Nav2's status, the pose in the map frame, the error, `reached` within 0.15 m and 0.2 rad | `aiworker_robot/nav/goal.py` |
+| The measured runs: reach, Stop or disarm in the middle, an obstacle (arms the service for the run, disarms at the end) | `aiworker_robot/nav/nav_check.py` |
+| The Map tab's goal skill `navigate_to(x, y, rz)` (runs the goal sender as a child, Stop interrupts it); sim only, in no manifest | `aiworker_robot/skills/navigate.py`, `configs/nav_pack.py` |
+| The room with one extra box on the way (the saved map does not know it): `obstacle_box` at (1.4, -1.1), 0.3 m | `sim/scenes/sg2/mapping_room_box.xml` |
+
+**One writer, as built.** Nobody publishes `/cmd_vel` (`run_nav.sh status` reads `ros2 topic info /cmd_vel`: 0 publishers, and the topics of every Nav2 node). Nav2 publishes `/nav_cmd_vel`; the bridge is its only
+listener and the base service's `POST /base/move` is the only thing that moves the base. So the service's rules hold for Nav2 too: it needs Arm (the bridge never arms: you do, `POST /arm`), the caps 0.1 m/s and 0.2 rad/s,
+the 0.3 s command watchdog (a step is 0.25 s long; a Twist older than 0.5 s is no command, so a goal that ends, is cancelled or whose Nav2 dies leaves the base standing within one step), the lidar stop at 0.4 m, and Stop,
+disarm and the e-stop. After a halt the bridge sends nothing until Nav2 has been quiet for 1 s (its goal was cancelled) and the service is armed.
+
+**Commands** (the checkout is `/workdir/aiworker_robot` in the container `aiworker_jazzy`; from the host with `docker exec -w /workdir/aiworker_robot ...`; ports 8241/9041 were free here, never 8210/9010; the saved map must exist: `sim/maps/mapping_room.yaml`).
+```
+# 1  the sim with ROS on: the room, the service on 9041 (add -e PORT=8241 -e API=1 for the dashboard's API on 8241)
+docker exec -w /workdir/aiworker_robot -e SCENE=mapping_room -e ROBOT=ffw_sg2 -e PORT=9041 -e SCENE_PORT=9041 -e API=0 -e ROS_DISTRO=jazzy aiworker_jazzy bash sim/scripts/run_scene.sh start
+# 2  Nav2 + AMCL on the saved map (start pose 0 0 0 = where the robot starts; INITIAL_POSE="x y yaw" to change it) and the bridge, 25 s
+docker exec -w /workdir/aiworker_robot -e SCENE_PORT=9041 -e ROS_DISTRO=jazzy aiworker_jazzy bash sim/scripts/run_nav.sh start
+docker exec -w /workdir/aiworker_robot -e SCENE_PORT=9041 -e ROS_DISTRO=jazzy aiworker_jazzy bash sim/scripts/run_nav.sh status
+# 3  arm (the operator's act), send a goal, disarm
+curl -X POST http://127.0.0.1:9041/arm -H 'Content-Type: application/json' -d '{}'
+docker exec -w /workdir/aiworker_robot -e SCENE_PORT=9041 -e ROS_DISTRO=jazzy aiworker_jazzy bash sim/scripts/run_nav.sh goal 2.6 -1.1 0
+curl -X POST http://127.0.0.1:9041/disarm -H 'Content-Type: application/json' -d '{}'
+# 3b the measured runs (they arm and disarm by themselves): reach, Stop / disarm after 20 s, the box (start the sim with SCENE=mapping_room_box)
+... run_nav.sh check reach 2.6 -1.1 0
+... run_nav.sh check stop 2.6 -1.1 0 --after 20 --how disarm        # or --how stop
+... run_nav.sh check obstacle 2.6 -1.1 0
+# 4  stop (the bridge first, then Nav2, then the sim)
+... run_nav.sh stop
+... run_scene.sh stop
+```
+If you restart the sim, restart Nav2 too: AMCL's start pose is where the robot starts, and a robot that stands elsewhere would be localised wrongly. Between runs of one sim the robot stays where it is: give the next
+run a goal from there (a goal needs a path in the INFLATED map: the robot radius is 0.44 m and the inflation 0.65 m, so `(0.6, 0)` is refused with error 201 although the floor is free).
+
+**Install** (measured with `apt-get install -s` / `--print-uris` and installed on 2026-12-08): the 12 Nav2 packages named in `sim/docker/ros/jazzy.apt` (amcl, planner, controller, bt-navigator, behaviors, lifecycle-manager, mppi-controller,
+smac-planner, costmap-2d, smoother, navfn-planner, msgs) = 55 new packages, 45.7 MB download, about 256 MB more used on the container's disk (`df`). NOT `ros-jazzy-nav2-bringup`: it would bring 498 new packages. In `humble.apt` too (not run there).
+
+**What differs from ROBOTIS's file** (all in the header of `navigation_mppi.yaml`): speeds 0.55 m/s and 0.8 rad/s lowered to the service's 0.1 and 0.2 (and the sampling noise by the same ratio); `xy_goal_tolerance` 0.2 -> 0.1 m;
+the progress checker 0.5 m in 10 s -> 0.1 m in 30 s (a base held to 0.1 m/s cannot move 0.5 m in 10 s while it turns on the spot); MPPI `temperature` 0.25 -> 0.045 and `gamma` 0.018 -> 0.0033 (the cost differences between sampled
+trajectories are distances in a 2 s horizon, so they shrink with the speed cap; with the old values the soft-max was flat and Nav2 asked 0.005 to 0.01 m/s); one controller named `FollowPath` and one planner named `GridBased` (the names Nav2's
+default behaviour tree asks for: ROBOTIS's `nav_modes.xml` and its custom BT plugin are not in the container, and their `CurveController` is chosen by it); no velocity smoother, collision monitor, waypoint follower or docking server.
+
+**Measured** (Nav2 1.3.14 in `aiworker_jazzy`, the room, the saved map, odometry exact, so the sim's odometry pose IS the true pose; "AMCL" is the pose Nav2 believed, `map -> base_link`):
+
+| Goal (x, y, yaw), from | AMCL error | True error (m / rad) | Time, path | Bridge |
+|---|---|---|---|---|
+| (2.6, -1.1, 1.57) from the start | 0.001 m / 0.042 | **0.032 / 0.042** | 82.5 s, 3.16 m | 277 steps, 17 clipped |
+| (2.6, -1.1, 0) from the start | 0.093 m / 0.001 | **0.103 / 0.001** | 77.4 s, 3.13 m | 261 steps, 0 clipped |
+| (0.3, -1.0, -1.57) from (2.5, -1.1) | 0.024 m / 0.045 | **0.031 / 0.036** | 53.6 s, 2.21 m | 176 steps, 19 clipped |
+| (0, 0, 0) from (0.3, -1.0) | 0.019 m / 0.048 | **0.037 / 0.016** | 27.9 s, 1.04 m | 91 steps, 17 clipped |
+
+All four are inside 0.15 m and 0.2 rad. Nav2 asked for at most 0.070 m/s (cap 0.1) and 0.2003 rad/s; the "clipped" steps are turns asked 0.2003 rad/s, cut to 0.200 and reported by the bridge (`last_clip`), never silent. Through the dashboard's route
+(`POST /skill/navigate_to` of the API on 8241, the skill the Map tab runs): (0.5, -1.0, 0 deg) ended 0.096 m / 0.001 rad from the goal (AMCL's reading), a direct call of the skill (1.5, -1.1, 90 deg): 0.013 m / 0.037 rad (AMCL's reading).
+With the odometry biased (+3 % distances, +4 % turns, `ODOM_BIAS="0.03 0.04"`) the goal (2.6, -1.1, 0) was reached in 71.9 s: Nav2 (AMCL) believed 0.105 m / 0.001 rad from the goal, the biased odometry read (2.574, -1.142),
+0.079 m further on than AMCL's x, which is the drift AMCL removed (a 3 % bias over 3.1 m is about 0.09 m); the true pose is not readable over HTTP, so there is no true error for this run. The MPPI loop did not hold its 20 Hz in the container: "Current loop rate is 9.2 Hz" (24 cores shared with the other sims; batch 1200 x 40 steps x 4 iterations).
+
+| Ending a run | Result |
+|---|---|
+| Stop (`POST /stop`) 20.0 s into the goal (base at 0.40, -0.75) | stood still 0.21 s later, moved 0.000 m after the next second; the bridge halted once ("the service answered canceled"); Nav2's goal was cancelled by the bridge (status `canceled`) |
+| Disarm (`POST /disarm`) 20.0 s in (base at 0.48, -0.74) | stood still 0.24 s later, moved 0.000 m after; `last_limit` "disarmed on request"; goal cancelled |
+| The agent's cancel (`POST /agent/cancel`) in the middle of `navigate_to` through the API | base stopped at (1.32, -1.03), the skill answered `cancelled` ("stopped at (1.28, -0.98)") |
+| A box on the way (scene `mapping_room_box`: 0.3 m box at (1.4, -1.1) the saved map does not know; the goal (2.6, -1.1, 0)) | the base stopped 0.66 m from the box and stayed (nearest lidar return 0.658 m over 202 s, path 1.57 m): **Nav2's costmap acted** (robot radius 0.44 m + inflation), the lidar stop did not (0 answers `lidar stop`), no collision. No detour was found (see below): Nav2 reported "Failed to make progress" after about 70 s, cleared the local costmap, spun, and the run was ended by its 200 s limit |
+| The lidar stop as the last guard (no Nav2 goal: `ros2 topic pub -r 20 /nav_cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.1}}"` from the start, the centre block 1.0 m ahead) | the base drove to x = 0.606 m and stopped with the nearest return at 0.394 m (< 0.40): the bridge counted 136 `lidar stop` answers, 0 collisions, `/base/state` says `last_limit: obstacle` |
+
+**Does not work yet, found on the way.** (1) The north corridor between the centre block and the shelf (1.4 m wide, 0.52 m left after the 0.44 m robot radius is added on both sides) is not passable for Nav2: two goals through it
+((2.6, 1.0, -1.57) and (2.6, 1.0, 0)) ended with a timeout and with "Failed to make progress" with the base standing at about (1.0, 1.0); the cause was not found (the hybrid planner with a 0.88 m circle in a 0.52 m gap, MPPI cost,
+or the heading of the path: not isolated). So a box in the south corridor cannot be driven around, and the obstacle run ends with the base standing. (2) A goal whose heading asks the Reeds-Shepp planner for a turn in a narrow place can wander (the
+goal (2.6, 1.0, -1.57) did). (3) The goal checker ends a goal at 0.1 m from the goal, so the true error was 0.103 m once: the 0.15 m of the job is met, not a tighter number.
+
+**The Map tab's goal action.** robot_agent and the dashboard already have it: the MAP skill config's `goal` entry names a skill that the Map tab runs with `x`, `y` (metres) and `rz` (degrees) when you click a free spot
+(`robotapp/frontend/components/MapPanel.tsx` `goTo`, docs `robotapp/website/docs/modules/map.md`). What was missing was a skill with that meaning for the SG2: `move_base` is relative (a few centimetres), `move_to` names a place and moves nothing.
+`navigate_to` is that skill (listed for the SG2 sim only, never with `AIWORKER_REAL_ROBOT=1`, in no manifest, so no planner is told about it). To use it, put this in the MAP group of the site (Map tab, Settings):
+`"goal": {"skill": "navigate_to", "params": {"x": "{x}", "y": "{y}", "rz": "{rz}"}}`. Run through `POST /skill/navigate_to` it works (numbers above). NOT done: the MAP group of the mapping room (the picture, `pose` for the robot's dot from
+`/odom` or AMCL, the frame of the Map tab's click against Nav2's map frame: the saved map's frame is the scene's world frame, the Map tab's origin may differ) and a click in the real dashboard: the Map tab's goal was not clicked, only its skill was run through the API.
+
+**What differs from the real robot.** The real base is a swerve: wheels turn before it moves, speed changes follow the controller's limits and `cmd_vel` has a 1.0 s timeout; the sim's base is a kinematic body that takes any velocity at once, so MPPI's acceleration limits (3 m/s2) are not tested and
+the time to turn the wheels is not in these numbers. ROBOTIS runs a velocity smoother and a collision monitor and its own behaviour tree; here they are not. The real lidars are two 270-degree LakiBeams with blind sectors and noise, the sim's scan is perfect and 360 degrees (BA1), so AMCL has it easier here. The real
+odometry and clocks go through Zenoh (domain 30); the sim's are domain 41, fastrtps, wall clock. The real E-STOP (remote) was reported broken: the software e-stop (`POST /estop`) is what the bridge honours, and it was NOT tried live (its latch file is shared by the services of one host, the owner's real
+service on 9010 among them): only the unit tests cover it. MPPI costs, the 0.44 m robot radius and the inflation are ROBOTIS's numbers, not fitted to the SG2's body.
+
+**Not verified.** Anything on the real robot. `aiworker_humble` (Nav2 was not installed or run there). A click on the Map tab in a browser. The TRUE error of a run with odometry error (the true pose is not readable over HTTP, so the one run with `ODOM_BIAS="0.03 0.04"` has no true number); repeated runs of one goal (each number above is one run); a goal
+in the north corridor; a detour around an obstacle; several goals in a row without a restart of Nav2; the e-stop live; the bridge's behaviour when Nav2 dies in the middle of a goal (covered by the unit test of the 0.5 s command timeout, not killed live); `make run SIM=mujoco` (the runs used `run_scene.sh` through `docker exec`).
+
 ## Checklist for the real robot (later)
 1. Read-only checks of section 4 (topics, QoS, frames, rates, clocks, packages). Stop if `tf2_echo odom base_link` does not move with the base or `/scan` is not in `base_link`.
 2. Look at `/scan` with the robot standing still: how much of the robot's own body shows under 0.4 m (it would trip the lidar stop of the base service).

@@ -123,7 +123,12 @@ def send_goal(args):
         if handle is None or not handle.accepted:
             return dict(report, status='rejected')
         finished = handle.get_result_async()
-        rclpy.spin_until_future_complete(node, finished, timeout_sec=args.timeout)
+        try:
+            rclpy.spin_until_future_complete(node, finished, timeout_sec=args.timeout)
+        except KeyboardInterrupt:  # SIGINT: the navigate_to skill's Stop; drop the goal and say so
+            rclpy.spin_until_future_complete(node, handle.cancel_goal_async(), timeout_sec=3.0)
+            final = base_pose_in_map(node, buffer)
+            return dict(report, status='canceled', **({} if final is None else {'final': {'x': final[0], 'y': final[1], 'yaw': final[2]}}))
         if not finished.done():
             handle.cancel_goal_async()
             return dict(report, status='timeout')

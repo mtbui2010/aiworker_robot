@@ -3,3 +3,17 @@
 # jazzy was, the distro of the real robot); listed so that the next image build has them. The ROBOTIS yaml was run on jazzy's 2.8.5 only.
 ros-humble-slam-toolbox
 ros-humble-nav2-map-server
+# Navigation in the sim (job NV1, sim/scripts/run_nav.sh): the same Nav2 nodes. NOT installed or run in aiworker_humble (only jazzy was); listed
+# so that the next image build has them. ROBOTIS's yaml and the launch file were run on jazzy's Nav2 1.3.14 only.
+ros-humble-nav2-amcl
+ros-humble-nav2-planner
+ros-humble-nav2-controller
+ros-humble-nav2-bt-navigator
+ros-humble-nav2-behaviors
+ros-humble-nav2-lifecycle-manager
+ros-humble-nav2-mppi-controller
+ros-humble-nav2-smac-planner
+ros-humble-nav2-costmap-2d
+ros-humble-nav2-smoother
+ros-humble-nav2-navfn-planner
+ros-humble-nav2-msgs

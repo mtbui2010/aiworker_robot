@@ -116,7 +116,13 @@ start() {
     for topic in /scan /odom /tf; do
         [ "$(publishers_of "$topic" wait)" -ge 1 ] || die "nobody publishes $topic on domain $ROS_DOMAIN_ID: start the sim first (run_scene.sh, ROBOT=ffw_sg2, ROS on)"
     done
-    [ "$(publishers_of /scan)" -eq 1 ] || die "more than one publisher of /scan on domain $ROS_DOMAIN_ID: another sim is running, two bases would fight"
+    # a sim that was stopped a moment ago can stay in the graph for a few seconds: look again (up to 10 s) before saying two sims run
+    local tries
+    for tries in $(seq 10); do
+        [ "$(publishers_of /scan)" -eq 1 ] && break
+        [ "$tries" -lt 10 ] || die "more than one publisher of /scan on domain $ROS_DOMAIN_ID: another sim is running, two bases would fight"
+        sleep 1
+    done
     [ "$(publishers_of /cmd_vel)" -eq 0 ] || die "somebody publishes /cmd_vel on domain $ROS_DOMAIN_ID: the base service must be the only writer"
     "$API_PY" -c 'import rclpy, nav2_msgs.action' || die "the python of $API_PY cannot import rclpy / nav2_msgs: is ROS sourced ($ROS_DISTRO)?"
     # use_sim_time false in the launch file; the map and the start pose come from here

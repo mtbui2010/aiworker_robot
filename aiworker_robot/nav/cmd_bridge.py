@@ -108,6 +108,7 @@ class MoveBridge:
         """Send at most one move. Returns what happened: idle, halted, moved, blocked, fault or error."""
         twist = self._fresh_command()
         if twist is None or not any(twist):
+            self._stops_seen = None  # nothing is moving: a Stop now ends nothing, so it must not count against the next goal
             return 'idle'
         if self.halted:
             return 'halted'

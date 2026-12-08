@@ -166,6 +166,15 @@ class Stopping(Bridge):
         self.assertEqual(len(self.service.moves), 1)
         self.assertIn('stop', self.halts[0])
 
+    def test_a_stop_while_nav2_was_quiet_does_not_end_the_next_goal(self):
+        self.drive()
+        self.clock.t += 5.0
+        self.assertEqual(self.bridge.step(), 'idle')  # Nav2 finished its goal
+        self.service.stops += 1  # later somebody pressed Stop (and disarmed) with nothing moving
+        self.clock.t += 5.0
+        self.assertEqual(self.drive(), 'moved')  # a Stop that ended nothing is not a reason to refuse the next goal
+        self.assertEqual(self.halts, [])
+
     def test_a_move_the_service_cancelled_halts_the_bridge(self):
         self.service.replies = [answer('canceled', 'cancelled', 'cancelled (stopped)')]
         self.assertEqual(self.drive(), 'halted')
