@@ -1,5 +1,28 @@
 # Changelog
 
+## sg2-c2: the SG2 sim publishes the robot's ROS topics (robot_body rule R14), isolated from the real robot
+- `profile/ffw_sg2.yaml`: a `cameras` section (head_cam, wrist_l_cam, wrist_r_cam: the colour topics read from the robot on 2026-12-08, size 640x480
+  `assumed`, "not measured") and the `contract` keys of robot_body's simros (`joint_states_hz`, `odom_topic/_hz`, `scan_topic/_hz`, `camera_hz`,
+  `depth_topics` of the two wrist cameras, `estop_topic`; the controllers were already there). The rates 100/100/30/10 Hz are the owner's (`assumed`).
+- `aiworker_robot/real/sim_ros_backend.py` (new): `MujocoSimBackend`, robot_body's SimBackend over MujocoLink: joint states from the link's sample, a
+  trajectory goes to `MujocoLink.send_trajectory` (sim time, returns at once), rgb and uint16-mm depth from the world's render (one render serves the
+  colour and depth tick of a camera), the e-stop is the service's latch (unreadable = latched), `odom()`/`scan()` read BA1's base link through
+  `base_odom`/`base_scan` and give `None` until it exists. `start_sim_ros` starts the bridge in a thread, never raises, prints and writes the line
+  `ROS: on domain N` / `ROS: off (reason)`.
+- `python -m aiworker_robot.real --link mujoco` starts it by default (`--ros 0|1`, `ROS=0`, `--ros-status-file`); the process environment is
+  isolated (domain 40 + slot = 41, loopback, no Zenoh) before rclpy starts and `assert_isolated` refuses domain 30 or any Zenoh setting.
+  `python -m aiworker_robot.real.sim_ros_backend domain` prints the domain for scripts.
+- `sim/scripts/run_scene.sh`: with `ROBOT=ffw_sg2` the "scene server" is the motion service on the mujoco link (`sg2/<SCENE>`, its own e-stop latch
+  folder, `--ros-status-file`) and both servers get the isolated ROS environment; any other ROBOT (the BG2) starts exactly as before.
+  `mk/mujoco.mk`: `ROS=` is handed to the container when given, and the SG2's RUNNING line carries the ROS words (`ros_cmd` reads the status file).
+- New tests: `test_sim_ros_contract.py` (profile topics == dashboard connections), `test_sim_ros_backend.py` (backend on FakeLink, FakeTransport and
+  MuJoCo; rejected trajectories; `r14_problems == []`), `test_sim_ros_start.py` (isolation of the process, ROS off words, HTTP still works),
+  `test_sim_ros_run.py` (run_scene.sh for the SG2 and the BG2, the verdict spec). No old test edited.
+- Proven in the container `aiworker_jazzy` (rclpy 7.1.13): the topics and types in domain 41, rates, a trajectory over ROS moves the sim, a bad one
+  and one under e-stop do not, robot_agent's `sg2_sim` connections for the cameras, the depth and `joint_states` come up. `docs/real_robot.md`.
+- Not done: `/odom`, `/scan`, `/tf` carry no data until BA1; the `overview` entry of `sg2_sim` stays red; `/joint_states` falls to 74 Hz while all five image
+  topics are subscribed (robot_body's single-thread executor).
+
 ## sg2-p2: one profile file per robot, one reader (robot_body's), the SG2 finger angles and two poses
 - `profile/ffw_sg2.yaml` and `profile/ffw_bg2.yaml` are plain robot_body `RobotProfile` files: `hardware_facts` and the SG2's kinematics
   (`urdf`, `base_frame`, `tool_link`, was `hardware_facts.kinematics`) are the schema fields `hardware_facts` and `tool` (robot_body branch
