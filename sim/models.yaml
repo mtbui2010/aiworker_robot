@@ -13,7 +13,7 @@ models:
     status: available                 # model file exists in the downloaded repo
     base: fixed                       # no wheel joints: the base is welded to the world
     cameras: none_in_model            # no <camera>/<site> in the MJCF; scene_loader.py adds head and wrist cameras
-  ffw_sg2:                            # the real robot's sim: sim/scenes/sg2_workbench_pick_place.xml, run by the motion service
+  ffw_sg2:                            # the real robot's sim: sim/scenes/sg2/workbench_pick_place.xml, run by the motion service
     mjcf: third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_sg2.xml        # (python -m aiworker_robot.real --link mujoco)
     mesh_dir: third_party/robotis_mujoco_menagerie/robotis_ffw/assets
     status: available                 # the scene loads, steps, renders and the service moves it (tests/test_real_sim_service.py)

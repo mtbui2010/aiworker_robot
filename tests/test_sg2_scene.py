@@ -23,7 +23,7 @@ try:
 except ImportError:  # the system python has no mujoco
     READY = False
 
-SCENE = 'sg2_workbench_pick_place'
+SCENE = 'sg2/workbench_pick_place'  # sim/scenes/sg2/workbench_pick_place.xml
 BG2_SCENE = 'workbench_pick_place'
 TABLE_AND_ITEMS = ('workbench', 'pick_cube', 'pick_cylinder', 'pick_block')
 
@@ -39,8 +39,19 @@ class Sg2Scene(unittest.TestCase):
     def setUpClass(cls):
         cls.model, cls.data = scene_loader.load_scene(SCENE, pose=ready_pose(), gravity_compensation=True)
 
-    def test_the_scene_is_listed_next_to_the_bg2_ones(self):
-        self.assertIn(SCENE, scene_loader.list_scenes())
+    def test_the_scene_is_in_its_own_folder_so_the_bg2_scene_list_stays_the_three(self):
+        self.assertTrue((ROOT / 'sim' / 'scenes' / (SCENE + '.xml')).is_file())
+        self.assertEqual(scene_loader.list_scenes(), ['bin_sorting', 'shelf_to_cart_box', 'workbench_pick_place'])
+
+    def test_the_robot_touches_neither_the_bench_nor_an_item_at_the_ready_pose(self):
+        model, data = scene_loader.load_scene(SCENE, pose=ready_pose(), gravity_compensation=True)
+        scene_loader.step(model, data, 1500)  # 3 s of physics
+        robot = {'base_link', 'lift_link', 'arm_base_link'} | {model.body(i).name for i in range(model.nbody)
+                                                              if model.body(i).name.startswith(('head_', 'arm_', 'gripper_'))}
+        scene = {'workbench', 'pick_cube', 'pick_cylinder', 'pick_block'}
+        touching = {(model.body(model.geom_bodyid[c.geom1]).name, model.body(model.geom_bodyid[c.geom2]).name)
+                    for c in data.contact[:data.ncon]}
+        self.assertEqual([pair for pair in touching if (set(pair) & robot) and (set(pair) & scene)], [])
 
     def test_the_swerve_base_is_welded_to_the_world(self):
         names = [self.model.joint(i).name for i in range(self.model.njnt)]

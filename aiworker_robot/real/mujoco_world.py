@@ -22,7 +22,7 @@ from robot_body.unified.mujoco.rgbd import RgbdRenderer  # noqa: E402
 
 from ..mujoco_driver import scene_loader  # noqa: E402
 
-DEFAULT_SCENE = 'sg2_workbench_pick_place'  # sim/scenes/: the SG2 on the bench of the BG2 workbench scene
+DEFAULT_SCENE = 'sg2/workbench_pick_place'  # a scene of sim/scenes/sg2/: the SG2 on the bench of the BG2 workbench scene
 BASE_NAME = 'base_link'  # the frame the pose of a camera is given in (the SG2's base body)
 CAMERA_SIZE = (640, 480)  # width, height of every picture: the size robot.yaml declares for the sim cameras
 
@@ -31,10 +31,10 @@ class MujocoWorld:
     """`ready` is the pose the robot starts in: {joint: value} from the profile (the lift in m, the others in rad)."""
 
     def __init__(self, scene, ready, camera_size=CAMERA_SIZE):
-        self.name = Path(scene).stem  # a name in sim/scenes (a path or a file name gives the same)
-        # the pose is passed on purpose: the loader's default is the BG2's, not this robot's;
-        # FileNotFoundError (naming the scenes there are) for an unknown scene
-        self.model, self.data = scene_loader().load_scene(self.name, pose=dict(ready), gravity_compensation=True)
+        self.name = Path(scene).name  # the scene's name without its folder: the bench of both robots is `workbench_pick_place`
+        # `scene` is a file of sim/scenes without .xml (also in a folder: sg2/...). The pose is passed on purpose: the
+        # loader's default is the BG2's, not this robot's. FileNotFoundError (naming the scenes there are) for an unknown one
+        self.model, self.data = scene_loader().load_scene(scene, pose=dict(ready), gravity_compensation=True)
         self.lock = threading.RLock()  # guards `data`: the physics step and every read of it
         self.camera_size = camera_size
         self.base_name = BASE_NAME

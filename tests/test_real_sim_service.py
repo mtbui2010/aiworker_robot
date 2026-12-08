@@ -167,7 +167,7 @@ class SimService(unittest.TestCase):
         self.assertEqual(status, 200)
         scene = json.loads(body)
         self.assertEqual(set(scene), {'scene', 'robot', 'cameras', 'items', 'ros_bridge'})
-        self.assertEqual(scene['scene'], 'sg2_workbench_pick_place')
+        self.assertEqual(scene['scene'], 'workbench_pick_place')  # the bench of the BG2 scene: the same declared places
         self.assertEqual(scene['robot'], 'ffw_sg2')
         self.assertTrue(set(CAMERAS) <= set(scene['cameras']))
         self.assertEqual(set(scene['items']), {'pick_cube', 'pick_cylinder', 'pick_block'})
@@ -195,7 +195,7 @@ class SimService(unittest.TestCase):
         health = self.client.health()
         self.assertNotIn('camera', health['unsupported'])
         self.assertIn('base', health['unsupported'])  # the swerve base is not driven
-        self.assertEqual(health['scene'], 'sg2_workbench_pick_place')
+        self.assertEqual(health['scene'], 'workbench_pick_place')
 
     def test_the_tool_pose_comes_from_the_urdf_model_and_the_measured_joints(self):
         pose = self.client.tool_pose('left')

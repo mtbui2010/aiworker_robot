@@ -3,7 +3,7 @@
 Starts the real robot motion service DISARMED. `--link ros2` (the default) opens rclpy and talks to the robot's
 controllers: only the run wiring (`make run`, docs/real_robot.md) does that. `--link fake` serves a robot in memory,
 for trying the skills and the dashboard with no robot at all. `--link mujoco` runs the SAME service on the SG2 in MuJoCo
-(sim/scenes/sg2_workbench_pick_place.xml, or --scene): the arm, step clip, limits and stop are the robot's, and the scene
+(sim/scenes/sg2/workbench_pick_place.xml, or --scene): the arm, step clip, limits and stop are the robot's, and the scene
 routes (/scene, /rgbd, /camera/<name>.png) answer from the simulated world. It needs the sim python (mujoco) and the robot
 model (sim/scripts/fetch_models.sh); nothing is reached outside the process.
 """
@@ -41,8 +41,8 @@ def parse_args(argv=None):
     parser.add_argument('--link', choices=('ros2', 'fake', 'mujoco'), default='ros2',
                         help='ros2 = the robot (needs rclpy); fake = a robot in memory, nothing is reached; '
                              'mujoco = the robot in MuJoCo (the sim python and the robot model), with the scene routes')
-    parser.add_argument('--scene', default=os.environ.get('SCENE') or None,
-                        help='--link mujoco: a scene of sim/scenes (default: SCENE, else the SG2 bench scene)')
+    parser.add_argument('--scene', default=None,
+                        help='--link mujoco: a scene of sim/scenes without .xml (default: sg2/workbench_pick_place, the SG2 bench)')
     parser.add_argument('--step-limit-rad', type=float, default=DEFAULTS.step_rad, help='largest joint step per command')
     parser.add_argument('--step-limit-m', type=float, default=DEFAULTS.step_m, help='largest lift step per command')
     parser.add_argument('--max-speed-rad-s', type=float, default=DEFAULTS.max_speed_rad_s, help='joint speed limit')

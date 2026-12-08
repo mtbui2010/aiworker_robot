@@ -21,7 +21,7 @@ The dispatch is thin: the `Makefile` sets `SIM_DEFAULT=mujoco` and `SIM_FLOW_MOD
 ## Targets
 
 - `sim-sg2`: the SG2 in MuJoCo on this host, no docker (`PY=<a python with mujoco>`, the robot model fetched; `SG2_PORT` 9013, `SG2_SCENE`
-  `sg2_workbench_pick_place`): `python -m aiworker_robot.real --link mujoco`, the ONE motion service of the real robot on the sim link.
+  `sg2/workbench_pick_place`): `python -m aiworker_robot.real --link mujoco`, the ONE motion service of the real robot on the sim link.
   DISARMED, loopback only, same `/command`, `/state`, `/arm`, `/stop` and safety layer; plus `/scene`, `/rgbd`, `/snapshot.png` and
   `/camera/<name>.png` from the simulated world. The container flow (`make sim ROBOT=ffw_sg2`) is not wired yet (the variant is still a skeleton).
 

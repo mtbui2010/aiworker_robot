@@ -49,7 +49,7 @@ check-mujoco: declared-robot
 # the SG2 in MuJoCo on this host (no docker; PY=<a python with mujoco>): the ONE motion service of the real robot on the sim link,
 # DISARMED, loopback only, with the scene routes (/scene, /rgbd, /camera/<name>.png). Ctrl-C stops it. docs/commands.md
 SG2_PORT ?= 9013
-SG2_SCENE ?= sg2_workbench_pick_place
+SG2_SCENE ?= sg2/workbench_pick_place
 .PHONY: sim-sg2
 sim-sg2: ## the SG2 in MuJoCo on this host: the real motion service on --link mujoco (PY=<python with mujoco>, SG2_PORT=9013)
 	env PYTHONPATH=$(CURDIR):$(ROBOT_BODY_DIR) $(PY) -m aiworker_robot.real --link mujoco --profile ffw_sg2 --host 127.0.0.1 --port $(SG2_PORT) --scene $(SG2_SCENE)

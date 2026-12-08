@@ -5,7 +5,7 @@
   follows each trajectory (linear between the points); goals end `succeeded` (last point reached, joints near and at rest), `aborted`
   (not there SETTLE_S later: the servos then hold), `canceled` (cancel, cancel_all, a newer goal on the same joint) or `rejected` (the controller
   does not own a joint), like `FakeLink`. The fingers are driven only when the profile states the open and closed angles, else `unsupported`.
-- `sim/scenes/sg2_workbench_pick_place.xml`; `scene_loader.py` welds a base that has a free joint (the SG2's swerve base) and adds the cameras
+- `sim/scenes/sg2/workbench_pick_place.xml` (own folder: the BG2 scene list and its start-clearance test stay as they are); `scene_loader.py` welds a base that has a free joint (the SG2's swerve base) and adds the cameras
   as for the BG2. `sim/models.yaml`: `ffw_sg2` is `available`, `base: fixed`.
 - The service has `/scene`, `/rgbd`, `/snapshot.png`, `/camera/<name>.png` on the sim link (`SceneRoutes`, shared with `AiworkerService`); on the
   robot link they answer 501 `unsupported` (`/camera/<name>.png` answered 404 before). `RealProfile` has `poses`.

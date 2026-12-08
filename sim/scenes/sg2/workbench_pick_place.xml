@@ -1,10 +1,11 @@
 <!-- Workbench for the SG2 (swerve base, welded by scene_loader.py): the same bench, target mat and items as
-     workbench_pick_place.xml (tests/test_sg2_scene.py keeps the two equal). Robot at the origin, facing +x.
+     ../workbench_pick_place.xml (tests/test_sg2_scene.py keeps the two equal). Robot at the origin, facing +x.
+     It lives in sim/scenes/sg2/ so that the scene list of the BG2 (sim/scenes/*.xml, checked with the BG2 declaration) is unchanged.
      Convention: a body named pick_* is a graspable item (free joint, mass well under the 3 kg per-hand rating). -->
 <mujoco model="sg2_workbench_pick_place">
-  <include file="../third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_sg2.xml"/>
-  <compiler meshdir="../third_party/robotis_mujoco_menagerie/robotis_ffw/assets"/>  <!-- meshes of the robot model -->
-  <include file="_common.xml"/>
+  <include file="../../third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_sg2.xml"/>
+  <compiler meshdir="../../third_party/robotis_mujoco_menagerie/robotis_ffw/assets"/>  <!-- meshes of the robot model -->
+  <include file="../_common.xml"/>
 
   <worldbody>
     <!-- Bench: top surface at z = 0.72, front edge 0.48 m ahead of the robot origin -->
