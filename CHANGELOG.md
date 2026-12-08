@@ -1,5 +1,23 @@
 # Changelog
 
+## sg2-p2: one profile file per robot, one reader (robot_body's), the SG2 finger angles and two poses
+- `profile/ffw_sg2.yaml` and `profile/ffw_bg2.yaml` are plain robot_body `RobotProfile` files: `hardware_facts` and the SG2's kinematics
+  (`urdf`, `base_frame`, `tool_link`, was `hardware_facts.kinematics`) are the schema fields `hardware_facts` and `tool` (robot_body branch
+  profile-ext, commit 046b8b2). Every value, source and ref kept. The BG2 has no `tool` (no model names a tool link).
+- One reader: `aiworker_robot/profile.py` no longer parses yaml or merges `extends`; `load_body` calls robot_body's `load_profile`, `load`
+  gives its `hardware_facts` as the same dict tree as before (`value`, `has`, `get_fact`, `check` unchanged). `real/profile.py`,
+  `skills/_robot_data.py` and `real/sg2_kinematics.py` read through it (one `load_profile` call per load, no second read of the file).
+- `robot.yaml` and `variants/ffw_sg2.yaml` stop repeating the joints: `capabilities.joints.profile` points at the profile (the variant names
+  the SG2 one), the SG2 variant also drops its gripper override. The declared joints are now the 19 of the profile (the finger joints too).
+  The named `poses` of `robot.yaml` still stand twice (robot_body fills only joints from a profile; the MuJoCo driver reads them).
+- SG2, all `assumed`, ref "not measured on the robot": finger angles open 0.0 / closed 1.1 rad (the URDF limits of `gripper_*_joint1`), so the
+  real service now drives the SG2 grippers; poses `pick_ready` and `work_ready` found by kinematics on the URDF (elbows bent, tool points
+  in front of the base at table height, right arm = mirror of the left, Jacobian sigma_min 0.178 and 0.150). `ready` stays all zero.
+  `allow_assumed_limits` stays false.
+- Old tests edited (owner approved): `tests/test_declaration.py` (2), `tests/test_sg2_profile.py` (6), `tests/test_profile.py` (7),
+  `tests/test_real_integration.py` (1). New: `tests/test_one_profile.py`.
+- Not done: the real buttons `init`, `pick ready`, grip stay out of `buttons_real.json` (job B1); `default_variant` stays `ffw_bg2` (job D1).
+
 ## sg2-c1: one data file for the connections of the real site and the SG2 sim site
 - `configs/site_connections.yaml` (read by `aiworker_robot/site_connections.py`) replaces `real_topics.yaml` and `camera_topics.yaml`: sections
   `locations` (real `sg2_yujin`, sim `sg2_sim`, each with a note), `connections` (the common list: 3 cameras as `CompressedImage` on the real topics,

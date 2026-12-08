@@ -2,6 +2,9 @@
 
 # The robot profile: where each number comes from, and how far we trust it
 
+> **Cập nhật / Update (job sg2-p2):** tệp hồ sơ nay chỉ có một định dạng và một bộ đọc (`load_profile` của robot_body); các số dòng của `profile.py` bên dưới và `tools/robot_profile_demo.py` mô tả bộ đọc cũ, chưa viết lại. Xem `docs/profiles.md`.
+> <sub>*The profile file now has one format and one reader (robot_body's `load_profile`); the `profile.py` line numbers below and `tools/robot_profile_demo.py` describe the old reader and are not rewritten yet. See `docs/profiles.md`.*</sub>
+
 Trang 21 của phần thực hành. Bạn cần biết đọc một tệp YAML và chạy một lệnh Python. Không cần robot, không cần mạng, không cần máy chủ.
 
 <sub>*Page 21 of the practice series. You need to read a YAML file and run one Python command. No robot, no network, no server.*</sub>

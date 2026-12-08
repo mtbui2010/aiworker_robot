@@ -28,7 +28,7 @@ PC 192.168.6.10/24 ---- LAN cable ---- robot 192.168.6.2 (ai_worker container, Z
 The skills do not change: they reach the robot only through `aiworker_robot/skills/_motion_client.py` (HTTP to `AIWORKER_SCENE_URL`).
 The real service speaks the same protocol as the sim's scene server, backed by the robot's own `joint_trajectory_controller`s.
 Scope: read state; arms (`movej`, `movel`, `movet`), lift, head. Not the swerve base, not `find`/`pick`/`place` (no cameras here).
-The grippers are **not driven yet**: the profile does not know which finger angle is open (see "Profile").
+The grippers are driven with the profile's finger angles, which are the URDF limits and `assumed` (not measured on the robot, see "Profile").
 
 ## The one environment switch: `AIWORKER_REAL_ROBOT=1`
 
@@ -53,9 +53,13 @@ The service reads everything about the robot from `profile/ffw_sg2.yaml` (limits
   `controllers.yaml` is the `ffw_sg2` controllers and the profile's `name` must be `ffw_sg2`.
 - **Steps and speed**: the per-command step is the smaller of the command line (`--step-limit-rad`, `--step-limit-m`) and the profile's
   `max_step`; the speed is the smaller of `--max-speed-*` and the profile's `max_velocity`. The SG2's caps are `assumed` (ours, not a motor rating).
-- **Gripper**: the open/close finger angles of the SG2 are not known, so `profile/ffw_sg2.yaml` states them as null and the service
-  does NOT drive the grippers: `gripper/move` is `rejected` ("not driven"), `GET /state` has no gripper, `/capabilities` lists none.
-  Nothing is guessed. A profile that states them gets the full gripper map and the same step clip as the arm joints.
+- **Gripper**: `profile/ffw_sg2.yaml` states the finger angles in `hardware_facts.grippers`: open 0.0 and closed 1.1 rad, the lower and
+  upper limit of `gripper_*_joint1` in the URDF, `assumed` with the ref "URDF limit; not measured on the robot" (which end is open is the
+  BG2's convention, not read from the SG2). So the service drives the grippers with the full gripper map and the same step clip as the arm
+  joints. A profile whose angles are null still gets no gripper: `gripper/move` is `rejected` ("not driven"), `GET /state` has none.
+- **One reader**: the file is read once, by robot_body's `load_profile`, in `aiworker_robot/real/profile.py`; the `tool` block (URDF, base
+  frame, tool links) and `hardware_facts` are fields of that schema, the same ones the sim's skills read. Poses `pick_ready` and `work_ready`
+  are in the same file (`assumed`, found by kinematics on the URDF, not measured on the robot).
 - **Kinematics**: `--kinematics aiworker_robot.real.sg2_kinematics:build` gives the service the SG2 model from the URDF
   (`aiworker_robot/urdf_kinematics.py`): `GET /tool_pose` is plain Python; the straight line of `movel`/`movet` needs the mujoco engine
   and robot_body's `Chain` in the container (without them a line is refused with that said). Without `--kinematics`, `GET /tool_pose`
@@ -178,8 +182,8 @@ now; the scene tasks (find, pick, place) are left out.
 
 Left out because the SG2 profile does not have what they need (nothing is invented): `init` (`init_arm` ends by opening both grippers),
 `pick ready` (no `pick_ready` pose), and the four gripper buttons (open/close finger angles unknown, the grippers are not driven; the `Ready`
-and `Grip` groups are gone with them). They come back when `profile/ffw_sg2.yaml` states those facts. The skills `grip` and `init_arm` still
-exist and answer "the gripper is not driven" instead of failing without a reason. Sized to the step clip (0.1 rad per joint, 0.02 m lift):
+and `Grip` groups are gone with them). The profile now states those facts (assumed: finger angles from the URDF limits, `pick_ready` and
+`work_ready` found by kinematics); the buttons come back with job B1 of docs/MAP.md, after they ran green on the SG2 sim. Sized to the step clip (0.1 rad per joint, 0.02 m lift):
 the nudge buttons move one small step per press (head 5 deg with `moveh::dry=` / `drz=`, lift 1.5 cm, tool roll 5 deg, tool line 1 cm), so
 each finishes and reports done; a bigger step is clipped and reported as not done. `highest`, `lowest` and `ready` go to a place: a far one
 takes several presses. At the SG2's startup pose (every joint 0, a straight arm) the straight-line buttons are mostly refused (a singularity,
@@ -255,10 +259,11 @@ Config layers as in robot_agent (`docs/common_config.md`): the COMMON part (conn
 - Whether `aiworker_jazzy` has `rmw_zenoh_cpp` (it did not when this was written), whether `aiworker_venv` there sees `rclpy`, and whether
   it has mujoco and robot_body's `Chain` for `movel`/`movet`.
 - That the PC at `192.168.6.10` reaches `tcp/192.168.6.2:7447` from inside the container (host network is the design, not a measurement).
-- The SG2 numbers that are `assumed`: speed and step caps, the all-zero `ready` pose, the tool point. The URDF kinematics are tested against
+- The SG2 numbers that are `assumed`: speed and step caps, the all-zero `ready` pose, the finger angles (URDF limits, which end is open is
+  the BG2's convention), the poses `pick_ready` and `work_ready` (found on the URDF model, never run on the arm), the tool point. The URDF kinematics are tested against
   hand-computed poses, not against the real arm. Straight lines are tested on a FakeLink with the mujoco engine only; there is no collision check.
-- The grippers: not driven until the open/close finger angles are measured on the SG2. The buttons that need named poses were not run:
-  the SG2 profile has a `ready` pose (assumed) but no `pick_ready`, so the `pick ready` button is expected to fail; `init_arm` is untested too.
+- The grippers: driven with the URDF-limit finger angles, which were never run on the SG2 (assumed, not measured). The buttons that need
+  named poses were not run on the robot; `pick_ready` and `work_ready` were found by kinematics only; `init_arm` is untested too.
 - The dashboard connections (section above): the topic names were given by the lead, not seen by this code; that the three camera and four state
   connections come up green on the robot, that `/compressed` is published under rmw_zenoh, that `cv_bridge` decodes the ZED/RealSense jpeg, and the
   QoS match with the publishers (reliable assumed). The Map tab of the real location still shows the sim's picture.
