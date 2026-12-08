@@ -14,8 +14,9 @@
   real service now drives the SG2 grippers; poses `pick_ready` and `work_ready` found by kinematics on the URDF (elbows bent, tool points
   in front of the base at table height, right arm = mirror of the left, Jacobian sigma_min 0.178 and 0.150). `ready` stays all zero.
   `allow_assumed_limits` stays false.
-- Old tests edited (owner approved): `tests/test_declaration.py` (2), `tests/test_sg2_profile.py` (6), `tests/test_profile.py` (7),
-  `tests/test_real_integration.py` (1). New: `tests/test_one_profile.py`.
+- Old tests edited (owner approved): `tests/test_declaration.py` (2), `tests/test_sg2_profile.py` (5), `tests/test_profile.py` (7),
+  `tests/test_real_integration.py` (1), `tests/test_real_button_set.py` (1), `tests/test_real_buttons.py` (2, plus a `profile_dir` hook in
+  `tests/real_buttons.py`). New: `tests/test_one_profile.py` (25 tests), `DrivenGrippers` in `tests/test_real_buttons.py`.
 - Not done: the real buttons `init`, `pick ready`, grip stay out of `buttons_real.json` (job B1); `default_variant` stays `ffw_bg2` (job D1).
 
 ## sg2-c1: one data file for the connections of the real site and the SG2 sim site
