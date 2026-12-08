@@ -87,7 +87,7 @@ class OneSwitch(unittest.TestCase):
         old = re.compile(r'AIWORKER_REAL(?![A-Z_])')  # AIWORKER_REAL alone, not AIWORKER_REAL_ROBOT
         found = []
         for path in list(ROOT.glob('aiworker_robot/**/*')) + list(ROOT.glob('docs/*.md')) + list(ROOT.glob('sim/scripts/*.sh')) \
-                + [ROOT / 'CHANGELOG.md', ROOT / 'README.md']:
+                + [ROOT / 'README.md']:  # CHANGELOG.md is history: it may name the old switch
             if path.is_file() and path.suffix in ('.py', '.md', '.sh', '.yaml', '.json') and old.search(path.read_text()):
                 found.append(str(path.relative_to(ROOT)))
         self.assertEqual(found, [])
