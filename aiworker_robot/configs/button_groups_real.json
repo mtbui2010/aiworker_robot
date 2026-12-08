@@ -1,9 +1,7 @@
 [
   {"id": "safety", "name": "Safety: use Physical AI Manager or this UI, one at a time, never both"},
-  {"id": "ready", "name": "Ready"},
   {"id": "head", "name": "Head"},
   {"id": "lift", "name": "Lift"},
   {"id": "arm_l", "name": "Arm L"},
-  {"id": "arm_r", "name": "Arm R"},
-  {"id": "grip", "name": "Grip"}
+  {"id": "arm_r", "name": "Arm R"}
 ]

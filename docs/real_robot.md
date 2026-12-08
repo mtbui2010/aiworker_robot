@@ -173,8 +173,18 @@ fail with a 404 note.
 ## Dashboard buttons
 
 `aiworker_robot/configs/buttons_real.json` and `button_groups_real.json` are the real robot's defaults: the `Safety` group first (its name
-carries the warning "use Physical AI Manager or this UI, one at a time, never both"), then the sim's motion buttons; the scene tasks
-(find, pick, place) are left out. With `AIWORKER_REAL_ROBOT=1`, `aiworker_robot/site.py` writes these files into a NEW run folder
+carries the warning "use Physical AI Manager or this UI, one at a time, never both"), then the sim's motion buttons that the SG2 can do
+now; the scene tasks (find, pick, place) are left out.
+
+Left out because the SG2 profile does not have what they need (nothing is invented): `init` (`init_arm` ends by opening both grippers),
+`pick ready` (no `pick_ready` pose), and the four gripper buttons (open/close finger angles unknown, the grippers are not driven; the `Ready`
+and `Grip` groups are gone with them). They come back when `profile/ffw_sg2.yaml` states those facts. The skills `grip` and `init_arm` still
+exist and answer "the gripper is not driven" instead of failing without a reason. Sized to the step clip (0.1 rad per joint, 0.02 m lift):
+the nudge buttons move one small step per press (head 5 deg with `moveh::dry=` / `drz=`, lift 1.5 cm, tool roll 5 deg, tool line 1 cm), so
+each finishes and reports done; a bigger step is clipped and reported as not done. `highest`, `lowest` and `ready` go to a place: a far one
+takes several presses. At the SG2's startup pose (every joint 0, a straight arm) the straight-line buttons are mostly refused (a singularity,
+the message says which waypoint); bend the elbows first. `tests/test_real_buttons.py` and `tests/test_real_button_set.py` run every button
+through robot_agent's own plan runner on a FakeLink service. With `AIWORKER_REAL_ROBOT=1`, `aiworker_robot/site.py` writes these files into a NEW run folder
 (`sim/out/real_api_8210`); a folder that already has button files keeps them (they are the user's edits). The sim's `buttons.json` is
 unchanged, so the sim never shows the Safety group. A test (`tests/test_real_integration.py`) checks that every skill a real button names is
 listed and declared in real mode.

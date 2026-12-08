@@ -1,5 +1,11 @@
 # Changelog
 
+## real-buttons-set: the real button set offers only what the SG2 can do, sized to the step clip
+- Removed from `buttons_real.json`: `init`, `pick ready`, the four gripper buttons (no `pick_ready` pose, no finger angles on the SG2; groups `ready`
+  and `grip` go too). Head, lift, tool-roll and line buttons are nudges that fit one clipped step and now finish (before: a head, 5 cm line or 30 deg
+  press could never finish). Needs one edit of `tests/test_real_run.py::test_the_motion_buttons_of_the_sim_are_all_there` (see the commit).
+- Tests: `tests/test_real_button_set.py`.
+
 ## real-buttons: every button of the real dashboard run offline, and the skills say why a gripper or init button cannot work on the SG2
 - Harness (`tests/real_buttons.py`, `tests/test_real_buttons.py`): the real service on a FakeLink (SG2 profile and kinematics) and every button of
   `configs/buttons_real.json` run through robot_agent's own plan reader, step runner and `SkillRegistry.execute`, disarmed and armed, from the
