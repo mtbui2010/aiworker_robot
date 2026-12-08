@@ -42,6 +42,15 @@ def joint_positions(client, names):
 def move_result(reply, what, **extra):
     """The skill result of a move reply {success, status, message, code, final}; a failure carries the code."""
     done = reply['success'] is True
-    msg = '%s done' % what if done else '%s failed (%s): %s' % (what, reply['status'], reply['message'])
+    if reply.get('partial'):  # under way when the time budget ended: not an error, the skill says how far it got
+        msg = '%s %s' % (what, reply['message'])  # 'movej left in progress: 40% of the way ...'
+        extra = dict(extra, partial=True)
+    elif done:
+        msg = '%s done' % what
+    else:
+        msg = '%s failed (%s): %s' % (what, reply['status'], reply['message'])
+    # a move made in several steps says how many and how far it got
+    if 'steps' in reply:
+        extra = dict(extra, steps=reply['steps'], fraction=round(reply['fraction'], 3))
     # a failure the service gave no code for is a fault of the robot
     return answer(done, msg, reply.get('code') or 'hw_fault', status=reply['status'], **extra)

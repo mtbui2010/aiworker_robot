@@ -1,11 +1,13 @@
 """Arm skills: read the joints and the tool pose, move in joint space (movej) or in a straight line.
 
 Degrees and metres. movel works in the base frame, movet in the tool frame (no axis swap). Limits are the robot
-service's: a target past one is rejected there (code `unreachable`), never clipped.
+service's: a target past one is rejected there (code `unreachable`), never clipped. A far target is reached in several
+steps (_stepper.py): the service clips each request, the skill asks again until it is there, a step is refused, or the
+time budget ends (`in progress`, with the reached share).
 """
 import math
 
-from . import _robot_data
+from . import _robot_data, _stepper
 from ._common import (ARM_SIDES, SkillError, arm_name, joint_positions, move_result, number, numbers,
                       skill, speed_scale)
 from ._motion_client import MotionClient
@@ -53,8 +55,8 @@ def movej(node=None, arm='left', inputs=None, speed=1.0, **joints):
     scale = speed_scale(speed)
     client = MotionClient()
     targets = _joint_targets(client, names, inputs, offsets)
-    # blocks until the robot is done
-    reply = client.move_joints(targets, scale)
+    # blocks until the robot is done: a far target is reached in several clipped steps
+    reply = _stepper.go_joints(client, targets, scale)
     final = {name: round(math.degrees(value), 2) for name, value in reply['final'].items()}
     return move_result(reply, 'movej %s' % arm, final_deg=final)
 
@@ -147,5 +149,5 @@ def _base_orientation(current, values):
 
 
 def _move_tool(client, what, arm, position, quaternion, scale):
-    reply = client.move_cartesian(arm_name(arm), position, quaternion, scale)
+    reply = _stepper.go_cartesian(client, arm_name(arm), position, quaternion, scale)  # several requests if the line is long
     return move_result(reply, '%s %s' % (what, arm))

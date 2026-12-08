@@ -1,7 +1,7 @@
 """Head skill: pitch ry (positive = down) and yaw rz (positive = left), degrees or names from the profile."""
 import math
 
-from . import _robot_data
+from . import _robot_data, _stepper
 from ._common import SkillError, joint_positions, move_result, number, skill, speed_scale
 from ._motion_client import MotionClient
 
@@ -68,7 +68,7 @@ def _named_targets(inputs, pitch_names, yaw_names):
 
 
 def _move_head(targets, scale):
-    reply = MotionClient().move_joints(targets, scale)  # past a limit: rejected there, nothing moves
+    reply = _stepper.go_joints(MotionClient(), targets, scale)  # past a limit: rejected there, nothing moves
     # where the head ended, in degrees
     final = reply['final']
     # head_ry, head_rz: a plan hands results to the next step, where ry, rz would turn a wrist

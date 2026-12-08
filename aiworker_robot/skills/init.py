@@ -3,7 +3,7 @@
 Refused, with nothing moved, while a gripper holds something (it would be opened). A lift below the ready height is
 raised first (the arms would swing through a bench from down there). Collisions are not checked.
 """
-from . import _grasp, _robot_data
+from . import _grasp, _robot_data, _stepper
 from ._common import ARM_SIDES, SkillError, fail, joint_positions, move_result, skill, speed_scale
 from ._motion_client import MotionClient
 from .arm import joint_names
@@ -49,7 +49,7 @@ def init_arm(node=None, speed=1.0):
     if state[LIFT_JOINT] < ready[LIFT_JOINT] - LOW_M:
         steps.insert(0, ('raise the lift', {LIFT_JOINT: RAISED_M}))
     for what, targets in steps:
-        result = move_result(client.move_joints(targets, scale), what)
+        result = move_result(_stepper.go_joints(client, targets, scale), what)  # each step in as many clipped moves as needed
         if not result['isdone']:
             return fail(result['code'], 'init_arm: %s' % result['msg'])
     # last, open both grippers
