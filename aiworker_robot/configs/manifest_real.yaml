@@ -6,6 +6,7 @@ pack:
     RobotDisarm: {class: sense, plan_step: false, rules: declared, source: "skills/robot_safety.py POST /disarm of the real service; changes no plan state"}
     RobotStop: {class: sense, plan_step: false, rules: declared, source: "skills/robot_safety.py POST /stop of the real service; changes no plan state"}
     RobotSafety: {class: sense, plan_step: false, rules: declared, source: "skills/robot_safety.py GET /safety of the real service; read only"}
+    MoveBase: {rules: declared, source: "skills/base.py POST /base/move of the real service; moves the base over the floor, no arm, gripper or item; assumed: no plan state of the checker changes"}
 skills:
   - name: robot_disarm
     action: RobotDisarm
@@ -41,4 +42,23 @@ skills:
     verify: []
     interruptible: true
     errors: [hw_fault, software]
+    version: "1.0"
+
+  - name: move_base
+    action: MoveBase
+    description: "Move the base a small relative amount: dx m forward (back if negative), dy m to the left, drz degrees to the left. Several capped steps (0.1 m/s, 0.2 rad/s); needs Arm; stops 0.4 m before an obstacle the lidar sees."
+    params:
+      type: object
+      properties:
+        dx: {type: number, description: "metres forward (negative = back), at most 1 with dy"}
+        dy: {type: number, description: "metres to the left (negative = right)"}
+        drz: {type: number, description: "degrees turned to the left (negative = right), at most 90"}
+        speed: {type: number, default: 1.0, description: "fraction of the service's speed caps, in (0, 1]"}
+      required: []
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [blocked, hw_fault, software]
     version: "1.0"

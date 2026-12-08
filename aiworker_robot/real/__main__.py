@@ -43,6 +43,9 @@ def parse_args(argv=None):
                              'mujoco = the robot in MuJoCo (the sim python and the robot model), with the scene routes')
     parser.add_argument('--scene', default=None,
                         help='--link mujoco: a scene of sim/scenes without .xml (default: sg2/workbench_pick_place, the SG2 bench)')
+    parser.add_argument('--odom-noise', type=float, default=0.0,
+                        help='--link mujoco: relative gaussian error of every odometry step of the base (0 = exact, the default; '
+                             'a SLAM try uses a few percent)')
     parser.add_argument('--step-limit-rad', type=float, default=DEFAULTS.step_rad, help='largest joint step per command')
     parser.add_argument('--step-limit-m', type=float, default=DEFAULTS.step_m, help='largest lift step per command')
     parser.add_argument('--max-speed-rad-s', type=float, default=DEFAULTS.max_speed_rad_s, help='joint speed limit')
@@ -79,10 +82,11 @@ def build(args):
 def _make_link(args, profile):
     """The RosLink of --link: the robot, a robot in memory, or the robot in MuJoCo."""
     if args.link == 'fake':
-        return FakeLink(profile.joint_names())
+        return FakeLink(profile.joint_names(), base=True)  # a point for a base and an empty room for a lidar
     if args.link == 'mujoco':
         from .mujoco_link import MujocoLink  # noqa: PLC0415  (needs mujoco and the robot model: only this link imports it)
-        return MujocoLink(profile, args.scene) if args.scene else MujocoLink(profile)
+        options = {'odom_noise': args.odom_noise}  # the odometry of the sim base is exact unless asked otherwise
+        return MujocoLink(profile, args.scene, **options) if args.scene else MujocoLink(profile, **options)
     return Ros2Link(profile.controllers)
 
 

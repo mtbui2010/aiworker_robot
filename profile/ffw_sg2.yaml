@@ -3,8 +3,8 @@
 # did not measure is `assumed` (speed caps, step caps, the poses, the finger angles). The finger angles are the URDF limits
 # of gripper_*_joint1 and the poses `pick_ready` / `work_ready` were found by kinematics on the URDF: both are `assumed`
 # and say "not measured on the robot"; `ready` is the robot's own all-zero startup pose.
-# The swerve base joints (3 steer, 3 drive) and the 3 mimic finger joints per gripper are not in the 19: the real service
-# does not drive the base, and the finger joints 2..4 follow gripper_*_joint1.
+# The swerve base joints (3 steer, 3 drive) and the 3 mimic finger joints per gripper are not in the 19: the base is driven by a
+# velocity (`hardware_facts.base.limits`, never joint by joint), and the finger joints 2..4 follow gripper_*_joint1.
 # ONE file, ONE format (robot_body's RobotProfile), read by the sim and the real service through robot_body's load_profile:
 # `tool` (the URDF and the tool links) and `hardware_facts` (what the skills read) are fields of that schema.
 name: ffw_sg2
@@ -623,6 +623,37 @@ hardware_facts:  # robot_body schema field: a tree of facts, any depth; the skil
       value: swerve
       source: sourced
       ref: URDF joints left_wheel_steer/drive, right_wheel_steer/drive, rear_wheel_steer/drive; the real service does not drive it
+    # What the base service (aiworker_robot/real/base.py, docs/real_robot.md "The base") holds the base to. Written, not run on the robot.
+    limits:
+      max_linear_m_s:
+        value: 0.1
+        source: assumed
+        ref: owner decision 2026-12-08 for the base service (the robot's own controller allows far more); not a motor rating, not measured on the robot
+      max_angular_rad_s:
+        value: 0.2
+        source: assumed
+        ref: owner decision 2026-12-08 for the base service; not a motor rating, not measured on the robot
+      watchdog_s:
+        value: 0.3
+        source: assumed
+        ref: owner decision 2026-12-08; a base command is a velocity with a duration, and no new command for this long stops the base (the robot's own cmd_vel_timeout is 1.0 s, docs/slam_navigation.md [S10])
+      stop_distance_m:
+        value: 0.4
+        source: assumed
+        ref: owner decision 2026-12-08; the base stops when the lidar sees something closer than this in the direction of motion (the whole scan for a rotation)
+    lidars:
+      left:
+        value: {frame: lidar_l_link, x: -0.111881, y: 0.240, z: 0.34432, yaw_rad: 1.57079632679}
+        source: sourced
+        ref: profile/ffw_sg2/ffw_sg2_follower.urdf:30-34 (lidar_l_joint, fixed, parent base_link)
+      right:
+        value: {frame: lidar_r_link, x: -0.111881, y: -0.240, z: 0.34432, yaw_rad: -1.57079632679}
+        source: sourced
+        ref: profile/ffw_sg2/ffw_sg2_follower.urdf:46-50 (lidar_r_joint, fixed, parent base_link)
+    scan:
+      value: {frame: base_link, angle_min_rad: -3.14159265359, angle_increment_rad: 0.006544985, range_min_m: 0.05, range_max_m: 20.0}
+      source: sourced
+      ref: ROBOTIS dual_laser_merger as launched by ffw_sg2_follower_ai.launch.py (docs/slam_navigation.md, Scan chain, CODE [S8]); the real ray count is not read from the robot
 
   cameras:
     head:
@@ -696,7 +727,7 @@ hardware_facts:  # robot_body schema field: a tree of facts, any depth; the skil
   capabilities:
     value: [arms_bimanual, lift, gripper_parallel]
     source: assumed
-    ref: the hardware has cameras and a swerve base, but the real service offers neither yet, so base_motion, head_camera and wrist_cameras stay off
+    ref: the hardware has cameras and a swerve base; the base service of aiworker_robot/real is written but has never driven the robot (no robot was used) and the real service offers no camera yet, so base_motion, head_camera and wrist_cameras stay off
 
   limits:
     payload_kg_both_arms:

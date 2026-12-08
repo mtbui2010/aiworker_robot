@@ -68,11 +68,15 @@ def _compensate_gravity(body):
 
 
 def _weld_base(spec):
-    """Weld a model whose base has a free joint (the SG2): the base stays where it rests on the floor."""
+    """Weld a model whose base has a free joint (the SG2): the base stays where it rests on the floor.
+
+    The welded base is a MOCAP body: it does not move by itself (no joint, same pose as before), but a link that drives the
+    base writes its pose to data.mocap_pos / mocap_quat (aiworker_robot/real/mujoco_base.py), and the whole robot follows."""
     if spec.joint(BASE_FREE_JOINT) is None:
         return
     spec.delete(spec.joint(BASE_FREE_JOINT))
     spec.body(BASE_BODY).pos = [0.0, 0.0, BASE_WELD_Z]
+    spec.body(BASE_BODY).mocap = True  # movable by the link, still where it was until it is moved
 
 
 def compile_model(path, gravity_compensation=False):

@@ -6,7 +6,9 @@ Safety, in the order a command meets it:
   - a command is refused while disarmed or e-stopped; limits are the profile's; a step is clipped (plan.py);
   - the watchdog (a thread, and every running move) disarms and cancels when the joint state is stale (> stale_s) or
     the link is down; nothing re-arms by itself, and the e-stop latch is never cleared except by `clear_estop()`;
-  - `stop()` cancels the running goals (the controllers then hold where they are).
+  - `stop()` cancels the running goals (the controllers then hold where they are) and stops the base;
+  - the base (base_drive.py) needs Arm like the arms, is held to speed caps (clipped and reported), a command watchdog and a
+    lidar stop, and stops with stop, disarm and the e-stop.
 Nothing here talks to ROS: the injected RosLink does, so a test can use a FakeLink.
 """
 import logging
@@ -23,6 +25,8 @@ from robot_body.unified.result import Result
 from robot_body.unified.service import HttpError
 
 from . import plan as planning
+from .base import BaseConfig
+from .base_drive import BaseDrive
 from .link import ABORTED, CANCELED, REJECTED, SUCCEEDED, GoalOutcome, LinkError
 from .safety import SafetyConfig
 
@@ -48,9 +52,13 @@ class _Running:
 class RealApi:
     """Thread safe: a command blocks its caller; stop, estop, arm and disarm come from other threads."""
 
-    def __init__(self, profile, link, config=None, kinematics=None, latch_dir=None, watchdog=True, name='ros2'):
+    def __init__(self, profile, link, config=None, kinematics=None, latch_dir=None, watchdog=True, name='ros2',
+                 base_config=None):
         self.profile, self.link = profile, link
         self.config = config or SafetyConfig()
+        # the base (swerve): the caps are the profile's `base.limits` facts unless a config is given; driven by base_drive.py
+        self.base = BaseDrive(link, base_config or BaseConfig.from_facts(profile.base_limits), self._refusal,
+                              lambda: self._note)
         self.kinematics = kinematics  # robot_body ArmKinematics, or None: no tool pose and no straight line
         self.name = name
         self._lock = threading.RLock()
@@ -127,7 +135,8 @@ class RealApi:
         self._cancel_goals()
 
     def _cancel_goals(self):
-        """Cancel the goals this service started, then every goal of the link; the controllers hold."""
+        """Cancel the goals this service started, then every goal of the link; the controllers hold. The base stops too."""
+        self.base.halt()  # first: it is the part that moves the robot over the floor
         with self._lock:
             running = list(self._running.values())
         for item in running:
@@ -210,6 +219,44 @@ class RealApi:
                     'step_limit_rad': self.config.step_rad, 'step_limit_m': self.config.step_m,
                     'max_speed_rad_s': self.config.max_speed_rad_s, 'max_speed_m_s': self.config.max_speed_m_s,
                     'stale_after_s': self.config.stale_s, 'state_age_s': age, 'message': self._note}
+
+    # ----- the base: moves, stop, state and the lidar scan (the work is base_drive.py's) -----
+    def base_move(self, params):
+        """POST /base/move: one velocity with a duration, to its end; a Result like the arm commands'."""
+        started = self.link.now()
+        result = self.base.move(params)
+        LOG.info('base/move status=%s code=%s took=%.2fs%s', result.status, result.code or '-', self.link.now() - started,
+                 '' if result.ok else ' msg=%r' % result.msg)
+        return result
+
+    def base_stop(self):
+        """POST /base/stop: stop the base now (armed or not); a running move answers `canceled`."""
+        self.base.halt()
+        return _answer(True, 'the base is stopped: a running move is ended and its command is dropped')
+
+    def base_state(self):
+        """GET /base/state: pose, velocity, limits, the last limit that held the base back, the nearest return of the lidar."""
+        self._require_base()
+        try:
+            state = self.base.state()
+        except LinkError as err:
+            raise HttpError(503, 'the base cannot be read: %s' % err) from err
+        return dict(state, armed=self._armed, estopped=self._estopped)
+
+    def base_scan(self):
+        """GET /scan: the merged lidar scan in base_link (the fields of sensor_msgs/LaserScan)."""
+        self._require_base()
+        try:
+            scan = self.link.scan()
+        except LinkError as err:
+            raise HttpError(503, 'the lidar cannot be read: %s' % err) from err
+        if scan is None:
+            raise HttpError(503, 'no lidar scan has arrived yet')
+        return scan.to_dict()
+
+    def _require_base(self):
+        if not self.link.has_base():
+            raise HttpError(501, 'unsupported: this link has no base and no lidar')
 
     # ----- reads -----
     def state(self):

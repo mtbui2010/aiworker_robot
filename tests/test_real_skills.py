@@ -48,7 +48,7 @@ class Registered(unittest.TestCase):
         real = real_pack.manifest_data({real_pack.REAL_ENV: '1'})
         self.assertFalse(set(NAMES) & {skill['name'] for skill in sim['skills']})
         self.assertEqual({skill['name'] for skill in real['skills']} - {skill['name'] for skill in sim['skills']},
-                         set(PLANNER_NAMES))
+                         set(PLANNER_NAMES) | {'move_base'})  # move_base (the base, job BA1) is the one more the real pack has
         self.assertTrue({'RobotDisarm', 'RobotStop', 'RobotSafety'} <= set(real['pack']['actions']))
         self.assertNotIn('RobotArm', real['pack']['actions'])
 

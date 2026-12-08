@@ -1,0 +1,13 @@
+<!-- Test scene of the base (tests/test_base_mujoco.py): the SG2 at the origin facing +x on an empty floor, with a wall
+     ahead (its face at x = 1.0 m) and a wall to the left (its face at y = 1.5 m). Nothing else: a lidar ray that is not
+     towards one of the walls must report "nothing hit", which also proves that the robot does not see itself. -->
+<mujoco model="sg2_wall_scene">
+  <include file="../../sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_sg2.xml"/>
+  <compiler meshdir="../../sim/third_party/robotis_mujoco_menagerie/robotis_ffw/assets"/>
+  <include file="../../sim/scenes/_common.xml"/>
+
+  <worldbody>
+    <geom name="wall_ahead" type="box" size="0.05 2.0 0.75" pos="1.05 0 0.75" material="steel"/>
+    <geom name="wall_left" type="box" size="2.0 0.05 0.75" pos="0 1.55 0.75" material="steel"/>
+  </worldbody>
+</mujoco>

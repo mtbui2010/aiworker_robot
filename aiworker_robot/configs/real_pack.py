@@ -16,6 +16,7 @@ REAL_SKILL_CONFIGS = {
     'robot_disarm': ('aiworker_robot.skills.robot_safety', 'robot_disarm'),
     'robot_stop': ('aiworker_robot.skills.robot_safety', 'robot_stop'),
     'robot_safety': ('aiworker_robot.skills.robot_safety', 'robot_safety'),
+    'move_base': ('aiworker_robot.skills.base', 'move_base'),  # POST /base/move: the swerve base, small relative moves
 }
 OPERATOR_SKILL_CONFIGS = {'robot_arm': ('aiworker_robot.skills.robot_safety', 'robot_arm')}  # for the Arm button, not a planner step
 CONFIGS = Path(__file__).resolve().parent

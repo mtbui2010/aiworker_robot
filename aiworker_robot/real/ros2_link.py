@@ -11,7 +11,8 @@ import math
 import threading
 import time
 
-from .link import ABORTED, CANCELED, REJECTED, SUCCEEDED, Goal, GoalOutcome, LinkError, RosLink, Sample
+from . import ros2_base
+from .link import ABORTED, CANCELED, REJECTED, SUCCEEDED, Goal, GoalOutcome, LinkError, RosLink, Sample, check_velocity
 
 JOINT_STATES_TOPIC = '/joint_states'
 NODE_NAME = 'aiworker_real_link'
@@ -109,13 +110,19 @@ class _Ros2Goal(Goal):
 class Ros2Link(RosLink):
     """`controllers` = {controller: [joint, ...]} from the profile (one action client each)."""
 
-    def __init__(self, controllers, joint_states_topic=JOINT_STATES_TOPIC, server_wait_s=SERVER_WAIT_S):
+    def __init__(self, controllers, joint_states_topic=JOINT_STATES_TOPIC, server_wait_s=SERVER_WAIT_S,
+                 cmd_vel_topic=ros2_base.CMD_VEL_TOPIC, odom_topic=ros2_base.ODOM_TOPIC, scan_topic=ros2_base.SCAN_TOPIC):
         self.controllers = dict(controllers)
         self.topic, self.server_wait_s = joint_states_topic, server_wait_s
+        self.base_topics = (cmd_vel_topic, odom_topic, scan_topic)  # the base: Twist out, odometry and lidar in
         self._rclpy = self._node = self._executor = self._thread = None
         self._clients, self._goals = {}, []
         self._sample, self._lock = None, threading.Lock()
         self._we_started_rclpy = False
+        self._cmd_vel = self._twist_type = self._base_thread = None  # made by open()
+        self._command, self._driving = (0.0, 0.0, 0.0, 0.0), False  # (vx, vy, wz, expires on now()), is cmd_vel being repeated
+        self._odom, self._scan = None, None  # the newest BaseState and BaseScan, with the time they ARRIVED
+        self._base_stop = threading.Event()
 
     def open(self):
         if self._node is not None:
@@ -126,7 +133,9 @@ class Ros2Link(RosLink):
             from rclpy.action import ActionClient  # noqa: PLC0415
             from rclpy.executors import MultiThreadedExecutor  # noqa: PLC0415
             from rclpy.qos import qos_profile_sensor_data  # noqa: PLC0415
-            from sensor_msgs.msg import JointState  # noqa: PLC0415
+            from geometry_msgs.msg import Twist  # noqa: PLC0415
+            from nav_msgs.msg import Odometry  # noqa: PLC0415
+            from sensor_msgs.msg import JointState, LaserScan  # noqa: PLC0415
         except ImportError as err:
             raise LinkError('rclpy and the ROS 2 message packages are needed for the real robot link: %s' % err) from err
         self._rclpy, self._action = rclpy, FollowJointTrajectory
@@ -138,14 +147,24 @@ class Ros2Link(RosLink):
         self._node.create_subscription(JointState, self.topic, self._on_joint_state, qos_profile_sensor_data)
         self._clients = {name: ActionClient(self._node, FollowJointTrajectory, action_name(name))
                          for name in self.controllers}
+        cmd_vel_topic, odom_topic, scan_topic = self.base_topics
+        self._twist_type = Twist
+        self._cmd_vel = self._node.create_publisher(Twist, cmd_vel_topic, 10)
+        self._node.create_subscription(Odometry, odom_topic, self._on_odom, qos_profile_sensor_data)
+        self._node.create_subscription(LaserScan, scan_topic, self._on_scan, qos_profile_sensor_data)
         self._executor = MultiThreadedExecutor()
         self._executor.add_node(self._node)
         self._thread = threading.Thread(target=self._executor.spin, daemon=True, name='ros2-link')
         self._thread.start()
+        self._base_stop.clear()
+        self._base_thread = threading.Thread(target=self._repeat_cmd_vel, daemon=True, name='ros2-cmd-vel')
+        self._base_thread.start()
 
     def close(self):
         if self._node is None:
             return
+        self.stop_base()  # zero on /cmd_vel before the node goes
+        self._base_stop.set()
         self.cancel_all()
         self._executor.shutdown()
         self._node.destroy_node()
@@ -168,6 +187,62 @@ class Ros2Link(RosLink):
         positions = dict(zip(message.name, message.position))
         with self._lock:
             self._sample = Sample(positions, self.now())
+
+    # ----- BaseLink: /cmd_vel out, /odom and /scan in (written, NOT run: no robot was used) -----
+    def has_base(self):
+        return True
+
+    def send_base_velocity(self, vx, vy, wz, duration_s):
+        if self._node is None:
+            raise LinkError('the ROS link is not open')
+        check_velocity(vx, vy, wz, duration_s)
+        with self._lock:
+            self._command, self._driving = (float(vx), float(vy), float(wz), self.now() + duration_s), True
+        self._publish(vx, vy, wz)  # at once; the thread repeats it until the duration is over, then publishes zero
+
+    def stop_base(self):
+        with self._lock:
+            self._command, was_driving, self._driving = (0.0, 0.0, 0.0, 0.0), self._driving, False
+        if self._cmd_vel is not None and was_driving:
+            self._publish(0.0, 0.0, 0.0)
+
+    def base_pose(self):
+        with self._lock:
+            return self._odom
+
+    def scan(self):
+        with self._lock:
+            return self._scan
+
+    def _publish(self, vx, vy, wz):
+        """One geometry_msgs/Twist on /cmd_vel."""
+        message = self._twist_type()
+        (message.linear.x, message.linear.y, message.linear.z), (message.angular.x, message.angular.y, message.angular.z) = \
+            ros2_base.twist_values(vx, vy, wz)
+        self._cmd_vel.publish(message)
+
+    def _repeat_cmd_vel(self):
+        """While a command lasts repeat it every PUBLISH_S (the controller times out on silence); publish zero once when it ends."""
+        while not self._base_stop.wait(ros2_base.PUBLISH_S):
+            with self._lock:
+                vx, vy, wz, expires = self._command
+                running = self.now() < expires
+                ending = self._driving and not running
+                self._driving = running
+            if running:
+                self._publish(vx, vy, wz)
+            elif ending:
+                self._publish(0.0, 0.0, 0.0)
+
+    def _on_odom(self, message):
+        state = ros2_base.state_from_odometry(message, self.now())
+        with self._lock:
+            self._odom = state
+
+    def _on_scan(self, message):
+        scan = ros2_base.scan_from_message(message, self.now())
+        with self._lock:
+            self._scan = scan
 
     def send_trajectory(self, controller, joints, points):
         if self._node is None:

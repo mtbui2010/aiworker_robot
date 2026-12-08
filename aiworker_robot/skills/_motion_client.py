@@ -8,7 +8,9 @@ A move blocks until the service has judged it: the reply says what happened with
 `code`. Anything else that goes wrong is MotionError.
 """
 import os
+import threading
 import urllib.parse
+import uuid
 
 from robot_body.skill.client import CANCEL_POLL_S, ServiceClient, ServiceError
 from robot_body.skill.stop import StopFlags, agent_modules_from
@@ -93,6 +95,43 @@ class MotionClient(ServiceClient):
         """{'position': [x, y, z], 'quaternion': [x, y, z, w]} of one arm's tool in the base frame."""
         path = '/tool_pose?' + urllib.parse.urlencode({'arm': arm})
         return self._expect(self._request(path), ('position', 'quaternion'))
+
+    # ----- the base of the real service (docs/real_robot.md, "The base"); the sim's scene server has no such routes -----
+    def base_state(self):
+        """GET /base/state: pose, velocity, limits (the service's caps), armed, ..."""
+        return self._expect(self._request('/base/state'), ('pose', 'velocity', 'limits', 'armed'))
+
+    def base_move(self, vx, vy, wz, duration_s):
+        """One velocity with a duration to its end (POST /base/move), the agent's Stop watched; the reply of `_move` plus `data`."""
+        refused = self.flags.refusal(self.refused_device) if self.flags else None
+        if refused:  # POSTed while stopped, the robot would move first and be cancelled after
+            return dict(self._reply(refused), data=refused['data'])
+        body = {'vx': vx, 'vy': vy, 'wz': wz, 'duration_s': duration_s}
+        result = self._result(self._watched_route('/base/move', body))
+        return dict(self._reply(result), data=result['data'])
+
+    def _watched_route(self, path, body):
+        """POST `body` to a route of the robot's own in a thread, sending POST /cancel once when the agent's Stop is pressed."""
+        outcome, command_id = {}, uuid.uuid4().hex
+
+        def send():
+            try:
+                self._named.id = command_id  # of the sender thread, which ends with the request
+                outcome['reply'] = self._request(path, body, self.command_timeout_s)
+            except Exception as exc:  # noqa: BLE001  (raised again in the caller's thread)
+                outcome['error'] = exc
+
+        sender = threading.Thread(target=send, daemon=True, name='service-base-move')
+        sender.start()
+        cancelled = False
+        while sender.is_alive():  # poll the Stop while the move runs
+            sender.join(self.poll_s)
+            if not cancelled and sender.is_alive() and self._cancel_requested():
+                cancelled = True  # once: the move's own answer is awaited either way
+                self._cancel_quietly(command_id)
+        if 'error' in outcome:
+            raise outcome['error']
+        return outcome['reply']
 
     # ----- moves: every reply is {success, status, message, code, final, blocked} -----
     def move_joints(self, targets, speed_scale=1.0):

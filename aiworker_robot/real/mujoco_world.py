@@ -1,6 +1,7 @@
 """MujocoWorld: the compiled MuJoCo scene behind MujocoLink, and what the scene routes of the service read from it.
 
-It reuses the sim's own pieces: sim/scripts/scene_loader.py compiles the scene (welds the SG2's swerve base, adds the
+It reuses the sim's own pieces: sim/scripts/scene_loader.py compiles the scene (welds the SG2's swerve base as a mocap body
+that MujocoLink moves for a base command, adds the
 head and wrist cameras, cancels the robot's own weight), robot_body's RgbdRenderer draws the pictures. It has no thread
 of its own: MujocoLink steps `data` under `lock`, and a picture is taken from a COPY of `data`, so rendering never
 holds the physics. It offers what SceneWorld (aiworker_robot/service.py) asks of a driver: items, camera_names, frame,
