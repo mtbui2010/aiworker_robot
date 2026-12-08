@@ -1,5 +1,17 @@
 # Changelog
 
+## sg2-rv1: fixes of the confirmed findings of the safety review of sg2-sim (job RV1)
+- `real/ros2_link.py`: ONE lock (`_base_lock`) covers the command AND every `/cmd_vel` publish (send, the 20 Hz repeat thread, stop), and `stop_base` publishes a zero Twist ALWAYS (the
+  `was_driving` gate is gone). Before, a halt between the lock release and the publish gave the wire order move, zero, move with a non-zero last Twist (the base ran on up to the controller's 1 s `cmd_vel_timeout`, about 10 cm). New `tests/test_base_ros2_race.py` (200 runs of each of the two races).
+- `skills/_stepper.py`: the baseline of the service's stop count is the stamp of the FIRST step of the move, kept for the whole move (it was the latest step's stamp, so a Stop between the `/safety` read and the next accepted step was lost and the move went on up to 120 s). New `tests/test_goto_steps_stop_race.py`.
+- `real/base_drive.py`: `GET /base/state` before the first `/odom` answers 503 `the base cannot be read: no odometry has arrived yet ...` (it was 503 with the text `'NoneType' object has no attribute 'x'`). New `tests/test_base_state_no_odometry.py`.
+- `profile.py` `require_fact_tree_dict`, called first by `real/__main__.py`: robot_body main (no `fact_tree_dict`) stops the start with `robot_body is too old: needs robot_body.profile.schema.fact_tree_dict (merge robot_body ros-all)` and exit 1 (before: `profile ... needs robot_body ... cannot import name 'ProfileError'`). New `tests/test_real_main_old_robot_body.py`.
+- robot_agent (branch trigger-route): the follow-disarm hook now fails closed after 50 unreadable `/safety` polls (see its CHANGELOG).
+- OLD TEST EDITED (1, the owner asked for the behaviour): `tests/test_base_ros2.py` `test_stop_base_when_nothing_was_sent_stays_silent...` -> `..._still_publishes_one_zero_a_halt_is_never_silent` (it pinned the `was_driving` gate). A stop with nothing sent now puts one zero on `/cmd_vel`: if another node (Nav2) drives the base, a Stop at this service cuts it.
+- NEEDS THE OWNER'S OK (behaviour changes the reviewer flagged, NOT changed here): (a) the real dashboard steps grew (1 cm to 5 cm, 5 deg to 30 deg, lift 1.5 cm to 5 cm: each press is a larger move; the service still clips to 0.1 rad / 0.02 m per command and the stepper repeats); (b) the new `init`, `pick_ready` and `work_ready` buttons go to poses found by kinematics on the URDF, never measured on the arm, and there is no collision check on the way.
+- Open, in `docs/real_robot.md` "What is NOT verified": `/cmd_vel` may be `TwistStamped`; then `move_base` may say `succeeded` while nothing moves, because `BaseDrive` does not check odometry progress.
+- Not verified: nothing here ran on a robot or against rclpy (stand-in rclpy, fake service, `FakeLink`).
+
 ## sg2-fx: a Disarm or a Stop at the service ends the Leader follow (job FX)
 - `configs/adapter.py`: new hook `safety_status(node=None)` -> `{armed, stops}` from GET `/safety` (1 s timeout; `{}` = not known, e.g. a scene server without the route). robot_agent's teleop bridge reads it while a function marked `needs_armed` is on and switches that function off on a Disarm or a Stop.
 - `configs/tasks.py`: the `leader_follow` TELEOP entry has `needs_armed: True` (robot_agent refuses its Start while disarmed; the key is new in robot_agent, older ones ignore it).

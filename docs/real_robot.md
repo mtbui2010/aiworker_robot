@@ -107,7 +107,8 @@ The simulator is untouched: it keeps `rmw_fastrtps_cpp` and domain 52. The apt l
 3. **PC, container.** `make container-up` if `aiworker_jazzy` is not running (`make run` does not start it and installs nothing), and an image
    that has `rmw_zenoh_cpp` (`sim/docker/ros/jazzy.apt`: rebuild the image once; `run_real.sh` prints a note when the library is missing).
 4. **PC, software.** `make run` (no `SIM`): the container script starts the motion service (DISARMED), then the API; the last line is
-   `RUNNING aiworker real: API http://127.0.0.1:8210, scene http://127.0.0.1:9010, ...`.
+   `RUNNING aiworker real: API http://127.0.0.1:8210, scene http://127.0.0.1:9010, ...`. The service needs `robot_body` from branch ros-all
+   (`robot_body.profile.schema.fact_tree_dict`): with robot_body main it stops at once with `robot_body is too old: needs ... (merge robot_body ros-all)`.
 5. **Look before touching.** `make status` prints both servers and the safety state (`armed: false`). In the container,
    `ros2 topic echo /joint_states` should show messages (ROBOTIS guide, section 5; `ros2 daemon stop` first after a change of settings).
    The dashboard's `Safety` group has `robot_safety::` (read-only status). Read first (`arm_joints`, `arm_pose`), move later.
@@ -200,7 +201,8 @@ velocity applied now, `blocked`, stamp) and `scan()` (a `BaseScan`: 960 rays, `a
   The robot's own parts are skipped (geom groups 2 and 3, the base body, and a ray that hits a hand is cast on past it). Not modelled: the real
   lidars' blind sector (45-315 deg of each), noise. A 2D lidar at 0.34 m does not see a table top: the bench is stopped by the collision, not by the lidar.
 - **Ros2Link** (`--link ros2`, the robot): publishes `geometry_msgs/Twist` on `/cmd_vel` (repeated every 50 ms while a command lasts, then one zero;
-  one zero on stop and on close, silent if it never drove), reads `/odom` (`nav_msgs/Odometry`) and `/scan` (`sensor_msgs/LaserScan`). **Written, not run**:
+  one zero on EVERY stop and on close, also if it never drove: deciding and publishing share one lock, so the last message after a halt is
+  always zero, job RV1), reads `/odom` (`nav_msgs/Odometry`) and `/scan` (`sensor_msgs/LaserScan`). **Written, not run**:
   tested only with a stand-in rclpy (what it publishes and how it converts the messages), never against rclpy or the robot. The topic types and QoS
   are read from ROBOTIS's code (`docs/slam_navigation.md`), not seen on the robot; `/cmd_vel` may want `TwistStamped` on this robot's controller.
 
@@ -469,7 +471,8 @@ a trajectory on `head_controller`/`lift_controller`/`arm_r_controller` (only `ar
 - The base on the robot (`Ros2Link` base half, `/cmd_vel`, `/odom`, `/scan`): written and tested with a stand-in rclpy and the sim only. Unknown until
   the owner runs it: whether `/cmd_vel` is `Twist` or `TwistStamped`, the QoS, whether the swerve controller takes 0.1 m/s and 20 Hz commands as
   expected, the real `/scan` ray count, how much of the robot's own body the real lidars see below 0.4 m (it would trip the lidar stop), and that
-  the 0.3 s command watchdog and the lidar stop work on hardware. The caps (0.1 m/s, 0.2 rad/s, 0.3 s, 0.4 m, the 60 deg sector) are the owner's
+  the 0.3 s command watchdog and the lidar stop work on hardware. If `/cmd_vel` is `TwistStamped`, `move_base` may report success while nothing
+  moves: `BaseDrive` ends `succeeded` when nothing stopped it and only REPORTS `moved` from `/odom`: it does not fail a move whose odometry shows no progress (a check was not added: owner decision). The caps (0.1 m/s, 0.2 rad/s, 0.3 s, 0.4 m, the 60 deg sector) are the owner's
   decision recorded as `assumed`, not measured. In the sim the base is a kinematic body: no wheel slip, no swerve geometry, no inertia.
 - The grippers: driven with the URDF-limit finger angles, which were never run on the SG2 (assumed, not measured). The buttons that need
   named poses were not run on the robot; `pick_ready` and `work_ready` were found by kinematics only; `init_arm` is untested too.
