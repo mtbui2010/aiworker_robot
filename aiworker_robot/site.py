@@ -9,13 +9,13 @@ from pathlib import Path
 from robot_body.launch import site as shared
 
 from aiworker_robot import camera_topics
-from aiworker_robot.configs import tasks
+from aiworker_robot.configs import real_pack, tasks
 
 SITE = 'aiworker_sim'  # name of the one site this package runs
 CAMERAS = ('head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview')  # camera names of the MuJoCo scenes (overview = seen from outside)
 DEFAULT_SCENE_PORT = 9011  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
 DEFAULTS_DIR = Path(__file__).resolve().parent / 'configs'  # the shipped dashboard buttons
-REAL_ROBOT_VARIABLE = 'AIWORKER_REAL_ROBOT'  # set to 1 by sim/scripts/run_real.sh: the API of the real robot, not of a simulator
+REAL_ROBOT_VARIABLE = real_pack.REAL_ENV  # AIWORKER_REAL_ROBOT, set to 1 by sim/scripts/run_real.sh: the API of the real robot
 REAL_BUTTON_FILES = {'buttons.json': 'buttons_real.json', 'button_groups.json': 'button_groups_real.json'}  # shipped for it
 SHARED_GROUPS =('FIND_CONFIGS',)  # config groups every site shares (the common layer); ENV and MAP are the site's own
 ADDED_LATER_SITE_GROUPS = ('MAP',)  # site groups that older starts did not write: added to a site file that lacks them
@@ -38,7 +38,7 @@ def camera_connections(scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ro
 
 def is_real_robot(env=os.environ):
     """True for the run of the real robot: sim/scripts/run_real.sh sets AIWORKER_REAL_ROBOT=1 for its API (never a simulator's)."""
-    return env.get(REAL_ROBOT_VARIABLE) == '1'
+    return real_pack.real_mode(env)  # the same reading as the skills (1, true, yes), so the two never disagree
 
 
 def seed_real_buttons(run_dir):

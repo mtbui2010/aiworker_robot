@@ -19,7 +19,7 @@ except ImportError:  # system python has no robot_agent: those tests skip
 
 
 class Registered(unittest.TestCase):
-    """The four skills exist in real mode only (AIWORKER_REAL=1): the sim's pack stays what it was."""
+    """The four skills exist in real mode only (AIWORKER_REAL_ROBOT=1): the sim's pack stays what it was."""
 
     def test_the_sim_table_does_not_list_them(self):
         with mock.patch.dict(os.environ, {}, clear=False):

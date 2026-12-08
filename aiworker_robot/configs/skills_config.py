@@ -23,7 +23,7 @@ SKILL_CONFIGS = {
     'place': ('aiworker_robot.skills.pick', 'place'),
     'grasp_succeed': ('aiworker_robot.skills.pick', 'grasp_succeed'),
 }
-# the safety skills of the REAL robot service (docs/real_robot.md) are listed only with AIWORKER_REAL=1: the sim's
+# the safety skills of the REAL robot service (docs/real_robot.md) are listed only with AIWORKER_REAL_ROBOT=1: the sim's
 # scene server has no routes for them, so the sim's table stays what it was
 if real_mode():
     SKILL_CONFIGS.update(REAL_SKILL_CONFIGS)

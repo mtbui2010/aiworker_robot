@@ -1,4 +1,4 @@
-# What the REAL robot service adds to manifest.yaml (merged by configs/real_pack.py only when AIWORKER_REAL=1).
+# What the REAL robot service adds to manifest.yaml (merged by configs/real_pack.py only when AIWORKER_REAL_ROBOT=1).
 # The safety skills of aiworker_robot/real (docs/real_robot.md); the sim's scene server has none of these routes.
 pack:
   actions:

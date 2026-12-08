@@ -15,7 +15,7 @@ from . import real_pack, sage_namemap
 
 class Adapter(RobotHooks, NamemapAdapter):
     def __init__(self):
-        # manifest.yaml; with AIWORKER_REAL=1 also the safety skills of the real service (real_pack.py)
+        # manifest.yaml; with AIWORKER_REAL_ROBOT=1 also the safety skills of the real service (real_pack.py)
         path = Path(__file__).with_name('manifest.yaml')
         super().__init__(sage_namemap, Manifest.from_dict(real_pack.manifest_data(), source=str(path)))
 
