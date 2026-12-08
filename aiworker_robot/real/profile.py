@@ -83,19 +83,12 @@ class RealProfile:
 
 def load_real_profile(name, profile_dir=None, robot=ROBOT):
     """The RealProfile of profile/<name>.yaml; RealProfileError for anything missing or inconsistent."""
-    from robot_body.profile.loader import load_profile  # noqa: PLC0415  (robot_body is a dependency of the repo)
-    from robot_body.profile.schema import ProfileError  # noqa: PLC0415
+    from .. import profile as facts  # noqa: PLC0415  (its load_body is the one call of robot_body's load_profile)
 
-    from .. import profile as facts  # noqa: PLC0415  (the hardware_facts reader)
-
-    folder = Path(profile_dir) if profile_dir else facts.PROFILE_DIR
-    path = folder / (str(name) + '.yaml')
-    if not path.is_file():
-        raise RealProfileError('profile file not found: %s' % path)
     try:
-        body = load_profile(path)
-        tree = facts.load(name, folder)
-    except (ProfileError, facts.ProfileError) as err:
+        body = facts.load_body(name, profile_dir)  # the file is read ONCE: limits, joints and facts all come from this
+        tree = facts.checked_tree(body)
+    except facts.ProfileError as err:
         raise RealProfileError('profile %s is not usable: %s' % (name, err)) from err
     if body.name != robot:  # controllers.yaml belongs to one robot: another robot's profile must not drive its controllers
         raise RealProfileError('profile %s is the profile of %r, but controllers.yaml holds the controllers of %r: '
@@ -107,7 +100,7 @@ def load_real_profile(name, profile_dir=None, robot=ROBOT):
     if missing:  # a controller joint with no limits would be commanded unchecked
         raise RealProfileError('profile %s has no limits for %s' % (name, ', '.join(missing)))
     arms = {arm: {'joints': list(spec['joints']), 'gripper': spec['gripper']} for arm, spec in declared['arms'].items()}
-    # a robot whose open/close angles are not stated (the SG2) has no gripper map: its grippers are not driven, nothing is guessed
+    # a robot whose open/close angles are not stated has no gripper map: its grippers are not driven, nothing is guessed
     grippers = {arm: _gripper(tree, spec['gripper']) for arm, spec in arms.items()} if _gripper_known(tree) else {}
     return RealProfile(str(name), joints, controllers, arms, grippers)
 
@@ -131,7 +124,7 @@ GRIPPER_FACTS = ('grippers.opening_mm', 'grippers.joint_at_open_rad', 'grippers.
 
 
 def _gripper_known(tree):
-    """True when the profile states the opening and both finger angles (the SG2 states them as null: not known)."""
+    """True when the profile states the opening and both finger angles (a null one means not known)."""
     from .. import profile as facts  # noqa: PLC0415
 
     return all(facts.value(tree, path) is not None for path in GRIPPER_FACTS)

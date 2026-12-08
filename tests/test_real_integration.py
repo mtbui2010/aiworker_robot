@@ -166,15 +166,16 @@ class ProfileLimitsInTheService(RealServiceFromProfile):
         self.assertEqual(self.api.profile.joints['arm_l_joint1'].max_velocity, 0.3)
         self.assertEqual(self.api.profile.joints['lift_joint'].max_velocity, 0.05)
 
-    def test_the_gripper_is_not_driven_because_its_open_close_angles_are_not_known(self):
+    def test_the_gripper_is_driven_with_the_urdf_limit_angles_the_profile_assumes(self):
         self.api.arm()
-        self.assertEqual(self.api.profile.grippers, {})
-        result = MotionClient().move_gripper('left', 0.05)
-        self.assertEqual((result['success'], result['status']), (False, 'rejected'), result)
-        self.assertIn('gripper', result['message'])
-        self.assertEqual(self.link.sent, [])
-        self.assertEqual(get(self.url, '/state')['gripper'], {})
-        self.assertEqual(get(self.url, '/capabilities')['provides']['gripper'], [])
+        self.assertEqual(sorted(self.api.profile.grippers), ['left', 'right'])
+        mapping = self.api.profile.grippers['left']
+        self.assertEqual((mapping.at_open_rad, mapping.at_closed_rad), (0.0, 1.1))  # the URDF limits, not measured
+        self.link.positions['gripper_l_joint1'] = mapping.angle_of(0.05)
+        result = MotionClient().move_gripper('left', 0.051)
+        self.assertTrue(result['success'], result)
+        self.assertEqual(self.link.sent[-1].joints[-1], 'gripper_l_joint1')  # the finger joint is commanded
+        self.assertEqual(get(self.url, '/capabilities')['provides']['gripper'], ['move'])  # offered now (was [])
 
 
 class ProfileStepRead(unittest.TestCase):

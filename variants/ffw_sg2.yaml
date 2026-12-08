@@ -1,8 +1,10 @@
 # FFW-SG2: the family on the REAL robot (ROS 2), with its own joint limits and tool frame from profile/ffw_sg2.yaml.
 # Still a skeleton for the SIM: no scene, no driver for the swerve base; `make run ROBOT=ffw_sg2` is refused (the model file
 # exists, sim/models.yaml). The real service reads this declaration without running it (docs/profiles.md).
-# What differs from ffw_bg2: wrist joint7 limits are mirrored, speeds are the SG2 caps, the tool point is the URDF
-# end_effector frame, the finger open/close angles are unknown (removed), and the real service serves no cameras yet.
+# An OVERLAY: no joint facts here. `joints.profile` points at the SG2's own profile (limits, speeds, home, 19 joints, the
+# finger angles in its hardware_facts); the family file's gripper map (open 0.0, closed 1.1 rad = the URDF limits) is right
+# for it. What differs from ffw_bg2: the profile, the tool point (the URDF end_effector frame) and the camera (the real
+# service serves none yet).
 # NOT overridable here (a variant file may only hold extends, status and capabilities, tests/test_declaration.py):
 # the family `poses` (ready, pick_ready) are ffw_bg2's and are NOT valid for the SG2; the SG2 poses are in profile/ffw_sg2.yaml.
 extends: ../robot.yaml
@@ -10,118 +12,12 @@ status: skeleton
 capabilities:
   base: {}
   camera: null  # the real service does not serve cameras yet
-  gripper:
-    grippers:
-      left: {joint_open: null, joint_closed: null}  # unknown for the SG2 (hardware_facts.grippers)
-      right: {joint_open: null, joint_closed: null}
   joints:
-    joints:
-      lift_joint:
-        kind: prismatic
-        lower: {value: -0.5, source: sourced, ref: "profile/ffw_sg2.yaml joints.lift_joint.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:648)"}
-        upper: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.lift_joint.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:648)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.lift_joint.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:61)"}
-        max_velocity: {value: 0.05, source: assumed, ref: "profile/ffw_sg2.yaml joints.lift_joint.max_velocity (our assumed value)"}
-      head_joint1:
-        kind: revolute
-        lower: {value: -0.2317, source: sourced, ref: "profile/ffw_sg2.yaml joints.head_joint1.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:678)"}
-        upper: {value: 0.6951, source: sourced, ref: "profile/ffw_sg2.yaml joints.head_joint1.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:678)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.head_joint1.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:48)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.head_joint1.max_velocity (our assumed value)"}
-      head_joint2:
-        kind: revolute
-        lower: {value: -0.35, source: sourced, ref: "profile/ffw_sg2.yaml joints.head_joint2.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:708)"}
-        upper: {value: 0.35, source: sourced, ref: "profile/ffw_sg2.yaml joints.head_joint2.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:708)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.head_joint2.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:48)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.head_joint2.max_velocity (our assumed value)"}
-      arm_l_joint1:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint1.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:790)"}
-        upper: {value: 3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint1.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:790)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint1.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_l_joint1.max_velocity (our assumed value)"}
-      arm_l_joint2:
-        kind: revolute
-        lower: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint2.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:820)"}
-        upper: {value: 3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint2.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:820)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint2.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_l_joint2.max_velocity (our assumed value)"}
-      arm_l_joint3:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint3.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:850)"}
-        upper: {value: 3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint3.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:850)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint3.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_l_joint3.max_velocity (our assumed value)"}
-      arm_l_joint4:
-        kind: revolute
-        lower: {value: -2.9361, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint4.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:880)"}
-        upper: {value: 1.0786, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint4.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:880)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint4.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_l_joint4.max_velocity (our assumed value)"}
-      arm_l_joint5:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint5.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:910)"}
-        upper: {value: 3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint5.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:910)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint5.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_l_joint5.max_velocity (our assumed value)"}
-      arm_l_joint6:
-        kind: revolute
-        lower: {value: -1.57, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint6.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:940)"}
-        upper: {value: 1.57, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint6.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:940)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint6.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_l_joint6.max_velocity (our assumed value)"}
-      arm_l_joint7:
-        kind: revolute
-        lower: {value: -1.5804, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint7.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:970)"}
-        upper: {value: 1.8201, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint7.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:970)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_l_joint7.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:14)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_l_joint7.max_velocity (our assumed value)"}
-      arm_r_joint1:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint1.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:1034)"}
-        upper: {value: 3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint1.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:1034)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint1.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_r_joint1.max_velocity (our assumed value)"}
-      arm_r_joint2:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint2.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:1064)"}
-        upper: {value: 0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint2.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:1064)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint2.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_r_joint2.max_velocity (our assumed value)"}
-      arm_r_joint3:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint3.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:1094)"}
-        upper: {value: 3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint3.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:1094)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint3.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_r_joint3.max_velocity (our assumed value)"}
-      arm_r_joint4:
-        kind: revolute
-        lower: {value: -2.9361, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint4.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:1124)"}
-        upper: {value: 1.0786, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint4.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:1124)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint4.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_r_joint4.max_velocity (our assumed value)"}
-      arm_r_joint5:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint5.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:1154)"}
-        upper: {value: 3.14, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint5.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:1154)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint5.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_r_joint5.max_velocity (our assumed value)"}
-      arm_r_joint6:
-        kind: revolute
-        lower: {value: -1.57, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint6.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:1184)"}
-        upper: {value: 1.57, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint6.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:1184)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint6.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_r_joint6.max_velocity (our assumed value)"}
-      arm_r_joint7:
-        kind: revolute
-        lower: {value: -1.8201, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint7.lower (profile/ffw_sg2/ffw_sg2_follower.urdf:1214)"}
-        upper: {value: 1.5804, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint7.upper (profile/ffw_sg2/ffw_sg2_follower.urdf:1214)"}
-        home: {value: 0.0, source: sourced, ref: "profile/ffw_sg2.yaml joints.arm_r_joint7.home (profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml:34)"}
-        max_velocity: {value: 0.3, source: assumed, ref: "profile/ffw_sg2.yaml joints.arm_r_joint7.max_velocity (our assumed value)"}
+    profile: ../profile/ffw_sg2.yaml  # relative to this file
     tools:  # the tool point of each arm: the URDF end_effector_*_joint, tool +z out of the gripper
       left:
         link: arm_l_link7
-        position: {value: [0.0, 0.0, -0.215], source: sourced, ref: "profile/ffw_sg2/ffw_sg2_follower.urdf end_effector_l_joint (hardware_facts.kinematics)"}
+        position: {value: [0.0, 0.0, -0.215], source: sourced, ref: "profile/ffw_sg2/ffw_sg2_follower.urdf end_effector_l_joint (profile/ffw_sg2.yaml tool.tool_link)"}
       right:
         link: arm_r_link7
-        position: {value: [0.0, 0.0, -0.215], source: sourced, ref: "profile/ffw_sg2/ffw_sg2_follower.urdf end_effector_r_joint (hardware_facts.kinematics)"}
+        position: {value: [0.0, 0.0, -0.215], source: sourced, ref: "profile/ffw_sg2/ffw_sg2_follower.urdf end_effector_r_joint (profile/ffw_sg2.yaml tool.tool_link)"}

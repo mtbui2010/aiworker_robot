@@ -21,51 +21,47 @@ def profile_name():
 
 
 def _profile():
-    """(whole yaml file, checked hardware fact tree) of the selected profile."""
+    """(RobotProfile, checked hardware fact tree) of the selected profile."""
     return _load(profile_name())
 
 
 @functools.lru_cache(maxsize=None)
 def _load(name):
-    """Read one profile by name; cached per name, so a changed environment variable takes effect."""
-    import yaml  # lazy, as aiworker_robot.profile needs it: importing the skills stays stdlib only
-
-    from aiworker_robot import profile
+    """Read one profile by name (one read through robot_body); cached per name, so a changed environment variable takes effect."""
+    from aiworker_robot import profile  # lazy: importing the skills stays stdlib only
     try:
-        facts = profile.load(name)  # checks the name (a plain file stem), the file and the schema
-        text = (profile.PROFILE_DIR / (name + '.yaml')).read_text(encoding='utf-8')
-        return yaml.safe_load(text), facts
+        body = profile.load_body(name)  # checks the name (a plain file stem), the file and the schema
+        return body, profile.checked_tree(body)
     except (profile.ProfileError, OSError) as err:  # a skill answers with the reason, it never crashes
         raise SkillError('profile %r (%s) cannot be read: %s' % (name, PROFILE_ENV, err)) from err
 
 
 def _joint(name):
-    for joint in _profile()[0]['joints']:
-        if joint['name'] == name:
-            return joint
-    raise SkillError('the profile has no joint %s' % name)
+    body = _profile()[0]
+    if name not in body.names():
+        raise SkillError('the profile has no joint %s' % name)
+    return body.joint(name)  # a robot_body JointSpec
 
 
 def limits(name):
     """(lower, upper) of a joint, rad or m."""
     joint = _joint(name)
-    return joint['lower']['value'], joint['upper']['value']
+    return joint.lower.value, joint.upper.value
 
 
 def home(name):
     """The home position of a joint, rad or m."""
-    return _joint(name)['home']['value']
+    return _joint(name).home.value
 
 
 def pose(name):
     """{joint: position} of every joint in a named pose; joints the pose does not list stay at home."""
-    # the robot_body section holds poses and joints
-    data = _profile()[0]
-    named = data.get('poses') or {}
+    body = _profile()[0]  # the robot_body section holds poses and joints
+    named = body.poses
     if name != HOME_POSE and name not in named:
         known = ', '.join(sorted(set(named) | {HOME_POSE}))
         raise SkillError('unknown pose %r (known: %s)' % (name, known))
-    homes = {joint['name']: joint['home']['value'] for joint in data['joints']}
+    homes = {joint.name: joint.home.value for joint in body.joints}
     return dict(homes, **(named.get(name) or {}))
 
 

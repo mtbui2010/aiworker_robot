@@ -1,7 +1,8 @@
 # AI Worker FFW-BG2 as robot_body's RobotProfile (19 joints = the 19 actuators of the MJCF, in actuator order).
 # Every value is a fact {value, source, ref}; sourced = read from ref (file:line), assumed = our guess (ref says why).
-# Two parts in one file: the robot_body schema below (checked by `python -m robot_body.profile check`), and
-# `hardware_facts:` at the end, the older fact tree read by aiworker_robot/profile.py (docs/profiles.md).
+# ONE file, ONE format, read by the sim and the real service through robot_body's load_profile (docs/profiles.md; checked by
+# `python -m robot_body.profile check`). `hardware_facts:` at the end is a field of that schema (what the skills read).
+# No `tool:` block: no model of the BG2 names a tool link; its tool points are declared in robot.yaml.
 name: aiworker
 extends: null
 joints:
@@ -525,7 +526,7 @@ ports:
 capabilities:
 - camera
 
-hardware_facts:  # older fact tree (aiworker_robot/profile.py); not part of the robot_body schema
+hardware_facts:  # robot_body schema field: a tree of facts, any depth; the skills and the real service read it
   # Robot profile. Every value is a fact: {value, source, ref}.
   #   source: sourced = taken from the ref; assumed = our guess or unknown (ref says why).
   #   value: null = unknown; features that need it stay off (never guessed).
