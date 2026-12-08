@@ -85,10 +85,10 @@ Made by `python tests/sg2_tasks_table.py --json out.json --doc docs/sg2_buttons.
 
 | item (start x, y, z m) | find: error mm (s) | pick: done, rise after 4 s (s) | place at x 0.68, y 0.32 at the item's own resting height: error mm, height above start mm (s) |
 |---|---|---|---|
-| cube (0.68, 0.22, 0.74) | 2.8 (6) | yes, +9.6 cm (97) | 4.7, -0.0, hand open (16) |
-| cylinder (0.75, 0.08, 0.76) | 2.6 (6) | yes, +9.4 cm (99) | 0.2, +0.0, hand open (19) |
-| block (spawn place 0.82, 0.30) (0.82, 0.30, 0.77) | 2.8 (6) | NO, +0.0 cm (75): pick: cannot reach the object with the left arm (pitches tried: 75, 90 deg): movel left failed (rejected): waypoint 42/42 is unreachable: no | not tried (nothing in the hand) |
-| block (put at 0.74, 0.30) (0.74, 0.30, 0.77) | 2.9 (6) | NO, -0.0 cm (106): pick: could not grasp pick_block: the gripper is empty after the lift (joint 0.444 rad); the new look: find failed: find (head_cam): block n | not tried (nothing in the hand) |
+| cube (0.68, 0.22, 0.74) | 2.8 (6) | yes, +9.8 cm (95) | 0.2, -0.0, hand open (16) |
+| cylinder (0.75, 0.08, 0.76) | 2.6 (6) | yes, +9.4 cm (98) | 0.5, +0.0, hand open (18) |
+| block (spawn place 0.82, 0.30) (0.82, 0.30, 0.77) | 2.8 (6) | yes, +8.9 cm (104) | 8.6, +0.0, hand open (23) |
+| block (put at 0.90, 0.30, past the reach) (0.90, 0.30, 0.77) | 3.2 (6) | NO, +0.0 cm (75): pick: cannot reach the object with the left arm (pitches tried: 75, 90 deg): movel left failed (rejected): waypoint 41/53 is unreachable: no | not tried (nothing in the hand) |
 
 <!-- tasks:end -->
 
@@ -96,12 +96,12 @@ What the table says (one run, 2026-12-08; the numbers are the sim's):
 - **find**: within 3 mm of the scene's own position for all three items, from the head camera after it tilts the head down itself. The real
   robot has depth only at the wrist cameras, so there the wrist camera is the way; `find` names the camera it used (`camera`). The detector
   here is a segmentation stand-in (right by construction), so what is measured is the geometry, not grounded-sam.
-- **pick** (stance `grasp_ready`, then the lift to -0.5 m, above, down, close, up): cube and cylinder are lifted and still held 4 s later. The
-  block is not: at its spawn place (x 0.82 m) it is past the left arm's reach (about 0.78 m), `pick` says so before any motion; put at
-  (0.74, 0.30) it is reachable but the 0.6 kg block stays on the bench (the hand rises, the block is left), `pick` fails with "the gripper is
-  empty after the lift" and the hand is open. Other things tried, all the same result: pad centre 10 and 30 mm, pitch 60 and 90, fingers kept
-  pushing, a second close (docs/pick_place.md, "The SG2"). Not solved; no item was moved by any means but the hand.
-- **place** (carry, lower, open, retreat): the cube ends 4.7 mm and the cylinder 0.2 mm from the target, standing on the bench, hand open.
+- **pick** (stance `grasp_ready`, then the lift to -0.5 m, above, down, close, up): all three items are lifted and still held 4 s later,
+  the 0.6 kg block too (job BLK: it stays 0.6 kg at its spawn (0.82, 0.30); the profile's pad centre went from 20 mm to 0 behind the tool
+  point; before that the block stayed on the bench at every mass tried from 0.2 to 0.02 kg, docs/pick_place.md "The SG2"). A block put at
+  x 0.90 m is past the left arm's reach: `pick` says so before any motion (last row), nothing is touched, the hand stays open.
+- **place** (carry, lower, open, retreat): the cube ends 0.2 mm, the cylinder 0.5 mm and the block 8.6 mm from the target, standing on the
+  bench, hand open.
 - **A refusal in the middle** (Stop, Disarm, e-stop during a pick; Stop while carrying): the skill ends at once with the service's reason and
   commands nothing more (the joints do not move afterwards). It does not open the hand on its own: after a Stop with the cube in the hand the
   cube stays held (a stop must not drop things) and the `L open` button lets it go (`tests/test_sg2_pick_place.py`).

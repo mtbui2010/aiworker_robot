@@ -32,7 +32,7 @@ FIND_LIMIT_M = 0.03  # find must give each item within 3 cm of where the scene h
 LIFT_MIN_M = 0.05  # a pick must raise the item more than 5 cm
 PLACE_LIMIT_M = 0.04  # a place must put the item within 4 cm of the target
 LEFT_SPOT = (0.68, 0.32, 0.74)  # the dashboard's `place left spot` button: where the CENTRE of a cube ends up
-REACHABLE_BLOCK = (0.74, 0.30)  # where the test puts the block: its spawn x 0.82 m is past the left arm's reach (about 0.78 m)
+OUT_OF_REACH_BLOCK = (0.90, 0.30)  # past the left arm's reach (the pick refused at 0.90 and picked at the scene's 0.82; sim, assumed)
 
 
 def button(button_id):
@@ -105,21 +105,15 @@ class SceneTasksOnTheSg2Sim(unittest.TestCase):
     def test_pick_lifts_the_cylinder(self):
         self.pick_and_check('cylinder', 'pick_cylinder')
 
-    def test_the_heavy_block_put_where_the_left_arm_reaches_is_not_lifted_and_pick_says_so(self):
-        """A KNOWN LIMIT, pinned so it is not forgotten: the 0.6 kg block slides out of the sim's fingers (tried: pad centre 10, 20, 30 mm
-        behind the tool point at 75 degrees, 20 mm at 60 and 90, fingers kept pushing; numbers in docs/sg2_buttons.md). pick must then end
-        as a failure with the hand open, never as a success it did not earn. When the block becomes graspable, this test turns into
-        `pick_and_check('block', 'pick_block')` like the cube's."""
-        put(self.world, 'pick_block', *REACHABLE_BLOCK)
-        time.sleep(1.0)  # at rest
-        start = position(self.world, 'pick_block')[2]
-        out = pick(inputs='block')
-        time.sleep(1.0)
-        self.assertFalse(out['isdone'], out)
-        self.assertLess(position(self.world, 'pick_block')[2] - start, LIFT_MIN_M)  # it is on the bench, where it was
-        self.assertLess(self.finger(), 0.1)  # the hand is open again
+    def test_pick_lifts_the_0_6_kg_block_from_where_the_scene_spawns_it(self):
+        """Job BLK (was a known-limit test: the block was not lifted). The mass is the BG2's 0.6 kg and the spawn is the BG2's (0.82, 0.30); what
+        changed is the pad centre (profile `grip_centre_in_tool_m` 0.0), which also moved the left arm's reach past x 0.82."""
+        self.assertAlmostEqual(self.world.items()['pick_block']['mass_kg'], 0.6, places=3)
+        self.pick_and_check('block', 'pick_block')
 
-    def test_the_block_at_its_spawn_place_is_out_of_reach_and_pick_says_so(self):
+    def test_the_block_put_past_the_reach_of_the_left_arm_is_refused_and_pick_says_so(self):
+        put(self.world, 'pick_block', *OUT_OF_REACH_BLOCK)
+        time.sleep(1.0)  # at rest
         before = position(self.world, 'pick_block')
         out = pick(inputs='block')
         self.assertFalse(out['isdone'])
@@ -136,6 +130,17 @@ class SceneTasksOnTheSg2Sim(unittest.TestCase):
         end = position(self.world, 'pick_cube')
         self.assertLess(distance(end, LEFT_SPOT), PLACE_LIMIT_M)
         self.assertAlmostEqual(end[2], LEFT_SPOT[2], delta=0.015)  # standing on the bench, not in the air
+        self.assertLess(self.finger(), 0.1)  # open
+
+    def test_place_puts_the_picked_block_within_four_centimetres_of_the_target_and_lets_go(self):
+        self.pick_and_check('block', 'pick_block')
+        spot = LEFT_SPOT[:2] + (0.77,)  # the block's centre stands 5 cm above the bench top when it rests on its base
+        out = place(inputs='%g,%g,%g' % spot)
+        self.assertTrue(out['isdone'], out)
+        time.sleep(1.5)  # it settles on the bench
+        end = position(self.world, 'pick_block')
+        self.assertLess(distance(end, spot), PLACE_LIMIT_M)
+        self.assertAlmostEqual(end[2], spot[2], delta=0.015)  # standing on the bench, not in the air
         self.assertLess(self.finger(), 0.1)  # open
 
     # ----- a refusal in the middle -----

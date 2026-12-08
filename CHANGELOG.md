@@ -1,5 +1,19 @@
 # Changelog
 
+## sg2-blk: the 0.6 kg block is picked and placed on the SG2 sim (job BLK); the mass was NOT the cause and is unchanged
+- Asked: lighten the block until the B2 pick lifts it. Tried at (0.74, 0.30), pad centre 20 mm as in B2, one run each: 0.2, 0.1, 0.08, 0.05, 0.02 kg all fail (0.2 and 0.1 stay on
+  the bench, 0.2 also made the block's state unstable; 0.08, 0.05, 0.02 tip it over, 2.0 cm lower); 0.05 kg with grasp depth 0.04, 0.05, 0.06 and pitch 90 tip it over too.
+  The finger meshes sit about 5 cm toward the robot of the block's middle and touch only its near top edge, whatever it weighs.
+- Fix that works: `profile/ffw_sg2.yaml` `hardware_facts.grasp.grip_centre_in_tool_m` [0, 0, 0.02] -> [0, 0, 0.0] (`assumed`, sim only). The scene file, the block's 0.6 kg and its spawn
+  (0.82, 0.30) are untouched: the new pad centre also moves the left arm's reach past 0.82 (picked there; `pick` still refuses at 0.90).
+  Measured at (0.74, 0.30): 0.6 kg block lifted 14.0 cm and held 4 s (0.2 kg 14.7, 0.05 kg 14.9), cube 14.9 cm, cylinder 14.5 cm with the new value; table in `docs/sg2_buttons.md`.
+- Tests: `test_sg2_pick_place` gains the block's pick (lift >= 5 cm, held 4 s) and place (within 4 cm); `test_sg2_scene` pins the block's 0.6 kg and spawn so nobody lightens it by habit.
+- OLD TESTS EDITED: `test_sg2_pick_place.py::test_the_heavy_block_put_where_the_left_arm_reaches_is_not_lifted_and_pick_says_so` (the known limit; replaced by
+  `test_pick_lifts_the_0_6_kg_block_from_where_the_scene_spawns_it`), `::test_the_block_at_its_spawn_place_is_out_of_reach_and_pick_says_so` (now
+  `test_the_block_put_past_the_reach_of_the_left_arm_is_refused_and_pick_says_so`: puts the block at 0.90 first, because 0.82 is inside the reach now),
+  `test_sg2_grasp_facts.py::test_the_sg2_states_its_own_tool_frame_pads_stance_and_pitches` (pad centre 0.0). `tests/sg2_tasks_table.py` CASES: the block rows are 0.82 and 0.90.
+- Not verified: the robot; every number is the sim's finger model, one run per row.
+
 ## sg2-nv1: Nav2 + AMCL on the saved map in the SG2 sim (job NV1), the base service stays the one writer
 - Installed in `aiworker_jazzy` (12 Nav2 packages by name, NOT nav2-bringup): 55 new packages, 45.7 MB download, about 256 MB on the container's disk; listed in `sim/docker/ros/jazzy.apt` (and `humble.apt`, not run).
 - New `sim/scripts/run_nav.sh start|stop|status|goal X Y YAW|check reach|stop|obstacle ...`: the sim's isolated ROS environment first (as `run_slam.sh`), the package/topic checks, no other `/cmd_vel` writer, then
