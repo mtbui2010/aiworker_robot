@@ -255,14 +255,14 @@ listed and declared in real mode.
 With `AIWORKER_REAL_ROBOT=1` the API's location is **`sg2_yujin`** (`site.REAL_SITE`; the sim keeps `aiworker_sim`, the robot's site name
 `sg2_jazzy` is untouched), written at every start to `<run folder>/configs/locations/sg2_yujin/connections.json` and made the active one.
 The connections come from ONE data file, `aiworker_robot/configs/site_connections.yaml` (each value with `source` and `ref`, and a
-`backend` per entry), read by `aiworker_robot/site_connections.py`; `real_topics.py` and `camera_topics.py` are thin views of it.
+`backend` per entry), read by `aiworker_robot/site_connections.py`; `real_topics.py` is a thin view of it (the old `camera_topics.py` went with the `/aiworker/<cam>/image_raw` topic, job AB).
 Connections the user adds in the dashboard stay across starts.
 
 ### The same list in the SG2 sim (location `sg2_sim`)
 
 The SG2 in the MuJoCo sim (`ROBOT=ffw_sg2` or `ffw_sg2_pi05`) runs as location **`sg2_sim`** with the very same connection list: the same six
 topics, message types and decoders (eight with the two wrist depth tiles). Only the location name and its backend note differ (the `locations` section of the data file), plus one
-entry in the clearly marked `sim_only` section: the `overview` camera (`/aiworker/overview/image_raw`), which the real robot does not have. The
+entry in the clearly marked `sim_only` section: the `overview` camera (`/sim_overview/color/image_rect_raw/compressed`), which the real robot does not have (the SG2 sim does not publish it yet; the BG2 sim does). The
 sim publishes the real topic names (job C2, "The SG2 sim publishes ROS" below; with `ROS=0` or without rclpy the entries of `sg2_sim` are red). Without ROS in the API process (`--camera-kind http`)
 `sg2_sim` has the four cameras polled from the scene server and no state entries.
 
@@ -270,7 +270,7 @@ sim publishes the real topic names (job C2, "The SG2 sim publishes ROS" below; w
 |---|---|---|
 | `AIWORKER_REAL_ROBOT=1` (always the SG2) | `sg2_yujin` | the eight below (3 colour cameras, 2 wrist depth, 3 state) |
 | SG2 in the sim (`ROBOT=ffw_sg2*`) | `sg2_sim` | the eight below + `overview` (sim only) |
-| BG2 in the sim (`ROBOT=ffw_bg2`) | `aiworker_sim` | four cameras `/aiworker/<cam>/image_raw`, unchanged (golden) |
+| BG2 in the sim (`ROBOT=ffw_bg2`) | `aiworker_sim` | the same list without `odom` and `scan` (a BG2 has no base) + `overview` (sim only): seven, see "The BG2 sim publishes ROS" |
 
 `site.site_name(env)` chooses by `ROBOT` (else `default_variant` of `robot.yaml`) and the switch; `sim/scripts/run_scene.sh` gives `ROBOT` to the API.
 Config layers as in robot_agent (`docs/common_config.md`): the COMMON part (connection list, button seeds, `FIND_CONFIGS`) is the same for
@@ -287,7 +287,7 @@ Config layers as in robot_agent (`docs/common_config.md`): the COMMON part (conn
 | `odom` | `/odom` | `nav_msgs/msg/Odometry` |
 | `scan` | `/scan` | `sensor_msgs/msg/LaserScan` |
 
-- No `overview` camera (the robot has none) and no `/aiworker/...` sim topic. The compressed topics are chosen for less Zenoh traffic (not measured); the decoder is
+- No `overview` camera (the robot has none) and no sim-only topic. The compressed topics are chosen for less Zenoh traffic (not measured); the decoder is
   robot_agent's `decode_imgmsg`, which reads both `Image` and `CompressedImage`. The state topics are decoded by `aiworker_robot/state_codecs.py`
   (a scan is summarised, not copied).
 - **Wrist depth (job DE1).** The robot's two wrist RealSense cameras publish depth (`depth/image_rect_raw`, `sensor_msgs/Image`, ~18 Hz, plus the
@@ -368,17 +368,73 @@ list above) and any ROS tool see the same names as on `sg2_yujin`. The code is r
 - **Run:** on this host `make sim-sg2 PY=<python with mujoco>` (no ROS on the host: `ROS: off (rclpy missing)`; HTTP as before). In the container
   `make run SIM=mujoco ROBOT=ffw_sg2 ROS_DISTRO=jazzy` (ports: API 8211, scene 9012 jazzy / 9011 humble, as every sim run; `make run` stops whatever listens on them):
   `run_scene.sh` starts, instead of the BG2's `scene_server.py`, the ONE motion service on the mujoco link (scene `sg2/<SCENE>`, its e-stop latch in
-  `sim/out/sg2_sim_latch`, apart from the real service's) and the API as `ROBOT=ffw_sg2` (location `sg2_sim`). The BG2 start is unchanged.
+  `sim/out/sg2_sim_latch`, apart from the real service's) and the API as `ROBOT=ffw_sg2` (location `sg2_sim`). The BG2 has its own section below (job AB).
 - **Check by hand in the container** (the domain is 41, not the container's 52):
   `docker exec -e ROS_DOMAIN_ID=41 -e ROS_LOCALHOST_ONLY=1 aiworker_jazzy bash -c 'source /opt/ros/jazzy/setup.bash; ros2 topic list -t; ros2 topic hz /joint_states'`.
 - **Known limit:** the bridge's executor is one thread, so every camera tick (render + encode, about 7 ms on the host GPU) delays the 100 Hz timers:
   measured in the container `/joint_states` 100 Hz with no image subscriber, 90 Hz with two, 74 Hz while the API subscribes to all five image topics. The fix is in
   robot_body (a multi-threaded executor with the images in their own callback group), not here. The `overview` entry of `sg2_sim` stays red (nobody publishes
-  `/aiworker/overview/image_raw` in the SG2 path); the agent's own `aiworker_robot` node publishes `/estop/state` too.
+  `/sim_overview/color/image_rect_raw/compressed` in the SG2 path); the agent's own `aiworker_robot` node publishes `/estop/state` too.
+
+## The BG2 sim publishes ROS like the robot (job AB, rule R14)
+
+The BG2 scene server (`sim/scripts/scene_server.py`, `make sim` / `make run SIM=mujoco`) now publishes the robot's real-like topics and takes its
+trajectories. It **replaces** the old `/aiworker/<cam>/image_raw` `Image` topic completely (`camera_publisher.py` and `camera_topics.py` are deleted).
+
+- **Names.** Declared once in `profile/ffw_bg2.yaml` (`cameras`, `contract`): the SG2's measured names, every one `assumed`, ref "same ROBOTIS stack as the
+  SG2; not measured on a BG2". Head `/zed/zed_node/rgb/image_rect_color/compressed`; wrists `/camera_left|right/camera_left|right/color/image_rect_raw/compressed`;
+  wrist depth `.../depth/image_rect_raw/compressed` (16-bit PNG, mm); `/joint_states` (100 Hz); `/estop/state` (retained, sent on change); the four
+  `/<controller>/joint_trajectory` (arm_l, arm_r, head, lift; the arms with their gripper joints); sim-only `/sim_overview/color/image_rect_raw/compressed`
+  (the `overview` camera). Pictures 10 Hz.
+- **What a BG2 does not have.** No base (`base.type none`), so no `/odom`, `/scan`, `/tf`. Depth only for the two wrist cameras: the head camera has no
+  depth topic (the sim renders depth for every camera, but the profile promises it only where the real SG2 has it; same list as the SG2).
+- **Who publishes.** robot_body's `simros` bridge, on the scene server's ONE `RobotAPI` (`aiworker_robot/sim_ros.py`: `make_backend`, `start_scene_ros`),
+  so the HTTP e-stop and the ROS e-stop are the same latch. A trajectory with an unknown joint, a NaN, a value outside the limits, or while the e-stop is
+  latched is rejected (and a scene started with `MOTION=0` refuses all). Streams are sent only while somebody subscribes.
+- **Isolation (R14).** The process environment is set before rclpy starts: domain 40 + the profile's slot (BG2 slot 1 = **41**), localhost only, no
+  Zenoh; `assert_isolated` refuses domain 30 or any Zenoh setting. `run_scene.sh` asks `python -m aiworker_robot.real.sim_ros_backend domain ffw_bg2`
+  and gives it to both servers. **The BG2 and the SG2 sim have the same slot 1, so both are on domain 41 and must not run together** (they would both
+  publish `/joint_states` and both take `/<controller>/joint_trajectory`). Not changed here (a profile number in both profiles).
+- **Words and switch.** The scene server prints and writes `ROS: on domain 41` or `ROS: off (<reason>)` (`ros_status_<scene port>.txt`, read into the
+  RUNNING line by `mk/mujoco.mk`). `ROS=0` (or no rclpy) gives `ROS: off`, the HTTP routes stay, and the API reads its cameras over HTTP
+  (`--camera-kind http`). `SIM=issac` has no ROS side (`ROS: off (Isaac backend ...)`); `GET /` of the scene server has `ros_bridge: true|false`.
+- **Dashboard.** Location `bg2_sim` in `aiworker_robot/configs/site_connections.yaml` (the SG2 sim's list without `odom` and `scan`, plus `overview`):
+  seven connections. `tests/test_bg2_ros_contract.py` keeps the profile and this list equal.
+- **Look from outside.** `sim/scripts/ros_probe.py` (ROS sourced, the sim's domain): subscribes to every topic of the profile, prints rate per topic,
+  lists topics the profile does not promise, `--move arm_l_controller:arm_l_joint1=0.3` sends one trajectory.
+
+### Proof in the containers (2026-12-08, no container restarted; own ports 18211/19011 humble, 18212/19012 jazzy, 19013/19014 for phase B)
+
+Phase A, the real start path `sim/scripts/run_scene.sh start` in both containers: words file `ROS: on domain 41`; the scene server's and the API's
+environment (read from `/proc/<pid>/environ`) have `ROS_DOMAIN_ID=41`, `ROS_LOCALHOST_ONLY=1`, `RMW_IMPLEMENTATION=rmw_fastrtps_cpp` and **no `ZENOH_*`**;
+the API wrote the seven BG2 connections (all on the new names); `/health` of the scene server and `/skills` of the API answer; `run_scene.sh stop` stops both.
+Domain 41 was shared at that moment with another agent's SG2 sim (it showed `/scan`, `/tf`, slam topics), so phase A was look-only (no `hz`, no command).
+
+Phase B, the same scene server code on an isolated domain (`sim/scripts/scene_server.py` run through a proof wrapper that only changes robot_body's
+slot lookup to slot 9, so the domain was 49; not part of the repo), humble and jazzy:
+
+- `ros2 topic list -t`: the 8 topics of the contract, the 4 controller trajectory topics, nothing else except `/rosout`, `/parameter_events`; none under `/aiworker`.
+  (Jazzy: use `ros2 topic list --no-daemon`; the CLI daemon of the container showed only `/rosout` there. The probe, `hz` and `echo` with the type given worked.)
+- `ros2 topic hz`, one topic at a time (8 s): humble `/joint_states` 99.998 Hz, head colour 10.15 Hz, left depth 10.24 Hz, overview 10.01 Hz; jazzy 99.999 /
+  10.18 / 10.24 / 10.00 Hz.
+- `ros2 topic hz` on ALL seven stream topics at once (one process each, 10 s): humble `/joint_states` 68.7 Hz, the six picture topics 9.94-10.08 Hz; jazzy 82.4 Hz and
+  9.90-10.07 Hz. Without the two depth topics: humble 81.7 Hz, jazzy 92.0 Hz, pictures 9.99-10.00 Hz. The `/joint_states` drop under load is the known
+  single-thread executor limit of robot_body (see the SG2 section); not fixed here.
+- `ros2 topic echo --once /estop/state`: `data: '{"estopped": false}'`; `/joint_states` carries 19 joints.
+- `ros_probe.py`: every promised topic sent (humble and jazzy); extra topics "none"; trajectory `arm_l_joint1 -> 0.3`: before -6.8e-12, after 0.29990 (humble),
+  0.29993 (jazzy), i.e. a trajectory over ROS moves the sim.
+- E-stop shared: `POST /estop` on the HTTP port, then a retained reader on `/estop/state` saw `estopped: true` (humble), then `false` after `/estop/clear`; a
+  trajectory sent while latched did not move the joint (0.29992 before and after, both releases) and the server logged `trajectory rejected, arm_l_controller:
+  the emergency stop is latched`.
+- Stopped by pid, `/health` of the proof ports does not answer afterwards; the owners' APIs (8210, 8211, 8239) were never touched.
+
+Not verified: the rates with the real dashboard subscribed (only `ros2 topic hz` processes), a BG2 real robot (the topic names are the SG2's, `assumed`),
+a trajectory on `head_controller`/`lift_controller`/`arm_r_controller` (only `arm_l_controller` was sent), Isaac.
 
 ## What is NOT verified
 
-- The sim's ROS side was run in the container `aiworker_jazzy` only (rclpy 7.1.13, fastrtps, localhost): not in `aiworker_humble`, not with a ROS tool
+- The SG2 sim's ROS side (job C2) was run in the container `aiworker_jazzy` only (rclpy 7.1.13, fastrtps, localhost); the BG2 sim's (job AB) in both
+  `aiworker_humble` and `aiworker_jazzy`. Not with a ROS tool
   outside the container, not against the real robot's network (that must never happen: see the isolation above). `/odom`, `/scan` and `/tf` carry no data until BA1.
 - Anything on the robot. No test, and nothing in this package, has ever sent a command to a real robot, and no `make run` of the real
   robot was run: the run tests are dry runs with `DOCKER=echo` and read the scripts as text; the service tests use a `FakeLink`.
