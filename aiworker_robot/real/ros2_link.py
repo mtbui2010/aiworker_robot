@@ -123,6 +123,7 @@ class Ros2Link(RosLink):
         self._we_started_rclpy = False
         self._cmd_vel = self._twist_type = self._base_thread = None  # made by open()
         self._command, self._driving = (0.0, 0.0, 0.0, 0.0), False  # (vx, vy, wz, expires on now()), is cmd_vel being repeated
+        self._base_lock = threading.Lock()  # guards _command/_driving AND every /cmd_vel publish: decide and publish are one step
         self._odom, self._scan = None, None  # the newest BaseState and BaseScan, with the time they ARRIVED
         self._base_stop = threading.Event()
 
@@ -198,15 +199,16 @@ class Ros2Link(RosLink):
         if self._node is None:
             raise LinkError('the ROS link is not open')
         check_velocity(vx, vy, wz, duration_s)
-        with self._lock:
+        with self._base_lock:  # decide and publish in ONE critical section: a halt cannot fall between them
             self._command, self._driving = (float(vx), float(vy), float(wz), self.now() + duration_s), True
-        self._publish(vx, vy, wz)  # at once; the thread repeats it until the duration is over, then publishes zero
+            self._publish(vx, vy, wz)  # at once; the thread repeats it until the duration is over, then publishes zero
 
     def stop_base(self):
-        with self._lock:
-            self._command, was_driving, self._driving = (0.0, 0.0, 0.0, 0.0), self._driving, False
-        if self._cmd_vel is not None and was_driving:
-            self._publish(0.0, 0.0, 0.0)
+        """Zero on /cmd_vel, always: after a halt the last message on the wire is a zero, whatever was about to be sent."""
+        with self._base_lock:
+            self._command, self._driving = (0.0, 0.0, 0.0, 0.0), False
+            if self._cmd_vel is not None:
+                self._publish(0.0, 0.0, 0.0)
 
     def base_pose(self):
         with self._lock:
@@ -226,15 +228,15 @@ class Ros2Link(RosLink):
     def _repeat_cmd_vel(self):
         """While a command lasts repeat it every PUBLISH_S (the controller times out on silence); publish zero once when it ends."""
         while not self._base_stop.wait(ros2_base.PUBLISH_S):
-            with self._lock:
+            with self._base_lock:  # the check and the publish share the lock with stop_base: no stale move after a halt
                 vx, vy, wz, expires = self._command
                 running = self.now() < expires
                 ending = self._driving and not running
                 self._driving = running
-            if running:
-                self._publish(vx, vy, wz)
-            elif ending:
-                self._publish(0.0, 0.0, 0.0)
+                if running:
+                    self._publish(vx, vy, wz)
+                elif ending:
+                    self._publish(0.0, 0.0, 0.0)
 
     def _on_odom(self, message):
         state = ros2_base.state_from_odometry(message, self.now())

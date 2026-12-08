@@ -151,10 +151,10 @@ class LinkWithStandInRos(unittest.TestCase):
         self.assertEqual(sent[-1], (0.0, 0.0, 0.0))
         self.assertEqual(sent.count((0.0, 0.0, 0.0)), 1)
 
-    def test_stop_base_when_nothing_was_sent_stays_silent_the_base_is_not_ours_to_stop(self):
-        self.link.stop_base()
+    def test_stop_base_when_nothing_was_sent_still_publishes_one_zero_a_halt_is_never_silent(self):
+        self.link.stop_base()  # RV1: a halt always puts a zero on the wire (the old gate on `was driving` lost it in a race)
         time.sleep(0.15)
-        self.assertEqual(self.twists(), [])
+        self.assertEqual(self.twists(), [(0.0, 0.0, 0.0)])
 
     def test_close_publishes_a_zero_when_a_command_was_running(self):
         self.link.send_base_velocity(0.1, 0.0, 0.0, 5.0)
