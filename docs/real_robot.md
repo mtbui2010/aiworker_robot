@@ -390,7 +390,7 @@ list above) and any ROS tool see the same names as on `sg2_yujin`. The code is r
   `sim/out/sg2_sim_latch`, apart from the real service's) and the API as `ROBOT=ffw_sg2` (location `sg2_sim`). The BG2 has its own section below (job AB).
 - **Check by hand in the container** (the domain is 41, not the container's 52):
   `docker exec -e ROS_DOMAIN_ID=41 -e ROS_LOCALHOST_ONLY=1 aiworker_jazzy bash -c 'source /opt/ros/jazzy/setup.bash; ros2 topic list -t; ros2 topic hz /joint_states'`.
-- **Known limit:** the bridge's executor is one thread, so every camera tick (render + encode, about 7 ms on the host GPU) delays the 100 Hz timers:
+- **Known limit (fixed in robot_body ros-all 5ee47f9, RP job):** the bridge used to run one thread, so every camera tick delayed the 100 Hz timers (74 Hz with all five images read). With a multi-threaded executor and the picture timers in a mutually exclusive group the SG2 sim measured 99.97-100.02 Hz /joint_states, 100 Hz /odom, 30 Hz /scan, pictures 10 Hz (3 of 3 runs; two outliers near 60 Hz under host load stay unexplained). Text kept for history:
   measured in the container `/joint_states` 100 Hz with no image subscriber, 90 Hz with two, 74 Hz while the API subscribes to all five image topics. The fix is in
   robot_body (a multi-threaded executor with the images in their own callback group), not here. The `overview` entry of `sg2_sim` stays red (nobody publishes
   `/sim_overview/color/image_rect_raw/compressed` in the SG2 path); the agent's own `aiworker_robot` node publishes `/estop/state` too.
@@ -438,7 +438,7 @@ slot lookup to slot 9, so the domain was 49; not part of the repo), humble and j
   10.18 / 10.24 / 10.00 Hz.
 - `ros2 topic hz` on ALL seven stream topics at once (one process each, 10 s): humble `/joint_states` 68.7 Hz, the six picture topics 9.94-10.08 Hz; jazzy 82.4 Hz and
   9.90-10.07 Hz. Without the two depth topics: humble 81.7 Hz, jazzy 92.0 Hz, pictures 9.99-10.00 Hz. The `/joint_states` drop under load is the known
-  single-thread executor limit of robot_body (see the SG2 section); not fixed here.
+  single-thread executor limit of robot_body (see the SG2 section); fixed since in robot_body 5ee47f9 (BG2: median 88 Hz before, 100 Hz in 6 of 7 runs after).
 - `ros2 topic echo --once /estop/state`: `data: '{"estopped": false}'`; `/joint_states` carries 19 joints.
 - `ros_probe.py`: every promised topic sent (humble and jazzy); extra topics "none"; trajectory `arm_l_joint1 -> 0.3`: before -6.8e-12, after 0.29990 (humble),
   0.29993 (jazzy), i.e. a trajectory over ROS moves the sim.
