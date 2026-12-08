@@ -113,7 +113,7 @@ class ContractEqualsConnections(unittest.TestCase):
 
     def test_the_bg2_connections_are_the_sim_locations_without_the_base_streams(self):
         sim = site_connections.entries_for('sim')
-        self.assertEqual(list(self.entries), [name for name in sim if name not in ('odom', 'scan')])
+        self.assertEqual(list(self.entries), [name for name in sim if name not in ('odom', 'scan', 'map')])
         for name, entry in self.entries.items():
             self.assertEqual(entry, sim[name], name)  # the one data file: nothing is written twice
 
@@ -125,7 +125,7 @@ class ContractEqualsConnections(unittest.TestCase):
 class TheLocationIsDeclaredWithItsReason(unittest.TestCase):
     def test_the_bg2_site_keeps_its_name_and_says_what_it_leaves_out_and_why(self):
         location = site_connections.location('bg2_sim')
-        self.assertEqual((location['name'], location['robots'], location['leaves_out']), ('aiworker_sim', ['ffw_bg2'], ['odom', 'scan']))
+        self.assertEqual((location['name'], location['robots'], location['leaves_out']), ('aiworker_sim', ['ffw_bg2'], ['odom', 'scan', 'map']))
         fact = yaml.safe_load(site_connections.DATA_FILE.read_text())['site_connections']['locations']['bg2_sim']
         self.assertEqual(fact['source'], 'assumed')
         self.assertIn('not measured on a BG2', fact['ref'])
