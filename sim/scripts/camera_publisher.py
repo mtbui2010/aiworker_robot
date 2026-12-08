@@ -1,7 +1,7 @@
 """Publish the scene cameras as ROS 2 sensor_msgs/Image topics (live streams for robot_agent's ros_topic cameras).
 
 Used by scene_server.py. Frames come from the same backend.camera_frame the HTTP routes use, rendered under the same lock
-as the physics step. Topic names, encoding and rate are data (aiworker_robot/configs/camera_topics.yaml).
+as the physics step. Topic names, encoding and rate are data (aiworker_robot/configs/site_connections.yaml, section camera_topics).
 OFF-safe: rclpy is imported only in start_ros_cameras(); without it the scene server runs as before (HTTP only).
 """
 import array

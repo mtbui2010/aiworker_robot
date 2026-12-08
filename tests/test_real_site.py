@@ -110,8 +110,8 @@ class RealSiteConnectionsTest(unittest.TestCase):
 class RealTopicDataTest(unittest.TestCase):
     def test_every_fact_says_where_it_comes_from(self):
         import yaml  # noqa: PLC0415
-        data = yaml.safe_load((ROOT / 'aiworker_robot' / 'configs' / 'real_topics.yaml').read_text())['real_topics']
-        facts = [data['location'], *data['cameras'].values(), *data['state'].values()]
+        data = yaml.safe_load((ROOT / 'aiworker_robot' / 'configs' / 'site_connections.yaml').read_text())['site_connections']
+        facts = [data['locations']['real'], *data['connections'].values()]  # the real site = the common part
         for fact in facts:
             self.assertIn(fact.get('source'), ('sourced', 'assumed'), fact)
             self.assertTrue(fact.get('ref'), fact)

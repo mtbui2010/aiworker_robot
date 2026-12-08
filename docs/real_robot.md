@@ -193,8 +193,27 @@ listed and declared in real mode.
 
 With `AIWORKER_REAL_ROBOT=1` the API's location is **`sg2_yujin`** (`site.REAL_SITE`; the sim keeps `aiworker_sim`, the robot's site name
 `sg2_jazzy` is untouched), written at every start to `<run folder>/configs/locations/sg2_yujin/connections.json` and made the active one.
-The connections come from data, `aiworker_robot/configs/real_topics.yaml` (each value with `source` and `ref`), not from the sim's
-`camera_topics.yaml`; connections the user adds in the dashboard stay across starts.
+The connections come from ONE data file, `aiworker_robot/configs/site_connections.yaml` (each value with `source` and `ref`, and a
+`backend` per entry), read by `aiworker_robot/site_connections.py`; `real_topics.py` and `camera_topics.py` are thin views of it.
+Connections the user adds in the dashboard stay across starts.
+
+### The same list in the SG2 sim (location `sg2_sim`)
+
+The SG2 in the MuJoCo sim (`ROBOT=ffw_sg2` or `ffw_sg2_pi05`) runs as location **`sg2_sim`** with the very same connection list: the same six
+topics, message types and decoders. Only the location name and its backend note differ (the `locations` section of the data file), plus one
+entry in the clearly marked `sim_only` section: the `overview` camera (`/aiworker/overview/image_raw`), which the real robot does not have. The
+sim is to publish the real topic names (job C2; until then the entries of `sg2_sim` are red). Without ROS in the API process (`--camera-kind http`)
+`sg2_sim` has the four cameras polled from the scene server and no state entries.
+
+| Start | Location | Connections |
+|---|---|---|
+| `AIWORKER_REAL_ROBOT=1` (always the SG2) | `sg2_yujin` | the six above |
+| SG2 in the sim (`ROBOT=ffw_sg2*`) | `sg2_sim` | the six above + `overview` (sim only) |
+| BG2 in the sim (`ROBOT=ffw_bg2`) | `aiworker_sim` | four cameras `/aiworker/<cam>/image_raw`, unchanged (golden) |
+
+`site.site_name(env)` chooses by `ROBOT` (else `default_variant` of `robot.yaml`) and the switch; `sim/scripts/run_scene.sh` gives `ROBOT` to the API.
+Config layers as in robot_agent (`docs/common_config.md`): the COMMON part (connection list, button seeds, `FIND_CONFIGS`) is the same for
+`sg2_sim` and `sg2_yujin`, the SITE part (name, `ENV`, `MAP`; `tasks.CONFIG_LAYERS['required']`) is each location's own.
 
 | Connection | Topic | Message type |
 |---|---|---|

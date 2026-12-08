@@ -1,5 +1,16 @@
 # Changelog
 
+## sg2-c1: one data file for the connections of the real site and the SG2 sim site
+- `configs/site_connections.yaml` (read by `aiworker_robot/site_connections.py`) replaces `real_topics.yaml` and `camera_topics.yaml`: sections
+  `locations` (real `sg2_yujin`, sim `sg2_sim`, each with a note), `connections` (the common list: 3 cameras as `CompressedImage` on the real topics,
+  `joint_states`, `odom`, `scan` with their decoders; a `backend` per entry), `sim_only` (the `overview` camera) and `camera_topics` (the BG2
+  sim's topic naming, unchanged). Every value has `source` and `ref`. `real_topics.py` and `camera_topics.py` are thin views (same public functions).
+- New location `sg2_sim` for the SG2 in the sim: the same entries as the real site (equal except the name and `overview`). `site.site_name(env)`
+  picks the site by robot (`ROBOT`, else `default_variant`) and backend (`AIWORKER_REAL_ROBOT=1` -> `sg2_yujin`). BG2 stays `aiworker_sim`, pinned by the golden.
+- Config layers in `site.write_site`: `write_common_layer` (shared) and `write_site_layer` (name, ENV, MAP). `run_scene.sh` passes `ROBOT` to the API.
+- Old test edited: `tests/test_real_site.py::RealTopicDataTest` reads the new data file (the old yaml is gone). Tests: `tests/test_site_connections_data.py`.
+- Not done here: the sim does not publish these topics yet (job C2); until then the ROS entries of `sg2_sim` are red.
+
 ## real-buttons-set: the real button set offers only what the SG2 can do, sized to the step clip
 - Removed from `buttons_real.json`: `init`, `pick ready`, the four gripper buttons (no `pick_ready` pose, no finger angles on the SG2; groups `ready`
   and `grip` go too). Head, lift, tool-roll and line buttons are nudges that fit one clipped step and now finish (before: a head, 5 cm line or 30 deg

@@ -66,7 +66,7 @@ Code: [sim/scripts/scene_loader.py:L89-L120](https://github.com/mtbui2010/aiwork
 
 ### Camera publisher {#cam-publisher}
 
-The scene server publishes the four cameras at 10 Hz from its own render thread. Names, encoding and rate are data in `aiworker_robot/configs/camera_topics.yaml`; each value has `source` and `ref`. The namespace `/aiworker`, the topic pattern and the 10 Hz rate are `assumed`; the encoding `rgb8` is `sourced` from the scene server. `AIWORKER_CAMERA_HZ` changes the rate; `AIWORKER_ROS_CAMERAS=off` keeps the scene server HTTP only.
+The scene server publishes the four cameras at 10 Hz from its own render thread. Names, encoding and rate are data in the `camera_topics` section of `aiworker_robot/configs/site_connections.yaml`; each value has `source` and `ref`. The namespace `/aiworker`, the topic pattern and the 10 Hz rate are `assumed`; the encoding `rgb8` is `sourced` from the scene server. `AIWORKER_CAMERA_HZ` changes the rate; `AIWORKER_ROS_CAMERAS=off` keeps the scene server HTTP only.
 
 ```yaml
 namespace:

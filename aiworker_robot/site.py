@@ -1,7 +1,11 @@
 """The site folder robot_agent needs, written by robot_body.launch.site: the active location, the dashboard buttons
-and configs/locations/<SITE>/connections.json (the four cameras served by the scene server; with AIWORKER_REAL_ROBOT=1 the site
-is sg2_yujin and its connections are the real robot's three cameras and read-only state, configs/real_topics.yaml).
-Connections the user added stay across starts."""
+and configs/locations/<site>/connections.json. Which site follows the robot and the backend:
+  BG2 sim (ROBOT=ffw_bg2)            aiworker_sim  the four cameras served by the scene server (camera_topics section of the data file)
+  SG2 sim (ROBOT=ffw_sg2...)         sg2_sim       the real connection list plus the sim-only overview camera
+  real robot (AIWORKER_REAL_ROBOT=1) sg2_yujin     the three real cameras and the read-only state
+sg2_sim and sg2_yujin are both written from ONE data file, configs/site_connections.yaml (aiworker_robot/site_connections.py).
+Config layers (robot_agent docs/common_config.md): the COMMON part (connection list, button seeds, FIND_CONFIGS) is the same for the
+sim and the real site; the SITE part (name, ENV, MAP) is each location's own. Connections the user added stay across starts."""
 import json
 import os
 import shutil
@@ -9,11 +13,15 @@ from pathlib import Path
 
 from robot_body.launch import site as shared
 
-from aiworker_robot import camera_topics, real_topics
+from aiworker_robot import camera_topics, real_topics, site_connections
 from aiworker_robot.configs import real_pack, tasks
 
-SITE = 'aiworker_sim'  # name of the site the simulators run
+SITE = 'aiworker_sim'  # name of the site the BG2 simulators run (unchanged: tests/data/sim_site_golden.json)
 REAL_SITE = real_topics.location()  # name of the real robot's site (sg2_yujin): a new location, the sim's paths never change
+SG2_SIM_SITE = site_connections.location('sim')['name']  # name of the SG2 sim's site (sg2_sim): the real list in a sim location
+SG2_SIM_ROBOTS = tuple(site_connections.location('sim')['robots'])  # the variants (robot.yaml) whose sim runs as SG2_SIM_SITE
+ROBOT_VARIABLE = 'ROBOT'  # which variant of robot.yaml runs (the Makefile gives it to the scene server and to the API)
+ROBOT_FILE = Path(__file__).resolve().parent.parent / 'robot.yaml'  # holds default_variant
 CAMERAS = ('head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview')  # camera names of the MuJoCo scenes (overview = seen from outside)
 DEFAULT_SCENE_PORT = 9011  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
 DEFAULTS_DIR = Path(__file__).resolve().parent / 'configs'  # the shipped dashboard buttons
@@ -43,21 +51,69 @@ def is_real_robot(env=os.environ):
     return real_pack.real_mode(env)  # the same reading as the skills (1, true, yes), so the two never disagree
 
 
+def default_variant(path=ROBOT_FILE):
+    """The variant robot.yaml runs when ROBOT is not set (its `default_variant:` line; read as text, the file is large)."""
+    for line in Path(path).read_text(encoding='utf-8').splitlines():
+        if line.startswith('default_variant:'):  # a top-level key, no indent
+            return line.split(':', 1)[1].split('#')[0].strip()
+    raise ValueError('%s has no default_variant' % path)
+
+
+def robot_variant(env=os.environ):
+    """The robot variant of this start: ROBOT of the environment, else robot.yaml's default_variant."""
+    return env.get(ROBOT_VARIABLE) or default_variant()
+
+
+def is_sg2_sim(env=os.environ):
+    """True for a simulator of the SG2 (a variant listed under the sim location of the data file), the real robot excluded."""
+    return not is_real_robot(env) and robot_variant(env) in SG2_SIM_ROBOTS
+
+
 def site_name(env=os.environ):
-    """The location this start runs: the real robot's (sg2_yujin) when the switch is set, else the sim's (aiworker_sim)."""
-    return REAL_SITE if is_real_robot(env) else SITE
+    """The location this start runs, by robot and backend: sg2_yujin for the real robot (AIWORKER_REAL_ROBOT=1, always the SG2),
+    sg2_sim for the SG2 in the sim, aiworker_sim for the BG2 in the sim."""
+    if is_real_robot(env):
+        return REAL_SITE
+    return SG2_SIM_SITE if is_sg2_sim(env) else SITE
+
+
+def ros_connections(entries):
+    """One robot_agent ros_topic connection per entry of the data file; the agent only subscribes (never a command)."""
+    connections = []
+    for name, spec in entries.items():
+        if spec['backend'] != 'ros_topic':  # the only backend the dashboard of the SG2 uses
+            raise ValueError('connection %s: backend %r is not supported here (ros_topic)' % (name, spec['backend']))
+        more = {'is_camera': True} if spec.get('camera') else {}  # a camera is shown as a picture
+        connections.append(shared.ros_connection(name, spec['topic'], spec['interface'], decode_func=spec['decode'], **more))
+    return connections
 
 
 def real_connections():
     """The connections of the real robot: its cameras (compressed topics) and its read-only state; nothing that commands it.
     They are all ROS topics (rmw_zenoh to the robot): no scene server, no overview camera. The agent only subscribes: the
     robot is moved by the real motion service (HTTP, its safety layer), never from a connection here."""
-    data = real_topics.load()
-    cameras = [shared.ros_connection(name, spec['topic'], spec['interface'], is_camera=True, decode_func=DECODE_IMAGE)
-               for name, spec in data['cameras'].items()]
-    state = [shared.ros_connection(name, spec['topic'], spec['interface'], decode_func=spec['decode'])
-             for name, spec in data['state'].items()]
-    return cameras + state
+    return ros_connections(site_connections.entries_for('real'))
+
+
+def sg2_sim_connections(scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None):
+    """The connections of the SG2 sim: the very list of the real robot plus the sim-only overview camera (same topics, types and
+    decoders; the sim publishes the real topic names). Without ROS (kind http) only the cameras exist, polled from the scene server."""
+    if kind not in shared.KINDS:  # a misspelt kind must not become one of them
+        raise ValueError('camera kind %r: use one of %s' % (kind, ', '.join(shared.KINDS)))
+    entries = site_connections.entries_for('sim')
+    if kind == 'ros_topic':
+        return ros_connections(entries)
+    service_url = url or scene_url(scene_port, host)
+    return [shared.http_camera(name, service_url) for name, spec in entries.items() if spec.get('camera')]
+
+
+def connections_for(env=os.environ, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None):
+    """The connections this start writes: the real list, the SG2 sim's, or the BG2 sim's four cameras."""
+    if is_real_robot(env):  # the real robot ignores the scene server and the camera kind
+        return real_connections()
+    if is_sg2_sim(env):
+        return sg2_sim_connections(scene_port, host, kind, url)
+    return camera_connections(scene_port, host, kind, url)
 
 
 def seed_real_buttons(run_dir):
@@ -73,15 +129,17 @@ def seed_real_buttons(run_dir):
 
 def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None, env=os.environ):
     """Write <run_dir>/configs/...; return the config dir to hand to robot_agent."""
-    real = is_real_robot(env)
-    if real:  # before the shared writer, which only adds the sim's buttons where none are
+    name = site_name(env)
+    if is_real_robot(env):  # before the shared writer, which only adds the sim's buttons where none are
         seed_real_buttons(run_dir)
-    # the connections are made anew (the real robot's ignore the scene server and the camera kind); the shared writer keeps
-    # what the user added in the dashboard
-    ours = real_connections() if real else camera_connections(scene_port, host, kind, url)
-    config_dir = shared.write_folder(run_dir, site_name(env), ours, DEFAULTS_DIR)
-    write_layers(config_dir, site_name(env))  # the common file and the site file of the config layers
-    write_map_files(config_dir, site_name(env))  # the Map tab's picture
+    # the connections are made anew; the shared writer keeps what the user added in the dashboard. `own` = every name of the SG2
+    # data file, so an entry of another kind (a state topic after a switch to http) is dropped and never left over
+    ours = connections_for(env, scene_port, host, kind, url)
+    own = site_connections.all_names() if name != SITE else ()
+    config_dir = shared.write_folder(run_dir, name, ours, DEFAULTS_DIR, own=own)
+    write_common_layer(config_dir)  # COMMON part: the groups every site shares (once; a file there holds the user's edits)
+    write_site_layer(config_dir, name)  # SITE part: the groups of this location only (ENV, MAP)
+    write_map_files(config_dir, name)  # the Map tab's picture
     return config_dir
 
 
@@ -96,10 +154,20 @@ def write_map_files(config_dir, name=SITE):
 
 def write_layers(config_dir, name=SITE):
     """Create the common groups file and the site's own file when absent (a file already there holds the user's edits)."""
+    write_common_layer(config_dir)
+    write_site_layer(config_dir, name)
+
+
+def write_common_layer(config_dir):
+    """The COMMON part: the groups every site of the robot shares, written once from the values of tasks.py."""
     common_file = Path(config_dir) / 'common' / tasks.CONFIG_LAYERS['common_file']
-    if not common_file.exists():  # every site shares these groups: the values of tasks.py
+    if not common_file.exists():  # a file already there holds the user's edits
         shared_groups = {name: getattr(tasks, name) for name in SHARED_GROUPS}
         common_file.write_text(json.dumps(shared_groups, indent=2) + '\n')
+
+
+def write_site_layer(config_dir, name=SITE):
+    """The SITE part of location `name`: its own groups (ENV, MAP), written when absent."""
     site_file = shared.location_dir(config_dir, name) / 'skill_configs_override.json'
     if not site_file.exists():  # the site-only groups (ENV, MAP); later, only the keys that differ from common
         site_groups = {name: getattr(tasks, name) for name in tasks.CONFIG_LAYERS['required']}

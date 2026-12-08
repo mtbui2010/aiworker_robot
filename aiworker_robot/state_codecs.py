@@ -1,4 +1,4 @@
-"""Decoders of the read-only state topics of the real robot (named by configs/real_topics.yaml, run by robot_agent's topic agent).
+"""Decoders of the read-only state topics of the real robot (named by configs/site_connections.yaml, run by robot_agent's topic agent).
 
 Each takes one ROS message and returns a small JSON-friendly dict with `isdone: True`. They only read attributes, so they need no
 rclpy and are tested with plain objects. A scan is summarised (its 360 ranges are not copied), a joint state is passed as it is.

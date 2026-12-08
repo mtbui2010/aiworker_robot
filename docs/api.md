@@ -27,7 +27,7 @@ In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy).
   `ros_topic` connections with `is_camera: true` (the same shape as kcare's): robot_agent subscribes to
   `/aiworker/<camera>/image_raw` (`sensor_msgs/msg/Image`, rgb8, 640x480) and the dashboard shows live streams (`/ws/camera/<id>`
   sends frames without a capture request). The scene server publishes them at 10 Hz from its own render thread
-  (`sim/scripts/camera_publisher.py`); the names, encoding and rate are data in `aiworker_robot/configs/camera_topics.yaml`
+  (`sim/scripts/camera_publisher.py`); the names, encoding and rate are data in the `camera_topics` section of `aiworker_robot/configs/site_connections.yaml`
   (every value has `source` and `ref`; all names are `assumed`: the real robot's topics are not in our documents).
   `AIWORKER_CAMERA_HZ` changes the rate, `AIWORKER_ROS_CAMERAS=off` keeps the scene server HTTP only.
 - Both sides need ROS: the scene server and the API run with `/opt/ros/<ROS_DISTRO>/setup.bash` sourced and the release's
@@ -95,7 +95,7 @@ saved latch"). An API started over a latched scene server starts latched too (al
 | skill table, manifest, adapter | `aiworker_robot/configs/` (`manifest.yaml` follows `profile/ffw_bg2.yaml`; `tests/test_robot_pack.py` keeps them equal) |
 | the skills | `aiworker_robot/skills/` (table in `configs/skills_config.py`; the scene server address is `AIWORKER_SCENE_URL`, default `http://127.0.0.1:9011`; the launcher sets it from `--scene-port` when that flag is given) |
 | site folder (active location, camera connections) | `aiworker_robot/site.py` |
-| camera topic names, rate | `aiworker_robot/configs/camera_topics.yaml`, read by `aiworker_robot/camera_topics.py` |
+| camera topic names, rate | `aiworker_robot/configs/site_connections.yaml` (section `camera_topics`), read by `aiworker_robot/camera_topics.py` |
 | ROS camera publisher (scene server side) | `sim/scripts/camera_publisher.py` |
 | launcher | `python -m aiworker_robot.serve [--port 8211] [--scene-port 9011] [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]`; sets `ROBOT_AGENT_ROS` itself (on for ros_topic cameras, off for http) |
 | API environment in the container | `sim/requirements/robot.txt`, installed by robot_body's `mk/sh/deps.sh` (`make install`): `/venv/aiworker_venv` |

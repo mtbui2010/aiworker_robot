@@ -1,22 +1,21 @@
-"""The topics the dashboard of the REAL robot listens to, read from configs/real_topics.yaml (data, not code).
+"""The topics the dashboard of the REAL robot listens to: a thin view of configs/site_connections.yaml (data, not code).
 
-Used by site.py to write the connections of the real location; the sim never reads it.
+Kept for its public functions; the file is read by aiworker_robot/site_connections.py and shared with the SG2 sim site.
 """
-from pathlib import Path
+from aiworker_robot import site_connections
 
-import yaml
-
-DATA_FILE = Path(__file__).resolve().parent / 'configs' / 'real_topics.yaml'  # the declared data
+DATA_FILE = site_connections.DATA_FILE  # the declared data, the same file as the SG2 sim site's
 
 
 def load(path=None):
-    """The data file as {'location': name, 'cameras': {name: {topic, interface}}, 'state': {name: {topic, interface, decode}}}."""
-    data = yaml.safe_load(Path(path or DATA_FILE).read_text(encoding='utf-8'))['real_topics']
-    return {'location': data['location']['value'],
-            'cameras': {name: fact['value'] for name, fact in data['cameras'].items()},
-            'state': {name: fact['value'] for name, fact in data['state'].items()}}  # the source and ref stay in the file
+    """The real location as {'location': name, 'cameras': {name: {topic, interface}}, 'state': {name: {topic, interface, decode}}}."""
+    entries = site_connections.entries_for('real', path)
+    cameras = {name: {'topic': spec['topic'], 'interface': spec['interface']} for name, spec in entries.items() if spec.get('camera')}
+    state = {name: {key: spec[key] for key in ('topic', 'interface', 'decode')} for name, spec in entries.items()
+             if not spec.get('camera')}  # the source and ref stay in the file
+    return {'location': location(path), 'cameras': cameras, 'state': state}
 
 
 def location(path=None):
     """The name of the real robot's location (sg2_yujin)."""
-    return load(path)['location']
+    return site_connections.location('real', path)['name']

@@ -1,18 +1,21 @@
-"""The ROS 2 topic names and publish rate of the sim cameras, read from configs/camera_topics.yaml (data, not code).
+"""The ROS 2 topic names and publish rate of the BG2 sim cameras: a thin view of the `camera_topics` section of
+configs/site_connections.yaml (data, not code).
 
-Used by the scene server (publisher) and by site.py (the ros_topic connections), so both sides name the same topics.
+Used by the scene server (publisher) and by site.py (the BG2 sim's ros_topic connections), so both sides name the same topics.
 """
 import os
 from pathlib import Path
 
 import yaml
 
-DATA_FILE = Path(__file__).resolve().parent / 'configs' / 'camera_topics.yaml'  # the declared data
+from aiworker_robot import site_connections
+
+DATA_FILE = site_connections.DATA_FILE  # the declared data, the one file of the real and the sim site
 RATE_VARIABLE = 'AIWORKER_CAMERA_HZ'  # overrides rate_hz of the data file
 
 
 def load(path=None):
-    """Return {key: value} of the data file (the source and ref labels stay in the file)."""
+    """Return {key: value} of the data file's camera_topics section (the source and ref labels stay in the file)."""
     data = yaml.safe_load(Path(path or DATA_FILE).read_text(encoding='utf-8'))['camera_topics']
     return {key: fact['value'] for key, fact in data.items()}
 
