@@ -213,8 +213,7 @@ It asks the service for its caps (`GET /base/state`), cuts the translation and t
 sends each to `POST /base/move` (the agent's Stop is watched: it cancels the running step) and stops at the first step that does not succeed, saying
 how far the base got (`moved` in the result, measured by the odometry). Only real mode (`AIWORKER_REAL_ROBOT=1`): the registry and
 `manifest_real.yaml` have it, the BG2 sim's pack does not. The group `Base` of `buttons_real.json`: forward/back/left/right 0.1 m, turn left/right 15 deg,
-STOP base (= `robot_stop`); Arm first. `buttons.json` (BG2) is unchanged. The SG2 sim's site (`sg2_sim`) still seeds `buttons.json`, as before (the
-sim will use the real set when the SG2 becomes the sim's default, job D1).
+STOP base (= `robot_stop`); Arm first. `buttons.json` (BG2) is unchanged. The SG2 sim's site (`sg2_sim`) seeds the SG2 set (`buttons_real.json`; job B1) plus the three scene task buttons (job B2, below).
 
 ## Arm, Disarm, Stop (dashboard group `Safety`)
 
@@ -237,8 +236,14 @@ fail with a 404 note.
 ONE button set serves the SG2, real and sim: `aiworker_robot/configs/buttons_real.json` and `button_groups_real.json` (the names stay).
 The `Safety` group comes first (its name carries the warning "use Physical AI Manager or this UI, one at a time, never both"); then
 `Ready` (`init`, `pick ready`, `work ready`), `Head`, `Lift`, `Arm L`, `Arm R`, `Grip` (L/R open and close). The motion buttons are the BG2 sim's
-(`buttons.json`) with the same labels and sizes (head names, lift 5 cm, tool lines 5 cm, tool roll 30 deg), plus `work ready`; the scene tasks
-(find, pick, place) are left out (job B2). The BG2 sim keeps `buttons.json` as it was.
+(`buttons.json`) with the same labels and sizes (head names, lift 5 cm, tool lines 5 cm, tool roll 30 deg), plus `work ready`. The scene
+tasks (find, pick, place) are NOT in the set of the real robot: only the SG2 sim's folder (`sg2_sim`) gets a `Task` group with the three BG2
+sim buttons exactly (`find_cube`, `pick_cube`, `place_left`; `site.scene_task_seed`), and the real service answers `find`/`pick`/`place` with
+501 `unsupported` ("the scene routes exist only on the sim link"), so nothing moves. The BG2 sim keeps `buttons.json` as it was.
+Job B2: on the SG2 sim `find` tilts the head down itself and gives each item's base-frame pose from the head camera's RGB-D shot
+(`GET /rgbd`; the real robot has depth only at the wrists, so a wrist camera is the way when it goes there), `pick` and `place` move only
+through the service (Arm, step clip, limits). The grasp facts (stance `grasp_ready`, tool frame, finger-pad centre, pitches) are the SG2
+profile's `hardware_facts.grasp`, all `assumed`, "not measured on the robot"; `docs/sg2_buttons.md` has the measured table.
 
 **A button is one press, several commands.** The service clips every command (0.1 rad per joint, 0.02 m lift), so the skills (movej, movet,
 movel, moveh, lift, dlift, grip, init_arm; `skills/_stepper.py`) split a far target into several requests, each through the service and its

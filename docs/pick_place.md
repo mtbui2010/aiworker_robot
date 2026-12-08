@@ -181,6 +181,27 @@ at the aimed height. MuJoCo only (`GET /rgbd`; Isaac answers "not supported", so
   when tilted so that the finger pads (behind the tool point) meet the object.
 - The fingers close along base y. Items are assumed upright and axis aligned, with free space on both sides.
 
+## The SG2 (job B2): the same skills, the SG2's facts
+The SG2 sim runs the same skills through the one motion service (`python -m aiworker_robot.real --link mujoco`); nothing in a skill names a
+robot. What differs is data: `profile/ffw_sg2.yaml` `hardware_facts.grasp` (all `assumed`, "not measured on the robot") replaces the keys of
+`configs/grasp.json` that the SG2 states (`_grasp.facts()`; the BG2 keeps the file as it is):
+- **Tool frame.** `tool_down_deg` [0,0,0]: the URDF tool frame has +z pointing back up the arm, so the fingers point down when the frame is
+  not turned (the BG2's [180,0,0]); a pitch p tilts them forward. `grip_centre_in_tool_m` [0,0,0.02]: the item sits 2 cm along tool +z from
+  the tool point; `_grasp.tool_point` moves the tool point so that point meets the item at any tilt, `grip_rise` is how much higher the pad centre
+  is than the tool point (pick checks the hang with it). The BG2 has `null` there and keeps its horizontal shift of `pad_offset_m`.
+- **Stance.** The left arm reaches the bench items only with the lift at its lowest (-0.5 m) and the fingers nearly horizontal, so the stance
+  is the pose `grasp_ready` (found by inverse kinematics, 0.65 rad from every limit, `assumed`) with the arms first and the lift after, and
+  the pitches are [75, 90] (0..60 are out of reach there). The right arm goes to the mirrored pose so it does not meet the bench.
+- **Reach.** The left pad centre reaches x 0.78 m at most. The cube (0.68, 0.22) and the cylinder (0.75, 0.08) are inside; the block at its spawn
+  (0.82, 0.30) is not: `pick` says "cannot reach" before anything moves (test). Put at (0.74, 0.30) it is reachable but see the next line.
+- **The 0.6 kg block is not lifted on the SG2 sim.** Tried at (0.74, 0.30): pad centre 10, 20 and 30 mm along tool +z at 75 degrees (left on the
+  bench each time; the 30 mm fingers closed on the 60 mm block at 74 mm, so on the knuckle edge), 20 mm at 60 and 90 degrees, 20 mm with the
+  fingers kept pushing after the stop, and a second close (finger angle 0.438 -> 0.492 rad). In every run the hand rose 14 to 15 cm and the
+  block stayed on the bench, pushed 4 to 5 cm toward the hand once. The cube (80 g) and the cylinder are lifted. This is the sim's finger
+  model (force limit 3.5 N m, pads tilted), not measured on the robot. `tests/test_sg2_pick_place.py` pins it as a known limit.
+- **Camera.** `find` tilts the head down itself and uses the head camera's RGB-D shot (`GET /rgbd`). The real robot has depth only at the wrist
+  cameras, so on the robot the wrist camera is the way (`find` says which camera it used in its answer).
+
 ## Why the 0.6 kg block was not picked (MuJoCo)
 1. The first close was still creeping when the service gave up on it; its stop froze the fingers with about 7 N per pad.
    A second close stalls on the block (about 34 N per pad).

@@ -170,8 +170,8 @@ def _approach(robot, arm, grasp_point, approach, pitches, data, rest):
     """Move above and then down to the object with the first tilt that works; returns (pitch, tool point)."""
     reason, code = 'no pitch to try', ''
     for pitch in pitches:
-        angles = _grasp.tool_down(pitch)
-        tool_point = _grasp.over_pads(grasp_point, angles, data['pad_offset_m'])  # pads, not tool point
+        angles = _grasp.tool_down(pitch, data['tool_down_deg'])
+        tool_point = _grasp.tool_point(grasp_point, angles, data)  # the pads' middle, not the tool point
         above = _raised(tool_point, approach)
         moved = _move(robot, arm, above, angles)
         if not moved['isdone']:
@@ -216,13 +216,13 @@ def _close_and_lift(robot, arm, body, tool_point, pitch, approach, lift_height, 
     if not _closed(robot, arm, data):
         message = 'could not grasp %s: the fingers were still moving after %d closes' % (body, data['close_tries'])
         robot.grip(None, arm=arm, inputs='open')
-        moved = _move(robot, arm, _raised(tool_point, approach), _grasp.tool_down(pitch))
+        moved = _move(robot, arm, _raised(tool_point, approach), _grasp.tool_down(pitch, data['tool_down_deg']))
         if not moved['isdone']:  # no joint move from down there: it could sweep through the table
             raise _Failed('%s, and the %s arm could not get back above it: %s' % (message, arm, moved.get('msg')),
                           moved.get('code') or 'grasp_failed')  # an e-stop or a cancel stays one
         _missed(robot, arm, rest, message)
     _held[arm] = body if held is None else held  # remembered before the lift: a failed lift may leave it in the hand
-    lifted = _move(robot, arm, _raised(tool_point, lift_height), _grasp.tool_down(pitch))
+    lifted = _move(robot, arm, _raised(tool_point, lift_height), _grasp.tool_down(pitch, data['tool_down_deg']))
     if not lifted['isdone']:
         state = 'holding' if _holding(robot, arm, data) else 'not holding'
         raise _Failed('lift failed (the %s gripper is %s %s): %s' % (arm, state, body, lifted.get('msg')),
@@ -416,9 +416,10 @@ def _place(inputs, arm, approach):
     side = _holding_arm(robot, arm, obj_body, data)
     held_body = obj_body or _held.get(side)  # None = unknown, sized from the safe side
     pose = _need(robot.arm_pose(None, arm=side), 'read the tool pose')['pose']
-    release, wanted = _release_point(target, obj_body, held_body, _measured_hang(pose[2], held_body, data), data)
+    pad_height = pose[2] + _grasp.grip_rise(pose[3:6], data)  # the pads' middle, which pick aimed at the object (not the tool point)
+    release, wanted = _release_point(target, obj_body, held_body, _measured_hang(pad_height, held_body, data), data)
     angles = list(pose[3:6])  # keep the orientation the object was grasped with, so that it stays upright
-    tool_point = _grasp.over_pads(release, angles, data['pad_offset_m'])
+    tool_point = _grasp.tool_point(release, angles, data)
     _lower_and_release(robot, side, tool_point, angles, approach, data)
     _held.pop(side, None)
     return {'isdone': True, 'msg': 'placed with the %s arm' % side, 'arm': side, 'target': list(wanted)}

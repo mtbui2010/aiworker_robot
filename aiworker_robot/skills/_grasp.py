@@ -12,11 +12,31 @@ ARMS = ('left', 'right')
 
 
 def facts():
-    """The declared grasp facts as {name: value}, plus 'objects' as {body: sizes}."""
+    """The declared grasp facts as {name: value}, plus 'objects' as {body: sizes}.
+
+    configs/grasp.json holds the defaults; what the selected robot profile states under hardware_facts.grasp replaces them
+    (a whole fact, or one key of one object), so a robot with another gripper or tool frame needs no code."""
     raw = json.loads(DATA_FILE.read_text())
     out = {name: fact['value'] for name, fact in raw.items() if name not in ('about', 'objects')}
-    out['objects'] = raw['objects']
+    out['objects'] = {body: dict(sizes) for body, sizes in raw['objects'].items()}
+    own = _own_facts()
+    for body, sizes in own.pop('objects', {}).items():  # one key of one object, e.g. its grasp_depth_m
+        out['objects'].setdefault(body, {}).update(sizes)
+    out.update(own)
     return out
+
+
+def _own_facts():
+    """The profile's hardware_facts.grasp as {name: value}; {} when it has none or the profile cannot be read here."""
+    try:
+        from . import _robot_data  # noqa: PLC0415  (lazy: this module stays stdlib only until a profile is asked)
+        from ._common import SkillError  # noqa: PLC0415
+        try:
+            return _robot_data.group('grasp')
+        except SkillError:  # the profile cannot be read: the other skills say so; the defaults of grasp.json stand here
+            return {}
+    except ImportError:  # no robot_body in this python (a bare script): the defaults of grasp.json stand
+        return {}
 
 
 def number(name, value, low=0.0, high=math.inf):
@@ -46,9 +66,42 @@ def pitch_list(pitch, candidates):
     return [number('pitch', pitch, 0.0, 90.0)]
 
 
-def tool_down(pitch):
-    """Euler angles (degrees, R = Rz*Ry*Rx) of a gripper pointing down, tilted forward by `pitch`."""
-    return [180.0, 0.0 - pitch, 0.0]
+def tool_down(pitch, down=(180.0, 0.0, 0.0)):
+    """Euler angles (degrees, R = Rz*Ry*Rx) of a gripper pointing down (`down`: the robot's own, grasp.json tool_down_deg),
+    tilted forward by `pitch`."""
+    return [down[0], down[1] - pitch, down[2]]
+
+
+def _rotation(angles):
+    """The 3x3 matrix (rows) of the Euler angles in degrees, R = Rz*Ry*Rx."""
+    rx, ry, rz = (math.radians(a) for a in angles)
+    cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
+    return [[cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx],
+            [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx],
+            [-sy, cy * sx, cy * cx]]
+
+
+def _centre_in_base(angles, centre):
+    """The grip centre (tool-frame vector `centre`) turned into the base frame by the tool orientation."""
+    return [sum(row[i] * centre[i] for i in range(3)) for row in _rotation(angles)]
+
+
+def tool_point(point, angles, data):
+    """Where the tool point must go so that the middle of the finger pads is at `point`.
+
+    A robot that states the pads' place in its tool frame (grasp facts `grip_centre_in_tool_m`) gets the whole offset
+    (the tool point is the pad centre less that vector turned by the tool orientation). Without it the BG2's rule stands:
+    only the horizontal shift `pad_offset_m` of over_pads."""
+    centre = data.get('grip_centre_in_tool_m')
+    if centre is None:
+        return over_pads(point, angles, data['pad_offset_m'])
+    return [p - shift for p, shift in zip(point, _centre_in_base(angles, centre))]
+
+
+def grip_rise(angles, data):
+    """How far the pad centre is above the tool point with this tool orientation (m); 0 for the BG2's rule."""
+    centre = data.get('grip_centre_in_tool_m')
+    return 0.0 if centre is None else _centre_in_base(angles, centre)[2]
 
 
 def over_pads(point, angles, pad_offset):

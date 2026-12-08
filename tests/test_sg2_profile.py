@@ -97,8 +97,8 @@ class RobotBodySection(unittest.TestCase):
             self.assertEqual(self.joints[name]['home']['value'], 0.0, name)
             self.assertIn('initial_positions', self.joints[name]['home']['ref'], name)
 
-    def test_ready_is_all_zero_and_the_two_found_poses_are_flagged_assumed(self):
-        self.assertEqual(set(self.data['poses']), {'ready', 'pick_ready', 'work_ready'})  # the last two: found by kinematics
+    def test_ready_is_all_zero_and_the_found_poses_are_flagged_assumed(self):
+        self.assertEqual(set(self.data['poses']), {'ready', 'pick_ready', 'work_ready', 'grasp_ready'})  # the others: found by kinematics (grasp_ready: job B2)
         self.assertEqual(self.data['poses']['ready'], {name: 0.0 for name in JOINTS})
         facts = self.data['hardware_facts']['poses']
         for pose in ('ready', 'pick_ready', 'work_ready'):

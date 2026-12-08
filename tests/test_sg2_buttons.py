@@ -1,7 +1,7 @@
 """The SG2 has ONE button set, for the real robot and for the SG2 in the sim (buttons_real.json, button_groups_real.json).
 
 It is the BG2 sim's motion buttons with the same sizes (the skills split a long move into clipped steps now) plus the
-Safety group; the scene tasks (find, pick, place) are not in it. The BG2 sim keeps buttons.json as it was.
+Safety group; the scene tasks (find, pick, place) are not in it (the SG2 sim folder adds them, job B2). The BG2 sim keeps buttons.json as it was.
 """
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import json
@@ -79,10 +79,14 @@ class SeedingByRobot(unittest.TestCase):
             return (json.loads((common / 'buttons.json').read_text()),
                     json.loads((common / 'button_groups.json').read_text()))
 
-    def test_the_sg2_in_the_sim_gets_the_sg2_set(self):
+    def test_the_sg2_in_the_sim_gets_the_sg2_set_and_the_scene_tasks(self):
+        # job B2: the sim link has a scene to find, pick and place in; the real service has none (501), so only the sim seeds them
+        tasks = [button for button in load('buttons.json') if button['group'] == 'task']
+        task_group = [group for group in load('button_groups.json') if group['id'] == 'task']
         for variant in site.SG2_SIM_ROBOTS:
             with self.subTest(robot=variant):
-                self.assertEqual(self.seeded({'ROBOT': variant}), (load('buttons_real.json'), load('button_groups_real.json')))
+                self.assertEqual(self.seeded({'ROBOT': variant}),
+                                 (load('buttons_real.json') + tasks, load('button_groups_real.json') + task_group))
 
     def test_the_real_robot_gets_the_same_set(self):
         self.assertEqual(self.seeded({'AIWORKER_REAL_ROBOT': '1'}), (load('buttons_real.json'), load('button_groups_real.json')))

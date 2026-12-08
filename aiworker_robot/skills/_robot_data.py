@@ -65,6 +65,20 @@ def pose(name):
     return dict(homes, **(named.get(name) or {}))
 
 
+def group(path):
+    """The facts under a dotted path as {name: value or sub-group}; {} when the profile has no such group."""
+    from aiworker_robot import profile
+    node = profile.get_fact(_profile()[1], path)
+    return _values(node) if isinstance(node, dict) and not profile.is_fact(node) else {}
+
+
+def _values(node):
+    """A group of facts with every fact replaced by its value (a group inside stays a group)."""
+    from aiworker_robot import profile
+    return {name: child['value'] if profile.is_fact(child) else _values(child)
+            for name, child in node.items() if isinstance(child, dict)}
+
+
 def fact(path):
     """The value of a hardware fact by dotted path."""
     from aiworker_robot import profile

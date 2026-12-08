@@ -501,6 +501,21 @@ poses:  # named poses beyond home; plain numbers inside the limits
     arm_r_joint5: 0.406
     arm_r_joint6: 1.014
     arm_r_joint7: 1.280
+  grasp_ready:  # job B2: hands forward, fingers pointing nearly horizontally (pitch 75 deg); with the lift at -0.5 m the pad centre is at (0.62, +-0.20, 0.90)
+    arm_l_joint1: -1.008
+    arm_l_joint2: 0.647
+    arm_l_joint3: -0.599
+    arm_l_joint4: -1.757
+    arm_l_joint5: 1.419
+    arm_l_joint6: 0.804
+    arm_l_joint7: 0.924
+    arm_r_joint1: -1.008
+    arm_r_joint2: -0.647
+    arm_r_joint3: 0.599
+    arm_r_joint4: -1.757
+    arm_r_joint5: -1.419
+    arm_r_joint6: 0.804
+    arm_r_joint7: -0.924
 # The cameras the robot publishes (colour topics read from the robot's topic list on 2026-12-08). robot_body's sim ROS bridge
 # (rule R14) publishes each as <topic>/compressed, the same names configs/site_connections.yaml has for the dashboard.
 cameras:
@@ -825,6 +840,50 @@ hardware_facts:  # robot_body schema field: a tree of facts, any depth; the skil
       value: elbows bent (joint4 about -1.8 rad), both tool points 0.40 m in front of the base at 0.95 m, approach straight down, lift and head at home
       source: assumed
       ref: found by kinematics on the URDF; not measured on the robot (Jacobian sigma_min 0.150, condition 12.9, 0.30 rad from every joint limit)
+    grasp_ready:
+      value: arms bent, fingers nearly horizontal (tool pitch 75 deg), both pad centres 0.62 m in front of the base and 0.90 m high once the lift is at -0.5 m
+      source: assumed
+      ref: found by inverse kinematics on the URDF (aiworker_robot/real/sg2_kinematics.py) so that straight lines reach every scene item from it; 0.65 rad from every joint limit; not measured on the robot
+
+  # What pick and place need that the BG2's configs/grasp.json does not say for this robot (aiworker_robot/skills/_grasp.py reads
+  # these over the defaults of grasp.json). All `assumed`: found on the SG2 sim model, never measured on the robot.
+  grasp:
+    tool_down_deg:
+      value: [0, 0, 0]
+      source: assumed
+      ref: the URDF end effector frame has +z pointing BACK up the arm (the fingers close along its y, open end toward -z), so the gripper points straight down when the frame is not turned (ready pose); pitch p tilts it forward as ry = -p
+    grip_centre_in_tool_m:
+      value: [0.0, 0.0, 0.02]
+      source: assumed
+      ref: where an item sits between the fingers, in the end effector frame, found in the sim model (the finger meshes span z 0.020..0.075 open and -0.008..0.047 closed, x +-0.013, centred on y). 0.02 puts the item in the fingertip zone; at 0.035 the cube was pinched by the finger knuckles at its top edge and slid out within 4 s. Not measured on the robot
+    pitch_deg_candidates:
+      value: [75, 90]
+      source: assumed
+      ref: a flatter approach than the BG2's 0..75 list because the arm reaches the bench only with the fingers nearly horizontal (inverse kinematics, left arm, lift -0.5 m, pad centre x up to about 0.78 m); in the sim the straight lines down to an item worked at 75 and 60 degrees and 45 was unreachable at x 0.74, y 0.30; 90 was tried for the block only
+    finger_depth_m:
+      value: 0.03
+      source: assumed
+      ref: how far below an object's top the pad centre goes; the pads (55 mm long) then cover the middle of a 10 cm object and the top 3 cm of the 4 cm cube would be too little, see its own grasp_depth_m
+    stance:
+      value: {lift_joint: lift_joint, pose: grasp_ready, lift_travel_m: 0.0, lift_pick_m: -0.5}
+      source: assumed
+      ref: the arms reach the bench items only with the lift at its lowest (-0.5 m, the URDF limit); the arms move first at lift 0 into grasp_ready (hands high in front of the bench edge) and the lift then lowers them to the bench
+    objects:
+      pick_cube:
+        grasp_depth_m:
+          value: 0.015
+          source: assumed
+          ref: 4 cm cube with its origin at 0.74 m, so the pad centre 5 mm above the origin keeps the 26 mm fingers 7 mm clear of the bench top; deeper and they touch it
+      pick_cylinder:
+        grasp_depth_m:
+          value: 0.03
+          source: assumed
+          ref: 8 cm cylinder, so the pad centre 10 mm above its middle (lifted 14.5 cm and held 4 s in the sim at pitch 75)
+      pick_block:
+        grasp_depth_m:
+          value: 0.03
+          source: assumed
+          ref: 10 cm block, so the pad centre 20 mm above its middle; the block at its spawn x = 0.82 m is out of reach of the left arm (about 0.78 m at most). Even put at x 0.74 the 0.6 kg block was NOT lifted in the sim (pad centre 0.01, 0.02, 0.03 m behind the tool point at 75 degrees, 0.02 at 60 and 90; once with the fingers kept pushing; see docs/sg2_buttons.md), so this depth is a trial value, not a working one
 
 # The model that tool_pose / movel / movet use (aiworker_robot/urdf_kinematics.py); robot_body's `tool` field.
 tool:

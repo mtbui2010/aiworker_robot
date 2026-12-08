@@ -156,8 +156,8 @@ class Sg2FingersAndPoses(unittest.TestCase):
         for arm in real.grippers.values():
             self.assertTrue(low <= arm.angle_of(0.0) <= high and low <= arm.angle_of(arm.max_width) <= high)
 
-    def test_the_three_poses_exist_inside_the_limits(self):
-        self.assertEqual(set(self.profile.poses), {'ready', 'pick_ready', 'work_ready'})
+    def test_the_poses_exist_inside_the_limits(self):
+        self.assertEqual(set(self.profile.poses), {'ready', 'pick_ready', 'work_ready', 'grasp_ready'})  # job B2 added the pick stance
         for pose, values in self.profile.poses.items():
             for joint, value in values.items():
                 low, high = self.joints[joint].lower.value, self.joints[joint].upper.value
