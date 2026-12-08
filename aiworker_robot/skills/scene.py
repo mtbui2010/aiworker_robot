@@ -26,6 +26,9 @@ def scene_info(node=None, **params):
     try:
         info = client.fetch('/scene')  # any object will do
     except MotionError as exc:  # down, refused, timeout, bad reply
+        if exc.status == 501:  # the robot's own service: no scene or camera there, only the sim link has them
+            return fail('unsupported', 'scene: this motion service has no scene or camera (the real robot has none yet, only the '
+                                       'sim link does), so find, pick and place cannot look: %s' % exc)
         return fail('hw_fault', str(exc))
     return dict(info, isdone=True, msg='scene %s' % info.get('scene', '?'))
 
