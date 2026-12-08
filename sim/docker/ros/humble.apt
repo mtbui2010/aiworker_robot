@@ -1,1 +1,5 @@
 # extras of this release on top of common.apt (none known before the first build)
+# SLAM in the sim (job SL1, sim/scripts/run_slam.sh): slam_toolbox 2.6.10 and nav2_map_server. NOT installed or run in aiworker_humble (only
+# jazzy was, the distro of the real robot); listed so that the next image build has them. The ROBOTIS yaml was run on jazzy's 2.8.5 only.
+ros-humble-slam-toolbox
+ros-humble-nav2-map-server

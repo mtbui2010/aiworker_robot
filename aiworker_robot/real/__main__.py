@@ -49,6 +49,9 @@ def parse_args(argv=None):
     parser.add_argument('--odom-noise', type=float, default=0.0,
                         help='--link mujoco: relative gaussian error of every odometry step of the base (0 = exact, the default; '
                              'a SLAM try uses a few percent)')
+    parser.add_argument('--odom-bias', type=float, nargs=2, metavar=('LINEAR', 'ANGULAR'), default=(0.0, 0.0),
+                        help='--link mujoco: a systematic odometry error, a fraction of every step (0.02 0.03 = distances 2 %% and turns 3 %% '
+                             'too big): a drift that SLAM has to correct (0 0 = exact, the default)')
     parser.add_argument('--ros', choices=('0', '1'), default=None,
                         help='--link mujoco: 0 = no ROS topics (HTTP only), 1 = publish them like the robot; '
                              'default: the ROS variable, on when it is not 0 (and rclpy is there: else ROS: off (rclpy missing))')
@@ -93,7 +96,7 @@ def _make_link(args, profile):
         return FakeLink(profile.joint_names(), base=True)  # a point for a base and an empty room for a lidar
     if args.link == 'mujoco':
         from .mujoco_link import MujocoLink  # noqa: PLC0415  (needs mujoco and the robot model: only this link imports it)
-        options = {'odom_noise': args.odom_noise}  # the odometry of the sim base is exact unless asked otherwise
+        options = {'odom_noise': args.odom_noise, 'odom_bias': tuple(args.odom_bias)}  # the sim base's odometry is exact unless asked
         return MujocoLink(profile, args.scene, **options) if args.scene else MujocoLink(profile, **options)
     return Ros2Link(profile.controllers)
 

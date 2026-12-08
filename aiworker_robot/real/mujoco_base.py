@@ -44,8 +44,9 @@ def body_mount(model, data, body_name, base_name=BASE_BODY):
 class KinematicBase:
     """`lidars` = {'left': {frame, x, y, z, yaw_rad}, ...} from the profile (the URDF), used for a lidar the MJCF has no body for."""
 
-    def __init__(self, model, data, lidars, tick_s, odom_noise=0.0, seed=None):
+    def __init__(self, model, data, lidars, tick_s, odom_noise=0.0, seed=None, odom_bias=(0.0, 0.0)):
         self.model, self.data, self.tick_s = model, data, tick_s
+        self.odom_bias = tuple(odom_bias)  # (linear, angular): a SYSTEMATIC odometry error, a fraction of every step (job SL1)
         self.body = model.body(BASE_BODY)
         self.mocap = int(model.body_mocapid[self.body.id])
         if self.mocap < 0:
@@ -180,7 +181,10 @@ class KinematicBase:
         return self.model.geom(geom).name or self.model.body(self.model.geom_bodyid[geom]).name or 'geom %d' % geom
 
     def _integrate_odometry(self, dx, dy, dyaw):
-        """Add the applied motion (base frame) to the odometry, each part off by `odom_noise` (a fraction, gaussian) when set."""
+        """Add the applied motion (base frame) to the odometry, each part off by `odom_noise` (a fraction, gaussian) when set,
+        and every step scaled by `odom_bias` (a drift that does not average out, like a wheel radius that is a few percent off)."""
+        linear_bias, angular_bias = self.odom_bias
+        dx, dy, dyaw = dx * (1.0 + linear_bias), dy * (1.0 + linear_bias), dyaw * (1.0 + angular_bias)
         if self.odom_noise:
             dx, dy, dyaw = (value * (1.0 + self.odom_noise * self.random.standard_normal()) for value in (dx, dy, dyaw))
         x, y, yaw = self.odom

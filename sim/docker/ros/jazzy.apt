@@ -3,3 +3,8 @@
 # gives for an external PC: https://docs.robotis.com/docs/systems/aiworker/quick_start_guide/in_depth_guide/external_ros2_communication
 # It is picked up by the next image build or install; nothing installs it into a running container. The simulator keeps fastrtps.
 ros-jazzy-rmw-zenoh-cpp
+# SLAM in the sim (job SL1, sim/scripts/run_slam.sh): slam_toolbox 2.8.5 and nav2_map_server's map_saver_cli. Installed by hand into aiworker_jazzy on
+# 2026-12-08 and run there; measured with apt-get: 291 new packages, 178 MB to download, about 1.6 GB installed (libboost-all-dev, ceres,
+# rviz_common, Qt5 dev and GraphicsMagick come as dependencies). The next image build gets them from here.
+ros-jazzy-slam-toolbox
+ros-jazzy-nav2-map-server
