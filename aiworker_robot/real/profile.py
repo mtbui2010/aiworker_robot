@@ -97,6 +97,9 @@ def load_real_profile(name, profile_dir=None, robot=ROBOT):
         tree = facts.load(name, folder)
     except (ProfileError, facts.ProfileError) as err:
         raise RealProfileError('profile %s is not usable: %s' % (name, err)) from err
+    if body.name != robot:  # controllers.yaml belongs to one robot: another robot's profile must not drive its controllers
+        raise RealProfileError('profile %s is the profile of %r, but controllers.yaml holds the controllers of %r: '
+                               'a robot is never run on the controllers of another' % (name, body.name, robot))
     joints = {spec.name: _limits(spec) for spec in body.joints}
     declared = _declared(robot)
     controllers = {controller: list(names) for controller, names in declared['controllers'].items()}

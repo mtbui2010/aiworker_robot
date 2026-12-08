@@ -30,6 +30,7 @@ def profile_dir():
     if not _folder:
         folder = Path(tempfile.mkdtemp(prefix='real_profile_'))
         data = yaml.safe_load((REPO / 'profile' / 'ffw_bg2.yaml').read_text())
+        data['name'] = 'ffw_sg2'  # the fixture stands for the SG2 profile: the controllers file is the SG2's
         for joint in data['joints']:
             if joint['name'] in SG2_DIFFERENT:
                 joint['lower']['value'], joint['upper']['value'] = SG2_DIFFERENT[joint['name']]
