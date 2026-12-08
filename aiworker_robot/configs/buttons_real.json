@@ -1,5 +1,5 @@
 [
-  {"id": "safety_arm", "group": "safety", "label": "Arm", "plan": "robot_arm::"},
+  {"id": "safety_arm", "group": "safety", "label": "Arm", "plan": "robot_arm::by=\"operator\""},
   {"id": "safety_disarm", "group": "safety", "label": "Disarm", "plan": "robot_disarm::"},
   {"id": "safety_stop", "group": "safety", "label": "STOP", "plan": "robot_stop::"},
   {"id": "safety_status", "group": "safety", "label": "Safety status", "plan": "robot_safety::"},

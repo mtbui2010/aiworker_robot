@@ -34,8 +34,9 @@ The grippers are **not driven yet**: the profile does not know which finger angl
 
 `sim/scripts/run_real.sh` sets it for the API. With it (`1`, `true` or `yes`):
 
-- the four safety skills `robot_arm`, `robot_disarm`, `robot_stop`, `robot_safety` are listed (`configs/skills_config.py`,
-  `REAL_SKILL_CONFIGS` in `configs/real_pack.py`) and declared (`configs/manifest_real.yaml`, merged into `manifest.yaml` by the adapter);
+- the safety skills `robot_disarm`, `robot_stop`, `robot_safety` are listed (`configs/skills_config.py`, `REAL_SKILL_CONFIGS` in
+  `configs/real_pack.py`) and declared (`configs/manifest_real.yaml`, merged into `manifest.yaml` by the adapter); `robot_arm` is only
+  listed in the registry table (`OPERATOR_SKILL_CONFIGS`) for the Arm button, and is in NO manifest (see "Arm, Disarm, Stop");
 - the dashboard of a NEW run folder starts from `configs/buttons_real.json` / `button_groups_real.json` (`site.py`).
 
 Without it the sim's skill table, manifest and buttons are exactly what they were (five existing test modules pin the skill set).
@@ -48,12 +49,13 @@ The service reads everything about the robot from `profile/ffw_sg2.yaml` (limits
 `profile/ffw_sg2/`, see `docs/profiles.md`) and the controllers from `aiworker_robot/real/controllers.yaml` (sourced from the robot's controller yaml):
 
 - **Limits**: `lower`/`upper` of each joint (for example `arm_l_joint7` [-1.5804, 1.8201], `arm_r_joint7` [-1.8201, 1.5804],
-  `arm_r_joint2` [-3.14, 0], `lift_joint` [-0.5, 0]). A joint with no limits, or a missing profile, stops the start.
+  `arm_r_joint2` [-3.14, 0], `lift_joint` [-0.5, 0]). A joint with no limits, or a missing profile, stops the start; so does a profile of another robot (`REAL_PROFILE=ffw_bg2`):
+  `controllers.yaml` is the `ffw_sg2` controllers and the profile's `name` must be `ffw_sg2`.
 - **Steps and speed**: the per-command step is the smaller of the command line (`--step-limit-rad`, `--step-limit-m`) and the profile's
   `max_step`; the speed is the smaller of `--max-speed-*` and the profile's `max_velocity`. The SG2's caps are `assumed` (ours, not a motor rating).
 - **Gripper**: the open/close finger angles of the SG2 are not known, so `profile/ffw_sg2.yaml` states them as null and the service
   does NOT drive the grippers: `gripper/move` is `rejected` ("not driven"), `GET /state` has no gripper, `/capabilities` lists none.
-  Nothing is guessed. A profile that states them (the BG2 one) gets the full gripper map.
+  Nothing is guessed. A profile that states them gets the full gripper map and the same step clip as the arm joints.
 - **Kinematics**: `--kinematics aiworker_robot.real.sg2_kinematics:build` gives the service the SG2 model from the URDF
   (`aiworker_robot/urdf_kinematics.py`): `GET /tool_pose` is plain Python; the straight line of `movel`/`movet` needs the mujoco engine
   and robot_body's `Chain` in the container (without them a line is refused with that said). Without `--kinematics`, `GET /tool_pose`
@@ -120,15 +122,15 @@ python -m aiworker_robot.real --host 127.0.0.1 --port 9010 [--profile ffw_sg2] [
 - `--link fake` serves a robot in memory (every goal arrives at once): for the skills and the dashboard with no robot.
 - Loopback only: a non-loopback `--host` stops the start. A page of another web site is refused (Host and Origin).
 - Safety numbers (defaults, all changeable): `--step-limit-rad 0.1`, `--step-limit-m 0.02`, `--max-speed-rad-s 0.3`,
-  `--max-speed-m-s 0.03` (assumed), `--stale-s 1.0`. `--latch-dir` holds the saved e-stop latch (default `sim/out`).
+  `--max-speed-m-s 0.03` (assumed), `--stale-s 1.0`. `--latch-dir` holds the saved e-stop latch (default `sim/out` of the checkout; `run_real.sh` passes its own output folder, the container's writable one).
 
 ### The safety layer
 
 | Rule | Behaviour |
 |---|---|
-| Starts disarmed | every move is refused (`rejected`, "disarmed") until `robot_arm` / `POST /arm` |
+| Starts disarmed | every move is refused (`rejected`, "disarmed") until the operator arms it (the Arm button / `POST /arm`) |
 | Arm | refused while e-stopped, link down or the joint state stale |
-| Step clip | per command, from the MEASURED position: 0.1 rad per joint, 0.02 m lift. The whole joint vector is scaled so its direction is kept. The clipped step is sent and the result is `aborted` / `software` with "step limited ..." (never a false success): repeat the command to go on |
+| Step clip | per command, from the MEASURED position: 0.1 rad per joint, 0.02 m lift. The whole joint vector is scaled so its direction is kept. The clipped step is sent and the result is `aborted` / `software` with "step limited ..." (never a false success): repeat the command to go on. The gripper's finger is clipped the same way (on a profile that has a gripper map) |
 | Speed | duration = largest `|delta| / (max speed x speed_scale)`, at least 0.5 s; the lift has its own m/s cap; the profile's `max_velocity` wins when slower |
 | Limits | profile limits; a target past one is `rejected` / `unreachable`, nothing sent |
 | Watchdog | a thread and every running move: joint state older than `stale_s`, a non-finite reading, or the controllers' action servers gone -> disarm + cancel. Nothing re-arms by itself |
@@ -156,10 +158,14 @@ Same as the sim's scene server: `GET /state`, `/health`, `/capabilities`, `/tool
 
 | Button | Skill | What it means |
 |---|---|---|
-| Arm | `robot_arm::` | allow moves; refused while the E-STOP is latched or the joint states are stale |
+| Arm | `robot_arm::by="operator"` | allow moves; refused while the E-STOP is latched or the joint states are stale |
 | Disarm | `robot_disarm::` | refuse every move again |
 | STOP | `robot_stop::` | cancel the running goal and hold |
 | Safety status | `robot_safety::` | read-only: armed, estopped, stale, link, step limit, speed limit |
+
+**Arming is the operator's, not a planner step.** `robot_arm` is in no manifest, so no planner is told it exists, and the skill refuses a
+call that does not carry the operator word: the Arm button's plan is `robot_arm::by="operator"`. This is a guard against a planner, not a
+security boundary: anyone who can type that plan, or `POST /arm` on loopback, can arm. `robot_disarm` and `robot_stop` stay ordinary skills.
 
 The skills (`skills/robot_safety.py`) always return `{isdone, msg}`. On the sim's scene server those routes do not exist and the skills
 fail with a 404 note.

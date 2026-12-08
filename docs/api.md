@@ -22,7 +22,7 @@ In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy).
   | `find` (by camera and the `detector` AI card; without the card "not configured"; docs/pick_place.md) | the scene server, the `detector` AI card's server |
   | `arm_joints`, `arm_pose`, `movej`, `movel`, `movet`, `grip`, `lift`, `dlift`, `moveh`, `init_arm` (docs/motion_skills.md) | `MOTION=1` (docs/motion_sim.md) |
   | `pick`, `place`, `grasp_succeed` (docs/pick_place.md) | `MOTION=1` |
-  | `robot_arm`, `robot_disarm`, `robot_stop`, `robot_safety` (docs/real_robot.md) | the real robot service only; the sim's scene server has no such routes |
+  | `robot_disarm`, `robot_stop`, `robot_safety`, and the operator-only `robot_arm` (docs/real_robot.md) | the real robot service only; the sim's scene server has no such routes |
 - 4 cameras (`GET /connects`): `head_cam`, `wrist_l_cam`, `wrist_r_cam`, `overview` (the robot seen from outside). They are
   `ros_topic` connections with `is_camera: true` (the same shape as kcare's): robot_agent subscribes to
   `/aiworker/<camera>/image_raw` (`sensor_msgs/msg/Image`, rgb8, 640x480) and the dashboard shows live streams (`/ws/camera/<id>`

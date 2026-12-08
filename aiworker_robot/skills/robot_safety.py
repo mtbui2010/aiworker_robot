@@ -1,6 +1,7 @@
 """Safety skills of the REAL robot service (aiworker_robot/real): arm, disarm, stop and read its safety status.
 
-The real service starts disarmed and refuses every move until `robot_arm`. These skills only talk to it (POST /arm,
+The real service starts disarmed and refuses every move until an operator presses Arm (`robot_arm`, which is NOT a
+planner skill: see its docstring). These skills only talk to it (POST /arm,
 /disarm, /stop, GET /safety); on the sim's scene server those routes do not exist and the skills answer that.
 They never raise and follow the same result shape as the motion skills.
 """
@@ -8,6 +9,7 @@ from ._common import answer, fail, skill
 from ._motion_client import MotionClient
 
 SAFETY_KEYS = ('armed', 'estopped', 'stale', 'link')
+OPERATOR = 'operator'  # the word of the Arm button (buttons_real.json): `robot_arm::by="operator"`
 
 
 def _post(path, what):
@@ -19,8 +21,13 @@ def _post(path, what):
 
 
 @skill
-def robot_arm(node=None):
-    """Allow motion on the real robot. Refused while e-stopped, with the link down or a stale joint state."""
+def robot_arm(node=None, by=''):
+    """Allow motion on the real robot: an OPERATOR action, only the dashboard's Arm button gives `by`.
+
+    It is not in the manifest, so no planner is told it exists; a call without the operator word is refused.
+    Refused too while e-stopped, with the link down or a stale joint state."""
+    if by != OPERATOR:  # a planner or a typo never arms the robot
+        return fail('software', 'robot_arm is an operator action: press Arm on the dashboard (it is not a planner step)')
     return _post('/arm', 'robot_arm')
 
 

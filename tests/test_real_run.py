@@ -163,7 +163,7 @@ class RealButtons(unittest.TestCase):
     def test_the_safety_group_has_the_four_buttons_and_the_one_at_a_time_warning(self):
         buttons = [b for b in self.load("buttons_real.json") if b["group"] == "safety"]
         plans = {b["plan"] for b in buttons}
-        self.assertEqual(plans, {"robot_arm::", "robot_disarm::", "robot_stop::", "robot_safety::"})
+        self.assertEqual(plans, {'robot_arm::by="operator"', "robot_disarm::", "robot_stop::", "robot_safety::"})  # Arm is the operator's skill
         group = next(g for g in self.load("button_groups_real.json") if g["id"] == "safety")
         text = group["name"].lower()
         self.assertIn("physical ai manager", text)  # visible: the group name is what the dashboard shows

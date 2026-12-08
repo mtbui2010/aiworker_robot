@@ -2,7 +2,7 @@
 
 The motion skills and find / pick / place need the scene server started with MOTION=1 (docs/motion_skills.md).
 """
-from .real_pack import REAL_SKILL_CONFIGS, real_mode
+from .real_pack import OPERATOR_SKILL_CONFIGS, REAL_SKILL_CONFIGS, real_mode
 
 SKILL_CONFIGS = {
     'scene_info': ('aiworker_robot.skills.scene', 'scene_info'),  # read the scene server's /scene
@@ -27,3 +27,4 @@ SKILL_CONFIGS = {
 # scene server has no routes for them, so the sim's table stays what it was
 if real_mode():
     SKILL_CONFIGS.update(REAL_SKILL_CONFIGS)
+    SKILL_CONFIGS.update(OPERATOR_SKILL_CONFIGS)  # robot_arm: run by the Arm button, declared in no manifest

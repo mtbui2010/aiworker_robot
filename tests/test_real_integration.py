@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the helpers next to the tests, also under -m unittest
 from body_needed import body_folder  # noqa: E402
+from real_fixture import RealServiceTest  # noqa: E402
 
 from aiworker_robot import site  # noqa: E402
 from aiworker_robot.configs import real_pack, skills_config  # noqa: E402
@@ -126,7 +127,7 @@ class ButtonsNameExistingSkills(unittest.TestCase):
         declared = {skill['name'] for skill in real_pack.manifest_data({real_pack.REAL_ENV: '1'})['skills']}
         buttons = json.loads((ROOT / 'aiworker_robot' / 'configs' / 'buttons_real.json').read_text())
         used = {line.split('::', 1)[0].strip() for button in buttons for line in button['plan'].splitlines()}
-        self.assertEqual(sorted(used - declared), [])
+        self.assertEqual(sorted(used - declared), sorted(real_pack.OPERATOR_SKILL_CONFIGS))  # only the Arm button's skill
 
 
 class ProfileLimitsInTheService(RealServiceFromProfile):
@@ -239,6 +240,124 @@ class WithoutKinematicsFactory(RealServiceFromProfile):
         with self.assertRaises(urllib.error.HTTPError) as caught:
             get(self.url, '/tool_pose?arm=left')
         self.assertEqual(caught.exception.code, 501)
+
+
+class LatchFolder(unittest.TestCase):
+    """The e-stop latch lives in the folder run_real.sh names (the container's writable one), never beside the code."""
+
+    def test_run_real_passes_its_output_folder_as_the_latch_folder(self):
+        text = (ROOT / 'sim' / 'scripts' / 'run_real.sh').read_text().replace('\\\n', ' ')
+        service_line = next(line for line in text.splitlines() if '-m aiworker_robot.real' in line and '"$SERVICE_PY"' in line)
+        self.assertIn('--latch-dir "$OUT"', service_line)
+
+    def test_the_latch_file_is_written_in_the_given_folder(self):
+        latch = Path(tempfile.mkdtemp(prefix='real_latch_given_'))
+        api, service = build(parse_args(['--port', '0', '--link', 'fake', '--profile', 'ffw_sg2', '--latch-dir', str(latch)]))
+        self.addCleanup(service.close)
+        self.addCleanup(api.close)
+        api.estop()
+        self.assertEqual([path.name.split('.')[0] for path in latch.iterdir()], ['estop_latched'])
+
+
+class OperatorArm(unittest.TestCase):
+    """Arming is an operator action: no planner-visible skill, only the dashboard button and the service route."""
+
+    def test_the_real_manifest_does_not_list_robot_arm(self):
+        data = real_pack.manifest_data({real_pack.REAL_ENV: '1'})
+        self.assertNotIn('robot_arm', {skill['name'] for skill in data['skills']})
+        self.assertNotIn('RobotArm', data['pack']['actions'])
+        self.assertNotIn('robot_arm', real_pack.REAL_SKILL_CONFIGS)
+        self.assertTrue({'robot_disarm', 'robot_stop', 'robot_safety'} <= set(real_pack.REAL_SKILL_CONFIGS))
+
+    def test_the_dashboard_button_arms_through_the_operator_skill_only(self):
+        from aiworker_robot.skills import robot_safety  # noqa: PLC0415
+        self.assertEqual(real_pack.OPERATOR_SKILL_CONFIGS, {'robot_arm': ('aiworker_robot.skills.robot_safety', 'robot_arm')})
+        plans = {button['id']: button['plan'] for button in json.loads(
+            (ROOT / 'aiworker_robot' / 'configs' / 'buttons_real.json').read_text())}
+        self.assertEqual(plans['safety_arm'], 'robot_arm::by="%s"' % robot_safety.OPERATOR)
+
+    def test_the_operator_skill_is_in_the_registry_table_in_real_mode_only(self):
+        import importlib  # noqa: PLC0415
+        old = os.environ.get(real_pack.REAL_ENV)
+        self.addCleanup(lambda: os.environ.pop(real_pack.REAL_ENV, None) if old is None
+                        else os.environ.__setitem__(real_pack.REAL_ENV, old))
+        os.environ[real_pack.REAL_ENV] = '1'
+        real = set(importlib.reload(skills_config).SKILL_CONFIGS)
+        os.environ.pop(real_pack.REAL_ENV, None)
+        sim = set(importlib.reload(skills_config).SKILL_CONFIGS)
+        self.assertIn('robot_arm', real)
+        self.assertNotIn('robot_arm', sim)
+
+
+class OperatorArmOnTheService(RealServiceFromProfile):
+    """The operator skill and the service route against a FakeLink service."""
+
+    def test_the_skill_refuses_without_the_operator_word_and_arms_with_it(self):
+        from aiworker_robot.skills import robot_safety  # noqa: PLC0415
+        refused = robot_safety.robot_arm()
+        self.assertFalse(refused['isdone'], refused)
+        self.assertFalse(self.api.safety()['armed'])
+        armed = robot_safety.robot_arm(by=robot_safety.OPERATOR)
+        self.assertTrue(armed['isdone'], armed)
+        self.assertTrue(self.api.safety()['armed'])
+
+    def test_the_service_route_still_arms(self):
+        request = urllib.request.Request(self.url + '/arm', data=b'{}', headers={'Content-Type': 'application/json'})
+        with urllib.request.urlopen(request, timeout=10) as reply:
+            self.assertTrue(json.loads(reply.read())['success'])
+        self.assertTrue(self.api.safety()['armed'])
+
+
+class ControllersBelongToTheirProfile(unittest.TestCase):
+    """controllers.yaml is the SG2's: a profile of another robot must not run against it (REAL_PROFILE=ffw_bg2)."""
+
+    def test_the_bg2_profile_is_refused(self):
+        from aiworker_robot.real.profile import RealProfileError, load_real_profile  # noqa: PLC0415
+        with self.assertRaises(RealProfileError) as caught:
+            load_real_profile('ffw_bg2')
+        self.assertIn('ffw_sg2', str(caught.exception))  # says which robot the controllers belong to
+
+    def test_the_service_does_not_start_on_the_bg2_profile(self):
+        from aiworker_robot.real.profile import RealProfileError  # noqa: PLC0415
+        args = parse_args(['--port', '0', '--link', 'fake', '--profile', 'ffw_bg2', '--latch-dir', tempfile.mkdtemp()])
+        with self.assertRaises(RealProfileError):
+            build(args)
+
+    def test_the_sg2_profile_loads(self):
+        from aiworker_robot.real.profile import load_real_profile  # noqa: PLC0415
+        self.assertEqual(load_real_profile('ffw_sg2').name, 'ffw_sg2')
+
+
+class GripperStepClip(RealServiceTest):
+    """A profile with a gripper map (the fixture's) clips a finger step like any other joint."""
+
+    def setUp(self):
+        super().setUp()
+        self.api.arm()
+        self.mapping = self.profile.grippers['left']
+
+    def test_a_big_opening_change_is_cut_to_the_step_and_not_called_a_success(self):
+        self.link.positions['gripper_l_joint1'] = self.mapping.at_closed_rad  # closed: the opening is at its smallest
+        reply = MotionClient().move_gripper('left', self.mapping.max_width)  # fully open in one command
+        sent = self.link.sent[-1].points[-1].positions['gripper_l_joint1']
+        self.assertAlmostEqual(abs(sent - self.mapping.at_closed_rad), 0.1, places=6)  # the step limit, rad
+        self.assertFalse(reply['success'], reply)
+        self.assertIn('step limited', reply['message'])
+
+    def test_a_small_change_inside_the_step_is_a_plain_success(self):
+        self.link.positions['gripper_l_joint1'] = self.mapping.angle_of(0.05)
+        reply = MotionClient().move_gripper('left', 0.05 + 0.001)
+        self.assertTrue(reply['success'], reply)
+
+    def test_the_clip_keeps_the_direction_so_repeating_gets_there(self):
+        self.link.positions['gripper_l_joint1'] = self.mapping.at_closed_rad
+        client = MotionClient()
+        for _ in range(30):  # 1.1 rad of travel in steps of 0.1 rad
+            reply = client.move_gripper('left', self.mapping.max_width)
+            if reply['success']:
+                break
+        self.assertTrue(reply['success'], reply)
+        self.assertAlmostEqual(self.link.positions['gripper_l_joint1'], self.mapping.at_open_rad, places=3)
 
 
 if __name__ == '__main__':

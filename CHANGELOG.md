@@ -6,6 +6,8 @@
 - The real service starts on `profile/ffw_sg2.yaml`: limits, step caps (`max_step`, the smaller of it and the command line) and speeds. The SG2's
   gripper angles are unknown, so the grippers are not driven (rejected, no gripper in `/state`) instead of the service failing to start.
 - `--kinematics aiworker_robot.real.sg2_kinematics:build` (passed by `sim/scripts/run_real.sh`): `GET /tool_pose`, `movel`, `movet` on the SG2 from its URDF.
+- Review fixes: `run_real.sh` passes `--latch-dir "$OUT"`; `robot_arm` is an operator action (not in the manifest, button plan `robot_arm::by="operator"`);
+  the gripper step is clipped like the joints; a profile whose `name` is not the controllers' robot (`ffw_sg2`) is refused.
 - `docs/real_robot.md` is one page. Tests: `tests/test_real_integration.py` (a FakeLink only). Not run: anything on the robot, `Ros2Link`.
 
 ## real-ros: the real robot motion service `aiworker_robot/real/` (ROS 2, safety layer) and the skills robot_arm, robot_disarm, robot_stop, robot_safety

@@ -1,24 +1,12 @@
 # What the REAL robot service adds to manifest.yaml (merged by configs/real_pack.py only when AIWORKER_REAL_ROBOT=1).
 # The safety skills of aiworker_robot/real (docs/real_robot.md); the sim's scene server has none of these routes.
+# robot_arm is NOT here on purpose: arming is an operator action (the Arm button), never a planner step (real_pack.py).
 pack:
   actions:
-    RobotArm: {class: sense, plan_step: false, rules: declared, source: "skills/robot_safety.py POST /arm of the real service; changes no plan state"}
     RobotDisarm: {class: sense, plan_step: false, rules: declared, source: "skills/robot_safety.py POST /disarm of the real service; changes no plan state"}
     RobotStop: {class: sense, plan_step: false, rules: declared, source: "skills/robot_safety.py POST /stop of the real service; changes no plan state"}
     RobotSafety: {class: sense, plan_step: false, rules: declared, source: "skills/robot_safety.py GET /safety of the real service; read only"}
 skills:
-  - name: robot_arm
-    action: RobotArm
-    description: "Allow motion on the real robot (it starts disarmed). Refused while e-stopped, with the link down or a stale joint state."
-    params: {type: object, properties: {}, required: []}
-    pre: []
-    hold: []
-    effects: []
-    verify: []
-    interruptible: true
-    errors: [hw_fault, software]
-    version: "1.0"
-
   - name: robot_disarm
     action: RobotDisarm
     description: "Refuse motion on the real robot again; running goals are cancelled and the controllers hold."
