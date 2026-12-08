@@ -16,6 +16,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
+from robot_body.unified import png
 from robot_body.unified.capabilities.joints import Unreachable
 from robot_body.unified.latch import LatchFile, Unsaved
 from robot_body.unified.result import Result
@@ -32,7 +33,8 @@ STEADY_S = 0.2  # a state that did not change for this long has settled
 STEADY_RAD = 1e-4  # ... "did not change" = less than this
 CANCEL_GRACE_S = 5.0  # a timed-out move whose cancel is not answered after this long is given up
 FRAME = 'base'  # the frame of a tool pose
-NOT_SERVED = ('base', 'camera', 'lidar')  # what this service does not offer (CONTRACT_real.md scope)
+NOT_SERVED = ('base', 'camera', 'lidar')  # what this service does not offer (CONTRACT_real.md scope; a sim link has cameras)
+UNSUPPORTED_SCENE = 'unsupported: the robot has no camera or scene to read here, only the sim link (--link mujoco) does'
 
 
 @dataclass
@@ -242,19 +244,33 @@ class RealApi:
 
     def health(self):
         sample, why = self._reading()
-        unsupported = list(NOT_SERVED) + ([] if self.kinematics else ['joints/move_linear'])
+        served = self.link.sim_world() is not None  # a sim link has cameras; the robot's service has none yet
+        unsupported = [name for name in NOT_SERVED if not (served and name == 'camera')]
+        unsupported += [] if self.kinematics else ['joints/move_linear']
         return {'ok': sample is not None and self.link.connected(), 'mode': 'real', 'unsupported': unsupported,
                 'estop': self._estopped, 'armed': self._armed, 'msg': why}
 
     def capabilities(self):
         joints = ['move'] + (['move_linear'] if self.kinematics else [])
-        return {'backend': self.name, 'robot': self.profile.name, 'mode': 'real',
-                'provides': {'joints': joints, 'gripper': ['move'] if self.profile.grippers else []}}
+        provides = {'joints': joints, 'gripper': ['move'] if self.profile.grippers else []}
+        world = self.link.sim_world()
+        if world is not None:
+            provides['camera'] = world.camera_names()
+        return {'backend': self.name, 'robot': self.profile.name, 'mode': 'real', 'provides': provides}
+
+    def camera_frame(self, name):
+        """The newest picture of a camera of the sim's world (KeyError: unknown camera, so a 404); 501 on the robot."""
+        world = self.link.sim_world()
+        if world is None:
+            raise HttpError(501, UNSUPPORTED_SCENE)
+        return world.frame(name)
 
     def camera_png(self, name):
-        raise KeyError(name)  # no camera on this service: the route answers 404
+        """The same picture as a PNG."""
+        return png.encode(self.camera_frame(name))
 
-    camera_frame = lidar_scan = camera_png
+    def lidar_scan(self, name):
+        raise KeyError(name)  # no lidar on this service: the route answers 404
 
     def occupancy_map(self):
         raise KeyError('map')

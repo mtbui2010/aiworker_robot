@@ -1,7 +1,8 @@
 """RosLink: the one interface between the real robot service and ROS 2, and FakeLink, the one the tests use.
 
 The service never imports rclpy. It asks a RosLink for the joint state and gives it trajectories, one controller at
-a time; Ros2Link (ros2_link.py) is the real one, FakeLink here is a robot in memory that cannot reach anything.
+a time; Ros2Link (ros2_link.py) is the real one, MujocoLink (mujoco_link.py) is the SG2 in MuJoCo, FakeLink here is a
+robot in memory that cannot reach anything.
 Times are seconds on the link's own clock (`now()`), a monotonic one: the robot's clock is never compared with ours.
 """
 import threading
@@ -85,6 +86,12 @@ class RosLink(ABC):
     @abstractmethod
     def cancel_all(self):
         """Cancel every goal that runs, on every controller."""
+
+    def sim_world(self):
+        """The simulated world behind the link (MujocoWorld: scene, cameras, items), or None when the link is a robot.
+
+        The service offers its scene routes only when this is not None."""
+        return None
 
 
 @dataclass

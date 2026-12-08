@@ -36,6 +36,9 @@ def _scene_loader():
     return scene_loader
 
 
+scene_loader = _scene_loader  # the public name, for the modules that build a world from the same scene files
+
+
 class RgbdUnsupported(NotImplementedError):
     """This backend cannot give a colour + depth shot; the service answers 501."""
 

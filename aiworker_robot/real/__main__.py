@@ -1,8 +1,11 @@
-"""python -m aiworker_robot.real --port 9010 [--host 127.0.0.1] [--profile ffw_sg2] [--link ros2|fake]
+"""python -m aiworker_robot.real --port 9010 [--host 127.0.0.1] [--profile ffw_sg2] [--link ros2|fake|mujoco] [--scene NAME]
 
 Starts the real robot motion service DISARMED. `--link ros2` (the default) opens rclpy and talks to the robot's
 controllers: only the run wiring (`make run`, docs/real_robot.md) does that. `--link fake` serves a robot in memory,
-for trying the skills and the dashboard with no robot at all.
+for trying the skills and the dashboard with no robot at all. `--link mujoco` runs the SAME service on the SG2 in MuJoCo
+(sim/scenes/sg2_workbench_pick_place.xml, or --scene): the arm, step clip, limits and stop are the robot's, and the scene
+routes (/scene, /rgbd, /camera/<name>.png) answer from the simulated world. It needs the sim python (mujoco) and the robot
+model (sim/scripts/fetch_models.sh); nothing is reached outside the process.
 """
 import argparse
 import importlib
@@ -18,10 +21,12 @@ from .api import RealApi
 from .link import FakeLink
 from .profile import RealProfileError, load_real_profile
 from .ros2_link import Ros2Link
+from ..service import SceneWorld
 from .safety import SafetyConfig, SafetyConfigError
 from .service import RealService
 
 DEFAULT_PROFILE = 'ffw_sg2'
+SIM_KINEMATICS = 'aiworker_robot.real.sg2_kinematics:build'  # what the real run gives the service; the sim link gets it too
 DEFAULT_LATCH_DIR = Path(__file__).resolve().parents[2] / 'sim' / 'out'  # git-ignored, as the sim's latch
 DEFAULTS = SafetyConfig()  # the contract's numbers, shown in --help
 
@@ -33,8 +38,11 @@ def parse_args(argv=None):
     parser.add_argument('--profile', default=os.environ.get('AIWORKER_PROFILE') or DEFAULT_PROFILE,
                         help='profile/<name>.yaml with the joint limits (default: AIWORKER_PROFILE or ffw_sg2)')
     parser.add_argument('--profile-dir', default=None, help='folder of the profile files (default: the repo\'s)')
-    parser.add_argument('--link', choices=('ros2', 'fake'), default='ros2',
-                        help='ros2 = the robot (needs rclpy); fake = a robot in memory, nothing is reached')
+    parser.add_argument('--link', choices=('ros2', 'fake', 'mujoco'), default='ros2',
+                        help='ros2 = the robot (needs rclpy); fake = a robot in memory, nothing is reached; '
+                             'mujoco = the robot in MuJoCo (the sim python and the robot model), with the scene routes')
+    parser.add_argument('--scene', default=os.environ.get('SCENE') or None,
+                        help='--link mujoco: a scene of sim/scenes (default: SCENE, else the SG2 bench scene)')
     parser.add_argument('--step-limit-rad', type=float, default=DEFAULTS.step_rad, help='largest joint step per command')
     parser.add_argument('--step-limit-m', type=float, default=DEFAULTS.step_m, help='largest lift step per command')
     parser.add_argument('--max-speed-rad-s', type=float, default=DEFAULTS.max_speed_rad_s, help='joint speed limit')
@@ -55,16 +63,33 @@ def build(args):
     config = SafetyConfig(step_rad=args.step_limit_rad, step_m=args.step_limit_m,
                           max_speed_rad_s=args.max_speed_rad_s, max_speed_m_s=args.max_speed_m_s, stale_s=args.stale_s)
     profile = load_real_profile(args.profile, args.profile_dir)
-    kinematics = _factory(args.kinematics)(profile) if args.kinematics else None
-    link = FakeLink(profile.joint_names()) if args.link == 'fake' else Ros2Link(profile.controllers)
+    wanted = args.kinematics or (SIM_KINEMATICS if args.link == 'mujoco' else None)  # the sim has the model of the real run
+    kinematics = _factory(wanted)(profile) if wanted else None
+    link = _make_link(args, profile)
     latch_dir = Path(args.latch_dir)
     latch_dir.mkdir(parents=True, exist_ok=True)
     api = RealApi(profile, link, config, kinematics, latch_dir, name=args.link)
     try:
-        return api, RealService(api, args.host, args.port)
+        return api, RealService(api, args.host, args.port, _scene_world(link, args, profile))
     except Exception:
         api.close()
         raise
+
+
+def _make_link(args, profile):
+    """The RosLink of --link: the robot, a robot in memory, or the robot in MuJoCo."""
+    if args.link == 'fake':
+        return FakeLink(profile.joint_names())
+    if args.link == 'mujoco':
+        from .mujoco_link import MujocoLink  # noqa: PLC0415  (needs mujoco and the robot model: only this link imports it)
+        return MujocoLink(profile, args.scene) if args.scene else MujocoLink(profile)
+    return Ros2Link(profile.controllers)
+
+
+def _scene_world(link, args, profile):
+    """The SceneWorld the scene routes read: the sim link's world; None on the robot (the routes answer 501)."""
+    world = link.sim_world()
+    return None if world is None else SceneWorld(world, world.name, profile.name)
 
 
 def _factory(spec):
