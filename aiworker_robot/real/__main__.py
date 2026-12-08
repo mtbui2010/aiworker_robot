@@ -6,6 +6,9 @@ for trying the skills and the dashboard with no robot at all. `--link mujoco` ru
 (sim/scenes/sg2/workbench_pick_place.xml, or --scene): the arm, step clip, limits and stop are the robot's, and the scene
 routes (/scene, /rgbd, /camera/<name>.png) answer from the simulated world. It needs the sim python (mujoco) and the robot
 model (sim/scripts/fetch_models.sh); nothing is reached outside the process.
+
+On `--link mujoco` the sim also publishes the robot's ROS topics by default (job C2, sim_ros_backend.py): `--ros 0` or ROS=0 turns it off,
+without rclpy it says `ROS: off (rclpy missing)` and the HTTP service runs as before; the line is printed and, with --ros-status-file, written.
 """
 import argparse
 import importlib
