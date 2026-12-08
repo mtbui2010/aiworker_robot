@@ -59,6 +59,8 @@
 | BA1 | code (aiworker) | S1 | base through the service: `/base/cmd_vel` route, Arm, caps, watchdog, lidar stop; BaseLink in sim (kinematic body, fake lidar from the scene, odom) and Ros2Link (/cmd_vel, /odom, /scan; real untouched until the owner runs it) |
 | DE1 | code (aiworker) | S1, C1 | compressed rgb + depth connections for the wrist cameras (and head rgb) in site_connections.yaml; sim publishes the same topic names; service /rgbd route on the wrist cameras for find/pick/place |
 | SL1 | code (aiworker) | BA1, DE1, R1 | slam_toolbox in the SG2 sim: build a map from the fake lidar while the base drives, show it in the dashboard map tab; docs |
+| C2 | code (aiworker) | S1, C1 | the SG2 sim publishes the real topic names in the container (compressed cameras, /joint_states, /odom, /scan, /estop/state) and takes the controller joint_trajectory topics into MujocoLink (a small ROS bridge for the sim) |
+| TS1 | check + code | C2, T1, T2, U1 | the whole teleop chain on the SG2 sim: fake leader (robot_teleop.fake_leader), pedal/voice/ui triggers, leader_follow node, robot_agent routes, robotapp card; stop paths proven (release, heartbeat loss, stop word, Stop button, limit hit) |
 | D1 | code | P2, B1 | SG2 default, docs, README, make targets, CHANGELOG |
 | V1 | check | all | suites of 4 repos, `verifier`, `reviewer`, screenshots, report, merge question |
 
