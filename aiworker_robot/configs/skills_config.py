@@ -2,7 +2,7 @@
 
 The motion skills and find / pick / place need the scene server started with MOTION=1 (docs/motion_skills.md).
 """
-from .real_pack import OPERATOR_SKILL_CONFIGS, REAL_SKILL_CONFIGS, real_mode
+from .real_pack import OPERATOR_SKILL_CONFIGS, REAL_SKILL_CONFIGS, service_skills_wanted
 
 SKILL_CONFIGS = {
     'scene_info': ('aiworker_robot.skills.scene', 'scene_info'),  # read the scene server's /scene
@@ -23,8 +23,8 @@ SKILL_CONFIGS = {
     'place': ('aiworker_robot.skills.pick', 'place'),
     'grasp_succeed': ('aiworker_robot.skills.pick', 'grasp_succeed'),
 }
-# the safety skills of the REAL robot service (docs/real_robot.md) are listed only with AIWORKER_REAL_ROBOT=1: the sim's
-# scene server has no routes for them, so the sim's table stays what it was
-if real_mode():
+# the safety skills of the REAL robot service (docs/real_robot.md) are listed only with AIWORKER_REAL_ROBOT=1 or for the SG2 sim
+# (ROBOT=ffw_sg2*, the same service on MuJoCo): the BG2 sim's scene server has no routes for them, so its table stays what it was
+if service_skills_wanted():
     SKILL_CONFIGS.update(REAL_SKILL_CONFIGS)
     SKILL_CONFIGS.update(OPERATOR_SKILL_CONFIGS)  # robot_arm: run by the Arm button, declared in no manifest

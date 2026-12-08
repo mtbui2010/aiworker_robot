@@ -26,10 +26,22 @@ def real_mode(env=None):
     return str((os.environ if env is None else env).get(REAL_ENV, '')).strip().lower() in ('1', 'true', 'yes')
 
 
-def manifest_data(env=None):
-    """The manifest as a dict: manifest.yaml, plus manifest_real.yaml's skills and pack actions in real mode."""
-    data = yaml.safe_load((CONFIGS / 'manifest.yaml').read_text(encoding='utf-8'))
+def service_skills_wanted(env=None):
+    """True when the motion service behind the skills is the robot's (real mode) or its twin in the sim (the SG2 in MuJoCo).
+
+    The SG2 sim (`ROBOT` is a variant of the sim location of site_connections.yaml) runs the very service of the robot, so its
+    dashboard has the same Arm, Disarm, Stop and Status skills. It is NOT the real robot: real_mode stays False for it."""
+    env = os.environ if env is None else env
     if real_mode(env):
+        return True
+    from .. import site_connections  # noqa: PLC0415  (data file reader: stdlib and yaml only)
+    return str(env.get('ROBOT', '')).strip() in site_connections.location('sim')['robots']
+
+
+def manifest_data(env=None):
+    """The manifest as a dict: manifest.yaml, plus manifest_real.yaml's skills and pack actions for the service's safety skills."""
+    data = yaml.safe_load((CONFIGS / 'manifest.yaml').read_text(encoding='utf-8'))
+    if service_skills_wanted(env):
         extra = yaml.safe_load((CONFIGS / 'manifest_real.yaml').read_text(encoding='utf-8'))
         data['skills'] = list(data['skills']) + list(extra['skills'])
         data['pack']['actions'] = dict(data['pack']['actions'], **extra['pack']['actions'])
