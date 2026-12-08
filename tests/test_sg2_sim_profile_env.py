@@ -18,7 +18,8 @@ class ApiProfileOfTheSg2Sim(unittest.TestCase):
 
     def test_the_sg2_api_is_given_the_sg2_profile(self):
         body = self.api_function()
-        self.assertIn('[ "$SG2" = 1 ] && profile_env=(AIWORKER_PROFILE=ffw_sg2)', body)
+        # D1: the line is `case "$ROBOT" in ffw_sg2|ffw_bg2) profile_env=(AIWORKER_PROFILE=$ROBOT)`: each robot gets its own profile
+        self.assertIn('case "$ROBOT" in ffw_sg2|ffw_bg2) profile_env=(AIWORKER_PROFILE=$ROBOT) ;; esac', body)
         self.assertIn('"${profile_env[@]}"', body)  # handed to the API's command
 
     def test_no_other_robot_gets_a_profile_variable_from_the_script(self):

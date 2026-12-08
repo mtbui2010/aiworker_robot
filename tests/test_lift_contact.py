@@ -34,7 +34,7 @@ class LiftContact(unittest.TestCase):
 
         from aiworker_robot.mujoco_driver import AiworkerMujocoDriver
 
-        declaration = load_declaration(ROOT / 'robot.yaml', backend='mujoco')
+        declaration = load_declaration(ROOT / 'robot.yaml', 'ffw_bg2', backend='mujoco')  # D1: the BG2 is named, the default is the SG2 now
         self.driver = AiworkerMujocoDriver(declaration, realtime=False)
         self.addCleanup(self.driver.close)
         self.api = RobotAPI(declaration, self.driver)

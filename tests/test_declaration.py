@@ -27,14 +27,14 @@ def profile_data():
 
 @needs_body
 class DefaultVariant(unittest.TestCase):
-    def test_the_default_is_ffw_bg2_with_arms_grippers_and_cameras_but_no_base(self):
-        made = load(backend='mujoco')
+    def test_ffw_bg2_has_arms_grippers_and_cameras_but_no_base(self):  # D1: was "the default is ffw_bg2"; the default is the SG2 now
+        made = load('ffw_bg2', 'mujoco')
         self.assertEqual((made.robot, made.variant, made.status), ('aiworker', 'ffw_bg2', 'supported'))
         self.assertEqual(made.provides(), ('joints', 'gripper', 'camera'))
         made.require_supported()
 
     def test_joint_facts_equal_the_profile(self):
-        declared = load().capabilities['joints']['joints']
+        declared = load('ffw_bg2').capabilities['joints']['joints']  # D1: named, the default is the SG2 now
         joints = profile_data()['joints']  # the declaration reads them from the profile: all 19, the finger joints too
         self.assertEqual(sorted(declared), sorted(j['name'] for j in joints))  # lift, head, 2 x (7 + finger)
         for joint in joints:
@@ -43,7 +43,7 @@ class DefaultVariant(unittest.TestCase):
             self.assertEqual(declared[joint['name']]['kind'], joint['kind'])
 
     def test_named_poses_equal_the_profile(self):
-        self.assertEqual(load().poses, profile_data()['poses'])
+        self.assertEqual(load('ffw_bg2').poses, profile_data()['poses'])  # D1: named, the default is the SG2 now
 
     def test_the_gripper_mapping_equals_the_hardware_facts_and_the_grasp_data(self):
         gripper = load().capabilities['gripper']
@@ -59,7 +59,7 @@ class DefaultVariant(unittest.TestCase):
 
     def test_the_cameras_are_the_ones_the_dashboard_shows(self):
         from aiworker_robot import site
-        cameras = load().capabilities['camera']['cameras']
+        cameras = load('ffw_bg2').capabilities['camera']['cameras']  # D1: the SG2 declares no camera; the BG2's are these
         self.assertEqual(sorted(cameras), sorted(site.CAMERAS))
         for spec in cameras.values():
             self.assertEqual((spec['width'], spec['height']), (640, 480))
@@ -96,8 +96,10 @@ class Skeletons(unittest.TestCase):
         self.assertIn('ffw_bg2', str(raised.exception))  # says what does work
         return made
 
-    def test_sg2_adds_a_base_and_is_refused(self):
-        made = self.refusal('ffw_sg2')
+    def test_sg2_adds_a_base_and_is_supported_since_d1(self):  # D1: the SG2 is the default robot, no longer a skeleton
+        made = load('ffw_sg2')
+        self.assertEqual(made.status, 'supported')
+        made.require_supported()
         self.assertIn('base', made.capabilities)
         self.assertIn('joints', made.capabilities)  # inherited from the family
 

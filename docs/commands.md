@@ -8,7 +8,7 @@ Run `make help` for the list. Nothing here needs sudo. Docker and ROS steps are 
 |---|---|---|
 | `SIM` | empty = real robot | `mujoco` or `issac`; no SIM with run/status/logs = the real robot FFW-SG2 (`mk/real.mk`, `docs/real_robot.md`) (`issac` needs `mk/issac.mk`, else "SIM=issac not available") |
 | `ROS_DISTRO` | `humble` | `humble` or `jazzy`; read from `sim/docker/ros/<ROS_DISTRO>.env` (domain id, port, pins) |
-| `ROBOT` | `ffw_bg2` | a variant `variants/<ROBOT>.yaml`; a skeleton (`ffw_sg2`, `ffw_sh5`) is refused with `FAILED` |
+| `ROBOT` | `ffw_sg2` (the SG2); `SIM=issac`: `ffw_bg2` | a variant `variants/<ROBOT>.yaml`: `ffw_sg2` (default) or `ffw_bg2`; a skeleton (`ffw_sg2_pi05`, `ffw_sh5`) is refused with `FAILED`. The default of `robot.yaml` (`default_variant`), `AIWORKER_PROFILE` (`skills/_robot_data.py`) and `run_scene.sh` is the SG2 too. See "The two robots" below |
 | `SCENE` | `workbench_pick_place` | scene started by `sim/scripts/run_scene.sh` |
 | `PORT`, `ROS_ID` | from the release file | `PORT`: the robot_agent API, from robot_body's registry by the SIM mode (mujoco 8211, issac 8212, the same for humble and jazzy; real robot 8210); `ROS_ID`: humble 51, jazzy 52. `PORT=` on the command line wins |
 | `SCENE_PORT` | from the release file | the MuJoCo scene server behind the API: humble 9011, jazzy 9012 |
@@ -71,3 +71,22 @@ The dispatch is thin: the `Makefile` sets `SIM_DEFAULT=mujoco` and `SIM_FLOW_MOD
 - `make check SIM=mujoco [PY=<python with mujoco>] [CHECK_PORT=n]`: the service on loopback without docker, used once, stopped.
 - `make check SIM=issac [ISSAC_ARGS=--gui]`: the Isaac view that `run` used to start (docs/isaac.md).
 
+
+## The two robots: SG2 is the default, BG2 is selectable (job D1)
+
+`ROBOT` picks the variant; without it the SG2 (`ffw_sg2`) runs. `ROBOT=ffw_bg2` runs the BG2 as before. `SIM=issac` keeps the BG2 when no `ROBOT` is named (the Isaac driver is the BG2's).
+The two robots share robot_body's port slot 1, so they use the SAME ports and ROS domain and must never run together (`make run` first stops our own earlier pair of that mode through its pid files; `make terminate <port>` stops any listener).
+
+| What | SG2 real | SG2 sim | BG2 sim | kcare_robot / mir_robot (other repos) |
+|---|---|---|---|---|
+| API (dashboard) | 8210 | 8211 (issac 8212) | 8211 (issac 8212) | slot 0 / slot 2: robot_body `docs/ports.md` |
+| motion service / scene server | 9010 | 9011 humble, 9012 jazzy (the service itself) | 9011 humble, 9012 jazzy (`scene_server.py`) | - |
+| ROS domain | 30 (the robot's, Zenoh) | 41 = 40 + slot, loopback, no Zenoh | 41 (same) | kcare 40, mir 42 |
+| dashboard location | `sg2_yujin` | `sg2_sim` | `aiworker_sim` | - |
+
+How to start (every command is a make target or a script of this repo; nothing here is started by a test):
+- Real SG2 (container `aiworker_jazzy`, DISARMED; bring-up order and safety first in `docs/real_robot.md`): `make run`, `make status`, `make logs`; stop with `make terminate 8210 9010`.
+- SG2 sim (MuJoCo): `make run SIM=mujoco` (or `make sim`), add `ROS_DISTRO=jazzy` for the jazzy container, `ROS=0` for no ROS topics; stop `make terminate-mujoco`. Host without docker: `make sim-sg2`. `make check SIM=mujoco` is the BG2's one-shot (`tests/live_smoke.py`).
+- BG2 sim: `make run SIM=mujoco ROBOT=ffw_bg2` (same ports, same stop).
+- SLAM (SG2 sim only, container `aiworker_jazzy`, never the real robot): `sim/scripts/run_slam.sh start|status|save NAME|check NAME|stop`; the sim first with `SCENE=mapping_room` (the exact `docker exec` lines are in `docs/slam_navigation.md` "Done in the sim").
+- Nav2 + AMCL (SG2 sim only): `sim/scripts/run_nav.sh start|status|goal X Y YAW|check reach|stop|obstacle ...|stop` after the sim and a saved map (`docs/slam_navigation.md` "Navigation in the sim"); arm the service first (`POST /arm`), the base moves only while armed.

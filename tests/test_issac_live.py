@@ -80,7 +80,7 @@ FakeWorld.closed_with = []
 
 def declaration():
     from robot_body.unified.declaration import load_declaration
-    return load_declaration(ROOT / 'robot.yaml', backend='issac')
+    return load_declaration(ROOT / 'robot.yaml', 'ffw_bg2', backend='issac')  # D1: the BG2 is named, the default is the SG2 now
 
 
 @needs_body
@@ -89,7 +89,8 @@ class Declared(unittest.TestCase):
         found = declaration()
         self.assertEqual(found.backend.driver, 'aiworker_robot.isaac_driver:build')
         from robot_body.unified.declaration import load_declaration
-        self.assertEqual(found.backend.scene, load_declaration(ROOT / 'robot.yaml', backend='mujoco').backend.scene)
+        # D1: the BG2 is named, the default is the SG2 now
+        self.assertEqual(found.backend.scene, load_declaration(ROOT / 'robot.yaml', 'ffw_bg2', backend='mujoco').backend.scene)
 
 
 @unittest.skipUnless(READY, 'needs mujoco, robot_body and sim/scripts/fetch_models.sh to have run')
@@ -248,6 +249,7 @@ class RunSceneIssac(unittest.TestCase):
         setup.write_text('export PYTHONPATH=/opt/ros/fake/python\nexport LD_LIBRARY_PATH=/opt/ros/fake/lib\n')
         self.scene_port, self.api_port = free_port(), free_port()
         self.env = {'SIM_ROOT': str(self.sim), 'VENV_ROOT': str(root / 'venv'), 'RUN_OUT': str(self.out), 'SCENE': 'x',
+                    'ROBOT': 'ffw_bg2',  # D1: the Isaac driver is the BG2's; the script's default is the SG2 now
                     'PORT': str(self.api_port), 'SCENE_PORT': str(self.scene_port), 'BACKEND': 'issac', 'MOTION': '1',
                     'ROS_SETUP': str(setup), 'AIWORKER_REPO': '/code/aiworker', 'ROBOT_BODY_DIR': '/code/body',
                     'ROBOT_AGENT_DIR': '/code/agent', 'API_HOST': '127.0.0.1'}

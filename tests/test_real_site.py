@@ -129,7 +129,7 @@ class SimSiteUnchangedTest(unittest.TestCase):
         golden = json.loads(GOLDEN.read_text())
         for kind in ('ros_topic', 'http'):
             with tempfile.TemporaryDirectory() as tmp:
-                config_dir = site.write_site(tmp, kind=kind, env={})  # no AIWORKER_REAL_ROBOT
+                config_dir = site.write_site(tmp, kind=kind, env={'ROBOT': 'ffw_bg2'})  # no AIWORKER_REAL_ROBOT; D1: the BG2 is named
                 override = Path(config_dir) / 'locations' / site.SITE / 'skill_configs_override.json'
                 now = {'active_location': (Path(config_dir) / 'common' / 'active_location').read_text(),
                        'connections': site.read_connections(config_dir),
@@ -137,8 +137,9 @@ class SimSiteUnchangedTest(unittest.TestCase):
             self.assertEqual(now, golden[kind], kind)
 
     def test_without_the_switch_the_site_is_aiworker_sim(self):
-        self.assertEqual((site.SITE, site.site_name({})), ('aiworker_sim', 'aiworker_sim'))
-        self.assertEqual(site.site_name({'AIWORKER_REAL_ROBOT': '0'}), 'aiworker_sim')
+        # D1: the default robot is the SG2, so the BG2's site is chosen by naming the robot (the default's site: test_sg2_default.py)
+        self.assertEqual((site.SITE, site.site_name({'ROBOT': 'ffw_bg2'})), ('aiworker_sim', 'aiworker_sim'))
+        self.assertEqual(site.site_name({'ROBOT': 'ffw_bg2', 'AIWORKER_REAL_ROBOT': '0'}), 'aiworker_sim')
 
 
 class DetectorCardTest(unittest.TestCase):

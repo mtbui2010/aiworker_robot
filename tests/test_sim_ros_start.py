@@ -208,7 +208,8 @@ class HttpStillWorksWithRosOff(unittest.TestCase):
         with tempfile.TemporaryDirectory() as latch, mock.patch.dict(os.environ, env):
             if 'ROS' not in env:
                 os.environ.pop('ROS', None)
-            args = service_main.parse_args(['--port', '0', '--link', 'mujoco', '--latch-dir', latch])
+            # D1: the profile is named: the suite's AIWORKER_PROFILE is the BG2's (tests/offline_guard.py), the service is the SG2's
+            args = service_main.parse_args(['--port', '0', '--link', 'mujoco', '--profile', 'ffw_sg2', '--latch-dir', latch])
             api, service = service_main.build(args)
             try:
                 service.start()
