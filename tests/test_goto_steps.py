@@ -35,6 +35,7 @@ class ClippingClient:
         self.calls.append(dict(targets))
         if len(self.calls) in self.script:
             return self.script[len(self.calls)]
+        begin = {name: self.joints[name] for name in targets}  # where this step starts (the real service says it)
         deltas = {name: value - self.joints[name] for name, value in targets.items()}
         worst = max(abs(delta) for delta in deltas.values())
         factor = 1.0 if worst <= STEP else STEP / worst
@@ -43,7 +44,8 @@ class ClippingClient:
                 self.joints[name] += delta * factor
         final = {name: self.joints[name] for name in targets}
         if factor < 1.0:
-            return reply(False, 'aborted', 'step limited: the limit is per command', 'software', final, clipped=True)
+            out = reply(False, 'aborted', 'step limited: the limit is per command', 'software', final, clipped=True)
+            return dict(out, start=begin)
         return reply(True, 'succeeded', 'at the target', '', final)
 
 
@@ -135,6 +137,8 @@ class StopBetweenSteps(unittest.TestCase):
 
         def move_joints(self, targets, speed_scale=1.0):
             out = super().move_joints(targets, speed_scale)
+            if out.get('clipped'):
+                out['stops'] = self.stops  # the count the service had when it answered
             if len(self.calls) == self.stop_after:
                 self.stops += 1  # the Stop button, pressed as this step ended
             return out

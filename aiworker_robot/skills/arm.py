@@ -109,7 +109,7 @@ def movel(node=None, arm='left', speed=1.0, **axes):
     position = [values.get(axis, current['position'][i]) + values.get('d' + axis, 0.0)
                 for i, axis in enumerate(POSITIONS)]
     quaternion = _base_orientation(current['quaternion'], values)
-    return _move_tool(client, 'movel', arm, position, quaternion, speed_scale(speed))
+    return _move_tool(client, 'movel', arm, position, quaternion, speed_scale(speed), current)
 
 
 @skill(extra_keys=MOVET_KEYS)
@@ -124,7 +124,7 @@ def movet(node=None, arm='left', speed=1.0, **axes):
     position = [start + step for start, step in zip(current['position'], offset)]
     turn = quat_from_euler_deg(*[values.get(key, 0.0) for key in ANGLES])
     quaternion = quat_mul(current['quaternion'], turn)  # on the right = about the tool axes
-    return _move_tool(client, 'movet', arm, position, quaternion, speed_scale(speed))
+    return _move_tool(client, 'movet', arm, position, quaternion, speed_scale(speed), current)
 
 
 def _wanted(axes, allowed):
@@ -148,6 +148,7 @@ def _base_orientation(current, values):
     return current  # untouched: no round trip through angles
 
 
-def _move_tool(client, what, arm, position, quaternion, scale):
-    reply = _stepper.go_cartesian(client, arm_name(arm), position, quaternion, scale)  # several requests if the line is long
+def _move_tool(client, what, arm, position, quaternion, scale, start):
+    # several requests if the line is long; `start` (the pose read above) is the way's beginning, no extra read
+    reply = _stepper.go_cartesian(client, arm_name(arm), position, quaternion, scale, start=start)
     return move_result(reply, '%s %s' % (what, arm))

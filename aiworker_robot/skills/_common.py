@@ -50,7 +50,7 @@ def move_result(reply, what, **extra):
     else:
         msg = '%s failed (%s): %s' % (what, reply['status'], reply['message'])
     # a move made in several steps says how many and how far it got
-    if 'steps' in reply:
+    if reply.get('steps', 1) > 1 or reply.get('partial'):  # a move that fitted one step answers as it always did
         extra = dict(extra, steps=reply['steps'], fraction=round(reply['fraction'], 3))
     # a failure the service gave no code for is a fault of the robot
     return answer(done, msg, reply.get('code') or 'hw_fault', status=reply['status'], **extra)

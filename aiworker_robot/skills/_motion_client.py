@@ -121,4 +121,7 @@ class MotionClient(ServiceClient):
                  'code': result['code'], 'final': result['final'], 'blocked': bool(result['data'].get('blocked'))}
         if result['data'].get('clipped'):  # cut to the service's step: the target is not reached yet (only then the key)
             reply['clipped'] = True
+            for key in ('start', 'stops'):  # where the move began and the stops seen, for the stepper (the real service)
+                if key in result['data']:
+                    reply[key] = result['data'][key]
         return reply

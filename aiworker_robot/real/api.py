@@ -322,7 +322,24 @@ class RealApi:
                                          scale)
         else:
             plan = self._line_plan(current, params, scale)
+        plan.start = self._start_of(plan, current)
+        with self._lock:
+            plan.stops = self._stops  # a Stop that lands during the step shows in the next count
         return self._execute(plan)
+
+    @staticmethod
+    def _start_of(plan, current):
+        """Where a move began: {joint: value}, a gripper {arm: width}. A clipped reply carries it (see _clipped_data)."""
+        if plan.gripper:
+            return {plan.gripper['arm']: plan.gripper['before_width']}
+        return {name: current[name] for name in plan.expected}
+
+    def _clipped_data(self, plan):
+        """The `data` of a reply that was cut to the step limit: where the move began and the stops seen when it began.
+
+        A skill that goes on in steps says how far a stopped move got from `start`, and compares `stops` with the service's
+        /safety before each step: a Stop that lands during or between steps cancels nothing more, and only the count shows it."""
+        return {'clipped': True, 'start': dict(plan.start), 'stops': plan.stops}
 
     def _check_gripper_may_move(self):
         """Rejection when the robot's own hardware would be driven to finger angles that nobody measured.
@@ -452,7 +469,7 @@ class RealApi:
                                final=measured)
         if plan.note:
             return Result.make('aborted', plan.note, code='software', device=DEVICE, final=measured,
-                               data={'clipped': True})
+                               data=self._clipped_data(plan))
         return Result.make('succeeded', 'at the target', device=DEVICE, final=measured)
 
     def _judge_gripper(self, plan, measured):
@@ -463,7 +480,8 @@ class RealApi:
         final = {detail['arm']: mapping.width_of(measured[detail['finger']])}
         if not self._missed(plan.expected, measured):
             if plan.note:  # arrived at the clipped step: the asked opening is NOT reached, never a false success
-                return Result.make('aborted', plan.note, code='software', device=DEVICE, final=final, data={'clipped': True})
+                return Result.make('aborted', plan.note, code='software', device=DEVICE, final=final,
+                                   data=self._clipped_data(plan))
             return Result.make('succeeded', 'at the target', device=DEVICE, final=final)
         moved = detail['before_width'] - final[detail['arm']]
         if detail['closing'] and moved >= self.config.grip_motion_m:

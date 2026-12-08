@@ -1,16 +1,18 @@
 """Go-to moves in several clipped steps: the skills' answer to a service that clips every request.
 
 The robot service cuts each command down to one step (0.1 rad / 0.02 m) and reports the cut move as not reached
-(status `aborted`, `clipped` true). A skill that wants a far target therefore asks again, each request going through
-the service and its safety layer UNCHANGED (the clip and the limits are never bypassed here), until:
+(status `aborted`, `clipped` true, with `start` = where the move began and `stops` = the stops it has seen). A skill that wants
+a far target therefore asks again, each request going through the service and its safety layer UNCHANGED (the clip and the
+limits are never bypassed here), until:
   - the target is reached (the last step succeeds),
   - a step is refused, stopped (Stop, disarm, emergency stop), or fails: that reply is returned as it is, with the
     service's own reason, and no further step is sent,
-    or the Stop button was pressed between two steps (the service counts stops in /safety; nothing runs to be cancelled then),
+  - the Stop button was pressed between two steps (the service counts stops in /safety; nothing runs to be cancelled then),
   - a step makes no progress: a blocked failure (never an endless loop),
   - the time budget ends: the move is `in_progress` (not an error), with the reached `fraction` of the way.
-A reply is the dict of MotionClient._reply, plus `steps` (requests made), `fraction` (share of the way, 1.0 = there)
-and, for a move that stopped at the budget, `partial` true.
+A move that fits one step is one request and nothing else: the stepper reads nothing before it sends.
+A reply is the dict of MotionClient._reply, plus `steps` (requests made), `fraction` (share of the way, 1.0 = there),
+`start` (a move that was cut) and, for a move that stopped at the budget, `partial` true.
 """
 import math
 import time
@@ -28,35 +30,39 @@ IN_PROGRESS = 'in_progress'
 
 def go_joints(client, targets, scale=1.0, budget_s=None):
     """Move named joints (not the grippers) to `targets` {joint: rad or m} in as many steps as it takes."""
-    start = _measured_joints(client, targets)  # where the joints are now, for the share of the way
 
-    def share(reply):
+    def share(reply, start):
         return joint_fraction(start, targets, reply['final'])
 
-    return _repeat(lambda: client.move_joints(targets, scale), share, budget_s, _stop_watch(client))
+    return _repeat(client, lambda: client.move_joints(targets, scale), share, budget_s)
 
 
-def go_cartesian(client, arm, position, quaternion, scale=1.0, budget_s=None):
-    """Move one tool along a straight line to a pose (base frame), in as many requests as it takes."""
-    start = client.tool_pose(arm)
+def go_cartesian(client, arm, position, quaternion, scale=1.0, budget_s=None, start=None):
+    """Move one tool along a straight line to a pose (base frame), in as many requests as it takes.
 
-    def share(reply):
+    `start` = the tool pose {'position', 'quaternion'} before the move, when the caller has read it (it costs nothing then);
+    without it the share counts from the pose after the first step."""
+    origin = [start]  # the pose the share is counted from; set at the first cut step when the caller gave none
+
+    def share(reply, _joints_start):
         now = client.tool_pose(arm)  # the line's share is judged on the tool, not on the joints
-        return line_fraction(start['position'], start['quaternion'], position, quaternion,
+        if origin[0] is None:  # no start given: the way is counted from here, this step is taken as it is
+            origin[0] = now
+            return None
+        return line_fraction(origin[0]['position'], origin[0]['quaternion'], position, quaternion,
                              now['position'], now['quaternion'])
 
-    return _repeat(lambda: client.move_cartesian(arm, position, quaternion, scale), share, budget_s, _stop_watch(client))
+    return _repeat(client, lambda: client.move_cartesian(arm, position, quaternion, scale), share, budget_s)
 
 
 def go_gripper(client, name, width_m, scale=1.0, budget_s=None):
     """Open or close one gripper to an opening in m, in as many steps as it takes; `final` is {name: width}."""
-    start = client.state()['gripper'].get(name, {}).get('width')  # None: a gripper the service does not drive
 
-    def share(reply):
-        return _width_fraction(start, width_m, reply['final'].get(name))
+    def share(reply, start):
+        return _width_fraction(start.get(name), width_m, reply['final'].get(name))
 
-    reply = _repeat(lambda: client.move_gripper(name, width_m, scale), share, budget_s, _stop_watch(client))
-    return _held_something(reply, name, start, width_m)
+    reply = _repeat(client, lambda: client.move_gripper(name, width_m, scale), share, budget_s)
+    return _held_something(reply, name, width_m)
 
 
 # ----- the shares of the way -----
@@ -93,55 +99,58 @@ def _distance(position, quaternion, other_position, other_quaternion):
 
 
 # ----- the loop -----
-def _measured_joints(client, targets):
-    """{joint: position} of the target joints from the service's state (a joint it does not report is left out)."""
-    state = client.joint_state()
-    return {name: state[name] for name in targets if name in state}
-
-
 def _was_clipped(reply):
     """True for a step the service cut down to its limit: the target is not reached yet, nothing went wrong."""
     return reply['success'] is not True and reply['status'] == 'aborted' and bool(reply.get('clipped'))
 
 
-def _stop_watch(client):
-    """A function that says whether the Stop button was pressed since now, from the `stops` count of the service's /safety.
+def _stop_pressed(client, stops_then):
+    """True when the service has counted a stop since `stops_then` (its count at the end of the last step).
 
     A stop that lands between two steps cancels nothing (no goal runs) and leaves the robot armed, so the next step would
-    start. A service with no such route (the BG2 sim's) gives a watch that never fires."""
-    def count():
-        try:
-            return client.fetch('/safety', None, ('stops',))['stops']
-        except (ServiceError, AttributeError, KeyError):  # no route, or a service that does not count
-            return None
+    start. A service with no such count (the BG2 sim's) never says so."""
+    if stops_then is None:
+        return False
+    try:
+        return client.fetch('/safety', None, ('stops',))['stops'] != stops_then
+    except (ServiceError, AttributeError, KeyError):  # no route, or a service that does not count
+        return False
 
-    first = count()
-    return lambda: first is not None and count() != first
+
+def _repeat(client, send, share_of, budget_s):
+    """Send until the target is reached, a step does not simply continue, no progress is made, or the budget ends."""
+    budget = BUDGET_S if budget_s is None else budget_s
+    started, steps, reached, start = time.monotonic(), 0, 0.0, None
+    while True:
+        reply = send()
+        steps += 1
+        if not _was_clipped(reply):  # arrived, refused, stopped or failed: the service's own answer
+            return _with_start(dict(reply, steps=steps, fraction=1.0 if reply['success'] else reached), start)
+        share = None  # None: the start is not known, this step is taken as progress and the way is counted from here
+        if start is None:
+            start = reply.get('start')  # where the move began: the real service says
+        if start is None:
+            start = reply['final']
+        else:
+            share = share_of(reply, start)
+        if share is not None and share < reached + MIN_PROGRESS:  # a clipped step must get closer
+            return _with_start(_stalled(reply, steps, reached), start)
+        reached = reached if share is None else share
+        if _stop_pressed(client, reply.get('stops')):  # the Stop button, between two steps
+            return _with_start(_pressed_stop(reply, steps, reached), start)
+        if time.monotonic() - started >= budget or steps >= MAX_STEPS:
+            return _with_start(_in_progress(reply, steps, reached, budget), start)
+
+
+def _with_start(reply, start):
+    """The reply, with where the move began when it was cut (a move that fitted one step has no start)."""
+    return dict(reply, start=start) if start else reply
 
 
 def _pressed_stop(reply, steps, reached):
     """The reply of a move whose next step was not sent because the Stop button was pressed after the last one."""
     return dict(reply, success=False, status='canceled', code='cancelled', steps=steps, fraction=reached, clipped=False,
                 message='cancelled: the Stop button was pressed after step %d, no further step was sent' % steps)
-
-
-def _repeat(send, share_of, budget_s, stop_watch=lambda: False):
-    """Send until the target is reached, a step does not simply continue, no progress is made, or the budget ends."""
-    budget = BUDGET_S if budget_s is None else budget_s
-    started, steps, reached = time.monotonic(), 0, 0.0
-    while True:
-        reply = send()
-        steps += 1
-        if not _was_clipped(reply):  # arrived, refused, stopped or failed: the service's own answer
-            return dict(reply, steps=steps, fraction=1.0 if reply['success'] else reached)
-        share = share_of(reply)
-        if share < reached + MIN_PROGRESS:  # a clipped step must get closer
-            return _stalled(reply, steps, reached)
-        reached = share
-        if stop_watch():  # the Stop button, between two steps
-            return _pressed_stop(reply, steps, reached)
-        if time.monotonic() - started >= budget or steps >= MAX_STEPS:
-            return _in_progress(reply, steps, reached, budget)
 
 
 def _stalled(reply, steps, reached):
@@ -160,14 +169,14 @@ def _in_progress(reply, steps, reached, budget):
                 fraction=reached, partial=True, clipped=False)
 
 
-def _held_something(reply, name, start, target):
+def _held_something(reply, name, target):
     """A close whose last step moved nothing but whose steps moved before it stopped on something: holding it.
 
     The service judges one step; a step that begins at the object moves less than its own limit, so it says
     `target not reached`. The close as a whole moved, so it is the same success the service gives for one step."""
     if reply['success'] or reply['status'] != 'aborted' or reply['code'] != 'blocked' or reply.get('partial'):
         return reply
-    final = reply['final'].get(name)
+    start, final = reply.get('start', {}).get(name), reply['final'].get(name)  # `start` only when a step was cut
     if start is None or final is None or target >= start or start - final < HOLD_MOTION_M:
         return reply
     return dict(reply, success=True, status='succeeded', code='', message='holding something', blocked=True)
