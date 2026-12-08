@@ -26,6 +26,7 @@ class JointLimits:
     lower: float
     upper: float
     max_velocity: float = None
+    max_step: float = None  # the profile's per-command step cap (m or rad), None when it has none
 
 
 @dataclass(frozen=True)
@@ -103,14 +104,16 @@ def load_real_profile(name, profile_dir=None, robot=ROBOT):
     if missing:  # a controller joint with no limits would be commanded unchecked
         raise RealProfileError('profile %s has no limits for %s' % (name, ', '.join(missing)))
     arms = {arm: {'joints': list(spec['joints']), 'gripper': spec['gripper']} for arm, spec in declared['arms'].items()}
-    grippers = {arm: _gripper(tree, spec['gripper']) for arm, spec in arms.items()}
+    # a robot whose open/close angles are not stated (the SG2) has no gripper map: its grippers are not driven, nothing is guessed
+    grippers = {arm: _gripper(tree, spec['gripper']) for arm, spec in arms.items()} if _gripper_known(tree) else {}
     return RealProfile(str(name), joints, controllers, arms, grippers)
 
 
 def _limits(spec):
     """JointLimits of a robot_body JointSpec."""
     speed = None if spec.max_velocity is None else spec.max_velocity.value
-    return JointLimits(spec.name, spec.kind, float(spec.lower.value), float(spec.upper.value), speed)
+    step = None if spec.max_step is None else spec.max_step.value
+    return JointLimits(spec.name, spec.kind, float(spec.lower.value), float(spec.upper.value), speed, step)
 
 
 def _declared(robot):
@@ -121,16 +124,21 @@ def _declared(robot):
     return data[robot]
 
 
-def _gripper(tree, finger):
-    """The GripperMap of the profile's gripper facts; a missing fact stops the start."""
+GRIPPER_FACTS = ('grippers.opening_mm', 'grippers.joint_at_open_rad', 'grippers.joint_at_closed_rad')
+
+
+def _gripper_known(tree):
+    """True when the profile states the opening and both finger angles (the SG2 states them as null: not known)."""
     from .. import profile as facts  # noqa: PLC0415
 
-    values = [facts.value(tree, path) for path in ('grippers.opening_mm', 'grippers.joint_at_open_rad',
-                                                   'grippers.joint_at_closed_rad')]
-    if any(value is None for value in values):
-        raise RealProfileError('the profile does not state the gripper facts (grippers.opening_mm, '
-                               'joint_at_open_rad, joint_at_closed_rad)')
-    (closed_mm, open_mm), at_open, at_closed = values
+    return all(facts.value(tree, path) is not None for path in GRIPPER_FACTS)
+
+
+def _gripper(tree, finger):
+    """The GripperMap of the profile's gripper facts; an inconsistent fact stops the start."""
+    from .. import profile as facts  # noqa: PLC0415
+
+    (closed_mm, open_mm), at_open, at_closed = [facts.value(tree, path) for path in GRIPPER_FACTS]
     if open_mm == closed_mm or at_open == at_closed:
         raise RealProfileError('the gripper facts give no range')
     return GripperMap(finger, float(closed_mm), float(open_mm), float(at_open), float(at_closed))

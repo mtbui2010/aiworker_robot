@@ -249,7 +249,7 @@ class RealApi:
     def capabilities(self):
         joints = ['move'] + (['move_linear'] if self.kinematics else [])
         return {'backend': self.name, 'robot': self.profile.name, 'mode': 'real',
-                'provides': {'joints': joints, 'gripper': ['move']}}
+                'provides': {'joints': joints, 'gripper': ['move'] if self.profile.grippers else []}}
 
     def camera_png(self, name):
         raise KeyError(name)  # no camera on this service: the route answers 404

@@ -74,7 +74,7 @@ def plan_joints(profile, config, current, targets, scale):
         raise Rejection('software', 'unknown or not commandable joint(s): %s' % ', '.join(unknown))
     wanted = {name: _inside(profile, name, number(value, name)) for name, value in targets.items()}
     deltas = {name: wanted[name] - current[name] for name in wanted}
-    steps = {name: step_limit(config, profile.joints[name].kind) for name in wanted}
+    steps = {name: step_limit(config, profile.joints[name].kind, profile.joints[name].max_step) for name in wanted}
     factor = step_scale(deltas, steps)
     sent = {name: current[name] + deltas[name] * factor for name in wanted}
     duration = duration_s({name: deltas[name] * factor for name in wanted}, _speeds(profile, config, wanted, scale),
@@ -102,6 +102,9 @@ def _goals(profile, positions, duration):
 
 def plan_gripper(profile, config, current, name, width, scale):
     """Plan gripper/move: one finger joint to the angle of an opening in m."""
+    if isinstance(name, str) and name in profile.arms and name not in profile.grippers:  # known arm, no angle facts
+        raise Rejection('software', 'the gripper of the %s arm is not driven: profile %s does not state which finger '
+                        'angle is open and which is closed' % (name, profile.name))
     if not isinstance(name, str) or name not in profile.grippers:
         raise Rejection('software', 'unknown gripper %r' % (name,))
     mapping = profile.grippers[name]
@@ -152,7 +155,7 @@ def _vector(values, count, name):
 def _line_plan(profile, config, current, path, scale):
     """The trajectory of the waypoints that stay inside the step limit of the start, timed by joint speed."""
     names = sorted({name for waypoint in path for name in waypoint})
-    steps = {name: step_limit(config, profile.joints[name].kind) for name in names}
+    steps = {name: step_limit(config, profile.joints[name].kind, profile.joints[name].max_step) for name in names}
     speeds = _speeds(profile, config, names, scale)
     kept, last = [], {name: current[name] for name in names}
     for waypoint in path:

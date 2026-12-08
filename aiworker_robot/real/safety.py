@@ -43,9 +43,10 @@ def unit_of(kind):
     return 'm' if kind == 'prismatic' else 'rad'
 
 
-def step_limit(config, kind):
-    """The per-command step of a joint kind."""
-    return config.step_m if kind == 'prismatic' else config.step_rad
+def step_limit(config, kind, profile_max=None):
+    """The per-command step of a joint kind: our configured step, or the profile's `max_step` if that is smaller."""
+    cap = config.step_m if kind == 'prismatic' else config.step_rad
+    return min(cap, profile_max) if profile_max else cap
 
 
 def speed_limit(config, kind, profile_max=None):

@@ -78,7 +78,8 @@ start_service() {
         || { echo "aiworker_robot.real cannot be imported with $SERVICE_PY (code $AIWORKER_REPO): the real motion service is not in this checkout, or its python lacks a module" >&2; return 1; }
     PROBE=127.0.0.1 start_one "real motion service" "$SERVICE_PORT" "$SERVICE_PIDFILE" "$SERVICE_LOG" /health \
         env PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-        "$SERVICE_PY" -m aiworker_robot.real --host 127.0.0.1 --port "$SERVICE_PORT" --profile "$PROFILE"
+        "$SERVICE_PY" -m aiworker_robot.real --host 127.0.0.1 --port "$SERVICE_PORT" --profile "$PROFILE" \
+        --kinematics aiworker_robot.real.sg2_kinematics:build
 }
 
 start_api() {
