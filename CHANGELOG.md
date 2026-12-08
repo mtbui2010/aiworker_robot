@@ -15,6 +15,33 @@
 - New tests: `test_slam_map.py`, `test_slam_drive.py`, `test_slam_files.py`, `test_slam_saved_map.py`, `test_odom_bias.py`.
 - OLD TESTS EDITED: `tests/test_site_connections_data.py` (3 tests) and `tests/test_wrist_depth_connections.py` (1 test) that pinned the sim-only list to `overview`: now `overview, map`.
 
+## sg2-ab: the BG2 sim publishes the robot's ROS topics (robot_body rule R14); the old `/aiworker/<cam>/image_raw` is gone
+- `profile/ffw_bg2.yaml`: `cameras` (head_cam, wrist_l_cam, wrist_r_cam, and the sim-only `overview`) and the `contract` keys of robot_body's simros
+  (`joint_states_topic`, rates 100/10 Hz, `depth_topics` of the two wrist cameras, `estop_topic`, the four controllers with the gripper joints). The names are the
+  SG2's measured ones, all `assumed` ("same ROBOTIS stack as the SG2; not measured on a BG2"); no `/odom`, `/scan`, `/tf` (the BG2 has no base). `hardware_facts.cameras`
+  topics were `null`, now the same names.
+- `robot.yaml`: the `poses` block is removed (robot_body fills the poses from the profile when robot.yaml has none); `variants/ffw_sg2.yaml` comment updated, so
+  the SG2 variant now gets its own poses from its profile instead of the BG2's. `mujoco_driver.py` raises `DriverError` if no `ready` pose arrives.
+- `aiworker_robot/sim_ros.py` (new): `make_backend` and `start_scene_ros`/`stop_scene_ros`, robot_body's `MujocoSimBackend` on the scene server's ONE RobotAPI
+  (the HTTP and the ROS e-stop are one latch). `sim/scripts/scene_server.py` starts it, `SceneWorld.info()` has `ros_bridge`. `aiworker_robot/real/sim_ros_backend.py`
+  shares `start_bridge` with it. Isaac: `ROS: off (Isaac backend ...)`.
+- `sim/scripts/run_scene.sh`, `mk/mujoco.mk`: the BG2 scene server and the API run in the sim's own isolated ROS domain (41, localhost, no Zenoh); `ROS=0` gives
+  `ROS: off` and the API's `http` cameras; the words reach the RUNNING line through `ros_status_<scene port>.txt`.
+- Data-file driven site: location `bg2_sim` in `configs/site_connections.yaml` (the SG2 sim's list with `leaves_out: [odom, scan]` and the `overview`);
+  `site_connections.py` and `site.py` take the location by key; `camera_topics` section removed. `sim/scripts/ros_probe.py` (new) checks a running sim from outside.
+- Removed: `aiworker_robot/camera_topics.py`, `sim/scripts/camera_publisher.py`, `tests/test_camera_topics.py` (they tested only the removed publisher/topics).
+- New tests: `test_bg2_ros_contract.py`, `test_bg2_ros_bridge.py` (FakeTransport, `r14_problems == []`, a trajectory moves the real BG2 MuJoCo, e-stop shared, MOTION=0),
+  `test_bg2_ros_start.py` (words, isolation, domain, ROS off, HTTP still works, old topic gone).
+- Old tests edited (each because the old name or the unchanged-BG2 promise it pinned is what this job removes): `test_site.py` (the camera name list is now the 7 names;
+  the "live ROS topics like kcare" test checks the compressed real-like topics; new "no connection reads the old topic"), `test_site_connections_data.py` (overview
+  topic from the profile + `/compressed`; `camera_topics` import and `test_camera_topics_keeps_the_bg2_names` removed; `Bg2SiteUnchangedTest` is now `Bg2SiteIsTheGoldenOneTest`
+  plus a migration test), `test_sim_ros_run.py` (`test_the_bg2_start_is_unchanged` and `test_the_bg2_spec_has_no_ros_words_so_its_line_is_unchanged` replaced by the new BG2
+  start/spec tests), `test_run_scripts.py` (2 tests of `RunSceneRosEnvTest` pinned the release-file domain 77 / an explicit 88 for the BG2 start; now the isolated 41 of the profile), `tests/data/sim_site_golden.json` (only the `ros_topic.connections` part regenerated; the http part is untouched).
+- Docs: `docs/real_robot.md` (new section with the container proof), `docs/api.md`, `docs/MAP.md`, `docs/slam_navigation.md`, `docs/explain/32_mujoco_driver_and_cameras.md`
+  and its demo `docs/explain/tools/mujoco_cameras_demo.py` (re-run). `website/docs/api.md` is a snapshot pinned to commit 692cfbd and is left as it is.
+- Known: the BG2 and the SG2 sim share slot 1, so both use domain 41 and must not run together. `/joint_states` falls to 69-82 Hz while all picture topics are read
+  (robot_body's single-thread executor, same as the SG2).
+
 ## sg2-c2: the SG2 sim publishes the robot's ROS topics (robot_body rule R14), isolated from the real robot
 - `profile/ffw_sg2.yaml`: a `cameras` section (head_cam, wrist_l_cam, wrist_r_cam: the colour topics read from the robot on 2026-12-08, size 640x480
   `assumed`, "not measured") and the `contract` keys of robot_body's simros (`joint_states_hz`, `odom_topic/_hz`, `scan_topic/_hz`, `camera_hz`,

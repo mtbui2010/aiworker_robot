@@ -186,6 +186,16 @@ def start_sim_ros(link, estop, profile_name, profile_dir=None, env=None, status_
 
     The process environment is made isolated before rclpy starts (robot_body's start_ros_sim, which also runs assert_isolated).
     `status.line()` is printed and, with `status_file`, written there for `make run` (its ros_cmd reads it)."""
+    return start_bridge(lambda body: MujocoSimBackend(link, estop), profile_name, profile_dir, env, status_file, node_factory,
+                        hooks, log)
+
+
+def start_bridge(make_backend, profile_name, profile_dir=None, env=None, status_file=None, node_factory=None, hooks=None,
+                 log=print):
+    """The start every sim of this repo shares: `make_backend(profile)` gives the SimBackend of the profile `profile_name`.
+
+    Returns (status, bridge or None) and never raises: a missing simros, a bad profile or a backend that cannot be made is the
+    `ROS: off (reason)` words, and the HTTP service goes on. Words are printed and, with `status_file`, written there."""
     try:
         if start_ros_sim is None:
             status, bridge = _Off('robot_body has no simros package'), None
@@ -194,12 +204,18 @@ def start_sim_ros(link, estop, profile_name, profile_dir=None, env=None, status_
             body = facts.load_body(profile_name, profile_dir)
             if node_factory is None and simros_status.rclpy_available():  # without rclpy robot_body says so itself
                 node_factory = _own_node
-            status, bridge = start_ros_sim(body, MujocoSimBackend(link, estop), env=env, node_factory=node_factory,
-                                           hooks=hooks, log=log)
+            status, bridge = start_ros_sim(body, make_backend(body), env=env, node_factory=node_factory, hooks=hooks, log=log)
     except Exception as err:  # noqa: BLE001  (ROS must never stop the HTTP service: a bad profile is a reason)
         status, bridge = _Off('%s: %s' % (type(err).__name__, str(err).split('\n')[0])), None
     _announce(status, status_file)
     return status, bridge
+
+
+def off(reason, status_file=None):
+    """(status, None) of a start that never reaches the bridge, announced like the others (`ROS: off (reason)`)."""
+    status = _Off(reason)
+    _announce(status, status_file)
+    return status, None
 
 
 def _announce(status, status_file):

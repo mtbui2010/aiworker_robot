@@ -470,34 +470,47 @@ poses:  # named poses beyond home; plain numbers inside the limits; joints not l
     arm_r_joint5: -2.345
     arm_r_joint6: 1.122
     arm_r_joint7: -1.505
+# What the sim publishes like the real robot (job AB, rule R14; robot_body simros, docs/simros.md). The BG2 has NO measured topic list:
+# every name below is the SG2's measured one ("same ROBOTIS stack as the SG2; not measured on a BG2"), so each is `assumed`. The sim
+# publishes each camera as <topic>/compressed, the same names configs/site_connections.yaml (location bg2_sim) has for the dashboard;
+# tests/test_bg2_ros_contract.py keeps them equal. The BG2 has no base and no lidar, so there is no odom, scan or tf topic.
 cameras:
 - name: head_cam
   topic:
-    value: null
+    value: /zed/zed_node/rgb/image_rect_color
     source: assumed
-    ref: the scene server serves frames over http (POST /camera/<name>), not a ROS topic; the real topic is not in our documents
+    ref: same ROBOTIS stack as the SG2 (its ZED head camera topic, read from the SG2 on 2026-12-08); not measured on a BG2
   size_wh:
     value: [640, 480]
     source: sourced
-    ref: sim/scripts/scene_server.py:61 (camera_frame default width=640, height=480); the real camera size is not in our documents
+    ref: robot.yaml capabilities.camera.cameras.head_cam (the size the sim has always served); the real camera size is not in our documents
 - name: wrist_l_cam
   topic:
-    value: null
+    value: /camera_left/camera_left/color/image_rect_raw
     source: assumed
-    ref: the scene server serves frames over http (POST /camera/<name>), not a ROS topic; the real topic is not in our documents
+    ref: same ROBOTIS stack as the SG2 (its left RealSense topic, read from the SG2 on 2026-12-08); not measured on a BG2
   size_wh:
     value: [640, 480]
     source: sourced
-    ref: sim/scripts/scene_server.py:61 (camera_frame default width=640, height=480); the real camera size is not in our documents
+    ref: robot.yaml capabilities.camera.cameras.wrist_l_cam (the size the sim has always served); the real camera size is not in our documents
 - name: wrist_r_cam
   topic:
-    value: null
+    value: /camera_right/camera_right/color/image_rect_raw
     source: assumed
-    ref: the scene server serves frames over http (POST /camera/<name>), not a ROS topic; the real topic is not in our documents
+    ref: same ROBOTIS stack as the SG2 (its right RealSense topic, read from the SG2 on 2026-12-08); not measured on a BG2
   size_wh:
     value: [640, 480]
     source: sourced
-    ref: sim/scripts/scene_server.py:61 (camera_frame default width=640, height=480); the real camera size is not in our documents
+    ref: robot.yaml capabilities.camera.cameras.wrist_r_cam (the size the sim has always served); the real camera size is not in our documents
+- name: overview
+  topic:
+    value: /sim_overview/color/image_rect_raw
+    source: assumed
+    ref: sim only - a view of the scene from outside that the real robot does not have; the name follows the RealSense naming of the wrist cameras
+  size_wh:
+    value: [640, 480]
+    source: sourced
+    ref: robot.yaml capabilities.camera.cameras.overview (the camera is in each scene file)
 contract:
   ros_profiles:
     value:
@@ -506,9 +519,36 @@ contract:
     source: assumed
     ref: robot_agent connect/ros/profiles/{humble,jazzy}.yaml (by name)
   joint_states_topic:
-    value: null
+    value: /joint_states
     source: assumed
-    ref: real ROS topic not in our documents
+    ref: same ROBOTIS stack as the SG2 (its joint_state_broadcaster, read from the SG2 on 2026-12-08); not measured on a BG2
+  joint_states_hz:
+    value: 100
+    source: assumed
+    ref: owner decision (2026-12-08) for the sim, the SG2's measured rate; not measured on a BG2
+  camera_hz:
+    value: 10
+    source: assumed
+    ref: owner decision (2026-12-08) for the sim, rgb and depth alike; not measured on a BG2
+  depth_topics:
+    value:
+      wrist_l_cam: /camera_left/camera_left/depth/image_rect_raw
+      wrist_r_cam: /camera_right/camera_right/depth/image_rect_raw
+    source: assumed
+    ref: same ROBOTIS stack as the SG2 (its wrist RealSense depth topics, read 2026-12-08; the ZED head has none); not measured on a BG2. The sim
+      can render depth for any of its cameras, it publishes it for the two wrist cameras only, like the robot
+  estop_topic:
+    value: /estop/state
+    source: assumed
+    ref: same ROBOTIS stack as the SG2 (retained std_msgs/String, JSON text with an estopped flag, read from the SG2 on 2026-12-08); not measured on a BG2
+  controllers:
+    value:
+      arm_l_controller: [arm_l_joint1, arm_l_joint2, arm_l_joint3, arm_l_joint4, arm_l_joint5, arm_l_joint6, arm_l_joint7, gripper_l_joint1]
+      arm_r_controller: [arm_r_joint1, arm_r_joint2, arm_r_joint3, arm_r_joint4, arm_r_joint5, arm_r_joint6, arm_r_joint7, gripper_r_joint1]
+      head_controller: [head_joint1, head_joint2]
+      lift_controller: [lift_joint]
+    source: assumed
+    ref: same ROBOTIS stack as the SG2 (its four joint_trajectory_controllers, ffw_bringup config read from the SG2 on 2026-12-08); not measured on a BG2
   command_dim:
     value: 19
     source: sourced
@@ -622,9 +662,9 @@ hardware_facts:  # robot_body schema field: a tree of facts, any depth; the skil
         source: assumed
         ref: not in our documents
       topic:
-        value: null
+        value: /zed/zed_node/rgb/image_rect_color
         source: assumed
-        ref: real ROS topic is not in our documents
+        ref: same as cameras[head_cam].topic above (the SG2's name, same ROBOTIS stack); not measured on a BG2
     wrist_left:
       model:
         value: Intel RealSense D405
@@ -635,9 +675,9 @@ hardware_facts:  # robot_body schema field: a tree of facts, any depth; the skil
         source: assumed
         ref: not in our documents
       topic:
-        value: null
+        value: /camera_left/camera_left/color/image_rect_raw
         source: assumed
-        ref: real ROS topic is not in our documents
+        ref: same as cameras[wrist_l_cam].topic above (the SG2's name, same ROBOTIS stack); not measured on a BG2
     wrist_right:
       model:
         value: Intel RealSense D405
@@ -648,9 +688,9 @@ hardware_facts:  # robot_body schema field: a tree of facts, any depth; the skil
         source: assumed
         ref: not in our documents
       topic:
-        value: null
+        value: /camera_right/camera_right/color/image_rect_raw
         source: assumed
-        ref: real ROS topic is not in our documents
+        ref: same as cameras[wrist_r_cam].topic above (the SG2's name, same ROBOTIS stack); not measured on a BG2
 
   action:
     dim:

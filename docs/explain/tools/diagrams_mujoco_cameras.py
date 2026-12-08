@@ -19,7 +19,7 @@ FIGURES = {
          "s": (1, 0, "Scratch world", "forward kinematics\nof that copy", "stop"),
          "r": (2, 0, "Render thread", "one GL context,\nsize 640x480", "new"),
          "f": (3, 0, "Frame", "rgb8, 921600 bytes\nplus sim time", "new"),
-         "o": (4, 0, "Readers", "HTTP PNG or\nROS image_raw", "stop")},
+         "o": (4, 0, "Readers", "HTTP PNG or\nROS compressed", "stop")},
         [("w", "s", ""), ("s", "r", ""), ("r", "f", ""), ("f", "o", "")]),
 }
 

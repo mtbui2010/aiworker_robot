@@ -41,7 +41,7 @@
 - Link: `RosLink` (real/link.py) = open, close, now, connected, sample, send_trajectory(controller, joints, points)->Goal, cancel_all. FakeLink and Ros2Link implement it.
   The sim does NOT use it today (it uses robot_body's RobotAPI + MotionProvider, scene_server.py, mujoco_driver.py).
 - SG2 MJCF loads in mujoco 3.17 (nq 38, nu 25): 6 wheel joints, lift, head x2, arms 7+7, 4 fingers per gripper with mimic, position servos, NO cameras (scene_loader adds them).
-- Sim ROS today: only Image on /aiworker/<cam>/image_raw (camera_publisher.py). Real: CompressedImage on /zed/..., /camera_left/..., /camera_right/... and /joint_states, /odom, /scan.
+- Sim ROS (job AB, BG2): the real-like compressed topics of profile/ffw_bg2.yaml, not the old Image on /aiworker/<cam>/image_raw (removed). SG2 sim: job C2. Real: CompressedImage on /zed/..., /camera_left/..., /camera_right/... and /joint_states, /odom, /scan.
 - Buttons: 41 sim, 36 real (6 removed on the real set: init, pick ready, 4 grip).
 - Baselines on aiworker main 04e0b0d: sym 1216 tests / 15 PIL errors; sim 1215 tests / 6 errors; 0 failures.
 

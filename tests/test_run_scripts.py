@@ -320,15 +320,17 @@ class RunSceneRosEnvTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return {who: Path('%s.%s' % (self.note, who)).read_text().split() for who in ('scene', 'api')}
 
-    def test_both_servers_get_the_sourced_ros_and_the_domain_and_rmw_of_the_release_file(self):
+    # job AB: the BG2 sim is isolated like the SG2 sim (robot_body rule R14): its domain is 40 + the profile's slot (ffw_bg2: slot 1 = 41), never the
+    # release file's or an explicit one; the sourced ROS and the RMW of the release file are still handed to both servers
+    def test_both_servers_get_the_sourced_ros_and_the_rmw_of_the_release_file_and_the_isolated_domain_of_the_profile(self):
         seen = self.start_and_read()
-        self.assertEqual(seen['api'], ['yes', '77', 'rmw_fake'])
-        self.assertEqual(seen['scene'], ['yes', '77', 'rmw_fake'])
+        self.assertEqual(seen['api'], ['yes', '41', 'rmw_fake'])
+        self.assertEqual(seen['scene'], ['yes', '41', 'rmw_fake'])
 
-    def test_an_explicit_domain_wins_over_the_release_file(self):
+    def test_an_explicit_domain_does_not_win_over_the_isolated_domain_of_the_profile(self):
         seen = self.start_and_read(ROS_DOMAIN_ID='88')
-        self.assertEqual(seen['api'][1], '88')
-        self.assertEqual(seen['scene'][1], '88')
+        self.assertEqual(seen['api'][1], '41')
+        self.assertEqual(seen['scene'][1], '41')
 
     def test_without_a_ros_install_both_still_start(self):
         seen = self.start_and_read(ROS_SETUP=str(self.setup_bash) + '.missing')

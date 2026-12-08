@@ -16,7 +16,7 @@ Ba từ cần biết:
 
 - **Driver (bộ điều khiển mô phỏng):** đối tượng Python giữ thế giới MuJoCo, chạy vật lý và trả lời "robot đang thế nào".<br><sub>*Driver: the Python object that holds the MuJoCo world, runs the physics and answers "how is the robot".*</sub>
 - **Khung hình (frame):** một ảnh của một camera ở **một thời điểm** của mô phỏng: chiều rộng, chiều cao, các byte màu, và giờ mô phỏng.<br><sub>*Frame: one picture of one camera at **one instant** of the simulation: width, height, the colour bytes and the simulated time.*</sub>
-- **Topic:** tên của một luồng ảnh trong ROS 2 (ví dụ `/aiworker/head_cam/image_raw`) mà ai cũng có thể đăng ký nhận.<br><sub>*Topic: the name of an image stream in ROS 2 (for example `/aiworker/head_cam/image_raw`) that anyone may subscribe to.*</sub>
+- **Topic:** tên của một luồng dữ liệu trong ROS 2 (ví dụ `/zed/zed_node/rgb/image_rect_color/compressed`) mà ai cũng có thể đăng ký nhận.<br><sub>*Topic: the name of a data stream in ROS 2 (for example `/zed/zed_node/rgb/image_rect_color/compressed`) that anyone may subscribe to.*</sub>
 
 Mọi số trong bài là **kết quả chạy thật** của [`tools/mujoco_cameras_demo.py`](tools/mujoco_cameras_demo.py): MuJoCo 3.17.0, cảnh `workbench_pick_place`, vật lý đi từng bước bằng tay (`realtime=False`), phần kết xuất bằng EGL, một lần chạy.
 
@@ -144,80 +144,76 @@ Hai khung hình dùng hai đường khác nhau: `frame` chỉ sao chép `qpos`; 
 
 🔗 **Mã nguồn / Code:** [`rgbd`](../../aiworker_robot/mujoco_driver.py#L124-L141) · [`mujoco_rgbd.py`](../../aiworker_robot/mujoco_rgbd.py#L1-L2) · [`test_rgbd_sim.py`](../../tests/test_rgbd_sim.py#L1-L10)
 
-## 5. Tên topic và nhịp: dữ liệu, không phải code / Topic names and rate: data, not code
+## 5. Tên topic và nhịp: dữ liệu trong profile / Topic names and rate: data in the profile
 
-Khi gửi khung hình lên ROS 2, mỗi camera cần một tên topic, một `frame_id`, một kiểu mã hoá và một nhịp. Tất cả nằm trong [`configs/camera_topics.yaml`](../../aiworker_robot/configs/camera_topics.yaml), mỗi giá trị có nhãn `source` (`sourced` hay `assumed`) và `ref`. Gần như tất cả là `assumed`: ta **không có** tên topic của robot thật. Module `camera_topics.py` chỉ đọc file đó và ghép chuỗi.
+Từ job AB (2026-12-08) sim BG2 không còn gửi `/aiworker/<camera>/image_raw`. Tên topic, kiểu tin và nhịp nằm trong [`profile/ffw_bg2.yaml`](../../profile/ffw_bg2.yaml) (`cameras` và `contract`), mỗi giá trị có nhãn `source` và `ref`. BG2 chưa có danh sách topic đo trên robot thật, nên ta dùng tên **đã đo trên SG2** (cùng bộ phần mềm ROBOTIS) và đánh dấu tất cả là `assumed` ("chưa đo trên BG2"). Ảnh 10 Hz, `/joint_states` 100 Hz; BG2 không có đế và không có lidar nên không có `/odom`, `/scan`, `/tf`.
 
-<sub>*When frames go to ROS 2, each camera needs a topic name, a `frame_id`, an encoding and a rate. All of it sits in [`configs/camera_topics.yaml`](../../aiworker_robot/configs/camera_topics.yaml), every value labelled `source` (`sourced` or `assumed`) and `ref`. Almost all are `assumed`: we **do not have** the topic names of the real robot. The module `camera_topics.py` only reads that file and joins strings.*</sub>
+<sub>*Since job AB (2026-12-08) the BG2 sim no longer sends `/aiworker/<camera>/image_raw`. Topic names, message types and rates sit in [`profile/ffw_bg2.yaml`](../../profile/ffw_bg2.yaml) (`cameras` and `contract`), every value labelled `source` and `ref`. The BG2 has no topic list measured on the real robot, so we use the names **measured on the SG2** (the same ROBOTIS software) and mark all of them `assumed` ("not measured on a BG2"). Pictures at 10 Hz, `/joint_states` at 100 Hz; the BG2 has no base and no lidar, so there is no `/odom`, `/scan` or `/tf`.*</sub>
 
-Kết quả thật:
+Danh sách bảng điều khiển đọc (`location bg2_sim` trong `site_connections.yaml`) và danh sách sim gửi (profile) phải bằng nhau; `tests/test_bg2_ros_contract.py` giữ chúng bằng nhau.
 
-<sub>*Real result:*</sub>
+<sub>*The list the dashboard reads (`location bg2_sim` in `site_connections.yaml`) and the list the sim sends (the profile) must be equal; `tests/test_bg2_ros_contract.py` keeps them equal.*</sub>
 
-```
-frame_id       : head_cam_optical_frame  encoding: rgb8  rate: 10.0 Hz  with AIWORKER_CAMERA_HZ=2: 2.0
-bad rate       : AIWORKER_CAMERA_HZ must be > 0, got -1.0
-```
-
-Nhịp mặc định 10 Hz; biến môi trường `AIWORKER_CAMERA_HZ` thay được nó; một nhịp không dương bị từ chối bằng `ValueError`, không bị lờ đi.
-
-<sub>*The default rate is 10 Hz; the environment variable `AIWORKER_CAMERA_HZ` overrides it; a rate that is not positive is refused with a `ValueError`, not ignored.*</sub>
-
-🔗 **Mã nguồn / Code:** [`topic_for`, `frame_id_for`](../../aiworker_robot/camera_topics.py#L20-L28) · [`rate_hz`](../../aiworker_robot/camera_topics.py#L36-L42) · [`camera_topics.yaml`](../../aiworker_robot/configs/camera_topics.yaml#L1-L23)
+🔗 **Mã nguồn / Code:** [`cameras`, `contract`](../../profile/ffw_bg2.yaml) · [`bg2_sim`](../../aiworker_robot/configs/site_connections.yaml) · [`test_bg2_ros_contract.py`](../../tests/test_bg2_ros_contract.py)
 
 ## 6. Từ khung hình tới topic / From frame to topic
 
-Một luồng nền (`CameraPublisher`) cứ mỗi `1 / rate` giây đi qua từng camera: lấy khung hình, rồi **gọi một hàm `publish`**. Thật thì hàm đó dựng một `sensor_msgs/Image` bằng `rclpy` (`rgb8`, `step = width * 3`, giờ mô phỏng làm dấu thời gian). Trong demo, ta đưa vào **hàm giả** chỉ ghi lại thứ sẽ được gửi, nên không cần ROS.
+Scene server giao **chính `RobotAPI` của nó** cho `MujocoSimBackend` của robot_body, rồi cầu nối `SimRosBridge` cứ tới nhịp thì hỏi backend một khung hình: ảnh màu nén JPEG, ảnh sâu là PNG 16 bit tính bằng mm, rồi gửi `CompressedImage`. **Chỉ gửi khi có người đăng ký** (không ai đọc thì không vẽ, không nén). Trong demo ta thay ROS bằng một **bộ nhận giả chỉ ghi lại** (`FakeTransport`) và giả vờ mỗi topic có một người đọc, rồi bấm mỗi bộ đếm giờ một lần.
 
-<sub>*A background thread (`CameraPublisher`) goes through every camera each `1 / rate` seconds: it takes the frame, then **calls a `publish` function**. For real that function builds a `sensor_msgs/Image` with `rclpy` (`rgb8`, `step = width * 3`, the simulated time as stamp). In the demo we pass a **fake function** that only records what would be sent, so no ROS is needed.*</sub>
+<sub>*The scene server hands **its own `RobotAPI`** to robot_body's `MujocoSimBackend`, and the `SimRosBridge` asks the backend for a frame at every tick: a colour picture compressed to JPEG, a depth picture as a 16-bit PNG in millimetres, then sends a `CompressedImage`. **It sends only while somebody subscribes** (nobody reading means nothing is drawn or compressed). In the demo we replace ROS by a **fake receiver that only records** (`FakeTransport`) and pretend each topic has one reader, then fire every timer once.*</sub>
 
-Dự đoán: bốn topic, mỗi cái 921 600 byte, cùng một dấu thời gian. Kết quả: đúng.
+Dự đoán: bảy luồng đúng như profile, ảnh màu vài chục KB (không còn 921 600 byte), ảnh sâu lớn hơn vì là PNG 16 bit. Kết quả: đúng.
 
-<sub>*Prediction: four topics, 921,600 bytes each, one shared stamp. Result: right.*</sub>
+<sub>*Prediction: seven streams as the profile says, colour pictures some tens of KB (no longer 921,600 bytes), depth larger because it is a 16-bit PNG. Result: right.*</sub>
 
 ```
-would publish  : /aiworker/overview/image_raw     640x480 921600 bytes stamp 0.500
-would publish  : /aiworker/head_cam/image_raw     640x480 921600 bytes stamp 0.500
-would publish  : /aiworker/wrist_l_cam/image_raw  640x480 921600 bytes stamp 0.500
-would publish  : /aiworker/wrist_r_cam/image_raw  640x480 921600 bytes stamp 0.500
+would publish  : /joint_states                                                sensor_msgs/msg/JointState           100 Hz     19 joints
+would publish  : /zed/zed_node/rgb/image_rect_color/compressed                sensor_msgs/msg/CompressedImage       10 Hz  21198 bytes
+would publish  : /camera_left/camera_left/color/image_rect_raw/compressed     sensor_msgs/msg/CompressedImage       10 Hz  13396 bytes
+would publish  : /camera_right/camera_right/color/image_rect_raw/compressed   sensor_msgs/msg/CompressedImage       10 Hz  12204 bytes
+would publish  : /sim_overview/color/image_rect_raw/compressed                sensor_msgs/msg/CompressedImage       10 Hz  31727 bytes
+would publish  : /camera_left/camera_left/depth/image_rect_raw/compressed     sensor_msgs/msg/CompressedImage       10 Hz  67868 bytes
+would publish  : /camera_right/camera_right/depth/image_rect_raw/compressed   sensor_msgs/msg/CompressedImage       10 Hz  70096 bytes
+would publish  : /estop/state                                                 std_msgs/msg/String                    0 Hz     19 characters
+format of a colour picture: jpeg
 ```
 
-Một camera hỏng không làm dừng các camera còn lại: lỗi được ghi **một lần** cho camera đó rồi bỏ qua. Demo thử camera mất kết nối (công tắc thử nghiệm của driver) và thấy `ConnectionLost: camera head_cam: no frames`; camera không có tên thì ném `KeyError 'no_such_cam'`.
+Một camera hỏng không làm dừng các camera còn lại. Demo thử camera mất kết nối (công tắc thử nghiệm của driver) và thấy `ConnectionLost: camera head_cam: no frames`; camera không có tên thì ném `KeyError 'no_such_cam'`.
 
-<sub>*One broken camera does not stop the others: the error is logged **once** for that camera and then skipped. The demo tries a lost camera (the test switch of the driver) and sees `ConnectionLost: camera head_cam: no frames`; a camera with an unknown name raises `KeyError 'no_such_cam'`.*</sub>
+<sub>*One broken camera does not stop the others. The demo tries a lost camera (the test switch of the driver) and sees `ConnectionLost: camera head_cam: no frames`; a camera with an unknown name raises `KeyError 'no_such_cam'`.*</sub>
 
-Ta **không** chạy phần `rclpy` thật (không có ROS, và không đụng tới cổng nào). Phần dựng `sensor_msgs/Image` chỉ được kiểm bằng `rclpy` giả trong `tests/test_camera_topics.py`: chạy `tests.test_camera_topics` và `tests.test_rgbd_math`, 26 test, đều qua (một lần chạy, Python có MuJoCo).
+Phần `rclpy` thật **không** chạy trong demo này. Nó được chạy trong container `aiworker_humble` và `aiworker_jazzy` (`ros2 topic list`, `hz`, `echo`), số liệu ở `docs/real_robot.md`, mục "The BG2 sim publishes ROS".
 
-<sub>*We did **not** run the real `rclpy` part (no ROS, and no port was touched). Building the `sensor_msgs/Image` is only checked with a fake `rclpy` in `tests/test_camera_topics.py`: we ran `tests.test_camera_topics` and `tests.test_rgbd_math`, 26 tests, all passed (one run, a Python with MuJoCo).*</sub>
+<sub>*The real `rclpy` part is **not** run in this demo. It was run in the containers `aiworker_humble` and `aiworker_jazzy` (`ros2 topic list`, `hz`, `echo`); the numbers are in `docs/real_robot.md`, section "The BG2 sim publishes ROS".*</sub>
 
-🔗 **Mã nguồn / Code:** [`publish_once`](../../sim/scripts/camera_publisher.py#L38-L50) · [`RosImagePublisher.publish`](../../sim/scripts/camera_publisher.py#L88-L98) · [`start_ros_cameras`](../../sim/scripts/camera_publisher.py#L101-L117) · [chỗ scene server gọi / where the scene server calls it](../../sim/scripts/scene_server.py#L124-L127) · [`test_camera_topics.py`](../../tests/test_camera_topics.py#L79-L104)
+🔗 **Mã nguồn / Code:** [`make_backend`, `start_scene_ros`](../../aiworker_robot/sim_ros.py) · [chỗ scene server gọi / where the scene server calls it](../../sim/scripts/scene_server.py) · [`tools/mujoco_cameras_demo.py`](tools/mujoco_cameras_demo.py)
 
 ## Nhìn lại / Looking back
 
 1. Khung hình là **dãy byte phẳng** `rgb8` của một camera ở **một** thời điểm: 640 * 480 * 3 = 921 600 byte.<br><sub>*A frame is a **flat run of `rgb8` bytes** of one camera at **one** instant: 640 * 480 * 3 = 921,600 bytes.*</sub>
 2. Driver **sao chép** trạng thái dưới khoá rồi vẽ ngoài khoá, trong một luồng riêng, nên chụp ảnh không làm khựng vật lý.<br><sub>*The driver **copies** the state under the lock and draws outside it, in one thread, so taking a picture does not stall the physics.*</sub>
 3. Màu thì dùng `frame`; màu + độ sâu + mô hình camera thì dùng `rgbd`. Độ sâu 0 là "không thấy gì".<br><sub>*Use `frame` for colour; use `rgbd` for colour + depth + camera model. A depth of 0 means "nothing seen".*</sub>
-4. Tên topic, `frame_id` và nhịp là **dữ liệu** `assumed` trong một file yaml, không phải code.<br><sub>*Topic names, `frame_id` and rate are **`assumed` data** in a yaml file, not code.*</sub>
+4. Tên topic và nhịp là **dữ liệu** `assumed` trong profile của robot, không phải code.<br><sub>*Topic names and rate are **`assumed` data** in the robot's profile, not code.*</sub>
 5. Bạn có thể chạy cả driver và đường tới topic **trong một tiến trình**, không cổng, không ROS.<br><sub>*You can run the driver and the road to the topic **in one process**, with no port and no ROS.*</sub>
 
 **Tự hỏi lại / Ask yourself:**
 
 1. Camera đầu chụp 640 x 480 `rgb8`. Khung hình có bao nhiêu byte, và `depth` của `rgbd` có bao nhiêu?<br><sub>*The head camera takes 640 x 480 `rgb8`. How many bytes does the frame have, and how many does the `depth` of `rgbd` have?*</sub>
 2. Bạn gọi `frame('head_cam')` hai lần liền không bước vật lý, rồi so bằng `==`. Điều gì có thể xảy ra, và nên so thế nào?<br><sub>*You call `frame('head_cam')` twice with no physics step and compare with `==`. What may happen, and how should you compare?*</sub>
-3. Đặt `AIWORKER_CAMERA_HZ=0`. Chuyện gì xảy ra, và vì sao tốt hơn là tự đổi thành 10?<br><sub>*You set `AIWORKER_CAMERA_HZ=0`. What happens, and why is that better than silently using 10?*</sub>
+3. Chạy `make run SIM=mujoco ROS=0`. Sim in dòng gì, và API lấy ảnh bằng cách nào?<br><sub>*You run `make run SIM=mujoco ROS=0`. What line does the sim print, and how does the API get its pictures?*</sub>
 
 <details><summary>Đáp án / Answers</summary>
 
 1. 640 * 480 * 3 = 921 600 byte; `depth` là float32 nên 640 * 480 * 4 = 1 228 800 byte. Cả hai khớp với lần chạy.<br><sub>*640 * 480 * 3 = 921,600 bytes; `depth` is float32, so 640 * 480 * 4 = 1,228,800 bytes. Both match the run.*</sub>
 2. Có thể lệch vài giá trị (trong lần chạy: 2 giá trị lệch 1; lần thăm dò khác tới 10). Nên so có dung sai (ví dụ lệch tối đa vài đơn vị).<br><sub>*A few values may differ (in our run: 2 values off by 1; in another probe up to 10). Compare with a tolerance (for example a few units at most).*</sub>
-3. Nhịp không dương bị từ chối bằng `ValueError: AIWORKER_CAMERA_HZ must be > 0`. Lỗi hiện ra ngay lúc khởi động, chứ không để cấu hình sai chạy ngầm với giá trị khác ý người dùng.<br><sub>*A rate that is not positive is refused with `ValueError: AIWORKER_CAMERA_HZ must be > 0`. The mistake shows at start, instead of a wrong setting running quietly with a value the user did not choose.*</sub>
+3. Dòng `ROS: off (ROS=0)`; không có topic nào, và API chuyển sang kiểu `http` (hỏi từng khung qua POST `/camera/<tên>`), nên bảng điều khiển vẫn có ảnh.<br><sub>*The line `ROS: off (ROS=0)`; there are no topics, and the API switches to the `http` kind (one POST `/camera/<name>` per frame), so the dashboard still has pictures.*</sub>
 
 </details>
 
 ### Chỗ thực tế khác ý tưởng / Where reality does not match the idea
 
-1. **"Vẽ dưới cùng khoá với bước vật lý" chỉ đúng trên giấy.** Docstring của `CameraPublisher` nói khung hình được vẽ dưới khoá của vật lý, nhưng `scene_server.py` đưa vào **một `threading.Lock()` mới tinh** (không ai khác giữ). Trong thực tế an toàn là nhờ `driver.frame`, vốn tự sao chép `qpos` dưới khoá của driver; khoá đưa vào gần như không có tác dụng. (Đọc từ code; chưa chạy cảnh có tranh chấp.)<br><sub>***"Rendered under the same lock as the physics step" is true only on paper.** The docstring of `CameraPublisher` says frames are rendered under the physics lock, but `scene_server.py` passes **a brand-new `threading.Lock()`** (nobody else holds it). In practice safety comes from `driver.frame`, which copies `qpos` under the driver's own lock; the lock passed in does almost nothing. (Read from the code; a contended scene was not run.)*</sub>
-2. **Hai con số nhịp camera.** `configs/camera_topics.yaml` nói 10 Hz, còn `robot.yaml` có `physics: {camera_hz: 3}`. Ta chỉ tìm thấy `camera_topics.py` đọc 10 Hz cho đường ROS ở repo này; chưa lần ra ai đọc `camera_hz: 3` (trong `robot_body/service/core.py` có tham số `camera_hz` cho một đường khác). Người đọc có thể tưởng nhịp là 3.<br><sub>***Two camera rates.** `configs/camera_topics.yaml` says 10 Hz, and `robot.yaml` has `physics: {camera_hz: 3}`. We only found `camera_topics.py` reading 10 Hz for the ROS road of this repo; we did not trace who reads `camera_hz: 3` (`robot_body/service/core.py` has a `camera_hz` parameter for another road). A reader may think the rate is 3.*</sub>
+1. **Bộ gửi ảnh cũ đã bị thay (job AB, 2026-12-08).** Trước đây `CameraPublisher` vẽ ảnh bằng `driver.frame` với một khoá mới tinh; nay cầu nối `simros` của robot_body đọc ảnh qua `RobotAPI.camera_frame`, cùng đường với các route HTTP, và dùng **chính RobotAPI của scene server** (một chốt dừng khẩn). Chưa chạy cảnh có tranh chấp khoá.<br><sub>***The old image publisher was replaced (job AB, 2026-12-08).** `CameraPublisher` used to draw pictures with `driver.frame` under a brand-new lock; now robot_body's `simros` bridge reads pictures through `RobotAPI.camera_frame`, the same road as the HTTP routes, and uses the scene server's **own RobotAPI** (one e-stop latch). A scene with lock contention was not run.*</sub>
+2. **Hai con số nhịp camera.** Nhịp của ROS nay là `camera_hz: 10` trong `profile/ffw_bg2.yaml`, còn `robot.yaml` vẫn có `physics: {camera_hz: 3}` ở phần Isaac; hai chỗ nói hai việc khác nhau, người đọc có thể tưởng nhịp là 3. Ta chưa lần ra ai đọc `camera_hz: 3`.<br><sub>***Two camera rates.** The ROS rate is now `camera_hz: 10` in `profile/ffw_bg2.yaml`, while `robot.yaml` still has `physics: {camera_hz: 3}` in its Isaac part; the two say different things and a reader may think the rate is 3. We did not trace who reads `camera_hz: 3`.*</sub>
 3. **Hai khung hình cùng thời điểm không giống hệt từng byte** (bước 3); ta chưa tìm nguyên nhân. Ai viết test so `==` sẽ gặp test chập chờn.<br><sub>***Two frames of the same instant are not byte-identical** (step 3); we did not find the cause. A test that compares with `==` would be flaky.*</sub>
 4. **Ảnh đổi sau 0.5 s khi chẳng ai ra lệnh** (1 818 giá trị, lệch tới 194): ta chưa biết vật nào chuyển động. Có thể đó là vật rơi hoặc robot ổn định lại; chưa xác nhận.<br><sub>***The picture changes after 0.5 s although nobody commanded anything** (1,818 values, off by up to 194): we do not know which object moves. It may be an object falling or the robot settling; not confirmed.*</sub>
 5. **Hai đường sao chép khác nhau** (`frame` sao `qpos`, `rgbd` sao cả `MjData`) nên không bảo đảm hai đường cho cùng một ảnh. Ta chưa so màu của `frame` với `rgb` của `rgbd` ở cùng thời điểm.<br><sub>***Two different copy paths** (`frame` copies `qpos`, `rgbd` copies the whole `MjData`), so the two are not guaranteed to give the same picture. We did not compare the colour of `frame` with the `rgb` of `rgbd` at the same instant.*</sub>
@@ -247,9 +243,9 @@ Ta **không** chạy phần `rclpy` thật (không có ROS, và không đụng t
 | bộ vẽ RGB-D<br><sub>*the RGB-D renderer*</sub> | `RgbdRenderer`, `RgbdShot` | [`mujoco_rgbd.py:1-2`](../../aiworker_robot/mujoco_rgbd.py#L1-L2) |
 | camera gắn lên robot<br><sub>*cameras on the robot*</sub> | `ROBOT_CAMERAS` | [`scene_loader.py:18-22`](../../sim/scripts/scene_loader.py#L18-L22) |
 | kích thước camera<br><sub>*camera size*</sub> | `camera.cameras` | [`robot.yaml:156-170`](../../robot.yaml#L156-L170) |
-| tên topic, nhịp<br><sub>*topic name, rate*</sub> | `topic_for`, `rate_hz` | [`camera_topics.py:20-42`](../../aiworker_robot/camera_topics.py#L20-L42) |
-| dữ liệu topic<br><sub>*topic data*</sub> | `camera_topics` | [`camera_topics.yaml:1-23`](../../aiworker_robot/configs/camera_topics.yaml#L1-L23) |
-| vòng gửi ảnh<br><sub>*the publishing round*</sub> | `CameraPublisher.publish_once` | [`camera_publisher.py:38-50`](../../sim/scripts/camera_publisher.py#L38-L50) |
-| tin nhắn ROS<br><sub>*the ROS message*</sub> | `RosImagePublisher.publish` | [`camera_publisher.py:88-98`](../../sim/scripts/camera_publisher.py#L88-L98) |
-| nơi khởi động<br><sub>*where it starts*</sub> | `start_ros_cameras` | [`scene_server.py:124-127`](../../sim/scripts/scene_server.py#L124-L127) |
-| test topic<br><sub>*topic tests*</sub> | `test_camera_topics` | [`test_camera_topics.py:79-104`](../../tests/test_camera_topics.py#L79-L104) |
+| tên topic, nhịp<br><sub>*topic name, rate*</sub> | `cameras`, `contract` | [`profile/ffw_bg2.yaml`](../../profile/ffw_bg2.yaml) |
+| danh sách cho bảng điều khiển<br><sub>*the dashboard list*</sub> | location `bg2_sim` | [`site_connections.yaml`](../../aiworker_robot/configs/site_connections.yaml) |
+| bộ gửi ảnh (của robot_body)<br><sub>*the publisher (robot_body's)*</sub> | `SimRosBridge`, `MujocoSimBackend` | [`robot_body/simros/`](../../../robot_body/robot_body/simros/) |
+| chỗ ghép với robot này<br><sub>*where it joins this robot*</sub> | `make_backend`, `start_scene_ros` | [`sim_ros.py`](../../aiworker_robot/sim_ros.py) |
+| nơi khởi động<br><sub>*where it starts*</sub> | `main` của scene server | [`scene_server.py`](../../sim/scripts/scene_server.py) |
+| test topic<br><sub>*topic tests*</sub> | hợp đồng, cầu nối, khởi động | [`test_bg2_ros_contract.py`](../../tests/test_bg2_ros_contract.py) · [`test_bg2_ros_bridge.py`](../../tests/test_bg2_ros_bridge.py) · [`test_bg2_ros_start.py`](../../tests/test_bg2_ros_start.py) |

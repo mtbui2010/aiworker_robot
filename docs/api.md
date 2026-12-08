@@ -6,7 +6,7 @@ renders the cameras and answers `/scene`.
 
 ```
 dashboard --> API :8211 (python -m aiworker_robot.serve)  --skills (docs below)--> scene server :9011
-dashboard <-- /ws/camera  <-- API <-- ROS 2 topics /aiworker/<camera>/image_raw (10 Hz) <-- scene server :9011
+dashboard <-- /ws/camera  <-- API <-- ROS 2 topics of the real robot's names (compressed, 10 Hz) <-- scene server :9011
                                       (fallback without rclpy: API --POST /camera/<name> (connection type http)--> scene server)
 ```
 
@@ -23,26 +23,28 @@ In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy).
   | `arm_joints`, `arm_pose`, `movej`, `movel`, `movet`, `grip`, `lift`, `dlift`, `moveh`, `init_arm` (docs/motion_skills.md) | `MOTION=1` (docs/motion_sim.md) |
   | `pick`, `place`, `grasp_succeed` (docs/pick_place.md) | `MOTION=1` |
   | `robot_disarm`, `robot_stop`, `robot_safety`, and the operator-only `robot_arm` (docs/real_robot.md) | the real robot service only; the sim's scene server has no such routes |
-- 4 cameras (`GET /connects`): `head_cam`, `wrist_l_cam`, `wrist_r_cam`, `overview` (the robot seen from outside). They are
-  `ros_topic` connections with `is_camera: true` (the same shape as kcare's): robot_agent subscribes to
-  `/aiworker/<camera>/image_raw` (`sensor_msgs/msg/Image`, rgb8, 640x480) and the dashboard shows live streams (`/ws/camera/<id>`
-  sends frames without a capture request). The scene server publishes them at 10 Hz from its own render thread
-  (`sim/scripts/camera_publisher.py`); the names, encoding and rate are data in the `camera_topics` section of `aiworker_robot/configs/site_connections.yaml`
-  (every value has `source` and `ref`; all names are `assumed`: the real robot's topics are not in our documents).
-  `AIWORKER_CAMERA_HZ` changes the rate, `AIWORKER_ROS_CAMERAS=off` keeps the scene server HTTP only.
+- 7 connections (`GET /connects`, job AB): the four cameras `head_cam`, `wrist_l_cam`, `wrist_r_cam`, `overview` (the robot seen from outside), the two
+  wrist depth tiles `wrist_l_depth`, `wrist_r_depth` and `joint_states`. They are `ros_topic` connections (the same shape as the SG2 sim's) on the REAL-LIKE
+  topic names, not the old `/aiworker/<camera>/image_raw` (removed): `/zed/zed_node/rgb/image_rect_color/compressed`,
+  `/camera_left|right/camera_left|right/color/image_rect_raw/compressed`, `/camera_left|right/.../depth/image_rect_raw/compressed`, `/joint_states`, and the
+  sim-only `/sim_overview/color/image_rect_raw/compressed` (`sensor_msgs/msg/CompressedImage`, JPEG; depth a 16-bit PNG in millimetres). The BG2 has no
+  measured topic list, so these are the SG2's names (same ROBOTIS stack), every one `assumed` ("not measured on a BG2"); it has no base, so no `/odom`, `/scan`
+  or `/tf`. The scene server publishes them through robot_body's `simros` bridge on its own RobotAPI (`aiworker_robot/sim_ros.py`), only while
+  somebody subscribes; the names are declared once in `profile/ffw_bg2.yaml` (`cameras`, `contract`), the dashboard list in the `bg2_sim` location of
+  `aiworker_robot/configs/site_connections.yaml`, and `tests/test_bg2_ros_contract.py` keeps the two equal. It also takes the four controllers'
+  `/<controller>/joint_trajectory` (the joint targets, with `MOTION=1` only: a background scene refuses them) and sends `/estop/state`.
+  Details, switch and isolation: docs/real_robot.md "The BG2 sim publishes ROS".
 - Both sides need ROS: the scene server and the API run with `/opt/ros/<ROS_DISTRO>/setup.bash` sourced and the release's
   `ROS_DOMAIN_ID` (humble 51) and `RMW_IMPLEMENTATION` from `sim/docker/ros/<ROS_DISTRO>.env`; `run_scene.sh` does that for both
   (`ROS_SETUP` names another setup file; the caller's `ROS_DOMAIN_ID` wins). Without rclpy the scene server starts as before
-  (HTTP routes only, one log line `ROS camera topics: off ...`) and the API falls back to the old `http` cameras
+  (HTTP routes only, the line `ROS: off (rclpy missing)`) and the API falls back to the `http` cameras (the four scene cameras, polled)
   (`--camera-kind auto`, the default; `ros_topic` without rclpy is an error; `http` forces the old shape: one POST to
   `http://127.0.0.1:<SCENE_PORT>/camera/<name>` per capture, `rgb` base64 JPEG in the answer, needs the `http-camera` branch of
   robot_agent for `is_camera`).
-- Known limit: a frame is 921 KB; a RELIABLE subscriber (robot_agent's) gets all 10 Hz, a BEST_EFFORT one (`ros2 topic hz` in
-  Humble) gets only about 1-3 Hz of them (measured, see CHANGELOG). The camera node renders with one long-lived renderer
-  (`scene_loader.CachedRenderer`, about 1 ms a frame instead of 200 ms for a new renderer per frame); the HTTP routes still make
-  a renderer per request, exactly as before.
+- Frames: a colour frame is a JPEG (some tens of KB), no longer the 921 KB raw Image of the old topic, so a BEST_EFFORT reader (`ros2 topic hz`) now gets the
+  full rate too (numbers in docs/real_robot.md "The BG2 sim publishes ROS"). The HTTP routes still make a renderer per request, exactly as before.
 
-Connections you add or edit in the dashboard (AI cards, other AI servers) and `ai_cards.json` stay across API starts: only the four camera entries are written anew
+Connections you add or edit in the dashboard (AI cards, other AI servers) and `ai_cards.json` stay across API starts: only the seven entries above are written anew
 (`aiworker_robot/site.py`). A damaged `connections.json` stops the start and is left as it is.
 
 ## RGB-D: `GET /rgbd?camera=<name>` (scene server)
@@ -98,8 +100,9 @@ saved latch"). An API started over a latched scene server starts latched too (al
 | skill table, manifest, adapter | `aiworker_robot/configs/` (`manifest.yaml` follows `profile/ffw_bg2.yaml`; `tests/test_robot_pack.py` keeps them equal) |
 | the skills | `aiworker_robot/skills/` (table in `configs/skills_config.py`; the scene server address is `AIWORKER_SCENE_URL`, default `http://127.0.0.1:9011`; the launcher sets it from `--scene-port` when that flag is given) |
 | site folder (active location, camera connections) | `aiworker_robot/site.py` |
-| camera topic names, rate | `aiworker_robot/configs/site_connections.yaml` (section `camera_topics`), read by `aiworker_robot/camera_topics.py` |
-| ROS camera publisher (scene server side) | `sim/scripts/camera_publisher.py` |
+| topic names and rates the sim publishes | `profile/ffw_bg2.yaml` (`cameras`, `contract`); the dashboard side: location `bg2_sim` of `aiworker_robot/configs/site_connections.yaml` |
+| the ROS side of the scene server (robot_body's bridge on its API) | `aiworker_robot/sim_ros.py`, started by `sim/scripts/scene_server.py` |
+| look at the topics from outside | `sim/scripts/ros_probe.py` |
 | launcher | `python -m aiworker_robot.serve [--port 8211] [--scene-port 9011] [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]`; sets `ROBOT_AGENT_ROS` itself (on for ros_topic cameras, off for http) |
 | API environment in the container | `sim/requirements/robot.txt`, installed by robot_body's `mk/sh/deps.sh` (`make install`): `/venv/aiworker_venv` |
 

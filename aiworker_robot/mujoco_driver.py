@@ -49,6 +49,9 @@ class AiworkerMujocoDriver(MujocoDriver):
     def __init__(self, declaration, scene=None, motion=True, realtime=None, stall_s=STALL_S):
         self.can_move = motion
         self.ready_pose = dict(declaration.poses.get('ready', {}))
+        if not self.ready_pose:  # robot.yaml has no poses block: a robot_body that does not fill them from the profile would start at home
+            raise DriverError('the declaration has no `ready` pose: the poses come from profile/ffw_bg2.yaml through robot_body '
+                              '(branch ros-all / RB2); use a robot_body that fills poses from the profile')
         self._stall_s = stall_s
         self._seen = None  # (sim time, wall time it was first seen)
         self._depth_renderer = None  # made at the first RGB-D shot

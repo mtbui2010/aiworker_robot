@@ -1,9 +1,10 @@
 # AI Worker family: the ONE declaration of what the robot service offers (robot_body docs/contract.md).
 # Tolerances, timeouts, tools, grippers and cameras are declared here; backends say only where it runs.
 # The JOINTS (limits, home, speeds) are NOT repeated here: `capabilities.joints.profile` reads them from the robot's own
-# profile file (robot_body fills `joints` from it, 19 joints, the two finger joints included); a variant names its own
-# profile. Only the named `poses` below still stand twice (here and in the profile): robot_body fills only the joints
-# from a profile, and the MuJoCo driver reads `declaration.poses`; tests/test_declaration.py keeps them equal.
+# profile file (robot_body fills `joints` AND the named `poses` from it, 19 joints, the two finger joints included); a variant
+# names its own profile and so gets its own poses. There is no `poses` block here: the poses are declared ONCE, in the profile
+# (the MuJoCo driver reads `declaration.poses`; tests/test_declaration.py checks they are the profile's). Needs a robot_body that
+# fills poses from the profile (robot_body branch ros-all / RB2); an older one loads no pose and the driver refuses to start.
 # variants/<name>.yaml extends this file; ROBOT=<name> picks one. ffw_bg2 is the only supported build.
 robot: aiworker
 default_variant: ffw_bg2
@@ -72,33 +73,6 @@ capabilities:
 safety:
   max_state_age_s: {value: 0.5, source: assumed, ref: "a state older than this is lost"}
   stop_timeout_s: {value: 2.0, source: assumed, ref: "how long a stopped robot may take to stand still"}
-
-poses:  # the profile's poses (profile/ffw_bg2.yaml); the pose lists are not copied into the variants
-  ready:  # hands clear of every scene (tests/test_start_clearance.py)
-    lift_joint: {value: -0.1, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
-    head_joint1: {value: 0.45, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
-    arm_l_joint1: {value: 0.0, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
-    arm_l_joint2: {value: 0.15, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
-    arm_l_joint4: {value: -1.3, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
-    arm_r_joint1: {value: 0.0, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
-    arm_r_joint2: {value: -0.15, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
-    arm_r_joint4: {value: -1.3, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
-  pick_ready:
-    head_joint1: {value: 0.45, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_l_joint1: {value: -0.749, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_l_joint2: {value: 0.925, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_l_joint3: {value: 0.13, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_l_joint4: {value: -2.239, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_l_joint5: {value: 2.345, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_l_joint6: {value: 1.122, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_l_joint7: {value: 1.505, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_r_joint1: {value: -0.749, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_r_joint2: {value: -0.925, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_r_joint3: {value: -0.13, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_r_joint4: {value: -2.239, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_r_joint5: {value: -2.345, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_r_joint6: {value: 1.122, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
-    arm_r_joint7: {value: -1.505, source: assumed, ref: "profile/ffw_bg2.yaml poses.pick_ready"}
 
 backends:  # environment only; SCENE=<name> picks another file of sim/scenes
   mujoco:

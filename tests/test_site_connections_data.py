@@ -9,7 +9,8 @@ from pathlib import Path
 
 import yaml
 
-from aiworker_robot import camera_topics, real_topics, site, site_connections
+from aiworker_robot import profile as facts
+from aiworker_robot import real_topics, site, site_connections
 from aiworker_robot.configs import tasks
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,7 +52,8 @@ class DataFileTest(unittest.TestCase):
     def test_the_overview_camera_is_only_in_the_sim_only_section(self):
         self.assertEqual(list(self.raw['sim_only']), ['overview', 'map'])  # job SL1 added the SLAM map after the overview camera
         self.assertNotIn('overview', self.raw['connections'])
-        self.assertEqual(self.raw['sim_only']['overview']['value']['topic'], camera_topics.topic_for('overview'))
+        overview = next(cam for cam in facts.load_body('ffw_bg2').cameras if cam.name == 'overview')  # job AB: was camera_topics.topic_for
+        self.assertEqual(self.raw['sim_only']['overview']['value']['topic'], overview.topic.value + '/compressed')
 
     def test_every_decoder_named_is_importable(self):
         for name, spec in site_connections.entries_for('sim').items():
@@ -74,8 +76,7 @@ class DataFileTest(unittest.TestCase):
 
 
 class ThinViewsTest(unittest.TestCase):
-    def test_both_modules_read_the_one_data_file(self):
-        self.assertEqual(camera_topics.DATA_FILE, site_connections.DATA_FILE)
+    def test_the_thin_view_reads_the_one_data_file(self):  # job AB: camera_topics.py is gone, real_topics.py is the one view left
         self.assertEqual(real_topics.DATA_FILE, site_connections.DATA_FILE)
         self.assertFalse((ROOT / 'aiworker_robot' / 'configs' / 'real_topics.yaml').exists())
         self.assertFalse((ROOT / 'aiworker_robot' / 'configs' / 'camera_topics.yaml').exists())
@@ -87,10 +88,6 @@ class ThinViewsTest(unittest.TestCase):
         self.assertEqual(list(data['state']), ['joint_states', 'odom', 'scan'])
         self.assertEqual(set(data['cameras']['head_cam']), {'topic', 'interface'})
         self.assertEqual(set(data['state']['odom']), {'topic', 'interface', 'decode'})
-
-    def test_camera_topics_keeps_the_bg2_names(self):
-        self.assertEqual(camera_topics.topic_for('head_cam'), '/aiworker/head_cam/image_raw')
-        self.assertEqual(camera_topics.rate_hz({}), 10.0)
 
 
 class SiteChoiceTest(unittest.TestCase):
@@ -179,7 +176,7 @@ class UserConnectionTest(unittest.TestCase):
         self.assertEqual(names, ['head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview', 'visionserve'])  # no joint_states left over
 
 
-class Bg2SiteUnchangedTest(unittest.TestCase):
+class Bg2SiteIsTheGoldenOneTest(unittest.TestCase):  # job AB: was Bg2SiteUnchangedTest; the golden's ros_topic part has the new topics
     def test_the_bg2_sim_site_is_the_golden_one(self):
         golden = json.loads(GOLDEN.read_text())
         for kind in ('ros_topic', 'http'):
@@ -190,6 +187,34 @@ class Bg2SiteUnchangedTest(unittest.TestCase):
                        'connections': site.read_connections(config_dir),
                        'skill_configs_override': json.loads(override.read_text())}
             self.assertEqual(now, golden[kind], kind)
+
+
+class Bg2SiteMigrationTest(unittest.TestCase):
+    """A run folder written before job AB holds the old Image connections under the same names: the next start replaces them."""
+    OLD = [{'type': 'ros_topic', 'name': name, 'config': {'conn_name': '/aiworker/%s/image_raw' % name, 'agent_name': name}}
+           for name in ('head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview')]
+    MINE = UserConnectionTest.MINE
+
+    def test_the_old_topics_are_replaced_and_the_users_connection_stays(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'configs' / 'locations' / site.SITE / 'connections.json'
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(self.OLD + [self.MINE]))
+            site.write_site(tmp, env=BG2_SIM)
+            found = json.loads(path.read_text())
+        self.assertNotIn('image_raw', json.dumps(found).replace('image_rect_raw', ''))
+        self.assertEqual([entry['name'] for entry in found][-1], 'visionserve')
+        self.assertEqual(found[-1], self.MINE)
+        self.assertIn('joint_states', [entry['name'] for entry in found])
+
+    def test_switching_to_http_drops_the_state_and_depth_entries_but_keeps_the_users(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config_dir = site.write_site(tmp, env=BG2_SIM)
+            path = config_dir / 'locations' / site.SITE / 'connections.json'
+            path.write_text(json.dumps(json.loads(path.read_text()) + [self.MINE]))
+            site.write_site(tmp, kind='http', env=BG2_SIM)
+            names = [entry['name'] for entry in json.loads(path.read_text())]
+        self.assertEqual(names, ['head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview', 'visionserve'])
 
 
 class ApiGetsTheRobotTest(unittest.TestCase):

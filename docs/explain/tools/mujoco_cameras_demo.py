@@ -18,7 +18,6 @@ import numpy  # noqa: E402
 
 from robot_body.unified.declaration import load_declaration  # noqa: E402
 
-from aiworker_robot import camera_topics  # noqa: E402
 from aiworker_robot.mujoco_driver import AiworkerMujocoDriver  # noqa: E402
 
 
@@ -76,22 +75,26 @@ def main():
               % (100 * seen.size / depth.size, seen.min(), seen.max(), depth[240, 320]))
         print('camera pose pos:', [round(v, 3) for v in shot.pose['pos']])
 
-        # ----- 4. what the ROS publisher would send, with a fake publish (no rclpy, no DDS) -----
-        import camera_publisher  # noqa: PLC0415  (sim/scripts; rclpy is imported only by RosImagePublisher)
-        sent = []
-        publisher = camera_publisher.CameraPublisher(
-            driver.frame, driver._lock, driver.camera_names(),
-            lambda topic, f, stamp: sent.append((topic, f.width, f.height, len(bytes(f)), stamp)),
-            sim_time=driver.now)
-        publisher.publish_once()  # one round, in this thread
-        for topic, width, height, size, stamp in sent:
-            print('would publish  : %-32s %dx%d %d bytes stamp %.3f' % (topic, width, height, size, stamp))
-        print('frame_id       :', camera_topics.frame_id_for('head_cam'), ' encoding:', camera_topics.encoding(),
-              ' rate:', camera_topics.rate_hz({}), 'Hz', ' with AIWORKER_CAMERA_HZ=2:', camera_topics.rate_hz({'AIWORKER_CAMERA_HZ': '2'}))
-        try:
-            camera_topics.rate_hz({'AIWORKER_CAMERA_HZ': '-1'})
-        except ValueError as err:
-            print('bad rate       :', err)
+        # ----- 4. what the ROS bridge would send, on a transport that only records (no rclpy, no DDS) -----
+        from robot_body.simros import FakeTransport, SimRosBridge  # noqa: PLC0415
+        from robot_body.unified.api import RobotAPI  # noqa: PLC0415
+
+        from aiworker_robot import profile as facts  # noqa: PLC0415
+        from aiworker_robot import sim_ros  # noqa: PLC0415
+        body = facts.load_body('ffw_bg2')  # the topics, types and rates are the profile's, not code
+        transport = FakeTransport()
+        bridge = SimRosBridge(body, sim_ros.make_backend(RobotAPI(declaration, driver), body), transport)
+        bridge.start()
+        for topic in transport.publishers:  # a stream is sent only while somebody reads it: pretend one reader each
+            transport.readers[topic] = 1
+        for _period, tick in transport.timers:  # fire every timer once, in this thread
+            tick()
+        rates = {stream.topic: stream.hz for stream in bridge.streams}
+        for topic, message in transport.published:
+            size, unit = (len(message['data']), 'bytes') if 'format' in message else (len(message['position']), 'joints') if 'position' in message \
+                else (len(message['data']), 'characters')  # a picture, the joint states, or the estop JSON text
+            print('would publish  : %-60s %-34s %5.0f Hz %6d %s' % (topic, transport.publishers[topic][0], rates[topic], size, unit))
+        print('format of a colour picture:', next(m['format'] for _t, m in transport.published if 'format' in m))
 
         # ----- 5. an unknown camera and a lost camera -----
         try:
