@@ -6,6 +6,8 @@
 #   python3-scipy: kinematics helpers; colcon, a C++ compiler and make: building the sim's own messages
 #   python3-venv, pip: the venvs of `make install` (aiworker_venv, mujoco_venv, issac_venv); vcstool, git: fetching sources; curl, sudo: the shell the user works in
 #   libegl1, libgl1, libosmesa6, libglfw3: MuJoCo renders cameras headless (EGL/OSMesa); the python packages themselves are in mujoco_venv, not here
+# The SG2 sim's ROS bridge (docs/real_robot.md) needs no extra package: rclpy, sensor_msgs, nav_msgs, tf2_msgs, trajectory_msgs and std_msgs
+#   come with ros-base (checked 2026-12-08 in aiworker_jazzy: rclpy 7.1.13, sensor_msgs 5.3.8; in aiworker_humble: rclpy 3.3.22, sensor_msgs 4.9.2).
 # Not here on purpose: nav2_msgs (only the swerve variant FFW-SG2 navigates; add it with that variant).
 ros-@ROS_DISTRO@-control-msgs
 ros-@ROS_DISTRO@-controller-manager-msgs

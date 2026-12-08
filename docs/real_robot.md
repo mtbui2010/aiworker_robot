@@ -263,7 +263,7 @@ Connections the user adds in the dashboard stay across starts.
 The SG2 in the MuJoCo sim (`ROBOT=ffw_sg2` or `ffw_sg2_pi05`) runs as location **`sg2_sim`** with the very same connection list: the same six
 topics, message types and decoders (eight with the two wrist depth tiles). Only the location name and its backend note differ (the `locations` section of the data file), plus one
 entry in the clearly marked `sim_only` section: the `overview` camera (`/aiworker/overview/image_raw`), which the real robot does not have. The
-sim is to publish the real topic names (job C2; until then the entries of `sg2_sim` are red). Without ROS in the API process (`--camera-kind http`)
+sim publishes the real topic names (job C2, "The SG2 sim publishes ROS" below; with `ROS=0` or without rclpy the entries of `sg2_sim` are red). Without ROS in the API process (`--camera-kind http`)
 `sg2_sim` has the four cameras polled from the scene server and no state entries.
 
 | Start | Location | Connections |
@@ -296,7 +296,7 @@ Config layers as in robot_agent (`docs/common_config.md`): the COMMON part (conn
   `.../compressed` topics (not `compressedDepth`). `decode_imgmsg` would read that 16-bit PNG as a colour picture, so the two depth tiles use
   `aiworker_robot/depth_codecs.py` (`decode_depth_compressed`): it returns the millimetres as a 2-D uint16 array, which the dashboard
   (`robot_agent/api/camera.py`) colours itself and offers raw. It also reads a `compressedDepth` payload (12-byte header). No `camera_info`
-  entry: the dashboard does not need one. The sim publishes the same topic names (job C2); without ROS (`--camera-kind http`) the depth tiles
+  entry: the dashboard does not need one. The sim publishes the same topic names (job C2, below); without ROS (`--camera-kind http`) the depth tiles
   are not polled (depth comes through `/rgbd` there).
 
 ### `GET /rgbd` on the real robot: NOT done (501 `unsupported`)
@@ -335,8 +335,51 @@ subscribes reliably, see QoS below), and whether Zenoh carries the raw 640x480 d
 - The API process gets the robot's network settings from `run_real.sh` (`RMW_IMPLEMENTATION`, `ROS_DOMAIN_ID`, `ZENOH_CONFIG_OVERRIDE` are exported
   before both servers start; `make run` passes the first two with `docker exec -e`).
 
+## The SG2 sim publishes ROS like the robot (job C2, rule R14)
+
+Owner decision (2026-12-08): the SG2 in MuJoCo publishes the robot's ROS topics BY DEFAULT, so that the dashboard's `sg2_sim` connections (the
+list above) and any ROS tool see the same names as on `sg2_yujin`. The code is robot_body's generic `robot_body.simros` bridge (its
+`docs/simros.md`); this repo gives it the profile and a backend.
+
+| Piece | Where |
+|---|---|
+| What is published: topics, types, rates (`contract`) and the colour topics (`cameras`) of the robot, measured on 2026-12-08 | `profile/ffw_sg2.yaml` |
+| The backend: joints = the link's sample, trajectories -> `MujocoLink.send_trajectory` (sim time, never blocks the bridge), rgb/depth = the world's render (`depth` uint16 mm, 0 = no reading), e-stop = the service's latch | `aiworker_robot/real/sim_ros_backend.py` |
+| The start: `python -m aiworker_robot.real --link mujoco` calls `start_sim_ros` before it serves | `aiworker_robot/real/__main__.py` |
+| Contract = dashboard: a test keeps the profile's topics equal to `configs/site_connections.yaml` | `tests/test_sim_ros_contract.py` |
+
+- **Published** (only while a topic has a subscriber): `/joint_states` 100 Hz (19 joints, profile order), `/odom` 100 Hz and `/tf` odom->base_link,
+  `/scan` 30 Hz, the three colour cameras and the two wrist depth cameras as `CompressedImage` on `<topic>/compressed` at 10 Hz (colour JPEG, else PNG;
+  depth a 16-bit PNG in millimetres), `/estop/state` (`std_msgs/String`, retained, JSON `{"estopped": bool}`). **Taken:** `/<controller>/joint_trajectory`
+  of `arm_l_controller`, `arm_r_controller`, `head_controller`, `lift_controller` (`trajectory_msgs/JointTrajectory`). A trajectory with an unknown joint,
+  a NaN, a value outside the profile limits, or while the e-stop is latched is REJECTED (never clipped; `bridge.last_rejection`, in the service log).
+  A time of 0 is refused by the link (a trajectory time must be above 0). This is the controllers' topic, like on the robot: the service's Arm and per-command
+  step clip apply to the HTTP routes only.
+- **`/odom` and `/scan` exist as topics but carry nothing yet**: the sim has no base link until job BA1 lands. Plugging it in is two functions in
+  `sim_ros_backend.py`, `base_odom(link)` and `base_scan(link)`: they read BA1's `BaseLink` (`has_base()`, `base_pose()`, `scan()`) when the link has it and return `None`
+  otherwise. They were written against BA1's working tree, not its merge: check the field names then.
+- **Switch:** `ROS=0` (environment, or `make run SIM=mujoco ROBOT=ffw_sg2 ROS=0`) or `--ros 0` turns it off (`--ros 1` forces the default). Without `rclpy` the
+  HTTP service runs as before. The start prints one line, `ROS: on domain N` or `ROS: off (reason)` (`ROS=0`, `rclpy missing`, `not isolated: ...`,
+  a profile error), writes it to `--ros-status-file`, and `make run` puts it in the RUNNING line (`ros_cmd`, the status file in the container's `sim/out`).
+- **Isolation from the robot (mandatory):** the sim's domain is `40 + ports.slot` of the profile (slot 1: **41**), `ROS_LOCALHOST_ONLY=1`,
+  `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`, every `ZENOH_*` / `RMW_ZENOH*` variable removed and a Zenoh `RMW_IMPLEMENTATION` replaced by the default. It is applied to
+  the process BEFORE rclpy starts and `assert_isolated` refuses domain 30 or any Zenoh setting (then `ROS: off (not isolated: ...)`). `run_scene.sh` gives the same
+  environment to the API, so its ROS connections meet the sim's topics and nobody else's.
+- **Run:** on this host `make sim-sg2 PY=<python with mujoco>` (no ROS on the host: `ROS: off (rclpy missing)`; HTTP as before). In the container
+  `make run SIM=mujoco ROBOT=ffw_sg2 ROS_DISTRO=jazzy` (ports: API 8211, scene 9012 jazzy / 9011 humble, as every sim run; `make run` stops whatever listens on them):
+  `run_scene.sh` starts, instead of the BG2's `scene_server.py`, the ONE motion service on the mujoco link (scene `sg2/<SCENE>`, its e-stop latch in
+  `sim/out/sg2_sim_latch`, apart from the real service's) and the API as `ROBOT=ffw_sg2` (location `sg2_sim`). The BG2 start is unchanged.
+- **Check by hand in the container** (the domain is 41, not the container's 52):
+  `docker exec -e ROS_DOMAIN_ID=41 -e ROS_LOCALHOST_ONLY=1 aiworker_jazzy bash -c 'source /opt/ros/jazzy/setup.bash; ros2 topic list -t; ros2 topic hz /joint_states'`.
+- **Known limit:** the bridge's executor is one thread, so every camera tick (render + encode, about 7 ms on the host GPU) delays the 100 Hz timers:
+  measured in the container `/joint_states` 100 Hz with no image subscriber, 90 Hz with two, 74 Hz while the API subscribes to all five image topics. The fix is in
+  robot_body (a multi-threaded executor with the images in their own callback group), not here. The `overview` entry of `sg2_sim` stays red (nobody publishes
+  `/aiworker/overview/image_raw` in the SG2 path); the agent's own `aiworker_robot` node publishes `/estop/state` too.
+
 ## What is NOT verified
 
+- The sim's ROS side was run in the container `aiworker_jazzy` only (rclpy 7.1.13, fastrtps, localhost): not in `aiworker_humble`, not with a ROS tool
+  outside the container, not against the real robot's network (that must never happen: see the isolation above). `/odom`, `/scan` and `/tf` carry no data until BA1.
 - Anything on the robot. No test, and nothing in this package, has ever sent a command to a real robot, and no `make run` of the real
   robot was run: the run tests are dry runs with `DOCKER=echo` and read the scripts as text; the service tests use a `FakeLink`.
   Treat the first run on the robot as an untested bring-up (read-only first).

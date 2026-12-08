@@ -6,6 +6,9 @@ for trying the skills and the dashboard with no robot at all. `--link mujoco` ru
 (sim/scenes/sg2/workbench_pick_place.xml, or --scene): the arm, step clip, limits and stop are the robot's, and the scene
 routes (/scene, /rgbd, /camera/<name>.png) answer from the simulated world. It needs the sim python (mujoco) and the robot
 model (sim/scripts/fetch_models.sh); nothing is reached outside the process.
+
+On `--link mujoco` the sim also publishes the robot's ROS topics by default (job C2, sim_ros_backend.py): `--ros 0` or ROS=0 turns it off,
+without rclpy it says `ROS: off (rclpy missing)` and the HTTP service runs as before; the line is printed and, with --ros-status-file, written.
 """
 import argparse
 import importlib
@@ -46,6 +49,11 @@ def parse_args(argv=None):
     parser.add_argument('--odom-noise', type=float, default=0.0,
                         help='--link mujoco: relative gaussian error of every odometry step of the base (0 = exact, the default; '
                              'a SLAM try uses a few percent)')
+    parser.add_argument('--ros', choices=('0', '1'), default=None,
+                        help='--link mujoco: 0 = no ROS topics (HTTP only), 1 = publish them like the robot; '
+                             'default: the ROS variable, on when it is not 0 (and rclpy is there: else ROS: off (rclpy missing))')
+    parser.add_argument('--ros-status-file', default=None,
+                        help='--link mujoco: write the line `ROS: on domain N` / `ROS: off (reason)` here (make run reads it)')
     parser.add_argument('--step-limit-rad', type=float, default=DEFAULTS.step_rad, help='largest joint step per command')
     parser.add_argument('--step-limit-m', type=float, default=DEFAULTS.step_m, help='largest lift step per command')
     parser.add_argument('--max-speed-rad-s', type=float, default=DEFAULTS.max_speed_rad_s, help='joint speed limit')
@@ -96,6 +104,16 @@ def _scene_world(link, args, profile):
     return None if world is None else SceneWorld(world, world.name, profile.name)
 
 
+def start_ros(args, api):
+    """(status, bridge) of the sim's ROS side: only `--link mujoco` publishes (the robot's own link is ROS already)."""
+    if args.link != 'mujoco':
+        return None, None
+    if args.ros is not None:  # the flag wins over the ROS variable: robot_body's status reads the variable
+        os.environ['ROS'] = args.ros
+    from .sim_ros_backend import estop_of, start_sim_ros  # noqa: PLC0415  (numpy and robot_body.simros: a sim start only)
+    return start_sim_ros(api.link, estop_of(api), args.profile, args.profile_dir, status_file=args.ros_status_file)
+
+
 def _factory(spec):
     """The callable named by 'module:factory'."""
     module, _, name = spec.partition(':')
@@ -121,11 +139,15 @@ def main(argv=None):
         print('WARNING: --link fake: a robot in memory, NO robot is connected', flush=True)
     print('real robot service (%s link, profile %s) on http://%s:%d, DISARMED: arm it with robot_arm / POST /arm'
           % (args.link, args.profile, args.host, service.port), flush=True)
+    _status, bridge = start_ros(args, api)  # prints `ROS: on domain N` or `ROS: off (reason)`; never raises
     try:
         service.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        if bridge is not None:
+            from .sim_ros_backend import stop_sim_ros  # noqa: PLC0415
+            stop_sim_ros(bridge)
         service.close()
         api.close()  # cancels what runs and closes the link
     return 0

@@ -91,6 +91,26 @@ setup_ros_env() {
 }
 setup_ros_env
 
+# ROBOT=ffw_sg2: the "scene server" is the ONE motion service on the SG2 in MuJoCo (python -m aiworker_robot.real --link mujoco, DISARMED,
+# loopback) and it publishes ROS like the real robot (rule R14; ROS=0 turns that off). Its ROS side runs in the sim's OWN domain
+# (40 + the profile's port slot), loopback only, with no Zenoh: both servers get that environment, so that the API's ROS connections
+# meet the sim's topics. The BG2 (any other ROBOT) keeps scene_server.py unchanged.
+SG2=0; [ "$ROBOT" = ffw_sg2 ] && [ "$BACKEND" != issac ] && SG2=1
+SG2_SCENE=$SCENE; [ "$SG2" = 1 ] && case "$SCENE" in */*) ;; *) SG2_SCENE=sg2/$SCENE ;; esac   # the SG2 scenes are in sim/scenes/sg2/
+ROS_STATUS_FILE=$OUT/ros_status_$SCENE_PORT.txt          # the RUNNING line's `ROS: on domain N` / `ROS: off (reason)` (make run reads it)
+setup_sg2_ros_env() {
+    local domain var
+    domain=$(PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR${PYTHONPATH:+:$PYTHONPATH}" "$PY" -m aiworker_robot.real.sim_ros_backend domain 2>/dev/null) || domain=
+    for var in $(compgen -e | grep -E '^(ZENOH_|RMW_ZENOH)'); do unset "$var"; done   # no Zenoh setting reaches the sim
+    case "${RMW_IMPLEMENTATION:-}" in *zenoh*) export RMW_IMPLEMENTATION=$(release_value RMW_IMPLEMENTATION) ;; esac
+    if [ -n "$domain" ]; then
+        export ROS_DOMAIN_ID=$domain ROS_LOCALHOST_ONLY=1 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+    else
+        echo "note: the SG2 sim's ROS domain is unknown (robot_body without simros?): the service says ROS: off" >&2
+    fi
+}
+[ "$SG2" = 1 ] && setup_sg2_ros_env
+
 is_running() { alive "$PIDFILE"; }
 api_running() { alive "$API_PIDFILE"; }
 
@@ -103,6 +123,12 @@ start_scene() {
         server=(env -u PYTHONPATH -u LD_LIBRARY_PATH BACKEND="$BACKEND" SCENE="$SCENE" ROBOT="$ROBOT" PORT="$SCENE_PORT"
                 API_HOST="$SCENE_HOST" MOTION="$MOTION" ISSAC_OUT="$OUT/issac_$SCENE_PORT" SCENE_MANIFEST_DIR="$OUT/manifest"
                 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR" "$PY" -u "$SIM/scripts/scene_server.py")
+    elif [ "$SG2" = 1 ]; then
+        # the e-stop latch of the sim has its own folder: the real service (another process of this container) keeps its own latch in $OUT
+        server=(env MUJOCO_GL="${MUJOCO_GL:-egl}" PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}"
+                PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 "$PY" -m aiworker_robot.real --link mujoco --profile ffw_sg2
+                --host 127.0.0.1 --port "$SCENE_PORT" --scene "$SG2_SCENE" --latch-dir "$OUT/sg2_sim_latch"
+                --ros-status-file "$ROS_STATUS_FILE")
     else
         server=(env MUJOCO_GL="${MUJOCO_GL:-egl}" SCENE="$SCENE" ROBOT="$ROBOT" PORT="$SCENE_PORT" API_HOST="$SCENE_HOST"
                 MOTION="$MOTION" PYTHONPATH="$AIWORKER_REPO${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1
@@ -127,7 +153,7 @@ start_api() {
 }
 
 start() {
-    [ -f "$SIM/scenes/$SCENE.xml" ] || { echo "no scene $SCENE in $SIM/scenes" >&2; return 1; }
+    [ -f "$SIM/scenes/$SG2_SCENE.xml" ] || { echo "no scene $SG2_SCENE in $SIM/scenes" >&2; return 1; }
     [ -f "$SIM/third_party/robotis_mujoco_menagerie/robotis_ffw/$ROBOT.xml" ] \
         || { echo "robot model missing: run 'make fetch-models' on the host (make run SIM=mujoco does it by itself unless FETCH_MODELS=0)" >&2; return 1; }
     if [ ! -x "$PY" ] && ! command -v "$PY" >/dev/null 2>&1; then   # refuse before anything starts

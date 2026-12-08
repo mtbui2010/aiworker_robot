@@ -501,6 +501,36 @@ poses:  # named poses beyond home; plain numbers inside the limits
     arm_r_joint5: 0.406
     arm_r_joint6: 1.014
     arm_r_joint7: 1.280
+# The cameras the robot publishes (colour topics read from the robot's topic list on 2026-12-08). robot_body's sim ROS bridge
+# (rule R14) publishes each as <topic>/compressed, the same names configs/site_connections.yaml has for the dashboard.
+cameras:
+- name: head_cam
+  topic:
+    value: /zed/zed_node/rgb/image_rect_color
+    source: sourced
+    ref: topic list read from the robot on 2026-12-08 (ZED head camera)
+  size_wh:
+    value: [640, 480]
+    source: assumed
+    ref: not measured on the robot; the sim renders 640x480 (aiworker_robot/real/mujoco_world.py CAMERA_SIZE)
+- name: wrist_l_cam
+  topic:
+    value: /camera_left/camera_left/color/image_rect_raw
+    source: sourced
+    ref: topic list read from the robot on 2026-12-08 (left RealSense)
+  size_wh:
+    value: [640, 480]
+    source: assumed
+    ref: not measured on the robot; the sim renders 640x480 (aiworker_robot/real/mujoco_world.py CAMERA_SIZE)
+- name: wrist_r_cam
+  topic:
+    value: /camera_right/camera_right/color/image_rect_raw
+    source: sourced
+    ref: topic list read from the robot on 2026-12-08 (right RealSense)
+  size_wh:
+    value: [640, 480]
+    source: assumed
+    ref: not measured on the robot; the sim renders 640x480 (aiworker_robot/real/mujoco_world.py CAMERA_SIZE)
 contract:
   ros_profiles:
     value:
@@ -511,6 +541,42 @@ contract:
     value: /joint_states
     source: sourced
     ref: the follower's joint_state_broadcaster, 100 Hz (read from the robot, 2026-12-08)
+  joint_states_hz:
+    value: 100
+    source: sourced
+    ref: the follower's joint_state_broadcaster, 100 Hz (read from the robot, 2026-12-08)
+  # What the SIM publishes (robot_body simros, docs/simros.md): the same topic names as the robot, so that the dashboard's connection
+  # list (configs/site_connections.yaml) is one for the real and the sim site. tests/test_sim_ros_contract.py keeps them equal.
+  odom_topic:
+    value: /odom
+    source: sourced
+    ref: topic list read from the robot on 2026-12-08 (swerve base odometry)
+  odom_hz:
+    value: 100
+    source: assumed
+    ref: owner decision (2026-12-08) for the sim; the robot's own odometry rate was not measured
+  scan_topic:
+    value: /scan
+    source: sourced
+    ref: topic list read from the robot on 2026-12-08 (lidar)
+  scan_hz:
+    value: 30
+    source: assumed
+    ref: owner decision (2026-12-08) for the sim; the robot's own scan rate was not measured
+  camera_hz:
+    value: 10
+    source: assumed
+    ref: owner decision (2026-12-08) for the sim, rgb and depth alike (the robot's wrist depth runs about 18 Hz)
+  depth_topics:
+    value:
+      wrist_l_cam: /camera_left/camera_left/depth/image_rect_raw
+      wrist_r_cam: /camera_right/camera_right/depth/image_rect_raw
+    source: sourced
+    ref: topic list read from the robot on 2026-12-08 (wrist RealSense depth; the ZED head camera has no depth topic)
+  estop_topic:
+    value: /estop/state
+    source: sourced
+    ref: 'topic list read from the robot on 2026-12-08 (retained std_msgs/String, JSON text with an estopped flag)'
   command_dim:
     value: 19
     source: sourced
