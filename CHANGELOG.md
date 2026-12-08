@@ -1,5 +1,19 @@
 # Changelog
 
+## sg2-de1: wrist depth connections and /rgbd of the wrist cameras
+- `site_connections.yaml`: `wrist_l_depth` and `wrist_r_depth` (`/camera_left|right/camera_left|right/depth/image_rect_raw/compressed`,
+  `CompressedImage`, `camera: true` so they are dashboard tiles, `depth: true`; source `sourced`, ref the topic list read from the robot on
+  2026-12-08). The head ZED has no depth topic, so there is none for it. No camera_info entry (the dashboard does not need one). Real and
+  sim sites stay equal except the names and `overview`. Without ROS the sim does not poll the depth tiles (they are read through `/rgbd`).
+- `aiworker_robot/depth_codecs.py`: `decode_depth_compressed` reads the 16-bit PNG of the plain `compressed` transport (robot_agent's
+  `decode_imgmsg` would read it as colour) and returns the millimetres as a 2-D uint16 array, which the dashboard colours and offers raw.
+  `site.DECODE_DEPTH` names it; `real_topics.load()` lists the tiles under a new key `depth` (`cameras` and `state` unchanged).
+- `GET /rgbd` for `wrist_l_cam` and `wrist_r_cam` on the sim link is tested (metres, intrinsics, pose in `base_link`, an object at its true
+  distance, `look`, `find` with a fake detector within 2 cm); on the real link it stays 501, and docs/real_robot.md writes down how it would be
+  served from the raw depth topic and camera_info (NOT done).
+- Old tests edited: `tests/test_real_site.py` (3 -> 3 cameras + 2 depth tiles, 2 tests), `tests/test_site_connections_data.py::test_the_image_decoder_is_the_one_site_py_names`
+  (a depth tile has its own decoder). New: `tests/test_depth_codecs.py`, `tests/test_wrist_depth_connections.py`, `tests/test_rgbd_wrist.py`.
+
 ## sg2-c1: one data file for the connections of the real site and the SG2 sim site
 - `configs/site_connections.yaml` (read by `aiworker_robot/site_connections.py`) replaces `real_topics.yaml` and `camera_topics.yaml`: sections
   `locations` (real `sg2_yujin`, sim `sg2_sim`, each with a note), `connections` (the common list: 3 cameras as `CompressedImage` on the real topics,
