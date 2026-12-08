@@ -91,6 +91,13 @@ class Sg2Scene(unittest.TestCase):
                 self.assertEqual(geoms(self.model, ours), geoms(bg2, theirs))
         self.assertEqual(scene_loader.graspable_bodies(self.model), scene_loader.graspable_bodies(bg2))
 
+    def test_the_block_is_still_the_bg2s_0_6_kg_at_x_0_82(self):
+        """Job BLK: the mass was NOT lightened (0.2, 0.1, 0.08, 0.05 and 0.02 kg did not make the old grasp hold; the pad centre in
+        the profile did, docs/pick_place.md "The SG2") and the spawn was not moved (the new pad centre reaches it)."""
+        block = self.model.body('pick_block')
+        self.assertTrue(numpy.allclose(block.pos, [0.82, 0.30, 0.77]), block.pos)
+        self.assertAlmostEqual(float(block.subtreemass[0]), 0.6)
+
     def test_the_robot_starts_in_the_profile_ready_pose(self):
         for joint, value in ready_pose().items():
             self.assertAlmostEqual(float(self.data.qpos[self.model.joint(joint).qposadr[0]]), value, delta=1e-9, msg=joint)

@@ -26,7 +26,7 @@ CASES = (
     ('cube', 'cube', 'pick_cube', None),
     ('cylinder', 'cylinder', 'pick_cylinder', None),
     ('block (spawn place 0.82, 0.30)', 'block', 'pick_block', None),
-    ('block (put at 0.74, 0.30)', 'block', 'pick_block', (0.74, 0.30)),
+    ('block (put at 0.90, 0.30, past the reach)', 'block', 'pick_block', (0.90, 0.30)),
 )
 
 

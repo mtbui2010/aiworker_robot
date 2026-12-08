@@ -186,19 +186,24 @@ The SG2 sim runs the same skills through the one motion service (`python -m aiwo
 robot. What differs is data: `profile/ffw_sg2.yaml` `hardware_facts.grasp` (all `assumed`, "not measured on the robot") replaces the keys of
 `configs/grasp.json` that the SG2 states (`_grasp.facts()`; the BG2 keeps the file as it is):
 - **Tool frame.** `tool_down_deg` [0,0,0]: the URDF tool frame has +z pointing back up the arm, so the fingers point down when the frame is
-  not turned (the BG2's [180,0,0]); a pitch p tilts them forward. `grip_centre_in_tool_m` [0,0,0.02]: the item sits 2 cm along tool +z from
-  the tool point; `_grasp.tool_point` moves the tool point so that point meets the item at any tilt, `grip_rise` is how much higher the pad centre
+  not turned (the BG2's [180,0,0]); a pitch p tilts them forward. `grip_centre_in_tool_m` [0,0,0.0]: the item sits at the tool point (it was 2 cm
+  along tool +z until job BLK, below); `_grasp.tool_point` moves the tool point so that point meets the item at any tilt, `grip_rise` is how much higher the pad centre
   is than the tool point (pick checks the hang with it). The BG2 has `null` there and keeps its horizontal shift of `pad_offset_m`.
 - **Stance.** The left arm reaches the bench items only with the lift at its lowest (-0.5 m) and the fingers nearly horizontal, so the stance
   is the pose `grasp_ready` (found by inverse kinematics, 0.65 rad from every limit, `assumed`) with the arms first and the lift after, and
   the pitches are [75, 90] (0..60 are out of reach there). The right arm goes to the mirrored pose so it does not meet the bench.
-- **Reach.** The left pad centre reaches x 0.78 m at most. The cube (0.68, 0.22) and the cylinder (0.75, 0.08) are inside; the block at its spawn
-  (0.82, 0.30) is not: `pick` says "cannot reach" before anything moves (test). Put at (0.74, 0.30) it is reachable but see the next line.
-- **The 0.6 kg block is not lifted on the SG2 sim.** Tried at (0.74, 0.30): pad centre 10, 20 and 30 mm along tool +z at 75 degrees (left on the
-  bench each time; the 30 mm fingers closed on the 60 mm block at 74 mm, so on the knuckle edge), 20 mm at 60 and 90 degrees, 20 mm with the
-  fingers kept pushing after the stop, and a second close (finger angle 0.438 -> 0.492 rad). In every run the hand rose 14 to 15 cm and the
-  block stayed on the bench, pushed 4 to 5 cm toward the hand once. The cube (80 g) and the cylinder are lifted. This is the sim's finger
-  model (force limit 3.5 N m, pads tilted), not measured on the robot. `tests/test_sg2_pick_place.py` pins it as a known limit.
+- **Reach.** With the pad centre 20 mm behind the tool point (job B2) the left pad centre reached x 0.78 m at most, so the block at its spawn
+  (0.82, 0.30) was refused. With the pad centre at the tool point (job BLK) the block at 0.82 is picked and at 0.90 `pick` says "cannot reach"
+  before anything moves (test, `OUT_OF_REACH_BLOCK`). The scene file is unchanged: the SG2 scene still spawns the block at (0.82, 0.30).
+- **The 0.6 kg block is lifted on the SG2 sim (job BLK), and its mass is NOT changed.** Job B2 left it on the bench with the pad centre 20 mm
+  along tool +z. The owner's first idea was a lighter block, so the mass of the block was tried (put at (0.74, 0.30), within the old reach), pad centre 20 mm, pitch 75
+  (grasp depth 0.03 unless noted; one run each, the scene's mass and inertia scaled together at run time): 0.2 kg (not lifted; the block's
+  state went unstable, a "huge value in QVEL" warning came with that run or the next), 0.1 kg (not lifted, stayed on the bench), 0.08, 0.05 and 0.02 kg (each tipped over and lay on its side, 2.0 cm lower, 'empty after the
+  lift'), 0.05 kg with grasp depth 0.04, 0.05 and 0.06 and with pitch 90 (all tipped over). A mass of 0.6 kg is therefore not the cause: the
+  finger meshes at the grasp sit about 5 cm toward the robot of the block's middle and the pads touch only its near top edge (contacts at
+  x 0.713 m, 3 mm inside the near face), so the block is dragged and tips whatever it weighs. What works is the pad centre at the tool point
+  (`grip_centre_in_tool_m` [0, 0, 0.0]): the 0.6 kg block was lifted 14.0 cm and held 4 s (0.05 kg: 14.9 cm; 0.2 kg: 14.7 cm); 5 mm (0.6 kg) and
+  10 mm (0.05 kg, depth 0.05) tipped it over again. The same value lifted the cube 14.9 cm and the cylinder 14.5 cm. Sim numbers, `assumed`, never measured on the robot.
 - **Camera.** `find` tilts the head down itself and uses the head camera's RGB-D shot (`GET /rgbd`). The real robot has depth only at the wrist
   cameras, so on the robot the wrist camera is the way (`find` says which camera it used in its answer).
 

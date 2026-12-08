@@ -853,9 +853,9 @@ hardware_facts:  # robot_body schema field: a tree of facts, any depth; the skil
       source: assumed
       ref: the URDF end effector frame has +z pointing BACK up the arm (the fingers close along its y, open end toward -z), so the gripper points straight down when the frame is not turned (ready pose); pitch p tilts it forward as ry = -p
     grip_centre_in_tool_m:
-      value: [0.0, 0.0, 0.02]
+      value: [0.0, 0.0, 0.0]
       source: assumed
-      ref: where an item sits between the fingers, in the end effector frame, found in the sim model (the finger meshes span z 0.020..0.075 open and -0.008..0.047 closed, x +-0.013, centred on y). 0.02 puts the item in the fingertip zone; at 0.035 the cube was pinched by the finger knuckles at its top edge and slid out within 4 s. Not measured on the robot
+      ref: where an item sits between the fingers, in the end effector frame, found in the sim model (the finger meshes span z 0.020..0.075 open and -0.008..0.047 closed, x +-0.013, centred on y). 0.0 puts the item at the tool point, where the closing fingertips meet it; sim runs at pitch 75 lifted the cube 14.9 cm, the cylinder 14.5 cm and the 0.6 kg block 14.0 cm and held them 4 s. At 0.02 (the first value) the cube and cylinder held but the block did not, at any mass from 0.6 down to 0.02 kg (the pads met only its near top edge and tipped it); at 0.035 the cube was pinched by the finger knuckles at its top edge and slid out within 4 s. Not measured on the robot
     pitch_deg_candidates:
       value: [75, 90]
       source: assumed
@@ -883,7 +883,7 @@ hardware_facts:  # robot_body schema field: a tree of facts, any depth; the skil
         grasp_depth_m:
           value: 0.03
           source: assumed
-          ref: 10 cm block, so the pad centre 20 mm above its middle; the block at its spawn x = 0.82 m is out of reach of the left arm (about 0.78 m at most). Even put at x 0.74 the 0.6 kg block was NOT lifted in the sim (pad centre 0.01, 0.02, 0.03 m behind the tool point at 75 degrees, 0.02 at 60 and 90; once with the fingers kept pushing; see docs/sg2_buttons.md), so this depth is a trial value, not a working one
+          ref: 10 cm block, so the pad centre 20 mm above its middle; with the pad centre at the tool point (grip_centre_in_tool_m 0.0) the 0.6 kg block was lifted and held 4 s in the sim at pitch 75 (at 0.74 m 14.0 cm; the scene's spawn 0.82 m is inside the reach, 0.90 m is not); a lighter block did not help while the pad centre was 0.02, see docs/pick_place.md. Not measured on the robot
 
 # The model that tool_pose / movel / movet use (aiworker_robot/urdf_kinematics.py); robot_body's `tool` field.
 tool:

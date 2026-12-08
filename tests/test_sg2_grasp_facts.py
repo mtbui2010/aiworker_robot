@@ -43,7 +43,7 @@ class OwnFactsReplaceTheDefaults(unittest.TestCase):
     def test_the_sg2_states_its_own_tool_frame_pads_stance_and_pitches(self):
         data = facts_of('ffw_sg2')
         self.assertEqual(data['tool_down_deg'], [0, 0, 0])
-        self.assertEqual(data['grip_centre_in_tool_m'], [0.0, 0.0, 0.02])
+        self.assertEqual(data['grip_centre_in_tool_m'], [0.0, 0.0, 0.0])  # job BLK: was 0.02, which the 0.6 kg block could not be lifted with
         self.assertEqual(data['stance'], {'lift_joint': 'lift_joint', 'pose': 'grasp_ready', 'lift_travel_m': 0.0, 'lift_pick_m': -0.5})
         self.assertEqual(data['pitch_deg_candidates'], [75, 90])
 
