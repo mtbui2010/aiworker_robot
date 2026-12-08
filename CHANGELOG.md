@@ -13,7 +13,7 @@
   (`POST /map/snapshot`, the Map tab's "Update map").
 - Measured (one run, odometry +3 % / +4 %, noise 1 %): odometry 0.30 m and 14 degrees off at the end of the loop, saved map precision 1.000, coverage 0.998, error median 0.041 m, max 0.062 m. `docs/slam_navigation.md` "Done in the sim".
 - New tests: `test_slam_map.py`, `test_slam_drive.py`, `test_slam_files.py`, `test_slam_saved_map.py`, `test_odom_bias.py`.
-- OLD TESTS EDITED: `tests/test_site_connections_data.py` (3 tests that pinned the sim-only list to `['overview']`: now `['overview', 'map']`).
+- OLD TESTS EDITED: `tests/test_site_connections_data.py` (3 tests) and `tests/test_wrist_depth_connections.py` (1 test) that pinned the sim-only list to `overview`: now `overview, map`.
 
 ## sg2-c2: the SG2 sim publishes the robot's ROS topics (robot_body rule R14), isolated from the real robot
 - `profile/ffw_sg2.yaml`: a `cameras` section (head_cam, wrist_l_cam, wrist_r_cam: the colour topics read from the robot on 2026-12-08, size 640x480

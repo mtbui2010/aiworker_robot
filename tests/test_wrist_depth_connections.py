@@ -84,8 +84,9 @@ class SameListTest(unittest.TestCase):
                 self.assertEqual(config['decode_func'], site.DECODE_DEPTH, label + name)
 
     def test_the_sim_list_is_the_real_list_plus_the_overview_entry_by_entry(self):
-        self.assertEqual([entry['name'] for entry in self.sim], [entry['name'] for entry in self.real] + ['overview'])
-        self.assertEqual(self.sim[:-1], self.real)  # same topics, types and decoders, depth included
+        # the sim-only entries: the overview camera, and (job SL1) the SLAM map
+        self.assertEqual([entry['name'] for entry in self.sim], [entry['name'] for entry in self.real] + ['overview', 'map'])
+        self.assertEqual(self.sim[:-2], self.real)  # same topics, types and decoders, depth included
 
     def test_the_two_lists_hold_every_camera_state_and_depth_entry_and_nothing_else(self):
         names = [entry['name'] for entry in self.real]
