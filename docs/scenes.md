@@ -9,6 +9,14 @@ floor, sky and lights. No ROS is needed to load or render them.
 | `shelf_to_cart_box` | lift the tote from the upper shelf board to the cart | tote 0.6 kg, load 1.0 kg |
 | `bin_sorting` | red cylinders to the left bin, blue boxes to the right bin | 2 cylinders 0.15 kg, 2 boxes 0.2 kg |
 
+A fourth file, `sg2_workbench_pick_place`, is the same bench, mat and items for the SG2 (`tests/test_sg2_scene.py` keeps the two
+equal). Its robot is `ffw_sg2`: `scene_loader.py` welds the swerve base to the world (like the BG2's `base: fixed`: the free
+joint is dropped and the base stays at the height a free base rests at, 0.0033 m, measured), adds the same three cameras
+(mounts assumed as the BG2's, checked by a render, not measured on the robot) and the ready pose is the one of
+`profile/ffw_sg2.yaml` (all zero today). It is run by the real motion service on the MuJoCo link
+(`python -m aiworker_robot.real --link mujoco`, `make sim-sg2`): the arm, step clip, limits and stop are the robot's, and the
+service answers `/scene`, `/rgbd` and `/camera/<name>.png` from this scene (on the robot link they answer 501 `unsupported`).
+
 Every item is under the 3 kg per-hand rating. A body named `pick_*` is a graspable item (free joint);
 `scene_loader.graspable_bodies()` lists them.
 

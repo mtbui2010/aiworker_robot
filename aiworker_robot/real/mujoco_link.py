@@ -6,7 +6,7 @@ active trajectories say the joints must be (linear between the points, from the 
 the lift), as on the robot; the clock is the wall clock, so a stuck physics thread makes the state stale like a dead robot.
 
 How a goal ends, as the Link contract (link.py) says and FakeLink does:
-  succeeded  the last point's time has passed and the measured joints are within tolerance of it;
+  succeeded  the last point's time has passed and the measured joints are within tolerance of it and at rest;
   aborted    they are not within SETTLE_S of the last point (a joint pushes on something): the servos then hold where they are;
   canceled   cancel() or cancel_all() (also a newer goal on one of the same joints): the servos hold where the joints are;
   rejected   the controller does not own one of the joints, like a joint_trajectory_controller refusing the goal.
@@ -27,6 +27,7 @@ TICK_S = 0.01  # sim seconds per control tick: the state is published and the se
 SETTLE_S = 2.0  # after the last point's time the joints may take this long to arrive before the goal is aborted
 TOLERANCE_RAD = 0.01  # a revolute joint within this of the last point has arrived (the sim's tolerance, robot.yaml)
 TOLERANCE_M = 0.003  # the lift within this has arrived (robot.yaml)
+REST_SPEED = 0.01  # rad/s or m/s: a joint slower than this has stopped (a goal succeeds when it is near AND at rest)
 START_WAIT_S = 10.0  # open() waits this long for the physics thread's first state
 STOP_WAIT_S = 5.0  # close() waits this long for the physics thread to end
 
@@ -91,7 +92,7 @@ class MujocoLink(RosLink):
         self._fed = threading.Event()  # the first state has been published
 
     def _find_joints(self):
-        """{joint: (qpos address, actuator index)} of every joint of the profile; LinkError for one the model lacks."""
+        """{joint: (qpos address, actuator index, dof address)} of every profile joint; LinkError for one the model lacks."""
         model, found = self.world.model, {}
         for name in self.profile.joints:
             try:
@@ -101,12 +102,12 @@ class MujocoLink(RosLink):
             servos = [i for i in range(model.nu) if model.actuator_trnid[i, 0] == joint.id]
             if not servos:
                 raise LinkError('the scene has no actuator for the joint %s' % name)
-            found[name] = (int(joint.qposadr[0]), servos[0])
+            found[name] = (int(joint.qposadr[0]), servos[0], int(joint.dofadr[0]))
         return found
 
     def _measured(self):
         """{joint: position} of the profile's joints now; the caller holds the world's lock or is the constructor."""
-        return {name: float(self.world.data.qpos[address]) for name, (address, _) in self._indices.items()}
+        return {name: float(self.world.data.qpos[address]) for name, (address, _, _) in self._indices.items()}
 
     # ----- RosLink -----
     def open(self):
@@ -224,14 +225,20 @@ class MujocoLink(RosLink):
             return
         measured = self._measured()
         missed = self._missed(goal, measured)
-        if not missed:
+        late = elapsed > goal.duration_s + SETTLE_S  # the joints have had their time to settle
+        if not missed and (late or self._at_rest(goal)):
             goal.finish(SUCCEEDED)
-        elif elapsed > goal.duration_s + SETTLE_S:
+        elif missed and late:
             self._hold.update({name: measured[name] for name in goal.joints})  # hold, do not keep pushing on the obstacle
             goal.finish(ABORTED, 'stopped short of the target: %s' % missed)
         else:
             return  # still settling
         self._active.remove(goal)
+
+    def _at_rest(self, goal):
+        """True when none of the goal's joints is still moving (the servo has settled)."""
+        velocities = self.world.data.qvel
+        return all(abs(velocities[self._indices[name][2]]) <= REST_SPEED for name in goal.joints)
 
     def _missed(self, goal, measured):
         """The sentence of the first joint that is not within tolerance of the last point, else ''."""

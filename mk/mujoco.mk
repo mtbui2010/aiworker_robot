@@ -46,6 +46,14 @@ check-mujoco: declared-robot
 	$(call SIM_NEED_MODULE,$(PY),mujoco,check)
 	env PYTHONPATH=$(CURDIR):$(ROBOT_BODY_DIR) $(PY) tests/live_smoke.py --port $(CHECK_PORT)
 
+# the SG2 in MuJoCo on this host (no docker; PY=<a python with mujoco>): the ONE motion service of the real robot on the sim link,
+# DISARMED, loopback only, with the scene routes (/scene, /rgbd, /camera/<name>.png). Ctrl-C stops it. docs/commands.md
+SG2_PORT ?= 9013
+SG2_SCENE ?= sg2_workbench_pick_place
+.PHONY: sim-sg2
+sim-sg2: ## the SG2 in MuJoCo on this host: the real motion service on --link mujoco (PY=<python with mujoco>, SG2_PORT=9013)
+	env PYTHONPATH=$(CURDIR):$(ROBOT_BODY_DIR) $(PY) -m aiworker_robot.real --link mujoco --profile ffw_sg2 --host 127.0.0.1 --port $(SG2_PORT) --scene $(SG2_SCENE)
+
 build-mujoco: venv-mujoco ## the same as make install SIM=mujoco: container first, then mujoco_venv (and aiworker_venv when absent)
 
 # The robot model is a download (about 240 MB on disk, Apache-2.0, into the git-ignored sim/third_party); the script clones it only when it is missing.

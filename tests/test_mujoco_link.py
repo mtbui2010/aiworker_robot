@@ -188,6 +188,15 @@ class MujocoLinkOnly(unittest.TestCase):
         self.assertEqual(goal.wait(10).status, 'succeeded')
         self.assertAlmostEqual(link.sample().positions[MOVER], 0.0, delta=0.01)  # it went on to the last point
 
+    def test_a_goal_succeeds_only_once_the_joint_has_settled_at_the_target(self):
+        link = self.opened()
+        goal = link.send_trajectory('head_controller', ['head_joint1'], move('head_joint1', 0.1, 0.6))
+        self.assertEqual(goal.wait(10).status, 'succeeded')
+        arrived = link.sample().positions['head_joint1']
+        self.assertAlmostEqual(arrived, 0.1, delta=0.004)  # not merely inside the 0.01 tolerance on the way in
+        time.sleep(0.3)
+        self.assertAlmostEqual(link.sample().positions['head_joint1'], arrived, delta=0.002)
+
     def test_an_unknown_controller_or_a_bad_trajectory_is_a_link_error(self):
         link = self.opened()
         with self.assertRaises(LinkError):

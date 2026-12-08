@@ -1,5 +1,18 @@
 # Changelog
 
+## sg2-s1: the real motion service runs on the SG2 in MuJoCo (`--link mujoco`)
+- `aiworker_robot/real/mujoco_link.py` (`MujocoLink`, a `RosLink`) and `mujoco_world.py`: a physics thread steps the scene in real time and
+  follows each trajectory (linear between the points); goals end `succeeded` (last point reached, joints near and at rest), `aborted`
+  (not there SETTLE_S later: the servos then hold), `canceled` (cancel, cancel_all, a newer goal on the same joint) or `rejected` (the controller
+  does not own a joint), like `FakeLink`. The fingers are driven only when the profile states the open and closed angles, else `unsupported`.
+- `sim/scenes/sg2_workbench_pick_place.xml`; `scene_loader.py` welds a base that has a free joint (the SG2's swerve base) and adds the cameras
+  as for the BG2. `sim/models.yaml`: `ffw_sg2` is `available`, `base: fixed`.
+- The service has `/scene`, `/rgbd`, `/snapshot.png`, `/camera/<name>.png` on the sim link (`SceneRoutes`, shared with `AiworkerService`); on the
+  robot link they answer 501 `unsupported` (`/camera/<name>.png` answered 404 before). `RealProfile` has `poses`.
+- `python -m aiworker_robot.real --link mujoco [--scene NAME]`; `make sim-sg2` (host, no docker). Not wired: `make sim ROBOT=ffw_sg2` in the container.
+- Tests: `tests/test_mujoco_link.py` (one Link contract for FakeLink and MujocoLink), `test_real_sim_service.py`, `test_sg2_scene.py`,
+  `test_real_scene_routes.py`, `test_make_sg2_sim.py`.
+
 ## real-buttons-set: the real button set offers only what the SG2 can do, sized to the step clip
 - Removed from `buttons_real.json`: `init`, `pick ready`, the four gripper buttons (no `pick_ready` pose, no finger angles on the SG2; groups `ready`
   and `grip` go too). Head, lift, tool-roll and line buttons are nudges that fit one clipped step and now finish (before: a head, 5 cm line or 30 deg
