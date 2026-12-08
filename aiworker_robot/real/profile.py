@@ -4,7 +4,7 @@ Joint limits and speeds come from `profile/<name>.yaml` through robot_body's pro
 gripper mapping from its `hardware_facts` (the same facts the skills use); the controllers from controllers.yaml.
 A missing limit, joint or fact stops the start: nothing is guessed.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
@@ -61,6 +61,7 @@ class RealProfile:
     controllers: dict  # {controller: [joint, ...]}
     arms: dict  # {'left': {'joints': [...], 'gripper': finger joint}}
     grippers: dict  # {'left': GripperMap}
+    poses: dict = field(default_factory=dict)  # {'ready': {joint: value}}: the profile's named poses (the sim starts in `ready`)
 
     def joint_names(self):
         return list(self.joints)
@@ -109,7 +110,8 @@ def load_real_profile(name, profile_dir=None, robot=ROBOT):
     arms = {arm: {'joints': list(spec['joints']), 'gripper': spec['gripper']} for arm, spec in declared['arms'].items()}
     # a robot whose open/close angles are not stated (the SG2) has no gripper map: its grippers are not driven, nothing is guessed
     grippers = {arm: _gripper(tree, spec['gripper']) for arm, spec in arms.items()} if _gripper_known(tree) else {}
-    return RealProfile(str(name), joints, controllers, arms, grippers)
+    poses = {pose: {joint: float(value) for joint, value in values.items()} for pose, values in body.poses.items()}
+    return RealProfile(str(name), joints, controllers, arms, grippers, poses)
 
 
 def _limits(spec):

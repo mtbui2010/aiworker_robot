@@ -11,6 +11,10 @@ SIM_DIR = Path(__file__).resolve().parents[1]      # the sim/ folder
 SCENE_DIR = SIM_DIR / "scenes"
 GRASPABLE_PREFIX = "pick_"                         # scene convention: bodies named pick_* can be lifted
 ROBOT_ROOT_BODY = "arm_base_link"                  # the robot model's torso body (lift joint is on it)
+# The SG2 model stands on a swerve base with a free joint; the scenes weld it like the BG2's "base: fixed" (sim/models.yaml).
+BASE_FREE_JOINT = "floating_base"                  # the free joint a model gives its base (BG2 has none)
+BASE_BODY = "base_link"                            # the body that carries it
+BASE_WELD_Z = 0.0033                               # m: where the free base came to rest on the floor (6 s run of mujoco 3.17)
 
 # Cameras added to the robot bodies (the model has none). Poses are assumptions, not measured on a robot:
 # name -> (parent body, position in the parent frame, xyaxes of the camera in the parent frame).
@@ -63,9 +67,18 @@ def _compensate_gravity(body):
         child = body.next_body(child)
 
 
+def _weld_base(spec):
+    """Weld a model whose base has a free joint (the SG2): the base stays where it rests on the floor."""
+    if spec.joint(BASE_FREE_JOINT) is None:
+        return
+    spec.delete(spec.joint(BASE_FREE_JOINT))
+    spec.body(BASE_BODY).pos = [0.0, 0.0, BASE_WELD_Z]
+
+
 def compile_model(path, gravity_compensation=False):
-    """The model of one scene file with what the robot model lacks: the cameras, and optionally no sag."""
+    """The model of one scene file with what the robot model lacks: the cameras, a welded base, optionally no sag."""
     spec = mujoco.MjSpec.from_file(str(path))
+    _weld_base(spec)
     _add_robot_cameras(spec)
     if gravity_compensation:
         _compensate_gravity(spec.body(ROBOT_ROOT_BODY))

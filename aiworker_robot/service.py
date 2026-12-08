@@ -57,8 +57,47 @@ class SceneWorld:
     def sim_time(self):
         return float(self.driver.now())
 
+    @property
+    def base_name(self):
+        """The frame the camera poses of /rgbd are given in."""
+        return self.driver.base_name
 
-class AiworkerService(RobotService):
+
+class SceneRoutes:
+    """The routes that read a scene: GET /scene, /snapshot.png?camera=, /rgbd?camera=.
+
+    The service that has them gives `scene_world()` (a SceneWorld; the real motion service raises 501 when it has none)
+    and an `api` whose camera_frame the snapshot uses. AiworkerService and RealService (real/service.py) share them."""
+
+    def scene_world(self):
+        """The SceneWorld these routes read."""
+        raise NotImplementedError
+
+    def scene_routes(self):
+        """(method, path, handler) of the three routes."""
+        return [('GET', '/scene', self._scene), ('GET', '/snapshot.png', self._snapshot),
+                ('GET', '/rgbd', self._rgbd_route)]
+
+    # ----- the handlers: handler(request, match, query) -> (status, body) -----
+    def _scene(self, request, match, query):
+        return 200, self.scene_world().info()
+
+    def _snapshot(self, request, match, query):
+        self.scene_world()  # the 501 of a service without a scene comes before the camera is looked at
+        camera = parse_qs(query).get('camera', [DEFAULT_CAMERA])[0]
+        try:
+            frame = self.api.camera_frame(camera)  # declared, served and not too old
+        except KeyError as err:
+            raise HttpError(404, 'unknown camera %r' % camera) from err
+        return 200, pil_encode(frame, 'PNG')
+
+    def _rgbd_route(self, request, match, query):
+        world = self.scene_world()
+        camera = parse_qs(query).get('camera', [DEFAULT_CAMERA])[0]
+        return 200, rgbd_reply(world.rgbd, camera, world)  # robot_body's body, 404 and 501
+
+
+class AiworkerService(SceneRoutes, RobotService):
     """`motion` (the legacy motion provider) None: the legacy motion routes do not exist."""
 
     CAMERA_FORMAT = 'jpeg'  # the picture inside POST /camera/<name>
@@ -72,10 +111,12 @@ class AiworkerService(RobotService):
         # without motion nothing can be commanded, so the cameras may be served to the network
         super().__init__(api, host, port, allow_remote=motion is None)
 
+    def scene_world(self):
+        return self.world
+
     def routes(self):
         """The old routes; the core judges Host and Origin before it calls them."""
-        found = [('GET', '/scene', self._scene), ('GET', '/snapshot.png', self._snapshot),
-                 ('GET', '/rgbd', self._rgbd_route)]
+        found = self.scene_routes()
         if self.motion is not None:
             found += [('GET', path, self._motion_read) for path in motion_routes.GET_ROUTES]
             found += [('POST', path, self._move) for path in motion_routes.COMMANDS]
@@ -86,22 +127,7 @@ class AiworkerService(RobotService):
     def health_extra(self):
         return {'scene': self.world.name, 'sim_time': round(self.world.sim_time(), 3)}
 
-    # ----- the old routes: handler(request, match, query) -> (status, body) -----
-    def _scene(self, request, match, query):
-        return 200, self.world.info()
-
-    def _snapshot(self, request, match, query):
-        camera = parse_qs(query).get('camera', [DEFAULT_CAMERA])[0]
-        try:
-            frame = self.api.camera_frame(camera)  # declared, served and not too old
-        except KeyError as err:
-            raise HttpError(404, 'unknown camera %r' % camera) from err
-        return 200, pil_encode(frame, 'PNG')
-
-    def _rgbd_route(self, request, match, query):
-        camera = parse_qs(query).get('camera', [DEFAULT_CAMERA])[0]
-        return 200, rgbd_reply(self.world.rgbd, camera, self.api.driver)  # robot_body's body, 404 and 501
-
+    # ----- the old routes of the motion provider and the Sim bar -----
     def _sim_command(self, request, match, query):
         """The Sim bar's message: a JSON object with `cmd`; the answer is SimCommands'."""
         raw = self.read_body(request)  # at most 64 KiB, else 413
