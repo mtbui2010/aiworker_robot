@@ -1,5 +1,17 @@
 # Changelog
 
+## sg2-ui-config: the dashboard of the real SG2 comes up as location `sg2_yujin` with its own connections
+- With `AIWORKER_REAL_ROBOT=1` the location is `sg2_yujin` (`site.REAL_SITE`, `site.site_name()`; used by `serve.py` too). The sim keeps
+  `aiworker_sim` and its output is pinned by a golden (`tests/data/sim_site_golden.json`).
+- Connections from data (`configs/real_topics.yaml`, `aiworker_robot/real_topics.py`): the three real cameras on the `/compressed` topics
+  (ZED head, left and right RealSense; no overview, no sim topic) and read-only `/joint_states`, `/odom`, `/scan`, `/estop/state`, decoded by
+  `aiworker_robot/state_codecs.py`. No action, command topic or `cmd_vel`: the robot moves only through the real motion service.
+- `detector` AI card is not declared on the real robot (`tasks.ai_cards_for`, `AI_CARDS_ALL`; `AI_CARDS` follows the switch); vlm and stt stay.
+- A real start with `--camera-kind auto` asks for `ros_topic` (`serve.requested_camera_kind`): no http fallback to a missing scene server.
+- Known limit, in robot_agent: a connection cannot set QoS (always reliable, volatile), so `/estop/state` (published on a change only) stays
+  without data until the first e-stop event. `docs/real_robot.md` "Dashboard connections of the real robot".
+- Tests: `tests/test_real_site.py` (FakeLink-free, pure data and temp folders). Not run: anything on the robot.
+
 ## real-int: the real robot streams (real-ros, sg2-profile, real-run) merged and joined
 - One switch, `AIWORKER_REAL_ROBOT=1` (was `AIWORKER_REAL` for the skills and `AIWORKER_REAL_ROBOT` for the buttons): the four safety skills, the
   manifest and the dashboard buttons follow it (`configs/real_pack.py`, `site.py`).

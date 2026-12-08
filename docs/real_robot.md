@@ -179,6 +179,43 @@ carries the warning "use Physical AI Manager or this UI, one at a time, never bo
 unchanged, so the sim never shows the Safety group. A test (`tests/test_real_integration.py`) checks that every skill a real button names is
 listed and declared in real mode.
 
+## Dashboard connections of the real robot
+
+With `AIWORKER_REAL_ROBOT=1` the API's location is **`sg2_yujin`** (`site.REAL_SITE`; the sim keeps `aiworker_sim`, the robot's site name
+`sg2_jazzy` is untouched), written at every start to `<run folder>/configs/locations/sg2_yujin/connections.json` and made the active one.
+The connections come from data, `aiworker_robot/configs/real_topics.yaml` (each value with `source` and `ref`), not from the sim's
+`camera_topics.yaml`; connections the user adds in the dashboard stay across starts.
+
+| Connection | Topic | Message type |
+|---|---|---|
+| `head_cam` | `/zed/zed_node/rgb/image_rect_color/compressed` | `sensor_msgs/msg/CompressedImage` |
+| `wrist_l_cam` | `/camera_left/camera_left/color/image_rect_raw/compressed` | `CompressedImage` |
+| `wrist_r_cam` | `/camera_right/camera_right/color/image_rect_raw/compressed` | `CompressedImage` |
+| `joint_states` | `/joint_states` | `sensor_msgs/msg/JointState` |
+| `odom` | `/odom` | `nav_msgs/msg/Odometry` |
+| `scan` | `/scan` | `sensor_msgs/msg/LaserScan` |
+| `estop_state` | `/estop/state` | `std_msgs/msg/String` |
+
+- No `overview` camera (the robot has none) and no `/aiworker/...` sim topic. The compressed topics are chosen for less Zenoh traffic (not measured); the decoder is
+  robot_agent's `decode_imgmsg`, which reads both `Image` and `CompressedImage`. The state topics are decoded by `aiworker_robot/state_codecs.py`
+  (a scan is summarised, not copied).
+- **Read only.** Every entry is a subscription (`ros_topic`, the agent is the client). There is NO action (`follow_joint_trajectory`), NO
+  command topic (`joint_trajectory`) and NO `cmd_vel`, and the swerve base is not driven at all: the dashboard moves the robot only through the
+  real motion service (HTTP, its safety layer: armed, step clip, limits, stop), so no button can go around it. A test (`tests/test_real_site.py`)
+  fails if a connection mentions a command or is anything but a ROS topic.
+- Head and neck are the one thing: `head_joint1` and `head_joint2` (group `head` of the buttons; the other groups are `lift`, `arm_l`, `arm_r`).
+- **AI cards:** `vlm` and `stt` only. The `detector` card is not declared on the real robot (`tasks.ai_cards_for`; find, pick and place are not
+  part of it), so no entry waits for a vision server. The sim declares the three as before.
+- A real start asks for ROS cameras (`serve.requested_camera_kind`): `--camera-kind auto` becomes `ros_topic`, and without rclpy the start
+  stops with its message instead of falling back to http frames of a scene server that is not there.
+- **QoS (known limit).** robot_agent's topic subscription is always `qos=10` (reliable, volatile): `DeviceManager.add_connect` passes only
+  `data_interface`, the codecs and the timeout from a connection, so a connection cannot ask for `best_effort` or `transient_local`. A publisher
+  that is `best_effort` only, or a subscriber that must get a retained value, would show a red entry here; the fix is in robot_agent (a `qos` key
+  of the connection), not in this repo. `estop_state` is such a case: the agent publishes `/estop/state` only on a change ("a fresh agent says
+  nothing") and this subscriber is volatile, so it stays without data (red) until the first e-stop press or release.
+- The API process gets the robot's network settings from `run_real.sh` (`RMW_IMPLEMENTATION`, `ROS_DOMAIN_ID`, `ZENOH_CONFIG_OVERRIDE` are exported
+  before both servers start; `make run` passes the first two with `docker exec -e`).
+
 ## What is NOT verified
 
 - Anything on the robot. No test, and nothing in this package, has ever sent a command to a real robot, and no `make run` of the real
@@ -193,6 +230,8 @@ listed and declared in real mode.
   hand-computed poses, not against the real arm. Straight lines are tested on a FakeLink with the mujoco engine only; there is no collision check.
 - The grippers: not driven until the open/close finger angles are measured on the SG2. The buttons that need named poses were not run:
   the SG2 profile has a `ready` pose (assumed) but no `pick_ready`, so the `pick ready` button is expected to fail; `init_arm` is untested too.
-- The camera connections: they are the sim's (`/aiworker/<camera>/image_raw`) and show nothing from the real cameras.
+- The dashboard connections (section above): the topic names were given by the lead, not seen by this code; that the three camera and four state
+  connections come up green on the robot, that `/compressed` is published under rmw_zenoh, that `cv_bridge` decodes the ZED/RealSense jpeg, and the
+  QoS match with the publishers (reliable assumed). The Map tab of the real location still shows the sim's picture.
 - The `ssh_sg2` alias and `run_robot` are the owner's private shell setup, read from saved copies: this repo never runs `ssh` or touches the robot PC.
 - The remote E-STOP is broken at the time of writing and the robot has torque off: do not command it.
