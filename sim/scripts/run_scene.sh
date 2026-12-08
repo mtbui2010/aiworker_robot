@@ -15,6 +15,8 @@
 # Both servers bind 127.0.0.1 unless API_HOST is given. MOTION=1 serves joint states and moves: API_HOST then opens the API only.
 # ROS: both servers run with the release sourced (ROS_SETUP, default /opt/ros/$ROS_DISTRO/setup.bash; a missing file = no ROS, HTTP
 # only) and with ROS_DOMAIN_ID / RMW_IMPLEMENTATION from the caller, else from sim/docker/ros/$ROS_DISTRO.env (humble: domain 51).
+# ODOM_NOISE=0.02 / ODOM_BIAS="0.02 0.03" (SG2 only): the sim base's odometry is off by that fraction on every step, white noise / a
+#   systematic scale error of distances and turns (default exact; the SLAM runs use the bias for a drift, docs/slam_navigation.md).
 # BACKEND=issac (make run SIM=issac): the same pair, the scene server with issac_venv on Isaac (aiworker_robot/isaac_driver.py).
 #   Its pid files, logs and run outputs go to $RUN_OUT with the prefix issac_; stop ends every Isaac server recorded there
 #   (make gives every checkout the same RUN_OUT, so also a server another checkout started).
@@ -128,7 +130,7 @@ start_scene() {
         server=(env MUJOCO_GL="${MUJOCO_GL:-egl}" PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}"
                 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 "$PY" -m aiworker_robot.real --link mujoco --profile ffw_sg2
                 --host 127.0.0.1 --port "$SCENE_PORT" --scene "$SG2_SCENE" --latch-dir "$OUT/sg2_sim_latch"
-                --ros-status-file "$ROS_STATUS_FILE")
+                --ros-status-file "$ROS_STATUS_FILE" ${ODOM_NOISE:+--odom-noise "$ODOM_NOISE"} ${ODOM_BIAS:+--odom-bias $ODOM_BIAS})   # SLAM runs
     else
         server=(env MUJOCO_GL="${MUJOCO_GL:-egl}" SCENE="$SCENE" ROBOT="$ROBOT" PORT="$SCENE_PORT" API_HOST="$SCENE_HOST"
                 MOTION="$MOTION" PYTHONPATH="$AIWORKER_REPO${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1

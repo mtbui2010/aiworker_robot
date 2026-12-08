@@ -1,5 +1,20 @@
 # Changelog
 
+## sg2-sl1: slam_toolbox in the SG2 sim (job SL1), a closed-loop map within 6 cm, the map in the dashboard
+- `/odom`, `/scan` (960 rays, `base_link`, 30 Hz) and `/tf` odom -> base_link were checked in `aiworker_jazzy` (domain 41): they flow, stamps from the wall clock, no fix was needed.
+  slam_toolbox 2.8.5 and nav2_map_server installed there (291 packages, 178 MB download, about 1.6 GB installed) and listed in `sim/docker/ros/jazzy.apt` (and `humble.apt`, not run).
+- New `sim/scripts/run_slam.sh start|stop|status|save NAME|check NAME`: the sim's isolated ROS environment first (`aiworker_robot/slam_env.py`, robot_body's `assert_isolated`: domain 41,
+  loopback, no Zenoh, never the real robot's), then `ros2 launch slam_toolbox online_sync_launch.py` with ROBOTIS's `mapper_params_online_sync.yaml`
+  (`sim/config/slam/`, byte for byte below a header) and `use_sim_time:=false`; `status` checks that SLAM publishes no `cmd_vel` (one writer).
+- New scene `sim/scenes/sg2/mapping_room.xml` (5 m x 4 m, four walls, three boxes), the drive plan and client `aiworker_robot/slam_drive.py` (loop of 38 moves through `POST /base/move`,
+  refuses the real ports and any non-loopback host), the map check `aiworker_robot/slam_map.py` (precision, coverage and error against the scene's true boxes, `python -m` exit code), the saved map `sim/maps/mapping_room.yaml/.pgm`.
+- Hook: `--odom-bias LINEAR ANGULAR` (`mujoco_base.py`, `mujoco_link.py`, `__main__.py`, `ODOM_BIAS` in `run_scene.sh`): a systematic odometry error. BA1's white `--odom-noise` averages out (first run: the loop closed to about 1 mm); default 0 = unchanged. `ODOM_NOISE` also reaches the service from `run_scene.sh`.
+- `/map` connection `map` (`nav_msgs/msg/OccupancyGrid`) in `configs/site_connections.yaml` `sim_only` (the sg2_sim site; the real site is unchanged), decoder `aiworker_robot/map_codecs.py`; robot_agent needed nothing new
+  (`POST /map/snapshot`, the Map tab's "Update map").
+- Measured (one run, odometry +3 % / +4 %, noise 1 %): odometry 0.30 m and 14 degrees off at the end of the loop, saved map precision 1.000, coverage 0.998, error median 0.041 m, max 0.062 m. `docs/slam_navigation.md` "Done in the sim".
+- New tests: `test_slam_map.py`, `test_slam_drive.py`, `test_slam_files.py`, `test_slam_saved_map.py`, `test_odom_bias.py`.
+- OLD TESTS EDITED: `tests/test_site_connections_data.py` (3 tests) and `tests/test_wrist_depth_connections.py` (1 test) that pinned the sim-only list to `overview`: now `overview, map`.
+
 ## sg2-c2: the SG2 sim publishes the robot's ROS topics (robot_body rule R14), isolated from the real robot
 - `profile/ffw_sg2.yaml`: a `cameras` section (head_cam, wrist_l_cam, wrist_r_cam: the colour topics read from the robot on 2026-12-08, size 640x480
   `assumed`, "not measured") and the `contract` keys of robot_body's simros (`joint_states_hz`, `odom_topic/_hz`, `scan_topic/_hz`, `camera_hz`,

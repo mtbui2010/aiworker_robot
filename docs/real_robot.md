@@ -367,9 +367,10 @@ list above) and any ROS tool see the same names as on `sg2_yujin`. The code is r
   a NaN, a value outside the profile limits, or while the e-stop is latched is REJECTED (never clipped; `bridge.last_rejection`, in the service log).
   A time of 0 is refused by the link (a trajectory time must be above 0). This is the controllers' topic, like on the robot: the service's Arm and per-command
   step clip apply to the HTTP routes only.
-- **`/odom` and `/scan` exist as topics but carry nothing yet**: the sim has no base link until job BA1 lands. Plugging it in is two functions in
-  `sim_ros_backend.py`, `base_odom(link)` and `base_scan(link)`: they read BA1's `BaseLink` (`has_base()`, `base_pose()`, `scan()`) when the link has it and return `None`
-  otherwise. They were written against BA1's working tree, not its merge: check the field names then.
+- **`/odom`, `/scan` and `/tf` carry the base** (BA1 landed; job SL1 checked them in the container): `base_odom(link)` and `base_scan(link)` in
+  `sim_ros_backend.py` read BA1's `BaseLink` (`has_base()`, `base_pose()`, `scan()`) and return `None` for a link without a base. Measured with SLAM running
+  (2026-12-08): `/scan` 30.0 Hz in `base_link` (960 rays), `/odom` 77 Hz, `/tf` odom -> base_link, stamps from the wall clock (no `/clock`: a ROS tool of
+  the sim uses `use_sim_time:=false`). The scan is already in `base_link`, so no static tf to the lidar frames is needed or published. SLAM on top: `docs/slam_navigation.md` "Done in the sim".
 - **Switch:** `ROS=0` (environment, or `make run SIM=mujoco ROBOT=ffw_sg2 ROS=0`) or `--ros 0` turns it off (`--ros 1` forces the default). Without `rclpy` the
   HTTP service runs as before. The start prints one line, `ROS: on domain N` or `ROS: off (reason)` (`ROS=0`, `rclpy missing`, `not isolated: ...`,
   a profile error), writes it to `--ros-status-file`, and `make run` puts it in the RUNNING line (`ros_cmd`, the status file in the container's `sim/out`).
@@ -391,7 +392,7 @@ list above) and any ROS tool see the same names as on `sg2_yujin`. The code is r
 ## What is NOT verified
 
 - The sim's ROS side was run in the container `aiworker_jazzy` only (rclpy 7.1.13, fastrtps, localhost): not in `aiworker_humble`, not with a ROS tool
-  outside the container, not against the real robot's network (that must never happen: see the isolation above). `/odom`, `/scan` and `/tf` carry no data until BA1.
+  outside the container, not against the real robot's network (that must never happen: see the isolation above).
 - Anything on the robot. No test, and nothing in this package, has ever sent a command to a real robot, and no `make run` of the real
   robot was run: the run tests are dry runs with `DOCKER=echo` and read the scripts as text; the service tests use a `FakeLink`.
   Treat the first run on the robot as an untested bring-up (read-only first).

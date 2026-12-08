@@ -82,7 +82,7 @@ class _MujocoGoal(Goal):
 class MujocoLink(RosLink):
     """`profile` is the RealProfile (the joints, the controllers, the fingers' map, the ready pose)."""
 
-    def __init__(self, profile, scene=DEFAULT_SCENE, odom_noise=0.0, seed=None):
+    def __init__(self, profile, scene=DEFAULT_SCENE, odom_noise=0.0, seed=None, odom_bias=(0.0, 0.0)):
         self.profile = profile
         self.world = MujocoWorld(scene, profile.poses.get('ready', {}))
         self._indices = self._find_joints()  # {joint: (qpos address, actuator)}
@@ -96,7 +96,7 @@ class MujocoLink(RosLink):
         self._fed = threading.Event()  # the first state has been published
         # the base: only a profile that states where its lidars sit has one; odom_noise = relative error of every odometry step
         tick_s = self._steps * self.world.model.opt.timestep  # sim seconds one tick advances
-        self._base = KinematicBase(self.world.model, self.world.data, profile.lidars, tick_s, odom_noise, seed) \
+        self._base = KinematicBase(self.world.model, self.world.data, profile.lidars, tick_s, odom_noise, seed, odom_bias) \
             if profile.lidars else None
 
     def _tolerance(self, name):

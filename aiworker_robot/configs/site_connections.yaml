@@ -81,6 +81,15 @@ site_connections:
       backend: ros_topic
       source: assumed
       ref: a view of the scene from outside (the sim's fourth camera); the topic is camera_topics.topic_for('overview'), the real robot has no such camera
+    # The SLAM map (job SL1): slam_toolbox publishes /map (nav_msgs/OccupancyGrid, reliable + transient_local, every map_update_interval = 5 s
+    # while it runs). It is NOT in the sim's ROS contract (profile/ffw_sg2.yaml): the sim bridge does not publish it, SLAM does, and only when
+    # sim/scripts/run_slam.sh runs. The Map tab's "Update map" lists a connection of this type (robot_agent POST /map/snapshot). The real
+    # site gets the same entry the day SLAM runs on the robot (docs/slam_navigation.md checklist 7); until then it stays out of the real list.
+    map:
+      value: {topic: /map, interface: nav_msgs/msg/OccupancyGrid, decode: 'aiworker_robot.map_codecs:decode_occupancy_grid'}
+      backend: ros_topic
+      source: assumed
+      ref: slam_toolbox's map topic (R1 report, ROBOTIS ffw_navigation mapper_params_online_sync.yaml); not seen on the real robot, whose SLAM is not started
 # The ROS image topics the MuJoCo scene server of the BG2 publishes (read by aiworker_robot/camera_topics.py, the BG2 sim site and
 # sim/scripts/camera_publisher.py). Its own section: the BG2 site is unchanged and keeps these names (tests/data/sim_site_golden.json).
 camera_topics:

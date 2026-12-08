@@ -3,6 +3,74 @@
 Status: the sim part is built in this repo (jobs SL1 SLAM + map, NV1 navigation, see docs/MAP.md). The REAL robot part is NOT done:
 nothing here was run on the robot. Do the checklist below, in this order, when the owner has the robot up and a person stands next to the red button.
 
+## Done in the sim (job SL1, 2026-12-08): slam_toolbox maps the SG2 sim room, the map shows in the Map tab
+
+Sim only. Nothing here touches the real robot (192.168.6.2, ROS domain 30, ports 8210/9010): the script refuses any environment that is not the
+sim's own domain 41 on loopback with no Zenoh (`aiworker_robot/slam_env.py`, robot_body's `assert_isolated`), and the drive client refuses the real ports.
+
+| Piece | Where |
+|---|---|
+| The room: 5 m x 4 m, four walls and three boxes (a plain rectangle would let the scan matcher slide; the workbench scene has no wall) | `sim/scenes/sg2/mapping_room.xml` |
+| ROBOTIS's `mapper_params_online_sync.yaml`, unchanged below a header (sync mode, `use_sim_time` NOT in it) | `sim/config/slam/mapper_params_online_sync.yaml` |
+| `run_slam.sh start\|stop\|status\|save NAME\|check NAME`: isolated env, the package and topic checks, `ros2 launch slam_toolbox online_sync_launch.py ... use_sim_time:=false`, the one-writer check | `sim/scripts/run_slam.sh` |
+| The drive: one lap of a loop around the centre block as `POST /base/move` moves (0.1 m/s, 0.2 rad/s, 38 moves, 143 s, 9.6 m) | `aiworker_robot/slam_drive.py` |
+| The map check: the saved `.yaml`/`.pgm` against the scene's true boxes (precision, coverage, error in m) | `aiworker_robot/slam_map.py` |
+| A drift for SLAM to correct: `ODOM_BIAS="0.03 0.04"` (`--odom-bias`) scales every odometry step (distances +3 %, turns +4 %). BA1's `--odom-noise` is white noise and averages out over thousands of ticks (with 1 % noise the odometry came back to the start within about 1 mm: the first try proved nothing) | `mujoco_base.py`, `run_scene.sh` |
+| `/map` connection `map` (`nav_msgs/msg/OccupancyGrid`) in the `sg2_sim` site only, decoder `map_codecs.decode_occupancy_grid` | `aiworker_robot/configs/site_connections.yaml` |
+| The saved map of the run below | `sim/maps/mapping_room.yaml`, `.pgm` |
+
+**Commands** (the checkout is `/workdir/aiworker_robot` in the container `aiworker_jazzy`; run them from the host with `docker exec -w /workdir/aiworker_robot ...`).
+`docker exec -w` matters: `python -m aiworker_robot` reads the current folder first. Ports 8239/9039 were free here; never 8210/9010.
+```
+# 1  the sim with ROS on (the SG2 service on 9039, the robot_agent API on 8239), the room, a drifting odometry
+docker exec -w /workdir/aiworker_robot -e SCENE=mapping_room -e ROBOT=ffw_sg2 -e PORT=8239 -e SCENE_PORT=9039 -e ROS_DISTRO=jazzy \
+   -e ODOM_BIAS="0.03 0.04" -e ODOM_NOISE=0.01 aiworker_jazzy bash sim/scripts/run_scene.sh start
+# 2  slam_toolbox (sync, ROBOTIS values) on domain 41
+docker exec -w /workdir/aiworker_robot -e ROS_DISTRO=jazzy aiworker_jazzy bash sim/scripts/run_slam.sh start
+# 3  drive the loop through the base service (arms, 38 moves, stops, disarms): 143 s
+python -m aiworker_robot.slam_drive --url http://127.0.0.1:9039
+# 4  while SLAM runs: save, check against the true walls, (dashboard) snapshot
+docker exec -w /workdir/aiworker_robot -e ROS_DISTRO=jazzy aiworker_jazzy bash sim/scripts/run_slam.sh save mapping_room
+docker exec -w /workdir/aiworker_robot -e ROS_DISTRO=jazzy aiworker_jazzy bash sim/scripts/run_slam.sh check mapping_room
+curl -X POST http://127.0.0.1:8239/map/snapshot -H 'Content-Type: application/json' -d '{"connection":"map","timeout":15}'
+# 5  stop
+docker exec -w /workdir/aiworker_robot -e ROS_DISTRO=jazzy aiworker_jazzy bash sim/scripts/run_slam.sh stop
+docker exec -w /workdir/aiworker_robot -e SCENE=mapping_room -e ROBOT=ffw_sg2 -e PORT=8239 -e SCENE_PORT=9039 -e ROS_DISTRO=jazzy aiworker_jazzy bash sim/scripts/run_scene.sh stop
+```
+The container needs `ros-jazzy-slam-toolbox` and `ros-jazzy-nav2-map-server`. Measured with `apt-get install -s` and installed on 2026-12-08: 291 new packages,
+178 MB download, about 1.6 GB installed (libboost-all-dev, ceres, rviz_common, Qt5 dev and GraphicsMagick come as dependencies; the disk of the container went from 213 G to 214 G used).
+They are in `sim/docker/ros/jazzy.apt` (and `humble.apt`, not run there). `map_saver_cli` writes into the container (`sim/out/maps`, the checkout is read-only there);
+copy the pair to `sim/maps/` from the host.
+
+**What flows** (container, domain 41, with SLAM running): `/scan` 30.0 Hz, frame `base_link`, 960 rays, angle -pi..pi, range 0.05-20 m; `/odom` 77 Hz;
+`/tf` odom -> base_link; `/map` every 5 s. Stamps come from the wall clock. The scan is already in `base_link`, so there is no tf to the lidar frames and none is published.
+`run_slam.sh status` says `one writer: /slam_toolbox publishes no cmd_vel`: nothing writes `/cmd_vel` at all; the base service is the only thing that moves the base.
+
+**Measured** (one run, odometry +3 % / +4 % and 1 % noise, one lap): the odometry ended 0.30 m and 14 degrees away from where the base really stood (the loop returns to the
+start); slam_toolbox's `map -> odom` correction at the end was 0.31 m and 11 degrees. The saved map (746 x 408 cells of 0.05 m; the room is 101 x 82 of them, the rest is
+unknown padding) against the scene's true boxes, tolerance 0.10 m:
+`precision 1.000  coverage 0.998  error median 0.041 m  p95 0.062 m  max 0.062 m  (538 occupied cells, 456 surface points)`. An earlier run with exact odometry gave
+max 0.059 m. Precision = share of occupied cells within the tolerance of a true surface, coverage = share of the surface the robot could see from its path that has an occupied
+cell within the tolerance. A map shifted by 0.2 m scores 0.485 / 0.535 and fails.
+
+**Dashboard.** robot_agent already has the map connection kind: a ROS-topic connection whose `data_interface` is `nav_msgs/msg/OccupancyGrid` is what the Map tab's "Update map"
+lists, and `POST /map/snapshot {connection: "map"}` writes `map/map.png`, `map/occupancy.png` and the `MAP` group. Nothing new is needed in robot_agent: only the entry above and a
+decoder that returns `{'grid', 'info'}` (the shape of the kcare robot's). Proven: the API of the sim answered `{"ok": true, ... "cells": {"known": 7743, "occupied": 538}}` (the
+same 538 occupied cells as the file), and in the dashboard (robotapp, headless Chrome, the API on 8239 registered as the robot) the Map tab lists `map`, "Update map" reports
+`saved 6.75x5.75 m · keep area applied` and the picture is the room with its origin on the robot's start. Two things to know: the picture is the whole 37 m x 20 m grid unless a keep area
+is set (`"keep": [[-2.2,-2.6],[3.9,-2.6],[3.9,2.6],[-2.2,2.6]]` in the snapshot, or the Map tab's "Keep area"), and the `MAP.surfaces` (the workbench) are those of the workbench scene,
+not of the room. QoS: robot_agent subscribes reliable + volatile; slam_toolbox republishes `/map` every 5 s, so a snapshot works while SLAM runs (after it stops nobody republishes).
+
+**What differs from the real robot.** The real lidars are two LakiBeams (270 degrees each, blind sectors, noise) merged by `dual_laser_merger`; the sim casts 960 perfect rays in 360 degrees
+(BA1) straight into `base_link`. The real odometry is the swerve controller's wheel odometry (`enable_odom_tf`), the sim's is the kinematic base's pose with the bias above. The real robot has
+`robot_state_publisher` tf for the lidar frames and its own clocks (Zenoh, domain 30); the sim has none of that (domain 41, fastrtps, loopback, wall clock). The base moves at the sim service's caps
+(0.1 m/s, 0.2 rad/s), the real one will go through the same service. ROBOTIS's own launch (`ffw_navigation online_sync_launch.py`) was not used (not installed here): the stock `slam_toolbox` launch
+file with ROBOTIS's yaml was.
+
+**Not verified.** Any of this on the real robot. `aiworker_humble` (slam_toolbox 2.6.10 was not installed or run there). A second or third run (the numbers above are one run per odometry setting);
+a longer or larger map; the real lidars' blind sectors and noise; loop closure as a distinct event (the log was not read for it: the map is closed and within 6 cm, but the cause was not isolated);
+`make run SIM=mujoco ROBOT=ffw_sg2 SCENE=mapping_room` (the run above used `run_scene.sh` through `docker exec`, ports 8239/9039); the Map tab picture was seen by one headless Chrome on the owner's dashboard at :3007.
+
 ## Checklist for the real robot (later)
 1. Read-only checks of section 4 (topics, QoS, frames, rates, clocks, packages). Stop if `tf2_echo odom base_link` does not move with the base or `/scan` is not in `base_link`.
 2. Look at `/scan` with the robot standing still: how much of the robot's own body shows under 0.4 m (it would trip the lidar stop of the base service).

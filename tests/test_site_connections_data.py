@@ -49,7 +49,7 @@ class DataFileTest(unittest.TestCase):
             self.assertTrue(site_connections.location(which)['backend'], which)
 
     def test_the_overview_camera_is_only_in_the_sim_only_section(self):
-        self.assertEqual(list(self.raw['sim_only']), ['overview'])
+        self.assertEqual(list(self.raw['sim_only']), ['overview', 'map'])  # job SL1 added the SLAM map after the overview camera
         self.assertNotIn('overview', self.raw['connections'])
         self.assertEqual(self.raw['sim_only']['overview']['value']['topic'], camera_topics.topic_for('overview'))
 
@@ -112,10 +112,10 @@ class SameConnectionsTest(unittest.TestCase):
         self.addCleanup(self.real_tmp.cleanup)
         self.addCleanup(self.sim_tmp.cleanup)
 
-    def test_the_sim_list_is_the_real_list_plus_the_sim_only_overview(self):
-        self.assertEqual([entry['name'] for entry in self.sim], [entry['name'] for entry in self.real] + ['overview'])
-        self.assertEqual(self.sim[:-1], self.real)  # same topics, types, decoders: equal entry by entry
-        self.assertEqual(self.sim[-1]['name'], 'overview')
+    def test_the_sim_list_is_the_real_list_plus_the_sim_only_overview_and_map(self):
+        self.assertEqual([entry['name'] for entry in self.sim], [entry['name'] for entry in self.real] + ['overview', 'map'])
+        self.assertEqual(self.sim[:-2], self.real)  # same topics, types, decoders: equal entry by entry
+        self.assertEqual([entry['name'] for entry in self.sim[-2:]], ['overview', 'map'])
 
     def test_each_site_is_its_own_location_and_the_active_one(self):
         for config_dir, name in ((self.real_dir, 'sg2_yujin'), (self.sim_dir, 'sg2_sim')):
@@ -141,7 +141,7 @@ class SameConnectionsTest(unittest.TestCase):
                     self.assertNotIn(word, text, '%s mentions %s' % (entry['name'], word))
 
     def test_the_topics_are_the_real_ones_not_the_bg2_sim_ones(self):
-        for entry in self.sim[:-1]:
+        for entry in self.sim[:-2]:  # without the sim-only overview camera and map
             self.assertFalse(entry['config']['conn_name'].startswith('/aiworker'), entry['name'])
 
 
