@@ -62,6 +62,8 @@ class RealProfile:
     arms: dict  # {'left': {'joints': [...], 'gripper': finger joint}}
     grippers: dict  # {'left': GripperMap}
     poses: dict = field(default_factory=dict)  # {'ready': {joint: value}}: the profile's named poses (the sim starts in `ready`)
+    base_limits: dict = field(default_factory=dict)  # {max_linear_m_s, ...}: the base facts the profile states (none: the defaults)
+    lidars: dict = field(default_factory=dict)  # {'left': {frame, x, y, z, yaw_rad}} where the lidars sit in base_link
 
     def joint_names(self):
         return list(self.joints)
@@ -111,7 +113,11 @@ def load_real_profile(name, profile_dir=None, robot=ROBOT):
     # a robot whose open/close angles are not stated (the SG2) has no gripper map: its grippers are not driven, nothing is guessed
     grippers = {arm: _gripper(tree, spec['gripper']) for arm, spec in arms.items()} if _gripper_known(tree) else {}
     poses = {pose: {joint: float(value) for joint, value in values.items()} for pose, values in body.poses.items()}
-    return RealProfile(str(name), joints, controllers, arms, grippers, poses)
+    base_limits = {key: facts.value(tree, 'base.limits.' + key) for key in BASE_LIMIT_FACTS
+                   if facts.value(tree, 'base.limits.' + key) is not None}  # only what the profile states
+    lidars = {side: dict(facts.value(tree, 'base.lidars.' + side)) for side in ('left', 'right')
+              if facts.value(tree, 'base.lidars.' + side) is not None}
+    return RealProfile(str(name), joints, controllers, arms, grippers, poses, base_limits, lidars)
 
 
 def _limits(spec):
@@ -129,6 +135,7 @@ def _declared(robot):
     return data[robot]
 
 
+BASE_LIMIT_FACTS = ('max_linear_m_s', 'max_angular_rad_s', 'watchdog_s', 'stop_distance_m')  # base.limits.* of the profile
 GRIPPER_FACTS = ('grippers.opening_mm', 'grippers.joint_at_open_rad', 'grippers.joint_at_closed_rad')
 
 
