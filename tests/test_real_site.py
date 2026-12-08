@@ -22,6 +22,10 @@ REAL_CAMERAS = {  # camera name -> the topic on the robot (compressed: less Zeno
     'wrist_l_cam': ('/camera_left/camera_left/color/image_rect_raw/compressed', 'sensor_msgs/msg/CompressedImage'),
     'wrist_r_cam': ('/camera_right/camera_right/color/image_rect_raw/compressed', 'sensor_msgs/msg/CompressedImage'),
 }
+REAL_DEPTH = {  # the wrist depth tiles (job DE1): compressed too, but read by our own decoder (16-bit PNG), never by decode_imgmsg
+    'wrist_l_depth': ('/camera_left/camera_left/depth/image_rect_raw/compressed', 'sensor_msgs/msg/CompressedImage'),
+    'wrist_r_depth': ('/camera_right/camera_right/depth/image_rect_raw/compressed', 'sensor_msgs/msg/CompressedImage'),
+}
 REAL_STATE = {  # connection name -> (topic, message type)
     'joint_states': ('/joint_states', 'sensor_msgs/msg/JointState'),
     'odom': ('/odom', 'nav_msgs/msg/Odometry'),
@@ -50,12 +54,15 @@ class RealSiteConnectionsTest(unittest.TestCase):
         self.assertEqual((Path(self.config_dir) / 'common' / 'active_location').read_text().strip(), 'sg2_yujin')
         self.assertFalse((Path(self.config_dir) / 'locations' / site.SITE).exists())  # nothing of the sim's site
 
-    def test_exactly_the_three_cameras_with_the_real_topics_and_the_image_decoder(self):
+    def test_exactly_the_three_cameras_and_two_depth_tiles_with_the_real_topics_and_their_decoders(self):
         cameras = {name: config for name, config in self.by_name.items() if config.get('is_camera')}
-        self.assertEqual(set(cameras), set(REAL_CAMERAS))
+        self.assertEqual(set(cameras), set(REAL_CAMERAS) | set(REAL_DEPTH))
         for name, (topic, interface) in REAL_CAMERAS.items():
             self.assertEqual((cameras[name]['conn_name'], cameras[name]['data_interface']), (topic, interface), name)
             self.assertEqual(cameras[name]['decode_func'], site.DECODE_IMAGE, name)
+        for name, (topic, interface) in REAL_DEPTH.items():
+            self.assertEqual((cameras[name]['conn_name'], cameras[name]['data_interface']), (topic, interface), name)
+            self.assertEqual(cameras[name]['decode_func'], site.DECODE_DEPTH, name)
 
     def test_no_overview_camera_and_no_sim_topic(self):
         self.assertNotIn('overview', self.by_name)
@@ -70,8 +77,8 @@ class RealSiteConnectionsTest(unittest.TestCase):
             self.assertFalse(config.get('is_camera'), name)
             self.assertTrue(config['decode_func'].startswith('aiworker_robot.state_codecs:'), name)
 
-    def test_the_list_is_the_three_cameras_and_the_four_state_topics_and_nothing_else(self):
-        self.assertEqual(sorted(self.by_name), sorted([*REAL_CAMERAS, *REAL_STATE]))
+    def test_the_list_is_the_three_cameras_the_two_depth_tiles_and_the_state_topics_and_nothing_else(self):
+        self.assertEqual(sorted(self.by_name), sorted([*REAL_CAMERAS, *REAL_DEPTH, *REAL_STATE]))
 
     def test_every_connection_only_listens(self):
         for entry in self.connections:

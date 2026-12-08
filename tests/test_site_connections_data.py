@@ -66,8 +66,8 @@ class DataFileTest(unittest.TestCase):
 
     def test_the_image_decoder_is_the_one_site_py_names(self):
         for name, spec in site_connections.entries_for('sim').items():
-            if spec.get('camera'):
-                self.assertEqual(spec['decode'], site.DECODE_IMAGE, name)
+            if spec.get('camera'):  # a depth tile (16-bit PNG) has its own decoder, the colour cameras the agent's
+                self.assertEqual(spec['decode'], site.DECODE_DEPTH if spec.get('depth') else site.DECODE_IMAGE, name)
 
     def test_the_layers_match_tasks_py(self):
         self.assertEqual(sorted(tasks.CONFIG_LAYERS['required']), ['ENV', 'MAP'])  # the site part (ENV, MAP) is declared there

@@ -204,15 +204,15 @@ Connections the user adds in the dashboard stay across starts.
 ### The same list in the SG2 sim (location `sg2_sim`)
 
 The SG2 in the MuJoCo sim (`ROBOT=ffw_sg2` or `ffw_sg2_pi05`) runs as location **`sg2_sim`** with the very same connection list: the same six
-topics, message types and decoders. Only the location name and its backend note differ (the `locations` section of the data file), plus one
+topics, message types and decoders (eight with the two wrist depth tiles). Only the location name and its backend note differ (the `locations` section of the data file), plus one
 entry in the clearly marked `sim_only` section: the `overview` camera (`/aiworker/overview/image_raw`), which the real robot does not have. The
 sim is to publish the real topic names (job C2; until then the entries of `sg2_sim` are red). Without ROS in the API process (`--camera-kind http`)
 `sg2_sim` has the four cameras polled from the scene server and no state entries.
 
 | Start | Location | Connections |
 |---|---|---|
-| `AIWORKER_REAL_ROBOT=1` (always the SG2) | `sg2_yujin` | the six above |
-| SG2 in the sim (`ROBOT=ffw_sg2*`) | `sg2_sim` | the six above + `overview` (sim only) |
+| `AIWORKER_REAL_ROBOT=1` (always the SG2) | `sg2_yujin` | the eight below (3 colour cameras, 2 wrist depth, 3 state) |
+| SG2 in the sim (`ROBOT=ffw_sg2*`) | `sg2_sim` | the eight below + `overview` (sim only) |
 | BG2 in the sim (`ROBOT=ffw_bg2`) | `aiworker_sim` | four cameras `/aiworker/<cam>/image_raw`, unchanged (golden) |
 
 `site.site_name(env)` chooses by `ROBOT` (else `default_variant` of `robot.yaml`) and the switch; `sim/scripts/run_scene.sh` gives `ROBOT` to the API.
@@ -224,6 +224,8 @@ Config layers as in robot_agent (`docs/common_config.md`): the COMMON part (conn
 | `head_cam` | `/zed/zed_node/rgb/image_rect_color/compressed` | `sensor_msgs/msg/CompressedImage` |
 | `wrist_l_cam` | `/camera_left/camera_left/color/image_rect_raw/compressed` | `CompressedImage` |
 | `wrist_r_cam` | `/camera_right/camera_right/color/image_rect_raw/compressed` | `CompressedImage` |
+| `wrist_l_depth` | `/camera_left/camera_left/depth/image_rect_raw/compressed` | `CompressedImage` |
+| `wrist_r_depth` | `/camera_right/camera_right/depth/image_rect_raw/compressed` | `CompressedImage` |
 | `joint_states` | `/joint_states` | `sensor_msgs/msg/JointState` |
 | `odom` | `/odom` | `nav_msgs/msg/Odometry` |
 | `scan` | `/scan` | `sensor_msgs/msg/LaserScan` |
@@ -231,6 +233,33 @@ Config layers as in robot_agent (`docs/common_config.md`): the COMMON part (conn
 - No `overview` camera (the robot has none) and no `/aiworker/...` sim topic. The compressed topics are chosen for less Zenoh traffic (not measured); the decoder is
   robot_agent's `decode_imgmsg`, which reads both `Image` and `CompressedImage`. The state topics are decoded by `aiworker_robot/state_codecs.py`
   (a scan is summarised, not copied).
+- **Wrist depth (job DE1).** The robot's two wrist RealSense cameras publish depth (`depth/image_rect_raw`, `sensor_msgs/Image`, ~18 Hz, plus the
+  `.../compressed` and camera_info topics; topic list read from the robot on 2026-12-08). The head ZED publishes NO depth topic (rgb, left/right,
+  stereo and IMU only), so there is no head depth tile. Owner decision: only the wrist depth, shown as `CompressedImage` on the plain
+  `.../compressed` topics (not `compressedDepth`). `decode_imgmsg` would read that 16-bit PNG as a colour picture, so the two depth tiles use
+  `aiworker_robot/depth_codecs.py` (`decode_depth_compressed`): it returns the millimetres as a 2-D uint16 array, which the dashboard
+  (`robot_agent/api/camera.py`) colours itself and offers raw. It also reads a `compressedDepth` payload (12-byte header). No `camera_info`
+  entry: the dashboard does not need one. The sim publishes the same topic names (job C2); without ROS (`--camera-kind http`) the depth tiles
+  are not polled (depth comes through `/rgbd` there).
+
+### `GET /rgbd` on the real robot: NOT done (501 `unsupported`)
+
+On the sim link (`--link mujoco`) `GET /rgbd?camera=head_cam|wrist_l_cam|wrist_r_cam` answers the scene server's JSON (colour JPEG, depth in metres,
+intrinsics, camera pose in `base_link`), which `find`, `pick` and `place` read through `rgbd_shot`. On the `ros2` link the route stays
+**501 unsupported for every camera**, so the skills report `unsupported` instead of an invented shot. NOT done, and not tried on the robot. It would be served like this:
+
+1. Depth: subscribe to the RAW `sensor_msgs/Image` `/camera_left/camera_left/depth/image_rect_raw` (and `/camera_right/...`), encoding `16UC1`, mm
+   (the raw topic, not `/compressed`: one frame without a PNG round trip), divide by 1000 to metres, 0 stays "no measurement".
+2. Intrinsics: from the matching depth `camera_info` (K = fx, 0, cx; 0, fy, cy; the usual realsense2_camera name is
+   `/camera_left/camera_left/depth/camera_info`: the exact name was not given, check the topic list). Depth and colour of a RealSense are different
+   sensors with different intrinsics: either use the depth camera_info for the depth picture and the colour camera_info for the colour picture, or align
+   depth to colour on the driver (`align_depth`, its topic names are not in what was read) and use the colour camera_info for both.
+3. Camera pose in the base frame: from tf (`base_link` to the camera's optical frame, the `frame_id` of the depth message) at the message's stamp.
+   This needs a tf listener in the service and the lift and arm joint states in tf; not read from the robot yet. A wrist camera moves with the arm, so a
+   pose taken from another instant than the picture would put the object in the wrong place: use the stamp.
+4. The reply is `robot_body.skill.rgbd.reply_body`'s JSON (the same body the sim serves), so `find`, `pick` and `place` do not change.
+Unknown today: the optical frame names, the depth/colour alignment, the QoS of the depth topics (a RealSense usually publishes best-effort, and robot_agent
+subscribes reliably, see QoS below), and whether Zenoh carries the raw 640x480 depth at the rate wanted.
 - **Read only.** Every entry is a subscription (`ros_topic`, the agent is the client). There is NO action (`follow_joint_trajectory`), NO
   command topic (`joint_trajectory`) and NO `cmd_vel`, and the swerve base is not driven at all: the dashboard moves the robot only through the
   real motion service (HTTP, its safety layer: armed, step clip, limits, stop), so no button can go around it. A test (`tests/test_real_site.py`)

@@ -42,6 +42,22 @@ site_connections:
       backend: ros_topic
       source: sourced
       ref: topic list of the robot (right RealSense); the raw Image topic is the same name without /compressed
+    # The wrist depth (the head ZED publishes NO depth topic: only rgb, left/right, stereo and IMU). Owner decision 2026-12-08: rgb AND
+    # depth reach the dashboard as CompressedImage on the `.../compressed` topics (not compressedDepth). `depth: true` marks the tile:
+    # the sim without ROS does not poll it (depth comes through /rgbd there), real_topics lists it apart. The decoder is ours, not
+    # decode_imgmsg, which would read this 16-bit PNG as a colour picture. No camera_info entry: the dashboard does not need one.
+    wrist_l_depth:
+      value: {topic: /camera_left/camera_left/depth/image_rect_raw/compressed, interface: sensor_msgs/msg/CompressedImage, camera: true,
+              depth: true, decode: 'aiworker_robot.depth_codecs:decode_depth_compressed'}
+      backend: ros_topic
+      source: sourced
+      ref: topic list read from the robot on 2026-12-08 (left RealSense, depth/image_rect_raw ~18 Hz; its camera_info and the raw Image topic of the same name without /compressed exist)
+    wrist_r_depth:
+      value: {topic: /camera_right/camera_right/depth/image_rect_raw/compressed, interface: sensor_msgs/msg/CompressedImage, camera: true,
+              depth: true, decode: 'aiworker_robot.depth_codecs:decode_depth_compressed'}
+      backend: ros_topic
+      source: sourced
+      ref: topic list read from the robot on 2026-12-08 (right RealSense, depth/image_rect_raw ~18 Hz; its camera_info and the raw Image topic of the same name without /compressed exist)
     joint_states:
       value: {topic: /joint_states, interface: sensor_msgs/msg/JointState, decode: 'aiworker_robot.state_codecs:decode_joint_states'}
       backend: ros_topic

@@ -67,6 +67,9 @@ Colour, depth and camera model of **one** simulation instant (default `head_cam`
   `_rgbd.back_project(u, v, depth_m, shot['intrinsics'], shot['camera_pose'])`.
 - a back-projected pixel is a point on the **visible surface**, not the object's centre that `/scene` and today's
   `find` report (measured on `workbench_pick_place`: within 0.9 mm of the surface, 20 to 66 mm from the centre).
+- the wrist cameras (`wrist_l_cam`, `wrist_r_cam`) answer the same JSON, also on the SG2 sim link (`--link mujoco`): their `camera_pose` is
+  taken at the instant of the picture, so it moves with the arm and the lift (tests/test_rgbd_wrist.py). On the real robot the route is 501
+  for every camera (docs/real_robot.md, "`GET /rgbd` on the real robot: NOT done").
 - not for `SIM=issac` (501): its pictures come from RTX, and robot_body's Isaac world reads colour only. Support needs
   a depth reader per render product in robot_body (`robot_body/unified/isaac/world.py`) and a live check.
 

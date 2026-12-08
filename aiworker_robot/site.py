@@ -33,6 +33,9 @@ KINDS = shared.KINDS  # ros_topic = live stream of the ROS images the scene serv
 # robot_agent imports this function to turn an Image message into a frame (kcare's connections.json holds the same call as inline
 # code, which robot_agent warns is deprecated; the module:function form is the supported one)
 DECODE_IMAGE = 'robot_agent.connect.ros.codecs:decode_imgmsg'
+# the wrist depth topics carry a 16-bit PNG in the plain `compressed` transport, which decode_imgmsg would read as a colour picture:
+# this decoder (depth_codecs.py) gives the dashboard the millimetres instead
+DECODE_DEPTH = 'aiworker_robot.depth_codecs:decode_depth_compressed'
 
 
 def scene_url(port=DEFAULT_SCENE_PORT, host='127.0.0.1'):
@@ -104,7 +107,9 @@ def sg2_sim_connections(scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='r
     if kind == 'ros_topic':
         return ros_connections(entries)
     service_url = url or scene_url(scene_port, host)
-    return [shared.http_camera(name, service_url) for name, spec in entries.items() if spec.get('camera')]
+    # a depth tile has no frame to poll: the scene server hands depth out only through /rgbd, so only colour cameras are polled
+    return [shared.http_camera(name, service_url) for name, spec in entries.items()
+            if spec.get('camera') and not spec.get('depth')]
 
 
 def connections_for(env=os.environ, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None):
