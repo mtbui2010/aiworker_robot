@@ -64,28 +64,30 @@ class Broken(unittest.TestCase):
         del bad['arms']['joints_per_arm']
         self.assertIn('missing required fact: arms.joints_per_arm', profile.check(bad))
 
-    def test_load_raises_clear_error(self):
+    def load_changed(self, change):
+        """Load a copy of the BG2 profile file whose `hardware_facts` was changed by `change(facts)`."""
+        data = yaml.safe_load((profile.PROFILE_DIR / 'ffw_bg2.yaml').read_text())
+        change(data['hardware_facts'])
         with tempfile.TemporaryDirectory() as tmp:
-            bad = copy.deepcopy(self.good)
-            del bad['fps']
-            (Path(tmp) / 'x.yaml').write_text(yaml.safe_dump(bad))
-            with self.assertRaisesRegex(profile.ProfileError, 'fps'):
-                profile.load('x', tmp)
+            (Path(tmp) / 'x.yaml').write_text(yaml.safe_dump(data))
+            return profile.load('x', tmp)
 
+    def test_load_raises_clear_error(self):
+        with self.assertRaisesRegex(profile.ProfileError, 'fps'):
+            self.load_changed(lambda facts: facts.pop('fps'))
+
+    # the source/ref rule of every fact is robot_body's (one reader): it names the path, `load` raises with its reasons
     def test_missing_source_label_is_rejected(self):
-        bad = copy.deepcopy(self.good)
-        del bad['lift']['dof']['source']
-        self.assertTrue(any('lift.dof' in p and 'source' in p for p in profile.check(bad)))
+        with self.assertRaisesRegex(profile.ProfileError, r'lift.*dof.*source'):
+            self.load_changed(lambda facts: facts['lift']['dof'].pop('source'))
 
     def test_missing_ref_is_rejected(self):
-        bad = copy.deepcopy(self.good)
-        bad['lift']['dof']['ref'] = ' '
-        self.assertTrue(any('lift.dof' in p and 'ref' in p for p in profile.check(bad)))
+        with self.assertRaisesRegex(profile.ProfileError, r'lift.*dof.*ref'):
+            self.load_changed(lambda facts: facts['lift']['dof'].__setitem__('ref', ' '))
 
     def test_bare_value_is_rejected(self):
-        bad = copy.deepcopy(self.good)
-        bad['fps'] = 30
-        self.assertTrue(any('fps' in p and 'bare' in p for p in profile.check(bad)))
+        with self.assertRaisesRegex(profile.ProfileError, r'fps.*source'):
+            self.load_changed(lambda facts: facts.__setitem__('fps', 30))
 
     def test_unknown_capability_and_base_conflict(self):
         bad = copy.deepcopy(self.good)
@@ -110,7 +112,8 @@ class Inheritance(unittest.TestCase):
     def write_pair(self, tmp, child):
         base = yaml.safe_load((profile.PROFILE_DIR / 'ffw_bg2.yaml').read_text())
         (Path(tmp) / 'parent.yaml').write_text(yaml.safe_dump(base))
-        (Path(tmp) / 'kid.yaml').write_text(yaml.safe_dump(dict(child, extends='parent')))
+        # robot_body's `extends` is a file path next to the child; the child sets only its own facts, under `hardware_facts`
+        (Path(tmp) / 'kid.yaml').write_text(yaml.safe_dump({'extends': 'parent.yaml', 'hardware_facts': child}))
 
     def test_child_overrides_only_what_it_sets(self):
         child = {'variant': fact('kid'), 'base': {'type': fact('swerve')},
@@ -133,8 +136,8 @@ class Inheritance(unittest.TestCase):
 
     def test_cycle_is_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / 'a.yaml').write_text('extends: b\n')
-            (Path(tmp) / 'b.yaml').write_text('extends: a\n')
+            (Path(tmp) / 'a.yaml').write_text('extends: b.yaml\n')
+            (Path(tmp) / 'b.yaml').write_text('extends: a.yaml\n')
             with self.assertRaisesRegex(profile.ProfileError, 'cycle'):
                 profile.load('a', tmp)
 

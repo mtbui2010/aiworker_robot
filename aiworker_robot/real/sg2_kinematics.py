@@ -1,7 +1,7 @@
 """The kinematic model of the real service: tool poses and straight lines from the robot's own URDF.
 
 `--kinematics aiworker_robot.real.sg2_kinematics:build` gives the service a robot_body `ArmKinematics` made from the
-profile's `hardware_facts.kinematics` (the URDF and the tool link of each arm). Poses are in the URDF root frame, with the
+profile's `tool` field (the URDF and the tool link of each arm). Poses are in the URDF root frame, with the
 measured lift included. The tool pose is plain Python; a straight line (movel, movet) needs robot_body's `Chain`, which
 needs the mujoco engine: without it a line is refused with that said, never guessed.
 """
@@ -17,21 +17,21 @@ class KinematicsError(ValueError):
 
 def build(profile):
     """The ArmKinematics of a RealProfile (the factory `--kinematics` names)."""
-    tree = facts.load(profile.name)
-    urdf_path = facts.PROFILE_DIR.parent / _fact(tree, 'kinematics.urdf')  # the path is relative to the repo
-    tools = _fact(tree, 'kinematics.tool_link')
+    tool = facts.load_body(profile.name).tool  # robot_body's `tool` field of the profile
+    urdf_path = facts.PROFILE_DIR.parent / _fact(tool, 'urdf')  # the path is relative to the repo
+    tools = _fact(tool, 'tool_link')
     missing = sorted(set(profile.arms) - set(tools))
     if missing:
         raise KinematicsError('profile %s names no tool link for: %s' % (profile.name, ', '.join(missing)))
     return UrdfArmKinematics(UrdfModel.from_file(urdf_path), tools, {arm: list(spec['joints']) for arm, spec in profile.arms.items()})
 
 
-def _fact(tree, path):
-    """The value of a hardware fact; KinematicsError when the profile has none."""
-    value = facts.value(tree, path)
-    if value is None:
-        raise KinematicsError('the profile does not state %s' % path)
-    return value
+def _fact(tool, key):
+    """The value of a `tool` fact; KinematicsError when the profile has none."""
+    fact = tool.get(key)
+    if fact is None or fact.value is None:
+        raise KinematicsError('the profile does not state tool.%s' % key)
+    return fact.value
 
 
 def _base():

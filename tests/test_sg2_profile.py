@@ -1,7 +1,7 @@
 """profile/ffw_sg2.yaml and variants/ffw_sg2.yaml: the real FFW-SG2 as data, checked against its URDF copy.
 
-Limits come from the URDF (sourced); everything not measured is `assumed`; the gripper open/close angles and a
-pick_ready pose are unknown and stay null / absent. The sim default stays ffw_bg2.
+Limits come from the URDF (sourced); everything not measured is `assumed`; the gripper open/close angles (URDF limits)
+and the poses pick_ready / work_ready (found by kinematics) are assumed too (tests/test_one_profile.py checks them).
 """
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import os
@@ -97,12 +97,13 @@ class RobotBodySection(unittest.TestCase):
             self.assertEqual(self.joints[name]['home']['value'], 0.0, name)
             self.assertIn('initial_positions', self.joints[name]['home']['ref'], name)
 
-    def test_ready_is_all_zero_and_flagged_assumed_and_there_is_no_pick_ready(self):
-        self.assertEqual(set(self.data['poses']), {'ready'})  # a pick_ready is not known: not invented
+    def test_ready_is_all_zero_and_the_two_found_poses_are_flagged_assumed(self):
+        self.assertEqual(set(self.data['poses']), {'ready', 'pick_ready', 'work_ready'})  # the last two: found by kinematics
         self.assertEqual(self.data['poses']['ready'], {name: 0.0 for name in JOINTS})
         facts = self.data['hardware_facts']['poses']
-        self.assertEqual(facts['ready']['source'], 'assumed')
-        self.assertIsNone(facts['pick_ready']['value'])
+        for pose in ('ready', 'pick_ready', 'work_ready'):
+            self.assertEqual(facts[pose]['source'], 'assumed', pose)
+            self.assertIsNotNone(facts[pose]['value'], pose)
 
     @needs_body
     def test_robot_body_checks_the_profile(self):
@@ -113,7 +114,7 @@ class RobotBodySection(unittest.TestCase):
 
 
 class FactTree(unittest.TestCase):
-    """The older fact tree, read by aiworker_robot/profile.py."""
+    """The `hardware_facts` tree of the same file, as aiworker_robot/profile.py gives it (read by robot_body's loader)."""
 
     @classmethod
     def setUpClass(cls):
@@ -129,9 +130,9 @@ class FactTree(unittest.TestCase):
         self.assertEqual(names, {'left': JOINTS[3:10], 'right': JOINTS[11:18]})
         self.assertEqual(profile.value(self.p, 'lift.joint_name'), 'lift_joint')
 
-    def test_unknown_gripper_angles_stay_null(self):
-        self.assertIsNone(profile.value(self.p, 'grippers.joint_at_open_rad'))
-        self.assertIsNone(profile.value(self.p, 'grippers.joint_at_closed_rad'))
+    def test_gripper_angles_are_the_urdf_limits_and_stay_assumed(self):
+        self.assertEqual(profile.value(self.p, 'grippers.joint_at_open_rad'), 0.0)  # lower limit of gripper_*_joint1
+        self.assertEqual(profile.value(self.p, 'grippers.joint_at_closed_rad'), 1.1)  # upper limit
         self.assertEqual(self.p['grippers']['joint_at_open_rad']['source'], 'assumed')
 
     def test_the_swerve_base_exists_but_base_motion_is_not_offered(self):
@@ -139,10 +140,11 @@ class FactTree(unittest.TestCase):
         self.assertFalse(profile.has(self.p, 'base_motion'))
         self.assertTrue(profile.has(self.p, 'arms_bimanual'))
 
+    @needs_body
     def test_the_model_facts_point_at_the_urdf_copy(self):
-        path = ROOT / profile.value(self.p, 'kinematics.urdf')
-        self.assertEqual(path, URDF)
-        self.assertEqual(profile.value(self.p, 'kinematics.tool_link')['left'], 'end_effector_l_link')
+        tool = profile.load_body('ffw_sg2').tool  # robot_body's `tool` field
+        self.assertEqual(ROOT / tool['urdf'].value, URDF)
+        self.assertEqual(tool['tool_link'].value['left'], 'end_effector_l_link')
 
 
 @needs_body
@@ -163,8 +165,7 @@ class Variant(unittest.TestCase):
 
     def test_the_declared_joints_equal_the_sg2_profile(self):
         declared = self.made.capabilities['joints']['joints']
-        fingers = ('gripper_l_joint1', 'gripper_r_joint1')
-        joints = [j for j in self.data['joints'] if j['name'] not in fingers]
+        joints = self.data['joints']  # read from the profile by the declaration: all 19, the finger joints too
         self.assertEqual(sorted(declared), sorted(j['name'] for j in joints))
         for joint in joints:
             for key in ('lower', 'upper', 'home', 'max_velocity'):
@@ -209,11 +210,12 @@ class Selection(unittest.TestCase):
             self.assertEqual(set(self.data.pose('ready').values()), {0.0})
             self.assertEqual(self.data.home('lift_joint'), 0.0)
 
-    def test_sg2_has_no_pick_ready_and_says_so(self):
+    def test_sg2_has_its_own_pick_ready_and_an_unknown_pose_is_said(self):
         from aiworker_robot.skills._common import SkillError
         with self.with_env('ffw_sg2'):
+            self.assertEqual(self.data.pose('pick_ready')['arm_l_joint2'], 0.677)  # found by kinematics, not the BG2's 0.925
             with self.assertRaises(SkillError) as raised:
-                self.data.pose('pick_ready')
+                self.data.pose('no_such_pose')
         self.assertIn('unknown pose', str(raised.exception))
 
     def test_a_missing_profile_is_a_skill_error_not_a_crash(self):

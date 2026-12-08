@@ -1,10 +1,12 @@
 # AI Worker FFW-SG2 (the real robot, ROS 2 Jazzy) as robot_body's RobotProfile: 19 joints, in the same order as ffw_bg2.
 # Limits are read from the robot's own URDF (copied to profile/ffw_sg2/, see SOURCE.md there) = `sourced`; everything we
-# did not measure is `assumed` (speed caps, step caps, the `ready` pose). NOT KNOWN for this robot and therefore not
-# invented: the gripper open/close angles (null below) and a `pick_ready` pose (absent).
+# did not measure is `assumed` (speed caps, step caps, the poses, the finger angles). The finger angles are the URDF limits
+# of gripper_*_joint1 and the poses `pick_ready` / `work_ready` were found by kinematics on the URDF: both are `assumed`
+# and say "not measured on the robot"; `ready` is the robot's own all-zero startup pose.
 # The swerve base joints (3 steer, 3 drive) and the 3 mimic finger joints per gripper are not in the 19: the real service
 # does not drive the base, and the finger joints 2..4 follow gripper_*_joint1.
-# Two parts in one file, like ffw_bg2: the robot_body schema below, and `hardware_facts:` (read by aiworker_robot/profile.py).
+# ONE file, ONE format (robot_body's RobotProfile), read by the sim and the real service through robot_body's load_profile:
+# `tool` (the URDF and the tool links) and `hardware_facts` (what the skills read) are fields of that schema.
 name: ffw_sg2
 extends: null
 joints:
@@ -466,7 +468,39 @@ poses:  # named poses beyond home; plain numbers inside the limits
     arm_r_joint6: 0.0
     arm_r_joint7: 0.0
     gripper_r_joint1: 0.0
-  # pick_ready: NOT known for the SG2 (ffw_bg2's was found in the BG2 sim model); deliberately absent, not copied
+  # The two poses below are `assumed` (hardware_facts.poses): found by kinematics on the URDF, not measured on the robot.
+  # Both leave the lift, the head and the fingers at home. The right arm is the mirror of the left one
+  # (joints 2, 3, 5, 7 change sign). Lift at home: the shoulders are 1.43 m above the floor.
+  pick_ready:  # tool points (left arm, URDF root frame) (0.450, 0.200, 1.050), approach 0.6 forward and 0.8 down
+    arm_l_joint1: -0.163
+    arm_l_joint2: 0.677
+    arm_l_joint3: -0.686
+    arm_l_joint4: -2.096
+    arm_l_joint5: -1.231
+    arm_l_joint6: 0.615
+    arm_l_joint7: -1.237
+    arm_r_joint1: -0.163
+    arm_r_joint2: -0.677
+    arm_r_joint3: 0.686
+    arm_r_joint4: -2.096
+    arm_r_joint5: 1.231
+    arm_r_joint6: 0.615
+    arm_r_joint7: 1.237
+  work_ready:  # tool points (left arm) (0.400, 0.200, 0.950), approach straight down
+    arm_l_joint1: -0.744
+    arm_l_joint2: 0.711
+    arm_l_joint3: -1.287
+    arm_l_joint4: -1.777
+    arm_l_joint5: -0.406
+    arm_l_joint6: 1.014
+    arm_l_joint7: -1.280
+    arm_r_joint1: -0.744
+    arm_r_joint2: -0.711
+    arm_r_joint3: 1.287
+    arm_r_joint4: -1.777
+    arm_r_joint5: 0.406
+    arm_r_joint6: 1.014
+    arm_r_joint7: 1.280
 contract:
   ros_profiles:
     value:
@@ -505,7 +539,7 @@ ports:
 capabilities:
 - realtime_clock
 
-hardware_facts:  # older fact tree (aiworker_robot/profile.py); not part of the robot_body schema
+hardware_facts:  # robot_body schema field: a tree of facts, any depth; the skills and the real service read it
   # Every value is a fact: {value, source, ref}. sourced = read from ref; assumed = our guess or unknown; null = unknown.
   # URDF = profile/ffw_sg2/ffw_sg2_follower.urdf (ROBOTIS ai_worker, Apache-2.0).
 
@@ -552,13 +586,13 @@ hardware_facts:  # older fact tree (aiworker_robot/profile.py); not part of the 
       source: assumed
       ref: the RH-P12-RN open range from https://ai.robotis.com/ai_worker/hardware_ai_worker.html; not measured on the SG2
     joint_at_open_rad:
-      value: null
+      value: 0.0
       source: assumed
-      ref: UNKNOWN for the SG2 (the joint range is 0..1.1 but which end is open was not read from the robot); not guessed
+      ref: URDF limit; not measured on the robot (lower limit of gripper_*_joint1, profile/ffw_sg2/ffw_sg2_follower.urdf:1307, taken as fully open as in ffw_bg2, linear in between)
     joint_at_closed_rad:
-      value: null
+      value: 1.1
       source: assumed
-      ref: UNKNOWN for the SG2 (see joint_at_open_rad); not guessed
+      ref: URDF limit; not measured on the robot (upper limit of gripper_*_joint1, profile/ffw_sg2/ffw_sg2_follower.urdf:1307, taken as fully closed as in ffw_bg2)
 
   head:
     pitch_positions_deg:  # head_joint1
@@ -687,20 +721,25 @@ hardware_facts:  # older fact tree (aiworker_robot/profile.py); not part of the 
       source: assumed
       ref: profile/ffw_sg2/ffw_sg2_follower_initial_positions.yaml is the robot's startup pose; no tested ready pose for the SG2 exists
     pick_ready:
-      value: null
+      value: elbows bent (joint4 about -2.1 rad), both tool points 0.45 m in front of the base at 1.05 m, approach 0.6 forward and 0.8 down, lift and head at home
       source: assumed
-      ref: UNKNOWN for the SG2; the BG2 one was found in the BG2 sim model and is not valid here; not invented
+      ref: found by kinematics on the URDF; not measured on the robot (Jacobian sigma_min 0.178, condition 11.1, 0.34 rad from every joint limit; the BG2 pose is not valid here)
+    work_ready:
+      value: elbows bent (joint4 about -1.8 rad), both tool points 0.40 m in front of the base at 0.95 m, approach straight down, lift and head at home
+      source: assumed
+      ref: found by kinematics on the URDF; not measured on the robot (Jacobian sigma_min 0.150, condition 12.9, 0.30 rad from every joint limit)
 
-  kinematics:  # the model that tool_pose / movel / movet use (aiworker_robot/urdf_kinematics.py)
-    urdf:
-      value: profile/ffw_sg2/ffw_sg2_follower.urdf
-      source: sourced
-      ref: copied unchanged from ROBOTIS ai_worker ffw_description (Apache-2.0), see profile/ffw_sg2/SOURCE.md
-    root_link:
-      value: base_link
-      source: sourced
-      ref: URDF; the root frame of every pose
-    tool_link:
-      value: {left: end_effector_l_link, right: end_effector_r_link}
-      source: sourced
-      ref: URDF end_effector_l_joint / end_effector_r_joint, fixed at (0, 0, -0.215) from arm_l_link7 / arm_r_link7
+# The model that tool_pose / movel / movet use (aiworker_robot/urdf_kinematics.py); robot_body's `tool` field.
+tool:
+  urdf:
+    value: profile/ffw_sg2/ffw_sg2_follower.urdf
+    source: sourced
+    ref: copied unchanged from ROBOTIS ai_worker ffw_description (Apache-2.0), see profile/ffw_sg2/SOURCE.md
+  base_frame:
+    value: base_link
+    source: sourced
+    ref: URDF; the root frame of every pose
+  tool_link:
+    value: {left: end_effector_l_link, right: end_effector_r_link}
+    source: sourced
+    ref: URDF end_effector_l_joint / end_effector_r_joint, fixed at (0, 0, -0.215) from arm_l_link7 / arm_r_link7

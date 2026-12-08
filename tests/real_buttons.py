@@ -77,6 +77,7 @@ class RealButtonsTest(unittest.TestCase):
     `start_from` = joint values put on the link before the test (the SG2 starts all zero)."""
 
     start_from = {}
+    profile_dir = None  # a folder holding another ffw_sg2.yaml for the service (None = the repo's profile/)
 
     def setUp(self):
         env = {real_pack.REAL_ENV: '1', 'AIWORKER_PROFILE': 'ffw_sg2'}  # what run_real.sh exports to the agent
@@ -85,6 +86,8 @@ class RealButtonsTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
         argv = ['--port', '0', '--link', 'fake', '--profile', 'ffw_sg2', '--latch-dir', tempfile.mkdtemp(prefix='button_latch_'),
                 '--kinematics', KINEMATICS]
+        if self.profile_dir:
+            argv += ['--profile-dir', str(self.profile_dir)]
         self.api, self.service = build(parse_args(argv))
         self.addCleanup(self.api.close)
         self.addCleanup(self.service.close)

@@ -6,11 +6,14 @@ says nothing. Nothing here can reach a robot (see tests/real_buttons.py).
 """
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the helpers next to the tests, also under -m unittest
-from real_buttons import BENT, RealButtonsTest, moves_joints, real_buttons  # noqa: E402
+from real_buttons import BENT, ROOT, RealButtonsTest, moves_joints, real_buttons  # noqa: E402
 
 try:
     import robot_agent  # noqa: F401
@@ -59,7 +62,17 @@ class DisarmedButtons(RealButtonsTest):
 
 @unittest.skipUnless(HAVE_ROBOT_AGENT, 'needs robot_agent (python of env sym)')
 class UndrivenGrippers(RealButtonsTest):
-    """The SG2 profile states no finger angles: its grippers are not driven, and the skills say so in their own words."""
+    """A profile that states no finger angles has undriven grippers, and the skills say so in their own words.
+
+    The SG2 profile used to be that profile; it now assumes the URDF limits, so the test runs on a copy with the two angles null."""
+
+    @classmethod
+    def setUpClass(cls):
+        data = yaml.safe_load((ROOT / 'profile' / 'ffw_sg2.yaml').read_text())
+        for key in ('joint_at_open_rad', 'joint_at_closed_rad'):
+            data['hardware_facts']['grippers'][key]['value'] = None  # unknown again
+        cls.profile_dir = tempfile.mkdtemp(prefix='sg2_no_fingers_')
+        (Path(cls.profile_dir) / 'ffw_sg2.yaml').write_text(yaml.safe_dump(data))
 
     def test_grip_gives_the_services_reason_and_never_a_joint_state_complaint(self):
         from aiworker_robot.skills.grip import grip  # noqa: PLC0415
@@ -84,6 +97,20 @@ class UndrivenGrippers(RealButtonsTest):
         self.assertIn('not driven', out['msg'])
         self.assertNotIn('joint state has no', out['msg'])
         self.assertEqual(self.link.sent, [])
+
+
+@unittest.skipUnless(HAVE_ROBOT_AGENT, 'needs robot_agent (python of env sym)')
+class DrivenGrippers(RealButtonsTest):
+    """With the SG2 profile's assumed finger angles (URDF limits) the service drives the grippers, one clipped step at a time."""
+
+    def test_grip_close_sends_one_clipped_finger_step_and_says_so(self):
+        from aiworker_robot.skills.grip import grip  # noqa: PLC0415
+        self.arm()
+        out = grip(None, arm='left', inputs='close')
+        self.assertNotIn('not driven', out['msg'])
+        self.assertIn('gripper_l_joint1', self.link.sent[-1].joints)  # the finger joint was commanded
+        sent = self.link.sent[-1].points[-1].positions['gripper_l_joint1']
+        self.assertAlmostEqual(sent, 0.1, places=6)  # from open (0.0) one 0.1 rad step towards closed (1.1)
 
 
 @unittest.skipUnless(HAVE_ROBOT_AGENT, 'needs robot_agent (python of env sym)')

@@ -14,7 +14,6 @@ from body_needed import needs_body  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DECLARATION = ROOT / 'robot.yaml'
-FINGERS = ('gripper_l_joint1', 'gripper_r_joint1')  # declared as grippers, not as joints
 
 
 def load(variant=None, backend=None, path=DECLARATION):
@@ -36,8 +35,8 @@ class DefaultVariant(unittest.TestCase):
 
     def test_joint_facts_equal_the_profile(self):
         declared = load().capabilities['joints']['joints']
-        joints = [j for j in profile_data()['joints'] if j['name'] not in FINGERS]
-        self.assertEqual(sorted(declared), sorted(j['name'] for j in joints))  # lift, head, 2 x 7
+        joints = profile_data()['joints']  # the declaration reads them from the profile: all 19, the finger joints too
+        self.assertEqual(sorted(declared), sorted(j['name'] for j in joints))  # lift, head, 2 x (7 + finger)
         for joint in joints:
             for key in ('lower', 'upper', 'home', 'max_velocity'):
                 self.assertEqual(declared[joint['name']][key], joint[key]['value'], (joint['name'], key))
@@ -76,6 +75,7 @@ class DefaultVariant(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             shutil.copy(DECLARATION, folder)
             shutil.copytree(ROOT / 'variants', Path(folder) / 'variants')
+            shutil.copytree(ROOT / 'profile', Path(folder) / 'profile')  # the declaration reads its joints from the profile
             copy = Path(folder) / 'robot.yaml'
             data = yaml.safe_load(copy.read_text())
             data['backends']['mujoco']['max_velocity'] = 1.0

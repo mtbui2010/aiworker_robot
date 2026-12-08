@@ -1,116 +1,16 @@
 # AI Worker family: the ONE declaration of what the robot service offers (robot_body docs/contract.md).
-# Limits, poses, tools, grippers, cameras, tolerances and timeouts are declared here; backends say only where it runs.
-# Joint limits, speeds and poses also stand in profile/ffw_bg2.yaml (robot_body's profile needs all 19 actuators,
-# the two finger joints included, which here are grippers): tests/test_declaration.py keeps the two equal.
+# Tolerances, timeouts, tools, grippers and cameras are declared here; backends say only where it runs.
+# The JOINTS (limits, home, speeds) are NOT repeated here: `capabilities.joints.profile` reads them from the robot's own
+# profile file (robot_body fills `joints` from it, 19 joints, the two finger joints included); a variant names its own
+# profile. Only the named `poses` below still stand twice (here and in the profile): robot_body fills only the joints
+# from a profile, and the MuJoCo driver reads `declaration.poses`; tests/test_declaration.py keeps them equal.
 # variants/<name>.yaml extends this file; ROBOT=<name> picks one. ffw_bg2 is the only supported build.
 robot: aiworker
 default_variant: ffw_bg2
 
 capabilities:
-  joints:  # lift, head and both arms
-    joints:
-      lift_joint:
-        kind: prismatic
-        lower: {value: -0.5, source: sourced, ref: "ffw_bg2.xml:41 (profile/ffw_bg2.yaml)"}
-        upper: {value: 0.0, source: sourced, ref: "ffw_bg2.xml:41 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.05, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      head_joint1:
-        kind: revolute
-        lower: {value: -0.2317, source: sourced, ref: "ffw_bg2.xml:49 (profile/ffw_bg2.yaml)"}
-        upper: {value: 0.6951, source: sourced, ref: "ffw_bg2.xml:49 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      head_joint2:
-        kind: revolute
-        lower: {value: -0.35, source: sourced, ref: "ffw_bg2.xml:52 (profile/ffw_bg2.yaml)"}
-        upper: {value: 0.35, source: sourced, ref: "ffw_bg2.xml:52 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_l_joint1:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "ffw_bg2.xml:60 (profile/ffw_bg2.yaml)"}
-        upper: {value: 3.14, source: sourced, ref: "ffw_bg2.xml:60 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_l_joint2:
-        kind: revolute
-        lower: {value: 0.0, source: sourced, ref: "ffw_bg2.xml:63 (profile/ffw_bg2.yaml)"}
-        upper: {value: 3.14, source: sourced, ref: "ffw_bg2.xml:63 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_l_joint3:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "ffw_bg2.xml:77 (profile/ffw_bg2.yaml)"}
-        upper: {value: 3.14, source: sourced, ref: "ffw_bg2.xml:77 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_l_joint4:
-        kind: revolute
-        lower: {value: -2.9361, source: sourced, ref: "ffw_bg2.xml:80 (profile/ffw_bg2.yaml)"}
-        upper: {value: 1.0786, source: sourced, ref: "ffw_bg2.xml:80 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_l_joint5:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "ffw_bg2.xml:83 (profile/ffw_bg2.yaml)"}
-        upper: {value: 3.14, source: sourced, ref: "ffw_bg2.xml:83 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_l_joint6:
-        kind: revolute
-        lower: {value: -1.57, source: sourced, ref: "ffw_bg2.xml:86 (profile/ffw_bg2.yaml)"}
-        upper: {value: 1.57, source: sourced, ref: "ffw_bg2.xml:86 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_l_joint7:
-        kind: revolute
-        lower: {value: -1.8201, source: sourced, ref: "ffw_bg2.xml:106 (profile/ffw_bg2.yaml)"}
-        upper: {value: 1.5804, source: sourced, ref: "ffw_bg2.xml:106 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_r_joint1:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "ffw_bg2.xml:66 (profile/ffw_bg2.yaml)"}
-        upper: {value: 3.14, source: sourced, ref: "ffw_bg2.xml:66 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_r_joint2:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "ffw_bg2.xml:69 (profile/ffw_bg2.yaml)"}
-        upper: {value: 0.0, source: sourced, ref: "ffw_bg2.xml:69 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_r_joint3:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "ffw_bg2.xml:89 (profile/ffw_bg2.yaml)"}
-        upper: {value: 3.14, source: sourced, ref: "ffw_bg2.xml:89 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_r_joint4:
-        kind: revolute
-        lower: {value: -2.9361, source: sourced, ref: "ffw_bg2.xml:92 (profile/ffw_bg2.yaml)"}
-        upper: {value: 1.0786, source: sourced, ref: "ffw_bg2.xml:92 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_r_joint5:
-        kind: revolute
-        lower: {value: -3.14, source: sourced, ref: "ffw_bg2.xml:95 (profile/ffw_bg2.yaml)"}
-        upper: {value: 3.14, source: sourced, ref: "ffw_bg2.xml:95 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_r_joint6:
-        kind: revolute
-        lower: {value: -1.57, source: sourced, ref: "ffw_bg2.xml:98 (profile/ffw_bg2.yaml)"}
-        upper: {value: 1.57, source: sourced, ref: "ffw_bg2.xml:98 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
-      arm_r_joint7:
-        kind: revolute
-        lower: {value: -1.5804, source: sourced, ref: "ffw_bg2.xml:109 (profile/ffw_bg2.yaml)"}
-        upper: {value: 1.8201, source: sourced, ref: "ffw_bg2.xml:109 (profile/ffw_bg2.yaml)"}
-        home: {value: 0.0, source: assumed, ref: "no keyframe in the MJCF; zero is our neutral guess (profile/ffw_bg2.yaml)"}
-        max_velocity: {value: 0.5, source: assumed, ref: "our conservative cap, not a motor rating (profile/ffw_bg2.yaml)"}
+  joints:  # lift, head and both arms (and the finger joints), from the profile
+    profile: profile/ffw_bg2.yaml
     groups:
       left: [arm_l_joint1, arm_l_joint2, arm_l_joint3, arm_l_joint4, arm_l_joint5, arm_l_joint6, arm_l_joint7]
       right: [arm_r_joint1, arm_r_joint2, arm_r_joint3, arm_r_joint4, arm_r_joint5, arm_r_joint6, arm_r_joint7]
@@ -173,7 +73,7 @@ safety:
   max_state_age_s: {value: 0.5, source: assumed, ref: "a state older than this is lost"}
   stop_timeout_s: {value: 2.0, source: assumed, ref: "how long a stopped robot may take to stand still"}
 
-poses:
+poses:  # the profile's poses (profile/ffw_bg2.yaml); the pose lists are not copied into the variants
   ready:  # hands clear of every scene (tests/test_start_clearance.py)
     lift_joint: {value: -0.1, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
     head_joint1: {value: 0.45, source: assumed, ref: "profile/ffw_bg2.yaml poses.ready"}
