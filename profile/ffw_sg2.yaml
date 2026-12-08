@@ -664,16 +664,16 @@ hardware_facts:  # robot_body schema field: a tree of facts, any depth; the skil
       ref: URDF; gripper_*_joint1 is the only commanded finger joint, joints 2..4 mimic it
     opening_mm:
       value: [0, 107.6]
-      source: assumed
-      ref: the RH-P12-RN open range from https://ai.robotis.com/ai_worker/hardware_ai_worker.html; not measured on the SG2
+      source: sourced
+      ref: the RH-P12-RN open range from https://ai.robotis.com/ai_worker/hardware_ai_worker.html; the gap itself was not measured with a ruler (docs/sg2_gripper_measurement.md)
     joint_at_open_rad:
       value: 0.0
-      source: assumed
-      ref: URDF limit; not measured on the robot (lower limit of gripper_*_joint1, profile/ffw_sg2/ffw_sg2_follower.urdf:1307, taken as fully open as in ffw_bg2, linear in between)
+      source: sourced
+      ref: "docs/sg2_gripper_measurement.md (2026-12-09 on the robot, rests at about 0.005 rad, controllers follow goals down to it; URDF lower limit, profile/ffw_sg2/ffw_sg2_follower.urdf:1307)"
     joint_at_closed_rad:
       value: 1.1
-      source: assumed
-      ref: URDF limit; not measured on the robot (upper limit of gripper_*_joint1, profile/ffw_sg2/ffw_sg2_follower.urdf:1307, taken as fully closed as in ffw_bg2)
+      source: sourced
+      ref: "docs/sg2_gripper_measurement.md (2026-12-09 on the robot, both grippers closed to 1.1 rad empty, goal reached, no stall; URDF upper limit, profile/ffw_sg2/ffw_sg2_follower.urdf:1307)"
 
   head:
     pitch_positions_deg:  # head_joint1

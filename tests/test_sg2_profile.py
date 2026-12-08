@@ -130,10 +130,12 @@ class FactTree(unittest.TestCase):
         self.assertEqual(names, {'left': JOINTS[3:10], 'right': JOINTS[11:18]})
         self.assertEqual(profile.value(self.p, 'lift.joint_name'), 'lift_joint')
 
-    def test_gripper_angles_are_the_urdf_limits_and_stay_assumed(self):
+    def test_gripper_angles_are_the_urdf_limits_and_sourced_from_the_robot_measurement(self):
         self.assertEqual(profile.value(self.p, 'grippers.joint_at_open_rad'), 0.0)  # lower limit of gripper_*_joint1
         self.assertEqual(profile.value(self.p, 'grippers.joint_at_closed_rad'), 1.1)  # upper limit
-        self.assertEqual(self.p['grippers']['joint_at_open_rad']['source'], 'assumed')
+        for key in ('joint_at_open_rad', 'joint_at_closed_rad', 'opening_mm'):  # measured on the robot 2026-12-09
+            self.assertEqual(self.p['grippers'][key]['source'], 'sourced', key)
+        self.assertIn('sg2_gripper_measurement.md', self.p['grippers']['joint_at_closed_rad']['ref'])
 
     def test_the_swerve_base_exists_but_base_motion_is_not_offered(self):
         self.assertEqual(profile.value(self.p, 'base.type'), 'swerve')

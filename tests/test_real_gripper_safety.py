@@ -26,13 +26,16 @@ class HardwareFakeLink(FakeLink):
     HARDWARE = True
 
 
-def profile_copy(allow=False, sourced=False):
-    """The loaded SG2 profile with allow_assumed_limits and the source of the three gripper facts changed."""
+def profile_copy(allow=False, source=None):
+    """The loaded SG2 profile with allow_assumed_limits changed and, when `source` is given, that source on the three gripper facts.
+
+    The SG2 profile itself states the finger angles as `sourced` since the measurement of 2026-12-09
+    (docs/sg2_gripper_measurement.md); the refusal tests ask for `source='assumed'` to keep testing the rule."""
     data = yaml.safe_load((ROOT / 'profile' / 'ffw_sg2.yaml').read_text())
     data['allow_assumed_limits'] = allow
-    if sourced:
+    if source:
         for key in FACTS:
-            data['hardware_facts']['grippers'][key]['source'] = 'sourced'
+            data['hardware_facts']['grippers'][key]['source'] = source
     folder = tempfile.mkdtemp(prefix='sg2_gripper_safety_')
     (Path(folder) / 'ffw_sg2.yaml').write_text(yaml.safe_dump(data))
     return load_real_profile('ffw_sg2', folder)
@@ -49,10 +52,13 @@ class GripperOnTheRobot(unittest.TestCase):
     def close_gripper(self, api):
         return api.command('gripper', 'move', {'name': 'left', 'width': 0.05})
 
-    def test_the_sg2_finger_angles_are_assumed_and_the_profile_does_not_allow_assumed_limits(self):
+    def test_the_sg2_finger_angles_are_sourced_from_the_measurement_and_the_profile_does_not_allow_assumed_limits(self):
         profile = profile_copy()
-        self.assertTrue(profile.gripper_assumed)
-        self.assertFalse(profile.allow_assumed_limits)
+        self.assertFalse(profile.gripper_assumed)  # measured on the robot 2026-12-09: docs/sg2_gripper_measurement.md
+        self.assertFalse(profile.allow_assumed_limits)  # still off: an assumed angle would be refused, a sourced one needs no switch
+
+    def test_an_assumed_finger_angle_still_makes_the_profile_assumed(self):
+        self.assertTrue(profile_copy(source='assumed').gripper_assumed)
 
     def test_the_robots_own_link_is_marked_and_the_sim_links_are_not(self):
         self.assertTrue(Ros2Link.HARDWARE)
@@ -61,7 +67,7 @@ class GripperOnTheRobot(unittest.TestCase):
         self.assertFalse(RosLink.HARDWARE)  # the default: a link is not the robot until it says so
 
     def test_a_gripper_command_is_refused_on_the_robots_link_and_nothing_is_sent(self):
-        api, link = self.service(profile_copy(), HardwareFakeLink)
+        api, link = self.service(profile_copy(source='assumed'), HardwareFakeLink)
         result = self.close_gripper(api)
         self.assertEqual((result.status, result.code), ('rejected', 'software'))
         self.assertIn('assumed', result.msg)
@@ -75,13 +81,13 @@ class GripperOnTheRobot(unittest.TestCase):
         self.assertEqual(len(link.sent), 1)
 
     def test_the_profile_can_allow_assumed_limits_and_then_the_robots_gripper_moves(self):
-        api, link = self.service(profile_copy(allow=True), HardwareFakeLink)
+        api, link = self.service(profile_copy(allow=True, source='assumed'), HardwareFakeLink)
         result = api.command('gripper', 'move', {'name': 'left', 'width': 0.1})
         self.assertNotEqual(result.status, 'rejected', result.msg)
         self.assertEqual(len(link.sent), 1)
 
     def test_finger_angles_that_are_sourced_need_no_switch(self):
-        api, link = self.service(profile_copy(sourced=True), HardwareFakeLink)
+        api, link = self.service(profile_copy(source='sourced'), HardwareFakeLink)
         self.assertNotEqual(self.close_gripper(api).status, 'rejected')
         self.assertEqual(len(link.sent), 1)
 

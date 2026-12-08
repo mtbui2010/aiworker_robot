@@ -132,14 +132,14 @@ class Sg2FingersAndPoses(unittest.TestCase):
         cls.profile = body('ffw_sg2')
         cls.joints = {spec.name: spec for spec in cls.profile.joints}
 
-    def test_finger_angles_are_the_urdf_limits_and_say_not_measured(self):
+    def test_finger_angles_are_the_urdf_limits_and_point_at_the_robot_measurement(self):
         low, high = finger_limits()
         grippers = self.profile.hardware_facts['grippers']
         at_open, at_closed = grippers['joint_at_open_rad'], grippers['joint_at_closed_rad']
         for fact in (at_open, at_closed):
             self.assertIsNotNone(fact.value)
             self.assertTrue(low <= fact.value <= high, fact)
-            self.assertEqual((fact.source, fact.ref.split(' (')[0]), ('assumed', FINGER_REF), fact)
+            self.assertEqual((fact.source, fact.ref.split(' (')[0]), ('sourced', 'docs/sg2_gripper_measurement.md'), fact)
         self.assertNotEqual(at_open.value, at_closed.value)
         self.assertEqual(sorted((at_open.value, at_closed.value)), [low, high])  # the two ends of the joint
 
