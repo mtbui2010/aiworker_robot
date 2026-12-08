@@ -25,8 +25,8 @@ ARM_PLAN = 'robot_arm::by="operator"'  # the Arm button
 # an elbow-bent state (the one the straight-line tests use): the startup pose of the SG2 is a straight arm, a singularity
 BENT = {'arm_l_joint2': 0.3, 'arm_l_joint4': -1.2, 'arm_l_joint6': 0.5,
         'arm_r_joint2': -0.3, 'arm_r_joint4': -1.2, 'arm_r_joint6': 0.5}
-# skills that only read, only touch the safety layer, or drive the base: they move no joint
-NO_MOTION_SKILLS = ('robot_arm', 'robot_disarm', 'robot_stop', 'robot_safety', 'arm_joints', 'arm_pose', 'move_base')
+# skills that only read or only touch the safety layer: they move no joint
+NO_MOTION_SKILLS = ('robot_arm', 'robot_disarm', 'robot_stop', 'robot_safety', 'arm_joints', 'arm_pose')
 
 
 def real_buttons():

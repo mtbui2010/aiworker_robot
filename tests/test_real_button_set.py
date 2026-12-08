@@ -62,7 +62,7 @@ class NudgesCheck:
 
     def test_a_motion_button_finishes_in_one_press_in_clipped_steps(self):
         for button in real_buttons():
-            if not moves_joints(button):
+            if not moves_joints(button) or button['group'] == 'base':  # the base moves no joint (BA1: own tests)
                 continue
             with self.subTest(button=button['id']):
                 self.reset(armed=True)
@@ -76,7 +76,7 @@ class NudgesCheck:
 
     def test_the_same_button_twice_in_a_row_finishes_or_says_the_target_is_out_of_reach(self):
         for button in real_buttons():
-            if not moves_joints(button):
+            if not moves_joints(button) or button['group'] == 'base':  # the base moves no joint (BA1: own tests)
                 continue
             with self.subTest(button=button['id']):
                 self.reset(armed=True)
