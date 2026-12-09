@@ -127,14 +127,27 @@ TELEOP = {'functions': [{'name': 'leader', 'label': 'Leader arms'},
 # value (the fingers always do). skills/_robot_data.pose() converts to radians and checks the joint limits.
 # Per-joint names ({'arm_l_joint2': 30}) are still read. Seeded from profile/ffw_sg2.yaml, rounded to 0.1 degree:
 # `ready` is what init_arm moves to, `pick_ready` is the pick stance. assumed: kinematics on the URDF, not measured.
-ARM_CONFIGS = {'poses': {
+# The seeded values below are the SG2's (the default robot). Another profile (AIWORKER_PROFILE=ffw_bg2) gets empty groups and
+# keeps its own profile values: a number taught for one robot must not move the other.
+_SG2 = os.environ.get('AIWORKER_PROFILE', '').strip() in ('', 'ffw_sg2')
+_ARM_POSES_SG2 = {
     'ready': {'left': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 'right': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
     'pick_ready': {'left': [-9.3, 38.8, -39.3, -120.1, -70.5, 35.2, -70.9],
                    'right': [-9.3, -38.8, 39.3, -120.1, 70.5, 35.2, 70.9]},
     'work_ready': {'left': [-42.6, 40.7, -73.7, -101.8, -23.3, 58.1, -73.3],
                    'right': [-42.6, -40.7, 73.7, -101.8, 23.3, 58.1, 73.3]},
     'grasp_ready': {'left': [-57.8, 37.1, -34.3, -100.7, 81.3, 46.1, 52.9],
-                    'right': [-57.8, -37.1, 34.3, -100.7, -81.3, 46.1, -52.9]}}}
+                    'right': [-57.8, -37.1, 34.3, -100.7, -81.3, 46.1, -52.9]}}
+ARM_CONFIGS = {'poses': _ARM_POSES_SG2 if _SG2 else {}}
+
+# Names for the head, the lift and the grippers that moveh, lift and grip accept (common layer; a site changes single keys);
+# the profile's own names stay and these add to them or replace them. head: degrees (pitch = head_joint1, positive = down;
+# yaw = head_joint2, positive = left). lift: metres (0 = top, -0.5 = lowest on the SG2). grip: opening in mm.
+# `open` and `close` of grip always stay the profile's widths. assumed: our choice of names and numbers, except lowest/open
+# (URDF limit, maker's 107.6 mm); the head signs are not checked on the SG2.
+HEAD_CONFIGS = {'pitch': {'straight': 0, 'down': 30, 'up': -10}, 'yaw': {'front': 0, 'left': 18, 'right': -18}} if _SG2 else {}
+LIFT_CONFIGS = {'positions': {'top': 0.0, 'mid': -0.25, 'low': -0.5}} if _SG2 else {}
+GRIP_CONFIGS = {'positions_mm': {'half': 50.0}} if _SG2 else {}
 
 # What a vision `find` does and counts as seen (docs/pick_place.md, "find"). Only the two thresholds are required: an
 # entry left out switches that step off. assumed: measured with grounded-sam in the MuJoCo sim only, not on a robot

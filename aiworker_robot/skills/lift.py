@@ -30,6 +30,9 @@ def _height(inputs):
     # the names stand for facts of the lift joint
     low, high = _robot_data.limits(LIFT_JOINT)
     named = {'lowest': low, 'highest': high, 'home': _robot_data.home(LIFT_JOINT)}
+    # more names (metres) from LIFT_CONFIGS.positions of the common/site layers; the limits still apply in the service
+    named.update({str(name).strip().lower(): number(value, 'LIFT_CONFIGS positions.%s' % name)
+                  for name, value in _robot_data.configured('LIFT_CONFIGS', 'positions').items()})
     word = str(inputs).strip().lower()
     return named[word] if word in named else number(inputs, 'inputs (m, lowest, highest or home)')
 

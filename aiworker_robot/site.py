@@ -32,7 +32,7 @@ DEFAULTS_DIR = Path(__file__).resolve().parent / 'configs'  # the shipped dashbo
 REAL_ROBOT_VARIABLE = real_pack.REAL_ENV  # AIWORKER_REAL_ROBOT, set to 1 by sim/scripts/run_real.sh: the API of the real robot
 REAL_BUTTON_FILES = {'buttons.json': 'buttons_real.json', 'button_groups.json': 'button_groups_real.json'}  # shipped for it
 SCENE_TASK_GROUP = 'task'  # the group of find, pick and place in the BG2 sim's buttons.json (the SG2 sim seeds the same)
-SHARED_GROUPS = ('FIND_CONFIGS', 'ARM_CONFIGS')  # config groups every site shares (the common layer); ENV and MAP are the site's own
+SHARED_GROUPS = ('FIND_CONFIGS', 'ARM_CONFIGS', 'HEAD_CONFIGS', 'LIFT_CONFIGS', 'GRIP_CONFIGS')  # config groups every site shares (the common layer); ENV and MAP are the site's own
 EMPTY_FIRST_VERSION = {'ARM_CONFIGS': {'poses': {}}}  # ARM_CONFIGS was first shipped empty: that file holds no edit, so it is refilled
 ADDED_LATER_SITE_GROUPS = ('MAP',)  # site groups that older starts did not write: added to a site file that lacks them
 KINDS = shared.KINDS  # ros_topic = live stream of the ROS images the scene server publishes; http = one frame per request

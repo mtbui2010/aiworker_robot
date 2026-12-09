@@ -1,5 +1,10 @@
 # Changelog
 
+## head-lift-grip-configs: HEAD_CONFIGS, LIFT_CONFIGS, GRIP_CONFIGS in the common layer; SG2-only seeding
+- New common groups (`site.SHARED_GROUPS`): `HEAD_CONFIGS` {pitch, yaw names in degrees}, `LIFT_CONFIGS` {positions in metres}, `GRIP_CONFIGS` {positions_mm}. `moveh`, `lift`, `grip` read them through `_robot_data.configured()` and add the names to the profile's (`grip` open/close stay the profile's widths); an older common file gets the groups added at start.
+- All four groups (with ARM_CONFIGS) are seeded only when the profile is ffw_sg2; ffw_bg2 gets empty groups and keeps its profile values (before, BG2 `ready` would have been the SG2's). Fixes the BG2 finding of the pose audit.
+- Hand check only (real robot_agent proxy, both profiles). Tests NOT run (`/no-test`). Not tried on the robot. The sim still starts in the profile's `ready` (mujoco_link, mujoco_driver).
+
 ## arm-pose-lists: ARM_CONFIGS poses as left/right lists (7 degrees each), easier to read in the dashboard
 - `tasks.ARM_CONFIGS.poses.<name>` = `{'left': [7], 'right': [7], 'lift': m, 'head': [2]}` (the last two optional), like kcare's lists. `skills/_robot_data.pose()` opens them (wrong length refused); per-joint names still work.
 - `site.arm_poses_to_lists`: a common file with the per-joint poses is rewritten to lists at start, values kept.

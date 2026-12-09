@@ -40,7 +40,10 @@ def _wanted_mm(inputs):
     if inputs is None:
         raise SkillError('inputs is required: open, close or an opening in mm')
     closed_mm, open_mm = _robot_data.fact('grippers.opening_mm')  # the widths the gripper has
-    words = {'open': open_mm, 'close': closed_mm}
+    # more names (mm) from GRIP_CONFIGS.positions_mm; open and close always stay the profile's own widths
+    more = {str(name).strip().lower(): number(value, 'GRIP_CONFIGS positions_mm.%s' % name)
+            for name, value in _robot_data.configured('GRIP_CONFIGS', 'positions_mm').items()}
+    words = dict(more, **{'open': open_mm, 'close': closed_mm})
     word = str(inputs).strip().lower()
     return words[word] if word in words else number(inputs, 'inputs (open, close or mm)')
 

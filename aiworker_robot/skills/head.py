@@ -16,8 +16,9 @@ def moveh(node=None, inputs=None, ry=None, rz=None, speed=1.0, dry=None, drz=Non
     dry, drz = degrees ADDED to where the head is now (a small nudge, like dlift); not with an absolute angle of that axis.
     """
     # {name: degrees} tables of the profile
-    pitch_names = _robot_data.fact('head.pitch_positions_deg')
-    yaw_names = _robot_data.fact('head.yaw_positions_deg')
+    # the profile's names, then the names of HEAD_CONFIGS (common/site layers) on top
+    pitch_names = dict(_robot_data.fact('head.pitch_positions_deg'), **_robot_data.configured('HEAD_CONFIGS', 'pitch'))
+    yaw_names = dict(_robot_data.fact('head.yaw_positions_deg'), **_robot_data.configured('HEAD_CONFIGS', 'yaw'))
     targets = {}  # {joint: rad} of the axes that were asked for
     for joint, value, names, key in ((PITCH_JOINT, ry, pitch_names, 'ry'), (YAW_JOINT, rz, yaw_names, 'rz')):
         if value is not None:

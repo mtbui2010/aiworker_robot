@@ -57,15 +57,20 @@ def home(name):
     return _joint(name).home.value
 
 
-def taught_poses():
-    """{pose name: {joint: degrees}} of the live ARM_CONFIGS (common layer + site keys); {} without robot_agent or entries."""
+def configured(group, key):
+    """The dict under `key` of the live config group `group` (common layer + site keys); {} without robot_agent or entries."""
     try:
         from robot_agent import skill_configs  # noqa: PLC0415  (a bare script has none)
     except ImportError:
         return {}
-    group = getattr(skill_configs, 'ARM_CONFIGS', None)  # robot_agent hands out a live proxy, not a dict
-    poses = group.get('poses') if hasattr(group, 'get') else None
-    return poses if isinstance(poses, dict) else {}
+    value = getattr(skill_configs, group, None)  # robot_agent hands out a live proxy, not a dict
+    entries = value.get(key) if hasattr(value, 'get') else None
+    return entries if isinstance(entries, dict) else {}
+
+
+def taught_poses():
+    """{pose name: {joint: degrees}} of the live ARM_CONFIGS."""
+    return configured('ARM_CONFIGS', 'poses')
 
 
 ARM_SIDES = {'left': 'arm_l_joint', 'right': 'arm_r_joint'}  # the list keys of a taught pose -> joint name prefix
