@@ -79,7 +79,9 @@ start_service() {
     PROBE=127.0.0.1 start_one "real motion service" "$SERVICE_PORT" "$SERVICE_PIDFILE" "$SERVICE_LOG" /health \
         env PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
         "$SERVICE_PY" -m aiworker_robot.real --host 127.0.0.1 --port "$SERVICE_PORT" --profile "$PROFILE" \
-        --kinematics aiworker_robot.real.sg2_kinematics:build --latch-dir "$OUT"   # the e-stop latch in the writable folder
+        --kinematics aiworker_robot.real.sg2_kinematics:build --latch-dir "$OUT" \
+        --step-limit-rad "${REAL_STEP_RAD:-1.5}" --step-limit-m "${REAL_STEP_M:-0.2}" \
+        --max-speed-rad-s "${REAL_SPEED_RAD_S:-0.5}" --max-speed-m-s "${REAL_SPEED_M_S:-0.05}"   # one goal per move (docs/real_robot.md)
 }
 
 start_api() {

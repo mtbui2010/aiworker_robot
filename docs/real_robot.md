@@ -127,7 +127,12 @@ python -m aiworker_robot.real --host 127.0.0.1 --port 9010 [--profile ffw_sg2] [
   environment's: nothing is set here.
 - `--link fake` serves a robot in memory (every goal arrives at once): for the skills and the dashboard with no robot.
 - Loopback only: a non-loopback `--host` stops the start. A page of another web site is refused (Host and Origin).
-- Safety numbers (defaults, all changeable): `--step-limit-rad 0.1`, `--step-limit-m 0.02`, `--max-speed-rad-s 0.3`,
+- One goal per move (2026-12-10): `make run` starts the service with `--step-limit-rad 1.5 --step-limit-m 0.2 --max-speed-rad-s 0.5 --max-speed-m-s 0.05`
+  (`REAL_STEP_RAD`, `REAL_STEP_M`, `REAL_SPEED_RAD_S`, `REAL_SPEED_M_S` change them) and the SG2 profile's `max_step` is 1.5 rad (lift 0.2 m), `max_velocity`
+  0.5 rad/s: a move of up to 1.5 rad is ONE goal, not 0.1 rad hops with a stop between them. Next to the vendor's way (docs of robot_body `vendor_first.md`):
+  still ONE point per goal, linear between the start and the target, so velocity jumps at both ends (the servos' 100 ms profile smooths it). A quintic
+  multi-point goal is the next step if that is still rough. Not verified on the robot; try at 0.5 rad/s first with a hand on the emergency stop.
+- Old defaults of the code (unchanged, used when the service is started without these flags): `--step-limit-rad 0.1`, `--step-limit-m 0.02`, `--max-speed-rad-s 0.3`,
   `--max-speed-m-s 0.03` (assumed), `--stale-s 1.0`. `--latch-dir` holds the saved e-stop latch (default `sim/out` of the checkout; `run_real.sh` passes its own output folder, the container's writable one).
 
 ### The safety layer

@@ -1,5 +1,12 @@
 # Changelog
 
+## one-goal-move: a move is one goal (up to 1.5 rad), speed 0.5 rad/s
+- `profile/ffw_sg2.yaml`: `max_step` 0.1 -> 1.5 rad (lift 0.02 -> 0.2 m) and `max_velocity` 0.3 -> 0.5 rad/s for the 18 non-lift joints (still `assumed`); lift speed 0.05 m/s through the flag.
+- `sim/scripts/run_real.sh`: the service starts with `--step-limit-rad 1.5 --step-limit-m 0.2 --max-speed-rad-s 0.5 --max-speed-m-s 0.05` (env `REAL_STEP_RAD`, `REAL_STEP_M`, `REAL_SPEED_RAD_S`, `REAL_SPEED_M_S`). The code defaults are unchanged.
+- Why: the stepper split every move into 0.1 rad hops, one goal each with end velocity 0, so the robot stopped between hops (robot_body `docs/vendor_first.md`; the maker's own startup move is one multi-point goal).
+- Old test that now fails and is NOT edited (needs the owner's word): `tests/test_real_integration.py:166` expects `max_velocity` 0.3 for `arm_l_joint1` (now 0.5).
+- Tests NOT run (owner's `/no-test`). Not verified on the robot.
+
 ## sg2-rv1: fixes of the confirmed findings of the safety review of sg2-sim (job RV1)
 - `real/ros2_link.py`: ONE lock (`_base_lock`) covers the command AND every `/cmd_vel` publish (send, the 20 Hz repeat thread, stop), and `stop_base` publishes a zero Twist ALWAYS (the
   `was_driving` gate is gone). Before, a halt between the lock release and the publish gave the wire order move, zero, move with a non-zero last Twist (the base ran on up to the controller's 1 s `cmd_vel_timeout`, about 10 cm). New `tests/test_base_ros2_race.py` (200 runs of each of the two races).
