@@ -148,6 +148,9 @@ class MotionClient(ServiceClient):
         return self._move('gripper', 'move', {'name': name, 'width': width_m, 'speed_scale': speed_scale})
 
     def _move(self, capability, command, params):
+        after_stops = getattr(self, 'after_stops', None)  # set by _stepper for the later steps of one move
+        if after_stops is not None:  # the service refuses the step when a Stop was counted since then
+            params = dict(params, after_stops=after_stops)
         reply = self._reply(self.command(capability, command, params))
         if reply['status'] == 'unsupported':  # the background scene serves cameras only
             reply['message'] += NO_MOTION_HINT

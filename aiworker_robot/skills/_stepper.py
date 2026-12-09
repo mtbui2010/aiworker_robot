@@ -124,6 +124,22 @@ def _repeat(client, send, share_of, budget_s):
     budget = BUDGET_S if budget_s is None else budget_s
     started, steps, reached, start = time.monotonic(), 0, 0.0, None
     stops_then = None  # the service's stop count when the move began (the first step's stamp), kept for the whole move
+    try:
+        return _repeat_steps(client, send, share_of, budget, started, steps, reached, start, stops_then)
+    finally:
+        _hand_over_stops(client, None)  # the token belongs to this move only
+
+
+def _hand_over_stops(client, stops_then):
+    """Give the client the stop count the next step must still see (its requests then carry `after_stops`)."""
+    try:
+        client.after_stops = stops_then
+    except AttributeError:  # a client that takes no attributes: the between-step read alone guards the move
+        pass
+
+
+def _repeat_steps(client, send, share_of, budget, started, steps, reached, start, stops_then):
+    """The loop of _repeat (the stop token is cleared by the caller)."""
     while True:
         reply = send()
         steps += 1
@@ -141,6 +157,7 @@ def _repeat(client, send, share_of, budget_s):
         reached = reached if share is None else share
         if stops_then is None:
             stops_then = reply.get('stops')  # taken once, from the first cut step
+            _hand_over_stops(client, stops_then)  # every later step carries it: a Stop between read and send is caught
         if _stop_pressed(client, stops_then):  # the Stop button, between two steps
             return _with_start(_pressed_stop(reply, steps, reached), start)
         if time.monotonic() - started >= budget or steps >= MAX_STEPS:

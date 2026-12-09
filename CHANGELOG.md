@@ -1,5 +1,11 @@
 # Changelog
 
+## stop-token (S3a): a Stop between a skill's /safety read and its next step cancels that step
+- Gap (found by the S2 study; `tests/test_goto_steps_stop_race.py` showed it): the stepper compared `/safety.stops` between two steps, but a Stop landing after that read and before the next step started let ONE more step run (now up to 1.5 rad / 0.2 m).
+- `skills/_stepper.py`: after the first cut step the move's stop count is handed to the client (`client.after_stops`) and taken back when the move ends; `skills/_motion_client.py`: a move carries `params.after_stops` when set; `real/api.py` `_stopped_since`: under the lock that stamps the step the service answers `canceled` (code `cancelled`, nothing sent) when its count differs; a non-integer token is `rejected`.
+- The between-step `/safety` read stays (a service without the token, such as the BG2 sim's, ignores it). No old test edited.
+- New `tests/test_stop_token.py` (5 tests) pass; with `test_goto_steps` and `test_goto_steps_stop_race` 28 tests OK. Wider suites NOT run (owner's `/no-test`). Not tried on the robot.
+
 ## movet-z-out: on the SG2 +dz of movet goes OUT along the fingers
 - Why: the SG2 tool link's URDF z points back to the wrist (fingers at -z, `end_effector_*_joint` 0,0,-0.215; computed from the URDF, same for both arms), so the dashboard's "forward" button (`dz=0.05`) moved the tool toward the body (seen on the right arm of the real robot).
 - `skills/arm.py`: `TOOL_Z_SIGN = {'ffw_sg2': -1.0}`; `movet` mirrors `dz` and `rz` for a listed profile (`dx`, `dy`, `rx`, `ry` unchanged). The buttons (`dz=0.05` = forward) are unchanged and now match their labels. BG2 and other profiles keep the URDF frame (the BG2's direction was not checked).

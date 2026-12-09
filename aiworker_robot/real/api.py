@@ -371,8 +371,25 @@ class RealApi:
             plan = self._line_plan(current, params, scale)
         plan.start = self._start_of(plan, current)
         with self._lock:
+            stopped = self._stopped_since(params.get('after_stops'))
+            if stopped:  # a Stop landed after the skill's last look: this step must not start
+                return stopped
             plan.stops = self._stops  # a Stop that lands during the step shows in the next count
         return self._execute(plan)
+
+    def _stopped_since(self, after_stops):
+        """A canceled Result when the stop count is not `after_stops` (a skill's earlier step began at that count), else None.
+
+        The skill reads /safety between two steps, but a Stop can land after that read and before this step starts; the
+        count it sends here is checked under the same lock that stamps the step, so no Stop can slip in between."""
+        if after_stops is None:
+            return None
+        if isinstance(after_stops, bool) or not isinstance(after_stops, int):
+            raise planning.Rejection('software', 'after_stops must be an integer (the stop count of the move\'s first step)')
+        if after_stops == self._stops:
+            return None
+        return Result.make('canceled', 'cancelled: the Stop button was pressed since this move began, the step was not sent',
+                           code='cancelled', device=DEVICE)
 
     @staticmethod
     def _start_of(plan, current):
