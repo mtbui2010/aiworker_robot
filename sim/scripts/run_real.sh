@@ -23,7 +23,9 @@ SERVICE_PORT=${SERVICE_PORT:-9010}                     # the real motion service
 PROFILE=${AIWORKER_PROFILE:-ffw_sg2}                   # the robot's facts: profile/ffw_sg2.yaml
 VENV_ROOT=${VENV_ROOT:-/venv}                          # the venvs live in the container's own filesystem
 API_PY=$VENV_ROOT/aiworker_venv/bin/python             # both servers: aiworker_venv (made by make install)
-SERVICE_PY=${PYTHON:-$API_PY}
+# the motion service needs mujoco for straight lines (IK, real/sg2_kinematics.py): aiworker_venv has none, mujoco_venv has it
+MUJOCO_PY=$VENV_ROOT/mujoco_venv/bin/python
+if [ -x "$MUJOCO_PY" ]; then SERVICE_PY=${PYTHON:-$MUJOCO_PY}; else SERVICE_PY=${PYTHON:-$API_PY}; fi
 WAIT_S=${WAIT_S:-30}
 STOP_TRIES=${STOP_TRIES:-20}
 OUT=${RUN_OUT:-${SIM_OUT:-$SIM/out}}; mkdir -p "$OUT"  # SIM_OUT: the one writable place of the container
