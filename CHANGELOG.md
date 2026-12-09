@@ -1,5 +1,10 @@
 # Changelog
 
+## movet-z-out: on the SG2 +dz of movet goes OUT along the fingers
+- Why: the SG2 tool link's URDF z points back to the wrist (fingers at -z, `end_effector_*_joint` 0,0,-0.215; computed from the URDF, same for both arms), so the dashboard's "forward" button (`dz=0.05`) moved the tool toward the body (seen on the right arm of the real robot).
+- `skills/arm.py`: `TOOL_Z_SIGN = {'ffw_sg2': -1.0}`; `movet` mirrors `dz` and `rz` for a listed profile (`dx`, `dy`, `rx`, `ry` unchanged). The buttons (`dz=0.05` = forward) are unchanged and now match their labels. BG2 and other profiles keep the URDF frame (the BG2's direction was not checked).
+- New `tests/test_movet_tool_z.py` (5 tests, pass). No old test edited. Wider suites NOT run (owner's `/no-test`); not verified on the robot or on the sim.
+
 ## one-goal-move: a move is one goal (up to 1.5 rad), speed 0.5 rad/s
 - `profile/ffw_sg2.yaml`: `max_step` 0.1 -> 1.5 rad (lift 0.02 -> 0.2 m) and `max_velocity` 0.3 -> 0.5 rad/s for the 18 non-lift joints (still `assumed`); lift speed 0.05 m/s through the flag.
 - `sim/scripts/run_real.sh`: the service starts with `--step-limit-rad 1.5 --step-limit-m 0.2 --max-speed-rad-s 0.5 --max-speed-m-s 0.05` (env `REAL_STEP_RAD`, `REAL_STEP_M`, `REAL_SPEED_RAD_S`, `REAL_SPEED_M_S`). The code defaults are unchanged.

@@ -19,6 +19,9 @@ OFFSET_KEYS = ['d' + key for key in ABSOLUTE_KEYS]
 POSITIONS, ANGLES = ('x', 'y', 'z'), ('rx', 'ry', 'rz')
 MOVEL_KEYS = list(POSITIONS + ANGLES) + ['d' + key for key in POSITIONS + ANGLES]
 MOVET_KEYS = ['dx', 'dy', 'dz', 'rx', 'ry', 'rz']
+# profile -> sign of the tool z in movet: the SG2 tool link's z points back to the wrist (the fingers are at -z, URDF
+# end_effector_*_joint at 0,0,-0.215), so -1 makes +dz go out along the fingers; a robot not listed keeps its URDF frame
+TOOL_Z_SIGN = {'ffw_sg2': -1.0}
 
 
 def joint_names(arm):
@@ -114,9 +117,12 @@ def movel(node=None, arm='left', speed=1.0, **axes):
 
 @skill(extra_keys=MOVET_KEYS)
 def movet(node=None, arm='left', speed=1.0, **axes):
-    """Straight-line move along the tool's own axes: dx, dy, dz (m), then rx, ry, rz (deg) about them."""
+    """Straight-line move along the tool's own axes: dx, dy, dz (m), then rx, ry, rz (deg) about them.
+
+    On the SG2 +dz goes OUT along the fingers (the URDF z of the tool link points back to the wrist, so dz and rz are
+    mirrored here; see TOOL_Z_SIGN)."""
     # only offsets and turns make sense in the tool frame
-    values = _wanted(axes, MOVET_KEYS)
+    values = _tool_z_out(_wanted(axes, MOVET_KEYS))
     client = MotionClient()
     current = client.tool_pose(arm_name(arm))
     # the tool-frame step expressed in the base frame
@@ -125,6 +131,14 @@ def movet(node=None, arm='left', speed=1.0, **axes):
     turn = quat_from_euler_deg(*[values.get(key, 0.0) for key in ANGLES])
     quaternion = quat_mul(current['quaternion'], turn)  # on the right = about the tool axes
     return _move_tool(client, 'movet', arm, position, quaternion, speed_scale(speed), current)
+
+
+def _tool_z_out(values):
+    """The movet values with dz and rz mirrored for a robot whose URDF tool z points back to the wrist (see TOOL_Z_SIGN)."""
+    sign = TOOL_Z_SIGN.get(_robot_data.profile_name(), 1.0)  # 1.0 = the URDF's own tool frame
+    if sign == 1.0:
+        return values
+    return {key: (sign * value if key in ('dz', 'rz') else value) for key, value in values.items()}
 
 
 def _wanted(axes, allowed):

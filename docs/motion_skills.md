@@ -11,7 +11,7 @@ A target over a limit is rejected by the service (`code: unreachable`); nothing 
 | `arm_joints`, `arm_pose` | `arm` (left) | 7 angles; `[x, y, z, rx, ry, rz]` with R = Rz Ry Rx |
 | `movej` | `inputs` = pose name or 7 angles, `r0..r6`, `dr0..dr6` | `r0` = joint1; `d*` adds on top; beyond a limit: rejected |
 | `movel` | `x y z rx ry rz`, `dx dy dz drx dry drz` | base frame, straight line; `drx..` alone turn about base axes |
-| `movet` | `dx dy dz rx ry rz` | tool frame, no axis swap |
+| `movet` | `dx dy dz rx ry rz` | tool frame (the URDF's); on the SG2 `dz` and `rz` are mirrored so +dz goes OUT along the fingers (`TOOL_Z_SIGN` in `skills/arm.py`); other robots: no axis swap |
 | `grip` | `inputs` = `open`, `close` or mm | a close that stops after moving: done, `blocked: true` |
 | `lift`, `dlift` | m, `lowest`, `highest`, `home`; metres to add | beyond the range: rejected |
 | `moveh` | names, `ry` (down +), `rz` (left +) | beyond a limit: rejected; returns `head_ry`, `head_rz` |
