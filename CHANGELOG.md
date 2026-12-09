@@ -27,6 +27,11 @@
 - `skills/arm.py`: `TOOL_Z_SIGN = {'ffw_sg2': -1.0}`; `movet` mirrors `dz` and `rz` for a listed profile (`dx`, `dy`, `rx`, `ry` unchanged). The buttons (`dz=0.05` = forward) are unchanged and now match their labels. BG2 and other profiles keep the URDF frame (the BG2's direction was not checked).
 - New `tests/test_movet_tool_z.py` (5 tests, pass). No old test edited. Wider suites NOT run (owner's `/no-test`); not verified on the robot or on the sim.
 
+## step cap 3.2 rad / 0.5 m in the profile (phase B: keep `_stepper`, raise the one-goal cap)
+- `profile/ffw_sg2.yaml`: `max_step` 1.5 -> 3.2 rad for the 18 non-lift joints, lift 0.2 -> 0.5 m (still `assumed`). The profile is where a step cap is lowered, per joint.
+- `sim/scripts/run_real.sh`: `--step-limit-rad 3.2 --step-limit-m 0.5` as a fixed ceiling; the `REAL_STEP_RAD` and `REAL_STEP_M` variables are removed. `_stepper` is kept (a move above the cap is still split).
+- Tests: `test_sg2_profile` expects 3.2 / 0.5 (plus the fixes cherry-picked from `fix-red-tests`). Not verified on the robot: try a large move with a hand on the emergency stop.
+
 ## one-goal-move: a move is one goal (up to 1.5 rad), speed 0.5 rad/s
 - `profile/ffw_sg2.yaml`: `max_step` 0.1 -> 1.5 rad (lift 0.02 -> 0.2 m) and `max_velocity` 0.3 -> 0.5 rad/s for the 18 non-lift joints (still `assumed`); lift speed 0.05 m/s through the flag.
 - `sim/scripts/run_real.sh`: the service starts with `--step-limit-rad 1.5 --step-limit-m 0.2 --max-speed-rad-s 0.5 --max-speed-m-s 0.05` (env `REAL_STEP_RAD`, `REAL_STEP_M`, `REAL_SPEED_RAD_S`, `REAL_SPEED_M_S`). The code defaults are unchanged.

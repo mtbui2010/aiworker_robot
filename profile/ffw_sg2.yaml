@@ -30,7 +30,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 648); the real service derives the move time from it
   max_step:
-    value: 0.2
+    value: 0.5
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: head_joint1
@@ -53,7 +53,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 678); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: head_joint2
@@ -76,7 +76,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 708); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_l_joint1
@@ -99,7 +99,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 790); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_l_joint2
@@ -122,7 +122,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 820); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_l_joint3
@@ -145,7 +145,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 850); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_l_joint4
@@ -168,7 +168,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 880); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_l_joint5
@@ -191,7 +191,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 910); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_l_joint6
@@ -214,7 +214,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 940); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_l_joint7
@@ -237,7 +237,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 970); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: gripper_l_joint1
@@ -260,7 +260,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 6.5 at line 1307); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_r_joint1
@@ -283,7 +283,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1034); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_r_joint2
@@ -306,7 +306,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1064); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_r_joint3
@@ -329,7 +329,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1094); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_r_joint4
@@ -352,7 +352,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1124); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_r_joint5
@@ -375,7 +375,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1154); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_r_joint6
@@ -398,7 +398,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1184); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: arm_r_joint7
@@ -421,7 +421,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 4.8 at line 1214); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 - name: gripper_r_joint1
@@ -444,7 +444,7 @@ joints:
     source: assumed
     ref: our conservative cap, not a motor rating (the URDF says velocity 6.5 at line 1482); the real service derives the move time from it
   max_step:
-    value: 1.5
+    value: 3.2
     source: assumed
     ref: our per-command clip of a target change; the real service refuses or clips a larger step
 poses:  # named poses beyond home; plain numbers inside the limits
