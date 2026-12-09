@@ -14,12 +14,16 @@ The site's keys win over the common ones, key by key (robot_agent `docs/common_c
 
 ```json
 "ARM_CONFIGS": {"poses": {
-  "pick_ready": {"arm_l_joint1": -9.3, "arm_l_joint2": 38.8, "arm_l_joint4": -120.1}
+  "pick_ready": {"left": [-9.3, 38.8, -39.3, -120.1, -70.5, 35.2, -70.9],
+                 "right": [-9.3, -38.8, 39.3, -120.1, 70.5, 35.2, 70.9],
+                 "lift": -0.1, "head": [0, 20]}
 }}
 ```
 
-- Values are **degrees** for arm, head and finger joints; the **lift is metres** (it is a sliding joint).
-- A listed pose replaces only the joints it lists; the other joints keep the profile's value (or home).
+- `left` and `right`: 7 numbers each, joint1..joint7, in **degrees** (like kcare). `head`: 2 numbers, degrees.
+  `lift`: one number in **metres** (it is a sliding joint). `lift` and `head` are optional.
+- A key left out keeps the profile's value (or home); the fingers always do.
+- Per-joint names (`"arm_l_joint2": 30`) are still read, and a file written that way is rewritten to the lists once.
 - A new name works too (`movej::my_pose`, or the pose argument of `init_arm` for `ready`).
 - A value outside the joint limits, a joint the profile does not have, or a non-number makes the skill refuse
   with the reason; nothing moves.

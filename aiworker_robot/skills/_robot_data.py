@@ -68,10 +68,29 @@ def taught_poses():
     return poses if isinstance(poses, dict) else {}
 
 
-def _taught_radians(name, joints_deg):
+ARM_SIDES = {'left': 'arm_l_joint', 'right': 'arm_r_joint'}  # the list keys of a taught pose -> joint name prefix
+LIST_KEYS = {'head': ('head_joint1', 'head_joint2')}  # other list keys -> the joints, in order
+ARM_JOINTS = 7  # joints in an arm list
+
+
+def _per_joint(name, entry):
+    """A taught pose as {joint: degrees}: the list form ('left', 'right', 'head', 'lift') opened, per-joint names kept."""
+    joints = {}
+    for key, value in (entry or {}).items():
+        if key in ARM_SIDES or key in LIST_KEYS:
+            names = ['%s%d' % (ARM_SIDES[key], i + 1) for i in range(ARM_JOINTS)] if key in ARM_SIDES else LIST_KEYS[key]
+            if not isinstance(value, (list, tuple)) or len(value) != len(names):
+                raise SkillError('ARM_CONFIGS pose %r: %s must be a list of %d numbers (degrees), got %r' % (name, key, len(names), value))
+            joints.update(zip(names, value))
+        else:
+            joints[LIFT_JOINT if key == 'lift' else key] = value  # 'lift' is metres; any other key is a joint name
+    return joints
+
+
+def _taught_radians(name, entry):
     """One taught pose in radians (metres for the lift); a joint the profile lacks or a value outside its limits is refused."""
     values = {}
-    for joint_name, degrees in (joints_deg or {}).items():
+    for joint_name, degrees in _per_joint(name, entry).items():
         if isinstance(degrees, bool) or not isinstance(degrees, (int, float)):
             raise SkillError('ARM_CONFIGS pose %r: %s must be a number (degrees), got %r' % (name, joint_name, degrees))
         low, high = limits(joint_name)  # refuses a joint the profile does not have

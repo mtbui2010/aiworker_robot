@@ -121,36 +121,23 @@ MAP = {
 TELEOP = {'functions': [{'name': 'leader', 'label': 'Leader arms'},
                         {'name': 'leader_follow', 'label': 'Leader follow', 'needs_armed': True}]}
 
+# Named arm poses the operator can change (common layer; a site changes single keys). A pose not listed here comes from
+# profile/<robot>.yaml. `poses` = {pose name: {'left': [7 degrees], 'right': [7 degrees], 'lift': metres, 'head': [2 degrees]}}:
+# arm lists run joint1..joint7 (like kcare's ARM_CONFIGS); `lift` and `head` are optional. A key left out keeps the profile's
+# value (the fingers always do). skills/_robot_data.pose() converts to radians and checks the joint limits.
+# Per-joint names ({'arm_l_joint2': 30}) are still read. Seeded from profile/ffw_sg2.yaml, rounded to 0.1 degree:
+# `ready` is what init_arm moves to, `pick_ready` is the pick stance. assumed: kinematics on the URDF, not measured.
+ARM_CONFIGS = {'poses': {
+    'ready': {'left': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 'right': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
+    'pick_ready': {'left': [-9.3, 38.8, -39.3, -120.1, -70.5, 35.2, -70.9],
+                   'right': [-9.3, -38.8, 39.3, -120.1, 70.5, 35.2, 70.9]},
+    'work_ready': {'left': [-42.6, 40.7, -73.7, -101.8, -23.3, 58.1, -73.3],
+                   'right': [-42.6, -40.7, 73.7, -101.8, 23.3, 58.1, 73.3]},
+    'grasp_ready': {'left': [-57.8, 37.1, -34.3, -100.7, 81.3, 46.1, 52.9],
+                    'right': [-57.8, -37.1, 34.3, -100.7, -81.3, 46.1, -52.9]}}}
+
 # What a vision `find` does and counts as seen (docs/pick_place.md, "find"). Only the two thresholds are required: an
 # entry left out switches that step off. assumed: measured with grounded-sam in the MuJoCo sim only, not on a robot
-# Named arm poses the operator can change (common layer; a site changes single keys). A pose not listed here comes from
-# profile/<robot>.yaml. `poses` = {pose name: {joint name: DEGREES}} for arm, lift and head
-# joints (the profile's own poses are radians; skills/_robot_data.pose() converts and checks the joint limits).
-# A listed pose name (ready, pick_ready, work_ready, grasp_ready or a new one) replaces only the joints it lists.
-# Seeded from profile/ffw_sg2.yaml (arm joints only, rounded to 0.1 degree): `ready` is what init_arm moves to,
-# `pick_ready` is the pick stance. The lift, head and fingers keep the profile's value. assumed: kinematics on the URDF, not measured.
-ARM_CONFIGS = {'poses': {
-    'ready': {  # the robot's all-zero startup pose
-        'arm_l_joint1': 0.0, 'arm_l_joint2': 0.0, 'arm_l_joint3': 0.0, 'arm_l_joint4': 0.0,
-        'arm_l_joint5': 0.0, 'arm_l_joint6': 0.0, 'arm_l_joint7': 0.0,
-        'arm_r_joint1': 0.0, 'arm_r_joint2': 0.0, 'arm_r_joint3': 0.0, 'arm_r_joint4': 0.0,
-        'arm_r_joint5': 0.0, 'arm_r_joint6': 0.0, 'arm_r_joint7': 0.0},
-    'pick_ready': {
-        'arm_l_joint1': -9.3, 'arm_l_joint2': 38.8, 'arm_l_joint3': -39.3, 'arm_l_joint4': -120.1,
-        'arm_l_joint5': -70.5, 'arm_l_joint6': 35.2, 'arm_l_joint7': -70.9,
-        'arm_r_joint1': -9.3, 'arm_r_joint2': -38.8, 'arm_r_joint3': 39.3, 'arm_r_joint4': -120.1,
-        'arm_r_joint5': 70.5, 'arm_r_joint6': 35.2, 'arm_r_joint7': 70.9},
-    'work_ready': {
-        'arm_l_joint1': -42.6, 'arm_l_joint2': 40.7, 'arm_l_joint3': -73.7, 'arm_l_joint4': -101.8,
-        'arm_l_joint5': -23.3, 'arm_l_joint6': 58.1, 'arm_l_joint7': -73.3,
-        'arm_r_joint1': -42.6, 'arm_r_joint2': -40.7, 'arm_r_joint3': 73.7, 'arm_r_joint4': -101.8,
-        'arm_r_joint5': 23.3, 'arm_r_joint6': 58.1, 'arm_r_joint7': 73.3},
-    'grasp_ready': {
-        'arm_l_joint1': -57.8, 'arm_l_joint2': 37.1, 'arm_l_joint3': -34.3, 'arm_l_joint4': -100.7,
-        'arm_l_joint5': 81.3, 'arm_l_joint6': 46.1, 'arm_l_joint7': 52.9,
-        'arm_r_joint1': -57.8, 'arm_r_joint2': -37.1, 'arm_r_joint3': 34.3, 'arm_r_joint4': -100.7,
-        'arm_r_joint5': -81.3, 'arm_r_joint6': 46.1, 'arm_r_joint7': -52.9}}}
-
 FIND_CONFIGS = {
     'box_threshold': 0.25,   # a box scoring below this is not seen; the size, shape and colour checks follow
     'text_threshold': 0.2,   # the detector's second floor, on the match with the words

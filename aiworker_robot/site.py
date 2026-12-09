@@ -193,6 +193,22 @@ def write_layers(config_dir, name=SITE):
     write_site_layer(config_dir, name)
 
 
+def arm_poses_to_lists(group):
+    """Rewrite, in place, every pose of an ARM_CONFIGS group that names all 7 joints of an arm one by one into the
+    'left' / 'right' list form (degrees, joint1..joint7); other keys stay. True when something changed."""
+    changed = False
+    poses = group.get('poses') if isinstance(group, dict) else None
+    for entry in (poses.values() if isinstance(poses, dict) else []):
+        if not isinstance(entry, dict):
+            continue
+        for key, prefix in (('left', 'arm_l_joint'), ('right', 'arm_r_joint')):
+            names = ['%s%d' % (prefix, i + 1) for i in range(7)]
+            if key not in entry and all(name in entry for name in names):
+                entry[key] = [entry.pop(name) for name in names]
+                changed = True
+    return changed
+
+
 def write_common_layer(config_dir):
     """The COMMON part: the groups every site of the robot shares, written once from the values of tasks.py."""
     common_file = Path(config_dir) / 'common' / tasks.CONFIG_LAYERS['common_file']
@@ -209,6 +225,9 @@ def write_common_layer(config_dir):
         return
     # a group that is absent, or still the empty first version of ARM_CONFIGS (nothing of the user's in it), gets the shipped value
     missing = [name for name in SHARED_GROUPS if name not in saved or saved[name] == EMPTY_FIRST_VERSION.get(name)]
+    if 'ARM_CONFIGS' not in missing and arm_poses_to_lists(saved.get('ARM_CONFIGS')):  # per-joint poses of the 2nd version
+        common_file.write_text(json.dumps(saved, indent=2) + '\n')  # the user's own values, now as left/right lists
+        print('Common file %s: ARM_CONFIGS poses rewritten as left/right lists' % common_file)
     if missing:
         saved.update({name: getattr(tasks, name) for name in missing})
         common_file.write_text(json.dumps(saved, indent=2) + '\n')

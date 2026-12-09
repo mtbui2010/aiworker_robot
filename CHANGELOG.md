@@ -1,5 +1,10 @@
 # Changelog
 
+## arm-pose-lists: ARM_CONFIGS poses as left/right lists (7 degrees each), easier to read in the dashboard
+- `tasks.ARM_CONFIGS.poses.<name>` = `{'left': [7], 'right': [7], 'lift': m, 'head': [2]}` (the last two optional), like kcare's lists. `skills/_robot_data.pose()` opens them (wrong length refused); per-joint names still work.
+- `site.arm_poses_to_lists`: a common file with the per-joint poses is rewritten to lists at start, values kept.
+- Checked by a hand smoke script only (shipped lists equal the profile within 0.1 degree, lift/head, wrong length refused, migration). Tests NOT run or added (`/no-test`). Not tried on the robot.
+
 ## arm-configs: taught arm poses live in the common/site config layers (group ARM_CONFIGS, degrees)
 - `configs/tasks.py` `ARM_CONFIGS = {'poses': {}}`, shared by every site (`site.SHARED_GROUPS`); the site's keys win per key.
 - `skills/_robot_data.pose(name)`: the profile pose (radians), then the joints of the taught pose of the same name (degrees; the lift in metres) on top; a value outside the joint limits or an unknown joint is refused. A new pose name works too.
