@@ -1,5 +1,11 @@
 # Changelog
 
+## arm-configs: taught arm poses live in the common/site config layers (group ARM_CONFIGS, degrees)
+- `configs/tasks.py` `ARM_CONFIGS = {'poses': {}}`, shared by every site (`site.SHARED_GROUPS`); the site's keys win per key.
+- `skills/_robot_data.pose(name)`: the profile pose (radians), then the joints of the taught pose of the same name (degrees; the lift in metres) on top; a value outside the joint limits or an unknown joint is refused. A new pose name works too.
+- Docs: `docs/arm_poses.md`. The profile is unchanged, so with no taught pose nothing moves differently.
+- NOT done: slimming `manifest.yaml` (which skills stay as primary needs the owner's list), a one-line `save_pose`. Tests NOT run or added (owner's order: no test for the SG2 merge); `tests/test_config_layers.py` may need `ARM_CONFIGS` added to its group list. Not tried on the robot.
+
 ## stop-token (S3a): a Stop between a skill's /safety read and its next step cancels that step
 - Gap (found by the S2 study; `tests/test_goto_steps_stop_race.py` showed it): the stepper compared `/safety.stops` between two steps, but a Stop landing after that read and before the next step started let ONE more step run (now up to 1.5 rad / 0.2 m).
 - `skills/_stepper.py`: after the first cut step the move's stop count is handed to the client (`client.after_stops`) and taken back when the move ends; `skills/_motion_client.py`: a move carries `params.after_stops` when set; `real/api.py` `_stopped_since`: under the lock that stamps the step the service answers `canceled` (code `cancelled`, nothing sent) when its count differs; a non-integer token is `rejected`.

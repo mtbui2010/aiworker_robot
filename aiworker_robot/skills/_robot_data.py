@@ -6,9 +6,12 @@ Joint limits, home and named poses come from the robot_body section; gripper and
 `hardware_facts`. A fact that is missing or null makes the skill refuse; it is never guessed.
 """
 import functools
+import math
 import os
 
 from ._common import SkillError
+
+LIFT_JOINT = 'lift_joint'  # the one prismatic joint: a taught pose gives it in metres, not degrees
 
 DEFAULT_PROFILE = 'ffw_sg2'  # the default robot of this repo
 PROFILE_ENV = 'AIWORKER_PROFILE'  # names another file of profile/ (ffw_bg2 for the BG2 sim)
@@ -54,15 +57,45 @@ def home(name):
     return _joint(name).home.value
 
 
+def taught_poses():
+    """{pose name: {joint: degrees}} of the live ARM_CONFIGS (common layer + site keys); {} without robot_agent or entries."""
+    try:
+        from robot_agent import skill_configs  # noqa: PLC0415  (a bare script has none)
+    except ImportError:
+        return {}
+    group = getattr(skill_configs, 'ARM_CONFIGS', None) or {}
+    poses = group.get('poses') if isinstance(group, dict) else None
+    return poses if isinstance(poses, dict) else {}
+
+
+def _taught_radians(name, joints_deg):
+    """One taught pose in radians (metres for the lift); a joint the profile lacks or a value outside its limits is refused."""
+    values = {}
+    for joint_name, degrees in (joints_deg or {}).items():
+        if isinstance(degrees, bool) or not isinstance(degrees, (int, float)):
+            raise SkillError('ARM_CONFIGS pose %r: %s must be a number (degrees), got %r' % (name, joint_name, degrees))
+        low, high = limits(joint_name)  # refuses a joint the profile does not have
+        value = float(degrees) if joint_name == LIFT_JOINT else math.radians(degrees)  # the lift is metres, not degrees
+        if not low - 1e-9 <= value <= high + 1e-9:
+            raise SkillError('ARM_CONFIGS pose %r: %s = %s is outside the limits %.3f..%.3f' % (name, joint_name, degrees, low, high))
+        values[joint_name] = value
+    return values
+
+
 def pose(name):
-    """{joint: position} of every joint in a named pose; joints the pose does not list stay at home."""
+    """{joint: position} of every joint in a named pose; joints the pose does not list stay at home.
+
+    The profile gives the pose; the taught ARM_CONFIGS pose of the same name (degrees) replaces the joints it lists."""
     body = _profile()[0]  # the robot_body section holds poses and joints
     named = body.poses
-    if name != HOME_POSE and name not in named:
-        known = ', '.join(sorted(set(named) | {HOME_POSE}))
+    taught = taught_poses()
+    if name != HOME_POSE and name not in named and name not in taught:
+        known = ', '.join(sorted(set(named) | set(taught) | {HOME_POSE}))
         raise SkillError('unknown pose %r (known: %s)' % (name, known))
     homes = {joint.name: joint.home.value for joint in body.joints}
-    return dict(homes, **(named.get(name) or {}))
+    values = dict(homes, **(named.get(name) or {}))  # home, then the profile's pose
+    values.update(_taught_radians(name, taught.get(name)))  # then the joints the operator taught
+    return values
 
 
 def group(path):

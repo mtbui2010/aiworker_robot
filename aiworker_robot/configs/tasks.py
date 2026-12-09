@@ -123,6 +123,12 @@ TELEOP = {'functions': [{'name': 'leader', 'label': 'Leader arms'},
 
 # What a vision `find` does and counts as seen (docs/pick_place.md, "find"). Only the two thresholds are required: an
 # entry left out switches that step off. assumed: measured with grounded-sam in the MuJoCo sim only, not on a robot
+# Named arm poses the operator taught (common layer; a site changes single keys). Empty by default: every pose comes from
+# profile/<robot>.yaml until a name is listed here. `poses` = {pose name: {joint name: DEGREES}} for arm, lift and head
+# joints (the profile's own poses are radians; skills/_robot_data.pose() converts and checks the joint limits).
+# A listed pose name (ready, pick_ready, work_ready, grasp_ready or a new one) replaces only the joints it lists.
+ARM_CONFIGS = {'poses': {}}
+
 FIND_CONFIGS = {
     'box_threshold': 0.25,   # a box scoring below this is not seen; the size, shape and colour checks follow
     'text_threshold': 0.2,   # the detector's second floor, on the match with the words
