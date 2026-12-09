@@ -198,6 +198,19 @@ def write_common_layer(config_dir):
     if not common_file.exists():  # a file already there holds the user's edits
         shared_groups = {name: getattr(tasks, name) for name in SHARED_GROUPS}
         common_file.write_text(json.dumps(shared_groups, indent=2) + '\n')
+        return
+    try:  # a file written before a group existed: add that group, touch nothing else
+        saved = json.loads(common_file.read_text())
+        if not isinstance(saved, dict):
+            raise ValueError('not a JSON object')
+    except (OSError, ValueError) as err:  # never overwrite what we cannot read: it may hold the user's edits
+        print('Common file %s not read (%s): no group added' % (common_file, err))
+        return
+    missing = [name for name in SHARED_GROUPS if name not in saved]
+    if missing:
+        saved.update({name: getattr(tasks, name) for name in missing})
+        common_file.write_text(json.dumps(saved, indent=2) + '\n')
+        print('Common file %s: added the %s group' % (common_file, ', '.join(missing)))
 
 
 def write_site_layer(config_dir, name=SITE):
