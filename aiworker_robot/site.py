@@ -33,6 +33,7 @@ REAL_ROBOT_VARIABLE = real_pack.REAL_ENV  # AIWORKER_REAL_ROBOT, set to 1 by sim
 REAL_BUTTON_FILES = {'buttons.json': 'buttons_real.json', 'button_groups.json': 'button_groups_real.json'}  # shipped for it
 SCENE_TASK_GROUP = 'task'  # the group of find, pick and place in the BG2 sim's buttons.json (the SG2 sim seeds the same)
 SHARED_GROUPS = ('FIND_CONFIGS', 'ARM_CONFIGS')  # config groups every site shares (the common layer); ENV and MAP are the site's own
+EMPTY_FIRST_VERSION = {'ARM_CONFIGS': {'poses': {}}}  # ARM_CONFIGS was first shipped empty: that file holds no edit, so it is refilled
 ADDED_LATER_SITE_GROUPS = ('MAP',)  # site groups that older starts did not write: added to a site file that lacks them
 KINDS = shared.KINDS  # ros_topic = live stream of the ROS images the scene server publishes; http = one frame per request
 # robot_agent imports this function to turn an Image message into a frame (kcare's connections.json holds the same call as inline
@@ -206,7 +207,8 @@ def write_common_layer(config_dir):
     except (OSError, ValueError) as err:  # never overwrite what we cannot read: it may hold the user's edits
         print('Common file %s not read (%s): no group added' % (common_file, err))
         return
-    missing = [name for name in SHARED_GROUPS if name not in saved]
+    # a group that is absent, or still the empty first version of ARM_CONFIGS (nothing of the user's in it), gets the shipped value
+    missing = [name for name in SHARED_GROUPS if name not in saved or saved[name] == EMPTY_FIRST_VERSION.get(name)]
     if missing:
         saved.update({name: getattr(tasks, name) for name in missing})
         common_file.write_text(json.dumps(saved, indent=2) + '\n')
