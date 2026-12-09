@@ -63,8 +63,8 @@ def taught_poses():
         from robot_agent import skill_configs  # noqa: PLC0415  (a bare script has none)
     except ImportError:
         return {}
-    group = getattr(skill_configs, 'ARM_CONFIGS', None) or {}
-    poses = group.get('poses') if isinstance(group, dict) else None
+    group = getattr(skill_configs, 'ARM_CONFIGS', None)  # robot_agent hands out a live proxy, not a dict
+    poses = group.get('poses') if hasattr(group, 'get') else None
     return poses if isinstance(poses, dict) else {}
 
 
