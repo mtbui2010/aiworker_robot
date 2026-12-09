@@ -224,7 +224,9 @@ def write_common_layer(config_dir):
         print('Common file %s not read (%s): no group added' % (common_file, err))
         return
     # a group that is absent, or still the empty first version of ARM_CONFIGS (nothing of the user's in it), gets the shipped value
-    missing = [name for name in SHARED_GROUPS if name not in saved or saved[name] == EMPTY_FIRST_VERSION.get(name)]
+    # (a robot whose shipped value is itself empty has nothing to refill: it would rewrite the file and print on every start)
+    missing = [name for name in SHARED_GROUPS if name not in saved
+               or (saved[name] == EMPTY_FIRST_VERSION.get(name) and getattr(tasks, name) != saved[name])]
     if 'ARM_CONFIGS' not in missing and arm_poses_to_lists(saved.get('ARM_CONFIGS')):  # per-joint poses of the 2nd version
         common_file.write_text(json.dumps(saved, indent=2) + '\n')  # the user's own values, now as left/right lists
         print('Common file %s: ARM_CONFIGS poses rewritten as left/right lists' % common_file)

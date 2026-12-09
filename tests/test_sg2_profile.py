@@ -88,9 +88,9 @@ class RobotBodySection(unittest.TestCase):
             self.assertEqual(joint['max_velocity']['source'], 'assumed', name)
             self.assertLess(joint['max_velocity']['value'], limits[name][2], name)
             self.assertEqual(joint['max_step']['source'], 'assumed', name)
-        self.assertEqual(self.joints['arm_l_joint1']['max_velocity']['value'], 0.3)  # rad/s, the safe default
-        self.assertEqual(self.joints['arm_l_joint1']['max_step']['value'], 0.1)  # rad per command
-        self.assertEqual(self.joints['lift_joint']['max_step']['value'], 0.02)  # m per command
+        self.assertEqual(self.joints['arm_l_joint1']['max_velocity']['value'], 0.5)  # rad/s, the one-goal-move speed
+        self.assertEqual(self.joints['arm_l_joint1']['max_step']['value'], 1.5)  # rad per command (one-goal-move)
+        self.assertEqual(self.joints['lift_joint']['max_step']['value'], 0.2)  # m per command (one-goal-move)
 
     def test_home_is_the_robots_own_zero_pose(self):
         for name in JOINTS:

@@ -163,7 +163,7 @@ class ProfileLimitsInTheService(RealServiceFromProfile):
         self.assertAlmostEqual(self.link.sent[-1].points[-1].positions['arm_l_joint1'], 0.1)
 
     def test_the_profile_speed_is_read_for_the_duration(self):
-        self.assertEqual(self.api.profile.joints['arm_l_joint1'].max_velocity, 0.3)
+        self.assertEqual(self.api.profile.joints['arm_l_joint1'].max_velocity, 0.5)
         self.assertEqual(self.api.profile.joints['lift_joint'].max_velocity, 0.05)
 
     def test_the_gripper_is_driven_with_the_urdf_limit_angles_the_profile_assumes(self):

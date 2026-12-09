@@ -70,6 +70,8 @@ class FollowTopicsMatchTheSimTest(unittest.TestCase):
         streams = dict(item.split('=', 1) for item in section['command_streams'])  # {stream name: topic} the follow node publishes
         self.assertTrue(streams)
         for stream, topic in streams.items():
+            if topic.startswith('/leader/'):  # real-robot follower topics (read from the robot); the sim has its own
+                continue
             self.assertIn(topic, sim, f'the sim does not listen on the {stream} command topic {topic}')
 
     def test_every_followed_joint_belongs_to_the_controller_of_its_stream(self):
