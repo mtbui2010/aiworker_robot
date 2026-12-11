@@ -1,5 +1,9 @@
 # Changelog
 
+## joints-mirror (2026-12-11): `make joints-mirror J="..." [FROM=left|right] [UNIT=deg|rad]`
+- Prints the 7 joints of the other arm from one arm's (sign rule `+,-,-,+,-,+,-`, the one of the taught poses), both arms, a line ready to paste into `ARM_CONFIGS`, and the other unit. Code: `aiworker_robot/joints_mirror.py`; test `tests/test_joints_mirror.py` (6, NOT run: /no-test).
+- Checked by hand: the taught `ready` pose of the left arm gives the taught right arm, and the other way round.
+
 ## head-lift-grip-configs: HEAD_CONFIGS, LIFT_CONFIGS, GRIP_CONFIGS in the common layer; SG2-only seeding
 - New common groups (`site.SHARED_GROUPS`): `HEAD_CONFIGS` {pitch, yaw names in degrees}, `LIFT_CONFIGS` {positions in metres}, `GRIP_CONFIGS` {positions_mm}. `moveh`, `lift`, `grip` read them through `_robot_data.configured()` and add the names to the profile's (`grip` open/close stay the profile's widths); an older common file gets the groups added at start.
 - All four groups (with ARM_CONFIGS) are seeded only when the profile is ffw_sg2; ffw_bg2 gets empty groups and keeps its profile values (before, BG2 `ready` would have been the SG2's). Fixes the BG2 finding of the pose audit.

@@ -80,6 +80,11 @@ test: ## unit tests (no docker, no ROS)
 	@[ -f $(ROBOT_BODY_MK) ] || echo "NOTE: robot_body not found at $(ROBOT_BODY_DIR): the tests that run make or the door are SKIPPED. Set ROBOT_BODY_DIR=<folder that holds the package robot_body>."
 	env $(TEST_UNSET) PYTHONPATH="$(ROBOT_BODY_DIR)$${PYTHONPATH:+:$$PYTHONPATH}" python3 -B -m unittest discover -s tests # AUTO_INSTALL=0 on this command line must not leak into the tests that run make
 
+# the joints of one arm mirrored to the other: make joints-mirror J="23.62,46.34,4.1,-129.12,32.39,24.72,-20" [FROM=left|right] [UNIT=deg|rad]
+joints-mirror: ## the 7 joints of one arm (J="..." in deg; FROM=left default, or right; UNIT=rad) mirrored to the other arm
+	@[ -n "$(J)" ] || { echo 'usage: make joints-mirror J="a,b,c,d,e,f,g" [FROM=left|right] [UNIT=deg|rad]'; exit 2; }
+	@python3 -B -m aiworker_robot.joints_mirror "$(J)" --from $(or $(FROM),left) --unit $(or $(UNIT),deg)
+
 ci: ## what runs before a commit (a missing robot_body is a failure here, not a skip)
 	REQUIRE_ROBOT_BODY=1 $(MAKE) test
 
