@@ -26,6 +26,13 @@ def dlift(node=None, inputs=None, speed=1.0):
     return _move_lift(client, 'dlift', now + step, speed)
 
 
+@skill
+def lift_state(node=None):
+    """The present height of the lift in metres (0 = top). Read only: nothing moves."""
+    height = joint_positions(MotionClient(), [LIFT_JOINT])[LIFT_JOINT]
+    return {'isdone': True, 'msg': 'lift at %.3f m (0 = top)' % height, 'height': round(height, 4)}
+
+
 def _height(inputs):
     # the names stand for facts of the lift joint
     low, high = _robot_data.limits(LIFT_JOINT)

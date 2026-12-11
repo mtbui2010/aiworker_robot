@@ -14,9 +14,12 @@ SKILL_CONFIGS = {
     'movel': ('aiworker_robot.skills.arm', 'movel'),
     'movet': ('aiworker_robot.skills.arm', 'movet'),
     'grip': ('aiworker_robot.skills.grip', 'grip'),
+    'grip_state': ('aiworker_robot.skills.grip', 'grip_state'),  # read only: the openings of both grippers
     'lift': ('aiworker_robot.skills.lift', 'lift'),
     'dlift': ('aiworker_robot.skills.lift', 'dlift'),
+    'lift_state': ('aiworker_robot.skills.lift', 'lift_state'),  # read only: the lift height
     'moveh': ('aiworker_robot.skills.head', 'moveh'),
+    'head_state': ('aiworker_robot.skills.head', 'head_state'),  # read only: the head pitch and yaw
     'init_arm': ('aiworker_robot.skills.init', 'init_arm'),
     'move_to': ('aiworker_robot.skills.goto', 'move_to'),  # MoveTo of a robot with no base: names a place, moves nothing
     'find': ('aiworker_robot.skills.find', 'find'),  # vision by the detector AI card

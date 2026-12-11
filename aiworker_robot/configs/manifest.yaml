@@ -261,6 +261,42 @@ skills:
     errors: [absent, software]
     version: "1.0"
 
+  - name: lift_state
+    action: LiftState
+    description: "Read the lift height in m (0 = top). Moves nothing."
+    params: {type: object, properties: {}, required: []}
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [hw_fault, software]
+    version: "1.0"
+
+  - name: head_state
+    action: HeadState
+    description: "Read the head pitch (down +) and yaw (left +) in degrees. Moves nothing."
+    params: {type: object, properties: {}, required: []}
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [hw_fault, software]
+    version: "1.0"
+
+  - name: grip_state
+    action: GripState
+    description: "Read the opening of both grippers in mm. Moves nothing."
+    params: {type: object, properties: {}, required: []}
+    pre: []
+    hold: []
+    effects: []
+    verify: []
+    interruptible: true
+    errors: [hw_fault, software]
+    version: "1.0"
+
   - name: init_arm
     action: InitArm
     description: "Arms, lift and head to the ready pose, grippers open. Refused while a gripper holds something."

@@ -48,6 +48,14 @@ def _wanted_mm(inputs):
     return words[word] if word in words else number(inputs, 'inputs (open, close or mm)')
 
 
+@skill
+def grip_state(node=None):
+    """The opening of both grippers in mm now. Read only: nothing moves."""
+    state = joint_positions(MotionClient(), [FINGER_JOINTS['left'], FINGER_JOINTS['right']])
+    openings = {side: round(_opening_mm(state[FINGER_JOINTS[side]]), 1) for side in ('left', 'right')}
+    return {'isdone': True, 'msg': 'grippers: left %.1f mm, right %.1f mm' % (openings['left'], openings['right']), 'opening_mm': openings}
+
+
 def _opening_mm(finger_rad):
     """The opening in mm of a finger joint reading."""
     closed_mm, open_mm = _robot_data.fact('grippers.opening_mm')

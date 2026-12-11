@@ -10,6 +10,14 @@ POSE_NAMES = ('ready', 'home')  # whole poses of the profile that moveh accepts
 
 
 @skill
+def head_state(node=None):
+    """The head's pitch (positive = down) and yaw (positive = left) now, degrees. Read only: nothing moves."""
+    state = joint_positions(MotionClient(), [PITCH_JOINT, YAW_JOINT])
+    pitch, yaw = (round(math.degrees(state[joint]), 1) for joint in (PITCH_JOINT, YAW_JOINT))
+    return {'isdone': True, 'msg': 'head pitch %.1f deg (down +), yaw %.1f deg (left +)' % (pitch, yaw), 'pitch': pitch, 'yaw': yaw}
+
+
+@skill
 def moveh(node=None, inputs=None, ry=None, rz=None, speed=1.0, dry=None, drz=None):
     """inputs = names ('down', 'down,left', 'ready'); ry, rz = degrees or a name; a name in inputs wins.
 

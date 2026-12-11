@@ -19,10 +19,12 @@
   {"id": "head_up", "group": "head", "label": "up", "plan": "moveh::up"},
   {"id": "head_down", "group": "head", "label": "down", "plan": "moveh::down"},
   {"id": "head_straight", "group": "head", "label": "straight", "plan": "moveh::straight"},
+  {"id": "head_state", "group": "head", "label": "state", "plan": "head_state::"},
   {"id": "lift_up", "group": "lift", "label": "up", "plan": "dlift::0.05"},
   {"id": "lift_down", "group": "lift", "label": "down", "plan": "dlift::-0.05"},
   {"id": "lift_highest", "group": "lift", "label": "highest", "plan": "lift::highest"},
   {"id": "lift_lowest", "group": "lift", "label": "lowest", "plan": "lift::lowest"},
+  {"id": "lift_state", "group": "lift", "label": "state", "plan": "lift_state::"},
   {"id": "l_joints", "group": "arm_l", "label": "joints", "plan": "arm_joints::arm=\"left\""},
   {"id": "l_pose", "group": "arm_l", "label": "pose", "plan": "arm_pose::arm=\"left\""},
   {"id": "l_ready", "group": "arm_l", "label": "ready", "plan": "movej::inputs=\"ready\", arm=\"left\""},
@@ -48,5 +50,6 @@
   {"id": "l_open", "group": "grip", "label": "L open", "plan": "grip::inputs=\"open\", arm=\"left\""},
   {"id": "l_close", "group": "grip", "label": "L close", "plan": "grip::inputs=\"close\", arm=\"left\""},
   {"id": "r_open", "group": "grip", "label": "R open", "plan": "grip::inputs=\"open\", arm=\"right\""},
-  {"id": "r_close", "group": "grip", "label": "R close", "plan": "grip::inputs=\"close\", arm=\"right\""}
+  {"id": "r_close", "group": "grip", "label": "R close", "plan": "grip::inputs=\"close\", arm=\"right\""},
+  {"id": "grip_state", "group": "grip", "label": "state", "plan": "grip_state::"}
 ]
