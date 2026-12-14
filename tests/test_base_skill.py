@@ -137,7 +137,7 @@ class Registration(unittest.TestCase):
         groups = {g['id'] for g in json.loads((CONFIGS / 'button_groups_real.json').read_text())}
         base = {b['id']: b['plan'] for b in real if b['group'] == 'base'}
         self.assertIn('base', groups)
-        self.assertEqual(set(base.values()), {'move_base::dx=0.1', 'move_base::dx=-0.1', 'move_base::dy=0.1', 'move_base::dy=-0.1',
+        self.assertEqual(set(base.values()), {'move_base::dx=0.2', 'move_base::dx=-0.2', 'move_base::dy=0.2', 'move_base::dy=-0.2',
                                               'move_base::drz=15', 'move_base::drz=-15', 'robot_stop::'})  # small steps and Stop
         sim = json.loads((CONFIGS / 'buttons.json').read_text())
         self.assertNotIn('base', {b['group'] for b in sim})  # the BG2 set is untouched
