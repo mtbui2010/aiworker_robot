@@ -32,7 +32,9 @@ class BoxMember(unittest.TestCase):
             # Isaac only on jazzy
             self.assertEqual((member.wants_issac("humble"), member.wants_issac("jazzy")), (False, True))
         else:
-            # an older robot_body: the same facts checked without its reader
+            # a box reader that exists but lacks contract v2 would refuse this file: that is a failure
+            self.assertFalse(read_member, "robot_body's box reader is too old (no `venvs` key): update robot_body")
+            # no robot_body at all: the same facts checked without its reader
             data = yaml.safe_load(path.read_text(encoding="utf-8"))
             self.assertEqual(data["robot"], "aiworker")
             self.assertLessEqual(set(data), BOX_KEYS)

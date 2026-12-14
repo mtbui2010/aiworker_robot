@@ -1,7 +1,7 @@
 # Changelog
 
 ## box_member.yaml: per-release apt, two venvs, Isaac on jazzy only
-- Uses robot_body's member contract v2: `apt` lists `common.apt` and `@ROS_DISTRO@.apt` (humble.apt / jazzy.apt), `venvs: [aiworker_venv, mujoco_venv]`, `issac: [jazzy]` (mk/container.mk:23-25). Needs a robot_body with the v2 reader; the test falls back to a plain check with an older one.
+- Uses robot_body's member contract v2: `apt` lists `common.apt` and `@ROS_DISTRO@.apt` (humble.apt / jazzy.apt), `venvs: [aiworker_venv, mujoco_venv]`, `issac: [jazzy]` (mk/container.mk:23-25). Needs a robot_body with the v2 reader; the test fails with an older reader. The mounts of the box change (a second venv volume, Isaac only on jazzy, the per-release apt union), so an existing shared box must be recreated (stop its sims, `docker rm -f sim_<distro>`, then `up`; robot_body docs/shared_box.md, refusal rule).
 
 ## family-profile (2026-12-14): BG2 and SG2 are one type; every variant names its profile; goldens guard the layers
 - Every `variants/*.yaml` now names its joints profile (`ffw_bg2`, `ffw_sg2`, and the skeletons `ffw_sg2_pi05`, `ffw_sh5` name the BG2 one they always inherited). Effective values unchanged.
