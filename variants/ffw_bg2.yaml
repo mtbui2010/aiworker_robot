@@ -1,3 +1,7 @@
 # FFW-BG2: two arms, parallel grippers, lift, head, cameras, fixed base. It is the family declaration as it stands.
+# It names its own joints profile (the BG2 limits and poses); robot.yaml keeps the same line as the family default (docs/layers.md).
 extends: ../robot.yaml
 status: supported
+capabilities:
+  joints:
+    profile: ../profile/ffw_bg2.yaml  # relative to this file

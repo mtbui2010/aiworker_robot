@@ -1,0 +1,4902 @@
+{
+ "bg2_sim": {
+  "files": {
+   "common/active_location": "aiworker_sim\n",
+   "common/button_groups.json": [
+    {
+     "id": "ready",
+     "name": "Ready"
+    },
+    {
+     "id": "head",
+     "name": "Head"
+    },
+    {
+     "id": "lift",
+     "name": "Lift"
+    },
+    {
+     "id": "arm_l",
+     "name": "Arm L"
+    },
+    {
+     "id": "arm_r",
+     "name": "Arm R"
+    },
+    {
+     "id": "grip",
+     "name": "Grip"
+    },
+    {
+     "id": "task",
+     "name": "Task"
+    }
+   ],
+   "common/buttons.json": [
+    {
+     "group": "ready",
+     "id": "init",
+     "label": "init",
+     "plan": "init_arm::"
+    },
+    {
+     "group": "ready",
+     "id": "pick_ready",
+     "label": "pick ready",
+     "plan": "movej::inputs=\"pick_ready\", arm=\"left\"\nmovej::inputs=\"pick_ready\", arm=\"right\""
+    },
+    {
+     "group": "head",
+     "id": "head_front",
+     "label": "front",
+     "plan": "moveh::front"
+    },
+    {
+     "group": "head",
+     "id": "head_left",
+     "label": "left",
+     "plan": "moveh::left"
+    },
+    {
+     "group": "head",
+     "id": "head_right",
+     "label": "right",
+     "plan": "moveh::right"
+    },
+    {
+     "group": "head",
+     "id": "head_up",
+     "label": "up",
+     "plan": "moveh::up"
+    },
+    {
+     "group": "head",
+     "id": "head_down",
+     "label": "down",
+     "plan": "moveh::down"
+    },
+    {
+     "group": "head",
+     "id": "head_straight",
+     "label": "straight",
+     "plan": "moveh::straight"
+    },
+    {
+     "group": "lift",
+     "id": "lift_up",
+     "label": "up",
+     "plan": "dlift::0.05"
+    },
+    {
+     "group": "lift",
+     "id": "lift_down",
+     "label": "down",
+     "plan": "dlift::-0.05"
+    },
+    {
+     "group": "lift",
+     "id": "lift_highest",
+     "label": "highest",
+     "plan": "lift::highest"
+    },
+    {
+     "group": "lift",
+     "id": "lift_lowest",
+     "label": "lowest",
+     "plan": "lift::lowest"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_joints",
+     "label": "joints",
+     "plan": "arm_joints::arm=\"left\""
+    },
+    {
+     "group": "arm_l",
+     "id": "l_pose",
+     "label": "pose",
+     "plan": "arm_pose::arm=\"left\""
+    },
+    {
+     "group": "arm_l",
+     "id": "l_ready",
+     "label": "ready",
+     "plan": "movej::inputs=\"ready\", arm=\"left\""
+    },
+    {
+     "group": "arm_l",
+     "id": "l_up",
+     "label": "up",
+     "plan": "movel::arm=\"left\", dz=0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_down",
+     "label": "down",
+     "plan": "movel::arm=\"left\", dz=-0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_to_left",
+     "label": "to left",
+     "plan": "movel::arm=\"left\", dy=0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_to_right",
+     "label": "to right",
+     "plan": "movel::arm=\"left\", dy=-0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_forward",
+     "label": "forward",
+     "plan": "movet::arm=\"left\", dz=0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_backward",
+     "label": "backward",
+     "plan": "movet::arm=\"left\", dz=-0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_tool_minus",
+     "label": "tool-30",
+     "plan": "movej::arm=\"left\", dr6=-30"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_tool_plus",
+     "label": "tool+30",
+     "plan": "movej::arm=\"left\", dr6=30"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_joints",
+     "label": "joints",
+     "plan": "arm_joints::arm=\"right\""
+    },
+    {
+     "group": "arm_r",
+     "id": "r_pose",
+     "label": "pose",
+     "plan": "arm_pose::arm=\"right\""
+    },
+    {
+     "group": "arm_r",
+     "id": "r_ready",
+     "label": "ready",
+     "plan": "movej::inputs=\"ready\", arm=\"right\""
+    },
+    {
+     "group": "arm_r",
+     "id": "r_up",
+     "label": "up",
+     "plan": "movel::arm=\"right\", dz=0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_down",
+     "label": "down",
+     "plan": "movel::arm=\"right\", dz=-0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_to_left",
+     "label": "to left",
+     "plan": "movel::arm=\"right\", dy=0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_to_right",
+     "label": "to right",
+     "plan": "movel::arm=\"right\", dy=-0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_forward",
+     "label": "forward",
+     "plan": "movet::arm=\"right\", dz=0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_backward",
+     "label": "backward",
+     "plan": "movet::arm=\"right\", dz=-0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_tool_minus",
+     "label": "tool-30",
+     "plan": "movej::arm=\"right\", dr6=-30"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_tool_plus",
+     "label": "tool+30",
+     "plan": "movej::arm=\"right\", dr6=30"
+    },
+    {
+     "group": "grip",
+     "id": "l_open",
+     "label": "L open",
+     "plan": "grip::inputs=\"open\", arm=\"left\""
+    },
+    {
+     "group": "grip",
+     "id": "l_close",
+     "label": "L close",
+     "plan": "grip::inputs=\"close\", arm=\"left\""
+    },
+    {
+     "group": "grip",
+     "id": "r_open",
+     "label": "R open",
+     "plan": "grip::inputs=\"open\", arm=\"right\""
+    },
+    {
+     "group": "grip",
+     "id": "r_close",
+     "label": "R close",
+     "plan": "grip::inputs=\"close\", arm=\"right\""
+    },
+    {
+     "group": "task",
+     "id": "find_cube",
+     "label": "find cube",
+     "plan": "find::cube"
+    },
+    {
+     "group": "task",
+     "id": "pick_cube",
+     "label": "pick cube",
+     "plan": "pick::cube"
+    },
+    {
+     "group": "task",
+     "id": "place_left",
+     "label": "place left spot",
+     "plan": "place::0.68,0.32,0.74"
+    }
+   ],
+   "common/skill_configs.json": {
+    "ARM_CONFIGS": {
+     "poses": {}
+    },
+    "FIND_CONFIGS": {
+     "box_threshold": 0.25,
+     "colour_hues_deg": {
+      "blue": [
+       200,
+       260
+      ],
+      "red": [
+       340,
+       15
+      ],
+      "yellow": [
+       45,
+       75
+      ]
+     },
+     "free_text": {
+      "assumed": true,
+      "max_size_m": 0.3,
+      "min_height_m": 0.01
+     },
+     "look_head_ry": 35,
+     "select": {
+      "assumed": true,
+      "distance_sigma": 0.01,
+      "near_point": "center",
+      "target_distance": 0.9,
+      "weight": {
+       "distance": 0.1,
+       "near": 0.1,
+       "quality": 0.8
+      }
+     },
+     "text_threshold": 0.2,
+     "trials": 2
+    },
+    "GRIP_CONFIGS": {},
+    "HEAD_CONFIGS": {},
+    "LIFT_CONFIGS": {}
+   },
+   "locations/aiworker_sim/connections.json": [
+    {
+     "config": {
+      "agent_name": "head_cam",
+      "conn_name": "/zed/zed_node/rgb/image_rect_color/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "head_cam",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "wrist_l_cam",
+      "conn_name": "/camera_left/camera_left/color/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "wrist_l_cam",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "wrist_r_cam",
+      "conn_name": "/camera_right/camera_right/color/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "wrist_r_cam",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "wrist_l_depth",
+      "conn_name": "/camera_left/camera_left/depth/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "aiworker_robot.depth_codecs:decode_depth_compressed",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "wrist_l_depth",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "wrist_r_depth",
+      "conn_name": "/camera_right/camera_right/depth/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "aiworker_robot.depth_codecs:decode_depth_compressed",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "wrist_r_depth",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "joint_states",
+      "conn_name": "/joint_states",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/JointState",
+      "decode_func": "aiworker_robot.state_codecs:decode_joint_states",
+      "is_client": true
+     },
+     "name": "joint_states",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "overview",
+      "conn_name": "/sim_overview/color/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "overview",
+     "type": "ros_topic"
+    }
+   ],
+   "locations/aiworker_sim/map/topdown.png": "sha256:60ac30371bc5252cb11e66696cbd73c89dc314ba2d7642141e62c41df266edb9",
+   "locations/aiworker_sim/skill_configs_override.json": {
+    "ENV": {
+     "centre bench spot": {
+      "aliases": [
+       "centre spot",
+       "middle bench spot"
+      ],
+      "assumed": true,
+      "loc": {
+       "rz": 0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      "point": {
+       "x": 0.62,
+       "y": 0.05,
+       "z": 0.72
+      },
+      "reach": "both hands (offline check, pitches 30 45 60 75 deg)",
+      "surface": true
+     },
+     "green mat": {
+      "aliases": [
+       "mat",
+       "target mat"
+      ],
+      "loc": {
+       "rz": 0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      "point": {
+       "x": 0.8,
+       "y": -0.25,
+       "z": 0.722
+      },
+      "reach": "right hand only (offline check, pitch 75 deg); the left hand, which takes the items, cannot reach it",
+      "source": "sim/scenes/workbench_pick_place.xml:19 (target_mat pos 0.8 -0.25 0.721, half height 0.001: top 0.722)",
+      "surface": true
+     },
+     "left bench spot": {
+      "aliases": [
+       "left spot"
+      ],
+      "loc": {
+       "rz": 0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      "point": {
+       "x": 0.68,
+       "y": 0.32,
+       "z": 0.72
+      },
+      "reach": "left hand (offline check, pitches 45 60 75 deg)",
+      "source": "x, y: configs/buttons.json:48 (button place_left, 0.68 0.32, chosen by hand beside the cube start, not measured again); z: bench top, sim/scenes/workbench_pick_place.xml:10-11 (0.70 + 0.02)",
+      "surface": true
+     }
+    },
+    "MAP": {
+     "confirm_goal": false,
+     "image": {
+      "file": "map/topdown.png",
+      "frame": {
+       "height": 375,
+       "origin": [
+        0.38,
+        -0.75
+       ],
+       "resolution": 0.004,
+       "width": 225
+      },
+      "source": "sim/scenes/workbench_pick_place.xml:10-11 (bench top: centre 0.83 0, half 0.35 0.65), margin MAP_MARGIN_M, resolution assumed"
+     },
+     "pose": {
+      "agent": "sim_pose",
+      "orientation": "pose.orientation",
+      "period_s": 0.5,
+      "x": "pose.position.x",
+      "y": "pose.position.y"
+     },
+     "sim": {
+      "agent": "sim_command"
+     },
+     "surfaces": [
+      {
+       "centre": [
+        0.83,
+        0.0
+       ],
+       "height": 0.72,
+       "name": "workbench",
+       "size": [
+        0.7,
+        1.3
+       ],
+       "source": "sim/scenes/workbench_pick_place.xml:10-11 (body pos 0.83 0 0.70, bench_top half 0.35 0.65 0.02)",
+       "yaw_deg": 0
+      },
+      {
+       "centre": [
+        0.8,
+        -0.25
+       ],
+       "height": 0.722,
+       "name": "green mat",
+       "size": [
+        0.18,
+        0.18
+       ],
+       "size_source": "sim/scenes/workbench_pick_place.xml:19 (target_mat half 0.09 0.09)",
+       "source": "sim/scenes/workbench_pick_place.xml:19 (target_mat pos 0.8 -0.25 0.721, half height 0.001: top 0.722)",
+       "yaw_deg": 0
+      },
+      {
+       "centre": [
+        0.68,
+        0.32
+       ],
+       "height": 0.72,
+       "name": "left bench spot",
+       "size": [
+        0.08,
+        0.08
+       ],
+       "size_assumed": true,
+       "source": "x, y: configs/buttons.json:48 (button place_left, 0.68 0.32, chosen by hand beside the cube start, not measured again); z: bench top, sim/scenes/workbench_pick_place.xml:10-11 (0.70 + 0.02)",
+       "yaw_deg": 0
+      },
+      {
+       "assumed": true,
+       "centre": [
+        0.62,
+        0.05
+       ],
+       "height": 0.72,
+       "name": "centre bench spot",
+       "size": [
+        0.08,
+        0.08
+       ],
+       "size_assumed": true,
+       "yaw_deg": 0
+      }
+     ]
+    }
+   }
+  },
+  "manifest": {
+   "capabilities": {
+    "arms": 2,
+    "base": false,
+    "drawer": false,
+    "hands": [
+     "left",
+     "right"
+    ],
+    "head": true,
+    "lift": true
+   },
+   "description": "A bimanual robot on a lift column with a head camera and two wrist cameras; it has no mobile base.",
+   "language": "en",
+   "pack": {
+    "actions": {
+     "ArmJoints": {
+      "rules": "declared",
+      "source": "skills/arm.py:24-31 reads the joints"
+     },
+     "ArmPose": {
+      "rules": "declared",
+      "source": "skills/arm.py:34-41 reads the tool pose"
+     },
+     "Lift": {
+      "rules": "declared",
+      "source": "skills/lift.py:8-13 moves the lift joint only; assumed: see above"
+     },
+     "LiftBy": {
+      "rules": "declared",
+      "source": "skills/lift.py:16-25 moves the lift joint only; assumed: see above"
+     },
+     "Look": {
+      "rules": "declared",
+      "source": "skills/scene.py:37-49 renders one camera"
+     },
+     "MoveLine": {
+      "rules": "declared",
+      "source": "skills/arm.py:98-113 moves one tool, no gripper command; assumed: see above"
+     },
+     "MoveTool": {
+      "rules": "declared",
+      "source": "skills/arm.py:116-129 moves one tool, no gripper command; assumed: see above"
+     },
+     "Observe": {
+      "class": "sense",
+      "plan_step": false,
+      "rules": "declared",
+      "source": "skills/scene.py:25-34 reads GET /scene"
+     }
+    },
+    "extends": "household",
+    "name": "aiworker",
+    "schema": 2
+   },
+   "robot": "aiworker_robot",
+   "skills": [
+    {
+     "action": "Observe",
+     "description": "Read the simulated scene (its name, cameras and graspable items).",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "scene_info",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "Look",
+     "description": "Render one camera of the simulated scene and report the image size.",
+     "effects": [],
+     "errors": [
+      "absent",
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "look",
+     "params": {
+      "properties": {
+       "camera": {
+        "default": "head_cam",
+        "description": "head_cam, wrist_l_cam or wrist_r_cam",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "ArmJoints",
+     "description": "Read the 7 joint angles of one arm, degrees.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "arm_joints",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "description": "left or right",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "ArmPose",
+     "description": "Read the tool pose of one arm in the base frame: x, y, z (m), rx, ry, rz (deg).",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "arm_pose",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveJoints",
+     "description": "Move the joints of one arm: a named pose or 7 angles (deg), r0..r6 absolute, dr0..dr6 added.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "movej",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       },
+       "dr0": {
+        "type": "number"
+       },
+       "dr1": {
+        "type": "number"
+       },
+       "dr2": {
+        "type": "number"
+       },
+       "dr3": {
+        "type": "number"
+       },
+       "dr4": {
+        "type": "number"
+       },
+       "dr5": {
+        "type": "number"
+       },
+       "dr6": {
+        "type": "number"
+       },
+       "inputs": {
+        "description": "pose name (ready, pick_ready, home) or 7 angles",
+        "type": "string"
+       },
+       "r0": {
+        "type": "number"
+       },
+       "r1": {
+        "type": "number"
+       },
+       "r2": {
+        "type": "number"
+       },
+       "r3": {
+        "type": "number"
+       },
+       "r4": {
+        "type": "number"
+       },
+       "r5": {
+        "type": "number"
+       },
+       "r6": {
+        "type": "number"
+       },
+       "speed": {
+        "default": 1.0,
+        "description": "fraction of the maximum speed, (0, 1]",
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveLine",
+     "description": "Move one tool on a straight line in the base frame (m, deg); d* adds to the present value.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "movel",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       },
+       "drx": {
+        "type": "number"
+       },
+       "dry": {
+        "type": "number"
+       },
+       "drz": {
+        "type": "number"
+       },
+       "dx": {
+        "type": "number"
+       },
+       "dy": {
+        "type": "number"
+       },
+       "dz": {
+        "type": "number"
+       },
+       "rx": {
+        "type": "number"
+       },
+       "ry": {
+        "type": "number"
+       },
+       "rz": {
+        "type": "number"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "z": {
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveTool",
+     "description": "Move one tool on a straight line along its own axes: dx, dy, dz (m), rx, ry, rz (deg).",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "movet",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       },
+       "dx": {
+        "type": "number"
+       },
+       "dy": {
+        "type": "number"
+       },
+       "dz": {
+        "type": "number"
+       },
+       "rx": {
+        "type": "number"
+       },
+       "ry": {
+        "type": "number"
+       },
+       "rz": {
+        "type": "number"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "Grip",
+     "description": "Open or close one gripper: open, close or an opening in mm. Opening drops what it holds.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "grip",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       },
+       "inputs": {
+        "description": "open, close or mm",
+        "type": "string"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "Lift",
+     "description": "Move the lift to a height in m (0 = top), or lowest, highest, home.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "lift",
+     "params": {
+      "properties": {
+       "inputs": {
+        "description": "m, lowest, highest or home",
+        "type": "string"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "LiftBy",
+     "description": "Move the lift by this many metres (negative = down).",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "dlift",
+     "params": {
+      "properties": {
+       "inputs": {
+        "description": "metres to add",
+        "type": "string"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveHead",
+     "description": "Turn the head: names (down, left, ready ...) or ry (down +), rz (left +) in degrees.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "moveh",
+     "params": {
+      "properties": {
+       "dry": {
+        "description": "pitch, degrees ADDED to where the head is (not with ry or a pitch name)",
+        "type": "number"
+       },
+       "drz": {
+        "description": "yaw, degrees ADDED to where the head is (not with rz or a yaw name)",
+        "type": "number"
+       },
+       "inputs": {
+        "type": "string"
+       },
+       "ry": {
+        "description": "pitch, degrees or a name",
+        "type": "string"
+       },
+       "rz": {
+        "description": "yaw, degrees or a name",
+        "type": "string"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveTo",
+     "description": "Arrive at a named place of the site (ENV). This robot has no base: nothing moves, the arms reach it from where it stands.",
+     "effects": [
+      "arrived(?inputs)"
+     ],
+     "errors": [
+      "absent",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "move_to",
+     "params": {
+      "properties": {
+       "inputs": {
+        "description": "a place of the site, e.g. 'left bench spot'",
+        "type": "string"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [
+      {
+       "kind": "symbolic"
+      }
+     ],
+     "version": "1.0"
+    },
+    {
+     "action": "LiftState",
+     "description": "Read the lift height in m (0 = top). Moves nothing.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "lift_state",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "HeadState",
+     "description": "Read the head pitch (down +) and yaw (left +) in degrees. Moves nothing.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "head_state",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "GripState",
+     "description": "Read the opening of both grippers in mm. Moves nothing.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "grip_state",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "InitArm",
+     "description": "Arms, lift and head to the ready pose, grippers open. Refused while a gripper holds something.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "init_arm",
+     "params": {
+      "properties": {
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [
+      "hand_empty()"
+     ],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "Find",
+     "description": "Where objects are (3D centre), by the head camera and the detector AI card (the head tilts down first); without the card: not configured.",
+     "effects": [
+      "found(?inputs)"
+     ],
+     "errors": [
+      "absent",
+      "perception_unavailable",
+      "unsupported",
+      "cancelled",
+      "estop",
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "find",
+     "params": {
+      "properties": {
+       "camera": {
+        "default": "head_cam",
+        "description": "the camera looked through",
+        "type": "string"
+       },
+       "inputs": {
+        "description": "free-text object name(s), comma separated ('red cube, blue box', 'yellow'), optional '@place' and '|N' runs ('cup@green mat|2'); the aliases cube, cylinder, block, red cylinder, blue box have declared grasp facts",
+        "type": "string"
+       },
+       "look_down": {
+        "default": true,
+        "description": "tilt the head (head only) before looking through head_cam",
+        "type": "boolean"
+       },
+       "once": {
+        "default": true,
+        "description": "false: after the first place fails, look at every place of the site",
+        "type": "boolean"
+       },
+       "views": {
+        "description": "head positions to look from, in turn until found, separated by ';' (down;down,left); default: FIND_CONFIGS look_head_ry",
+        "type": "string"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [
+      {
+       "kind": "symbolic"
+      }
+     ],
+     "version": "1.4"
+    },
+    {
+     "action": "Pick",
+     "description": "Pick up one object with the arm on its side; the arm goes to the pick stance first.",
+     "effects": [
+      "holding(?inputs)",
+      "not found(?inputs)",
+      "not hand_empty()"
+     ],
+     "errors": [
+      "absent",
+      "unsupported",
+      "perception_unavailable",
+      "unreachable",
+      "grasp_failed",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "pick",
+     "params": {
+      "properties": {
+       "approach": {
+        "default": 0.1,
+        "description": "m above the object before going down",
+        "type": "number"
+       },
+       "arm": {
+        "default": "auto",
+        "description": "auto, left or right",
+        "type": "string"
+       },
+       "inputs": {
+        "description": "the object name",
+        "type": "string"
+       },
+       "lift_height": {
+        "default": 0.1,
+        "description": "m to raise after closing",
+        "type": "number"
+       },
+       "pitch": {
+        "default": "auto",
+        "description": "auto or a forward tilt in degrees, 0..90",
+        "type": "string"
+       },
+       "trials": {
+        "description": "grasp attempts, each with a new find (default configs/grasp.json pick_trials)",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [
+      "found(?inputs)",
+      "hand_empty()"
+     ],
+     "verify": [
+      {
+       "kind": "symbolic"
+      },
+      {
+       "kind": "sensor",
+       "skill": "grasp_succeed"
+      }
+     ],
+     "version": "1.3"
+    },
+    {
+     "action": "Place",
+     "description": "Put the held object down: on another object or at x,y,z (where its centre should end up).",
+     "effects": [
+      "hand_empty()",
+      "not holding(*)"
+     ],
+     "errors": [
+      "absent",
+      "unsupported",
+      "perception_unavailable",
+      "dropped",
+      "grasp_failed",
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "place",
+     "params": {
+      "properties": {
+       "approach": {
+        "default": 0.1,
+        "type": "number"
+       },
+       "arm": {
+        "default": "auto",
+        "type": "string"
+       },
+       "inputs": {
+        "description": "'target' or 'object>>target'; target = object name, a declared place (ENV) or x,y,z",
+        "type": "string"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [
+      "not hand_empty()"
+     ],
+     "verify": [
+      {
+       "kind": "symbolic"
+      },
+      {
+       "expect": false,
+       "kind": "sensor",
+       "skill": "grasp_succeed"
+      }
+     ],
+     "version": "1.1"
+    },
+    {
+     "action": "Verify",
+     "description": "Read the grippers: isdone = something is held (arm=auto asks both).",
+     "effects": [],
+     "errors": [
+      "grasp_failed",
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "grasp_succeed",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "auto",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    }
+   ],
+   "version": "1.0"
+  }
+ },
+ "real_sg2": {
+  "files": {
+   "common/active_location": "sg2_yujin\n",
+   "common/button_groups.json": [
+    {
+     "id": "safety",
+     "name": "Safety: use Physical AI Manager or this UI, one at a time, never both"
+    },
+    {
+     "id": "ready",
+     "name": "Ready"
+    },
+    {
+     "id": "base",
+     "name": "Base: small steps at 0.1 m/s and 0.2 rad/s, Arm first, stops 0.4 m before an obstacle"
+    },
+    {
+     "id": "head",
+     "name": "Head"
+    },
+    {
+     "id": "lift",
+     "name": "Lift"
+    },
+    {
+     "id": "arm_l",
+     "name": "Arm L"
+    },
+    {
+     "id": "arm_r",
+     "name": "Arm R"
+    },
+    {
+     "id": "grip",
+     "name": "Grip"
+    }
+   ],
+   "common/buttons.json": [
+    {
+     "group": "safety",
+     "id": "safety_arm",
+     "label": "Arm",
+     "plan": "robot_arm::by=\"operator\""
+    },
+    {
+     "group": "safety",
+     "id": "safety_disarm",
+     "label": "Disarm",
+     "plan": "robot_disarm::"
+    },
+    {
+     "group": "safety",
+     "id": "safety_stop",
+     "label": "STOP",
+     "plan": "robot_stop::"
+    },
+    {
+     "group": "safety",
+     "id": "safety_status",
+     "label": "Safety status",
+     "plan": "robot_safety::"
+    },
+    {
+     "group": "base",
+     "id": "base_forward",
+     "label": "forward 0.2 m",
+     "plan": "move_base::dx=0.2"
+    },
+    {
+     "group": "base",
+     "id": "base_back",
+     "label": "back 0.2 m",
+     "plan": "move_base::dx=-0.2"
+    },
+    {
+     "group": "base",
+     "id": "base_left",
+     "label": "left 0.2 m",
+     "plan": "move_base::dy=0.2"
+    },
+    {
+     "group": "base",
+     "id": "base_right",
+     "label": "right 0.2 m",
+     "plan": "move_base::dy=-0.2"
+    },
+    {
+     "group": "base",
+     "id": "base_turn_left",
+     "label": "turn left 15\u00b0",
+     "plan": "move_base::drz=15"
+    },
+    {
+     "group": "base",
+     "id": "base_turn_right",
+     "label": "turn right 15\u00b0",
+     "plan": "move_base::drz=-15"
+    },
+    {
+     "group": "base",
+     "id": "base_stop",
+     "label": "STOP base",
+     "plan": "robot_stop::"
+    },
+    {
+     "group": "ready",
+     "id": "init",
+     "label": "init",
+     "plan": "init_arm::"
+    },
+    {
+     "group": "ready",
+     "id": "pick_ready",
+     "label": "pick ready",
+     "plan": "movej::inputs=\"pick_ready\", arm=\"left\"\nmovej::inputs=\"pick_ready\", arm=\"right\""
+    },
+    {
+     "group": "ready",
+     "id": "work_ready",
+     "label": "work ready",
+     "plan": "movej::inputs=\"work_ready\", arm=\"left\"\nmovej::inputs=\"work_ready\", arm=\"right\""
+    },
+    {
+     "group": "head",
+     "id": "head_front",
+     "label": "front",
+     "plan": "moveh::front"
+    },
+    {
+     "group": "head",
+     "id": "head_left",
+     "label": "left",
+     "plan": "moveh::left"
+    },
+    {
+     "group": "head",
+     "id": "head_right",
+     "label": "right",
+     "plan": "moveh::right"
+    },
+    {
+     "group": "head",
+     "id": "head_up",
+     "label": "up",
+     "plan": "moveh::up"
+    },
+    {
+     "group": "head",
+     "id": "head_down",
+     "label": "down",
+     "plan": "moveh::down"
+    },
+    {
+     "group": "head",
+     "id": "head_straight",
+     "label": "straight",
+     "plan": "moveh::straight"
+    },
+    {
+     "group": "head",
+     "id": "head_state",
+     "label": "state",
+     "plan": "head_state::"
+    },
+    {
+     "group": "lift",
+     "id": "lift_up",
+     "label": "up",
+     "plan": "dlift::0.05"
+    },
+    {
+     "group": "lift",
+     "id": "lift_down",
+     "label": "down",
+     "plan": "dlift::-0.05"
+    },
+    {
+     "group": "lift",
+     "id": "lift_highest",
+     "label": "highest",
+     "plan": "lift::highest"
+    },
+    {
+     "group": "lift",
+     "id": "lift_lowest",
+     "label": "lowest",
+     "plan": "lift::lowest"
+    },
+    {
+     "group": "lift",
+     "id": "lift_state",
+     "label": "state",
+     "plan": "lift_state::"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_joints",
+     "label": "joints",
+     "plan": "arm_joints::arm=\"left\""
+    },
+    {
+     "group": "arm_l",
+     "id": "l_pose",
+     "label": "pose",
+     "plan": "arm_pose::arm=\"left\""
+    },
+    {
+     "group": "arm_l",
+     "id": "l_ready",
+     "label": "ready",
+     "plan": "movej::inputs=\"ready\", arm=\"left\""
+    },
+    {
+     "group": "arm_l",
+     "id": "l_up",
+     "label": "up",
+     "plan": "movel::arm=\"left\", dz=0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_down",
+     "label": "down",
+     "plan": "movel::arm=\"left\", dz=-0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_to_left",
+     "label": "to left",
+     "plan": "movel::arm=\"left\", dy=0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_to_right",
+     "label": "to right",
+     "plan": "movel::arm=\"left\", dy=-0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_forward",
+     "label": "forward",
+     "plan": "movet::arm=\"left\", dz=0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_backward",
+     "label": "backward",
+     "plan": "movet::arm=\"left\", dz=-0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_tool_minus",
+     "label": "tool-30",
+     "plan": "movej::arm=\"left\", dr6=-30"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_tool_plus",
+     "label": "tool+30",
+     "plan": "movej::arm=\"left\", dr6=30"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_joints",
+     "label": "joints",
+     "plan": "arm_joints::arm=\"right\""
+    },
+    {
+     "group": "arm_r",
+     "id": "r_pose",
+     "label": "pose",
+     "plan": "arm_pose::arm=\"right\""
+    },
+    {
+     "group": "arm_r",
+     "id": "r_ready",
+     "label": "ready",
+     "plan": "movej::inputs=\"ready\", arm=\"right\""
+    },
+    {
+     "group": "arm_r",
+     "id": "r_up",
+     "label": "up",
+     "plan": "movel::arm=\"right\", dz=0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_down",
+     "label": "down",
+     "plan": "movel::arm=\"right\", dz=-0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_to_left",
+     "label": "to left",
+     "plan": "movel::arm=\"right\", dy=0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_to_right",
+     "label": "to right",
+     "plan": "movel::arm=\"right\", dy=-0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_forward",
+     "label": "forward",
+     "plan": "movet::arm=\"right\", dz=0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_backward",
+     "label": "backward",
+     "plan": "movet::arm=\"right\", dz=-0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_tool_minus",
+     "label": "tool-30",
+     "plan": "movej::arm=\"right\", dr6=-30"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_tool_plus",
+     "label": "tool+30",
+     "plan": "movej::arm=\"right\", dr6=30"
+    },
+    {
+     "group": "grip",
+     "id": "l_open",
+     "label": "L open",
+     "plan": "grip::inputs=\"open\", arm=\"left\""
+    },
+    {
+     "group": "grip",
+     "id": "l_close",
+     "label": "L close",
+     "plan": "grip::inputs=\"close\", arm=\"left\""
+    },
+    {
+     "group": "grip",
+     "id": "r_open",
+     "label": "R open",
+     "plan": "grip::inputs=\"open\", arm=\"right\""
+    },
+    {
+     "group": "grip",
+     "id": "r_close",
+     "label": "R close",
+     "plan": "grip::inputs=\"close\", arm=\"right\""
+    },
+    {
+     "group": "grip",
+     "id": "grip_state",
+     "label": "state",
+     "plan": "grip_state::"
+    }
+   ],
+   "common/skill_configs.json": {
+    "ARM_CONFIGS": {
+     "poses": {
+      "grasp_ready": {
+       "left": [
+        -57.8,
+        37.1,
+        -34.3,
+        -100.7,
+        81.3,
+        46.1,
+        52.9
+       ],
+       "right": [
+        -57.8,
+        -37.1,
+        34.3,
+        -100.7,
+        -81.3,
+        46.1,
+        -52.9
+       ]
+      },
+      "pick_ready": {
+       "left": [
+        -9.3,
+        38.8,
+        -39.3,
+        -120.1,
+        -70.5,
+        35.2,
+        -70.9
+       ],
+       "right": [
+        -9.3,
+        -38.8,
+        39.3,
+        -120.1,
+        70.5,
+        35.2,
+        70.9
+       ]
+      },
+      "ready": {
+       "left": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "right": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      "work_ready": {
+       "left": [
+        -42.6,
+        40.7,
+        -73.7,
+        -101.8,
+        -23.3,
+        58.1,
+        -73.3
+       ],
+       "right": [
+        -42.6,
+        -40.7,
+        73.7,
+        -101.8,
+        23.3,
+        58.1,
+        73.3
+       ]
+      }
+     }
+    },
+    "FIND_CONFIGS": {
+     "box_threshold": 0.25,
+     "colour_hues_deg": {
+      "blue": [
+       200,
+       260
+      ],
+      "red": [
+       340,
+       15
+      ],
+      "yellow": [
+       45,
+       75
+      ]
+     },
+     "free_text": {
+      "assumed": true,
+      "max_size_m": 0.3,
+      "min_height_m": 0.01
+     },
+     "look_head_ry": 35,
+     "select": {
+      "assumed": true,
+      "distance_sigma": 0.01,
+      "near_point": "center",
+      "target_distance": 0.9,
+      "weight": {
+       "distance": 0.1,
+       "near": 0.1,
+       "quality": 0.8
+      }
+     },
+     "text_threshold": 0.2,
+     "trials": 2
+    },
+    "GRIP_CONFIGS": {
+     "positions_mm": {
+      "half": 50.0
+     }
+    },
+    "HEAD_CONFIGS": {
+     "pitch": {
+      "down": 30,
+      "straight": 0,
+      "up": -10
+     },
+     "yaw": {
+      "front": 0,
+      "left": 18,
+      "right": -18
+     }
+    },
+    "LIFT_CONFIGS": {
+     "positions": {
+      "low": -0.5,
+      "mid": -0.25,
+      "top": 0.0
+     }
+    }
+   },
+   "locations/sg2_yujin/connections.json": [
+    {
+     "config": {
+      "agent_name": "head_cam",
+      "conn_name": "/zed/zed_node/rgb/image_rect_color/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "head_cam",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "wrist_l_cam",
+      "conn_name": "/camera_left/camera_left/color/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "wrist_l_cam",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "wrist_r_cam",
+      "conn_name": "/camera_right/camera_right/color/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "wrist_r_cam",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "wrist_l_depth",
+      "conn_name": "/camera_left/camera_left/depth/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "aiworker_robot.depth_codecs:decode_depth_compressed",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "wrist_l_depth",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "wrist_r_depth",
+      "conn_name": "/camera_right/camera_right/depth/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "aiworker_robot.depth_codecs:decode_depth_compressed",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "wrist_r_depth",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "joint_states",
+      "conn_name": "/joint_states",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/JointState",
+      "decode_func": "aiworker_robot.state_codecs:decode_joint_states",
+      "is_client": true
+     },
+     "name": "joint_states",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "odom",
+      "conn_name": "/odom",
+      "conn_type": "ros_topic",
+      "data_interface": "nav_msgs/msg/Odometry",
+      "decode_func": "aiworker_robot.state_codecs:decode_odom",
+      "is_client": true
+     },
+     "name": "odom",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "scan",
+      "conn_name": "/scan",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/LaserScan",
+      "decode_func": "aiworker_robot.state_codecs:decode_scan",
+      "is_client": true
+     },
+     "name": "scan",
+     "type": "ros_topic"
+    }
+   ],
+   "locations/sg2_yujin/map/topdown.png": "sha256:60ac30371bc5252cb11e66696cbd73c89dc314ba2d7642141e62c41df266edb9",
+   "locations/sg2_yujin/skill_configs_override.json": {
+    "ENV": {
+     "centre bench spot": {
+      "aliases": [
+       "centre spot",
+       "middle bench spot"
+      ],
+      "assumed": true,
+      "loc": {
+       "rz": 0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      "point": {
+       "x": 0.62,
+       "y": 0.05,
+       "z": 0.72
+      },
+      "reach": "both hands (offline check, pitches 30 45 60 75 deg)",
+      "surface": true
+     },
+     "green mat": {
+      "aliases": [
+       "mat",
+       "target mat"
+      ],
+      "loc": {
+       "rz": 0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      "point": {
+       "x": 0.8,
+       "y": -0.25,
+       "z": 0.722
+      },
+      "reach": "right hand only (offline check, pitch 75 deg); the left hand, which takes the items, cannot reach it",
+      "source": "sim/scenes/workbench_pick_place.xml:19 (target_mat pos 0.8 -0.25 0.721, half height 0.001: top 0.722)",
+      "surface": true
+     },
+     "left bench spot": {
+      "aliases": [
+       "left spot"
+      ],
+      "loc": {
+       "rz": 0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      "point": {
+       "x": 0.68,
+       "y": 0.32,
+       "z": 0.72
+      },
+      "reach": "left hand (offline check, pitches 45 60 75 deg)",
+      "source": "x, y: configs/buttons.json:48 (button place_left, 0.68 0.32, chosen by hand beside the cube start, not measured again); z: bench top, sim/scenes/workbench_pick_place.xml:10-11 (0.70 + 0.02)",
+      "surface": true
+     }
+    },
+    "MAP": {
+     "confirm_goal": false,
+     "image": {
+      "file": "map/topdown.png",
+      "frame": {
+       "height": 375,
+       "origin": [
+        0.38,
+        -0.75
+       ],
+       "resolution": 0.004,
+       "width": 225
+      },
+      "source": "sim/scenes/workbench_pick_place.xml:10-11 (bench top: centre 0.83 0, half 0.35 0.65), margin MAP_MARGIN_M, resolution assumed"
+     },
+     "pose": {
+      "agent": "sim_pose",
+      "orientation": "pose.orientation",
+      "period_s": 0.5,
+      "x": "pose.position.x",
+      "y": "pose.position.y"
+     },
+     "sim": {
+      "agent": "sim_command"
+     },
+     "surfaces": [
+      {
+       "centre": [
+        0.83,
+        0.0
+       ],
+       "height": 0.72,
+       "name": "workbench",
+       "size": [
+        0.7,
+        1.3
+       ],
+       "source": "sim/scenes/workbench_pick_place.xml:10-11 (body pos 0.83 0 0.70, bench_top half 0.35 0.65 0.02)",
+       "yaw_deg": 0
+      },
+      {
+       "centre": [
+        0.8,
+        -0.25
+       ],
+       "height": 0.722,
+       "name": "green mat",
+       "size": [
+        0.18,
+        0.18
+       ],
+       "size_source": "sim/scenes/workbench_pick_place.xml:19 (target_mat half 0.09 0.09)",
+       "source": "sim/scenes/workbench_pick_place.xml:19 (target_mat pos 0.8 -0.25 0.721, half height 0.001: top 0.722)",
+       "yaw_deg": 0
+      },
+      {
+       "centre": [
+        0.68,
+        0.32
+       ],
+       "height": 0.72,
+       "name": "left bench spot",
+       "size": [
+        0.08,
+        0.08
+       ],
+       "size_assumed": true,
+       "source": "x, y: configs/buttons.json:48 (button place_left, 0.68 0.32, chosen by hand beside the cube start, not measured again); z: bench top, sim/scenes/workbench_pick_place.xml:10-11 (0.70 + 0.02)",
+       "yaw_deg": 0
+      },
+      {
+       "assumed": true,
+       "centre": [
+        0.62,
+        0.05
+       ],
+       "height": 0.72,
+       "name": "centre bench spot",
+       "size": [
+        0.08,
+        0.08
+       ],
+       "size_assumed": true,
+       "yaw_deg": 0
+      }
+     ]
+    }
+   }
+  },
+  "manifest": {
+   "capabilities": {
+    "arms": 2,
+    "base": false,
+    "drawer": false,
+    "hands": [
+     "left",
+     "right"
+    ],
+    "head": true,
+    "lift": true
+   },
+   "description": "A bimanual robot on a lift column with a head camera and two wrist cameras; it has no mobile base.",
+   "language": "en",
+   "pack": {
+    "actions": {
+     "ArmJoints": {
+      "rules": "declared",
+      "source": "skills/arm.py:24-31 reads the joints"
+     },
+     "ArmPose": {
+      "rules": "declared",
+      "source": "skills/arm.py:34-41 reads the tool pose"
+     },
+     "Lift": {
+      "rules": "declared",
+      "source": "skills/lift.py:8-13 moves the lift joint only; assumed: see above"
+     },
+     "LiftBy": {
+      "rules": "declared",
+      "source": "skills/lift.py:16-25 moves the lift joint only; assumed: see above"
+     },
+     "Look": {
+      "rules": "declared",
+      "source": "skills/scene.py:37-49 renders one camera"
+     },
+     "MoveBase": {
+      "rules": "declared",
+      "source": "skills/base.py POST /base/move of the real service; moves the base over the floor, no arm, gripper or item; assumed: no plan state of the checker changes"
+     },
+     "MoveLine": {
+      "rules": "declared",
+      "source": "skills/arm.py:98-113 moves one tool, no gripper command; assumed: see above"
+     },
+     "MoveTool": {
+      "rules": "declared",
+      "source": "skills/arm.py:116-129 moves one tool, no gripper command; assumed: see above"
+     },
+     "Observe": {
+      "class": "sense",
+      "plan_step": false,
+      "rules": "declared",
+      "source": "skills/scene.py:25-34 reads GET /scene"
+     },
+     "RobotDisarm": {
+      "class": "sense",
+      "plan_step": false,
+      "rules": "declared",
+      "source": "skills/robot_safety.py POST /disarm of the real service; changes no plan state"
+     },
+     "RobotSafety": {
+      "class": "sense",
+      "plan_step": false,
+      "rules": "declared",
+      "source": "skills/robot_safety.py GET /safety of the real service; read only"
+     },
+     "RobotStop": {
+      "class": "sense",
+      "plan_step": false,
+      "rules": "declared",
+      "source": "skills/robot_safety.py POST /stop of the real service; changes no plan state"
+     }
+    },
+    "extends": "household",
+    "name": "aiworker",
+    "schema": 2
+   },
+   "robot": "aiworker_robot",
+   "skills": [
+    {
+     "action": "Observe",
+     "description": "Read the simulated scene (its name, cameras and graspable items).",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "scene_info",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "Look",
+     "description": "Render one camera of the simulated scene and report the image size.",
+     "effects": [],
+     "errors": [
+      "absent",
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "look",
+     "params": {
+      "properties": {
+       "camera": {
+        "default": "head_cam",
+        "description": "head_cam, wrist_l_cam or wrist_r_cam",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "ArmJoints",
+     "description": "Read the 7 joint angles of one arm, degrees.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "arm_joints",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "description": "left or right",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "ArmPose",
+     "description": "Read the tool pose of one arm in the base frame: x, y, z (m), rx, ry, rz (deg).",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "arm_pose",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveJoints",
+     "description": "Move the joints of one arm: a named pose or 7 angles (deg), r0..r6 absolute, dr0..dr6 added.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "movej",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       },
+       "dr0": {
+        "type": "number"
+       },
+       "dr1": {
+        "type": "number"
+       },
+       "dr2": {
+        "type": "number"
+       },
+       "dr3": {
+        "type": "number"
+       },
+       "dr4": {
+        "type": "number"
+       },
+       "dr5": {
+        "type": "number"
+       },
+       "dr6": {
+        "type": "number"
+       },
+       "inputs": {
+        "description": "pose name (ready, pick_ready, home) or 7 angles",
+        "type": "string"
+       },
+       "r0": {
+        "type": "number"
+       },
+       "r1": {
+        "type": "number"
+       },
+       "r2": {
+        "type": "number"
+       },
+       "r3": {
+        "type": "number"
+       },
+       "r4": {
+        "type": "number"
+       },
+       "r5": {
+        "type": "number"
+       },
+       "r6": {
+        "type": "number"
+       },
+       "speed": {
+        "default": 1.0,
+        "description": "fraction of the maximum speed, (0, 1]",
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveLine",
+     "description": "Move one tool on a straight line in the base frame (m, deg); d* adds to the present value.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "movel",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       },
+       "drx": {
+        "type": "number"
+       },
+       "dry": {
+        "type": "number"
+       },
+       "drz": {
+        "type": "number"
+       },
+       "dx": {
+        "type": "number"
+       },
+       "dy": {
+        "type": "number"
+       },
+       "dz": {
+        "type": "number"
+       },
+       "rx": {
+        "type": "number"
+       },
+       "ry": {
+        "type": "number"
+       },
+       "rz": {
+        "type": "number"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "z": {
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveTool",
+     "description": "Move one tool on a straight line along its own axes: dx, dy, dz (m), rx, ry, rz (deg).",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "movet",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       },
+       "dx": {
+        "type": "number"
+       },
+       "dy": {
+        "type": "number"
+       },
+       "dz": {
+        "type": "number"
+       },
+       "rx": {
+        "type": "number"
+       },
+       "ry": {
+        "type": "number"
+       },
+       "rz": {
+        "type": "number"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "Grip",
+     "description": "Open or close one gripper: open, close or an opening in mm. Opening drops what it holds.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "grip",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       },
+       "inputs": {
+        "description": "open, close or mm",
+        "type": "string"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "Lift",
+     "description": "Move the lift to a height in m (0 = top), or lowest, highest, home.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "lift",
+     "params": {
+      "properties": {
+       "inputs": {
+        "description": "m, lowest, highest or home",
+        "type": "string"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "LiftBy",
+     "description": "Move the lift by this many metres (negative = down).",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "dlift",
+     "params": {
+      "properties": {
+       "inputs": {
+        "description": "metres to add",
+        "type": "string"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveHead",
+     "description": "Turn the head: names (down, left, ready ...) or ry (down +), rz (left +) in degrees.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "moveh",
+     "params": {
+      "properties": {
+       "dry": {
+        "description": "pitch, degrees ADDED to where the head is (not with ry or a pitch name)",
+        "type": "number"
+       },
+       "drz": {
+        "description": "yaw, degrees ADDED to where the head is (not with rz or a yaw name)",
+        "type": "number"
+       },
+       "inputs": {
+        "type": "string"
+       },
+       "ry": {
+        "description": "pitch, degrees or a name",
+        "type": "string"
+       },
+       "rz": {
+        "description": "yaw, degrees or a name",
+        "type": "string"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveTo",
+     "description": "Arrive at a named place of the site (ENV). This robot has no base: nothing moves, the arms reach it from where it stands.",
+     "effects": [
+      "arrived(?inputs)"
+     ],
+     "errors": [
+      "absent",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "move_to",
+     "params": {
+      "properties": {
+       "inputs": {
+        "description": "a place of the site, e.g. 'left bench spot'",
+        "type": "string"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [
+      {
+       "kind": "symbolic"
+      }
+     ],
+     "version": "1.0"
+    },
+    {
+     "action": "LiftState",
+     "description": "Read the lift height in m (0 = top). Moves nothing.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "lift_state",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "HeadState",
+     "description": "Read the head pitch (down +) and yaw (left +) in degrees. Moves nothing.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "head_state",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "GripState",
+     "description": "Read the opening of both grippers in mm. Moves nothing.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "grip_state",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "InitArm",
+     "description": "Arms, lift and head to the ready pose, grippers open. Refused while a gripper holds something.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "init_arm",
+     "params": {
+      "properties": {
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [
+      "hand_empty()"
+     ],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "Find",
+     "description": "Where objects are (3D centre), by the head camera and the detector AI card (the head tilts down first); without the card: not configured.",
+     "effects": [
+      "found(?inputs)"
+     ],
+     "errors": [
+      "absent",
+      "perception_unavailable",
+      "unsupported",
+      "cancelled",
+      "estop",
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "find",
+     "params": {
+      "properties": {
+       "camera": {
+        "default": "head_cam",
+        "description": "the camera looked through",
+        "type": "string"
+       },
+       "inputs": {
+        "description": "free-text object name(s), comma separated ('red cube, blue box', 'yellow'), optional '@place' and '|N' runs ('cup@green mat|2'); the aliases cube, cylinder, block, red cylinder, blue box have declared grasp facts",
+        "type": "string"
+       },
+       "look_down": {
+        "default": true,
+        "description": "tilt the head (head only) before looking through head_cam",
+        "type": "boolean"
+       },
+       "once": {
+        "default": true,
+        "description": "false: after the first place fails, look at every place of the site",
+        "type": "boolean"
+       },
+       "views": {
+        "description": "head positions to look from, in turn until found, separated by ';' (down;down,left); default: FIND_CONFIGS look_head_ry",
+        "type": "string"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [
+      {
+       "kind": "symbolic"
+      }
+     ],
+     "version": "1.4"
+    },
+    {
+     "action": "Pick",
+     "description": "Pick up one object with the arm on its side; the arm goes to the pick stance first.",
+     "effects": [
+      "holding(?inputs)",
+      "not found(?inputs)",
+      "not hand_empty()"
+     ],
+     "errors": [
+      "absent",
+      "unsupported",
+      "perception_unavailable",
+      "unreachable",
+      "grasp_failed",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "pick",
+     "params": {
+      "properties": {
+       "approach": {
+        "default": 0.1,
+        "description": "m above the object before going down",
+        "type": "number"
+       },
+       "arm": {
+        "default": "auto",
+        "description": "auto, left or right",
+        "type": "string"
+       },
+       "inputs": {
+        "description": "the object name",
+        "type": "string"
+       },
+       "lift_height": {
+        "default": 0.1,
+        "description": "m to raise after closing",
+        "type": "number"
+       },
+       "pitch": {
+        "default": "auto",
+        "description": "auto or a forward tilt in degrees, 0..90",
+        "type": "string"
+       },
+       "trials": {
+        "description": "grasp attempts, each with a new find (default configs/grasp.json pick_trials)",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [
+      "found(?inputs)",
+      "hand_empty()"
+     ],
+     "verify": [
+      {
+       "kind": "symbolic"
+      },
+      {
+       "kind": "sensor",
+       "skill": "grasp_succeed"
+      }
+     ],
+     "version": "1.3"
+    },
+    {
+     "action": "Place",
+     "description": "Put the held object down: on another object or at x,y,z (where its centre should end up).",
+     "effects": [
+      "hand_empty()",
+      "not holding(*)"
+     ],
+     "errors": [
+      "absent",
+      "unsupported",
+      "perception_unavailable",
+      "dropped",
+      "grasp_failed",
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "place",
+     "params": {
+      "properties": {
+       "approach": {
+        "default": 0.1,
+        "type": "number"
+       },
+       "arm": {
+        "default": "auto",
+        "type": "string"
+       },
+       "inputs": {
+        "description": "'target' or 'object>>target'; target = object name, a declared place (ENV) or x,y,z",
+        "type": "string"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [
+      "not hand_empty()"
+     ],
+     "verify": [
+      {
+       "kind": "symbolic"
+      },
+      {
+       "expect": false,
+       "kind": "sensor",
+       "skill": "grasp_succeed"
+      }
+     ],
+     "version": "1.1"
+    },
+    {
+     "action": "Verify",
+     "description": "Read the grippers: isdone = something is held (arm=auto asks both).",
+     "effects": [],
+     "errors": [
+      "grasp_failed",
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "grasp_succeed",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "auto",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "RobotDisarm",
+     "description": "Refuse motion on the real robot again; running goals are cancelled and the controllers hold.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "robot_disarm",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "RobotStop",
+     "description": "Cancel the running goals of the real robot now; the controllers hold where they are.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "robot_stop",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "RobotSafety",
+     "description": "Read the safety status of the real robot service: armed, e-stopped, stale joint state, link, step and speed limits.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "robot_safety",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveBase",
+     "description": "Move the base a small relative amount: dx m forward (back if negative), dy m to the left, drz degrees to the left. Several capped steps (0.1 m/s, 0.2 rad/s); needs Arm; stops 0.4 m before an obstacle the lidar sees.",
+     "effects": [],
+     "errors": [
+      "blocked",
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "move_base",
+     "params": {
+      "properties": {
+       "drz": {
+        "description": "degrees turned to the left (negative = right), at most 90",
+        "type": "number"
+       },
+       "dx": {
+        "description": "metres forward (negative = back), at most 1 with dy",
+        "type": "number"
+       },
+       "dy": {
+        "description": "metres to the left (negative = right)",
+        "type": "number"
+       },
+       "speed": {
+        "default": 1.0,
+        "description": "fraction of the service's speed caps, in (0, 1]",
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    }
+   ],
+   "version": "1.0"
+  }
+ },
+ "sg2_sim": {
+  "files": {
+   "common/active_location": "sg2_sim\n",
+   "common/button_groups.json": [
+    {
+     "id": "safety",
+     "name": "Safety: use Physical AI Manager or this UI, one at a time, never both"
+    },
+    {
+     "id": "ready",
+     "name": "Ready"
+    },
+    {
+     "id": "base",
+     "name": "Base: small steps at 0.1 m/s and 0.2 rad/s, Arm first, stops 0.4 m before an obstacle"
+    },
+    {
+     "id": "head",
+     "name": "Head"
+    },
+    {
+     "id": "lift",
+     "name": "Lift"
+    },
+    {
+     "id": "arm_l",
+     "name": "Arm L"
+    },
+    {
+     "id": "arm_r",
+     "name": "Arm R"
+    },
+    {
+     "id": "grip",
+     "name": "Grip"
+    },
+    {
+     "id": "task",
+     "name": "Task"
+    }
+   ],
+   "common/buttons.json": [
+    {
+     "group": "safety",
+     "id": "safety_arm",
+     "label": "Arm",
+     "plan": "robot_arm::by=\"operator\""
+    },
+    {
+     "group": "safety",
+     "id": "safety_disarm",
+     "label": "Disarm",
+     "plan": "robot_disarm::"
+    },
+    {
+     "group": "safety",
+     "id": "safety_stop",
+     "label": "STOP",
+     "plan": "robot_stop::"
+    },
+    {
+     "group": "safety",
+     "id": "safety_status",
+     "label": "Safety status",
+     "plan": "robot_safety::"
+    },
+    {
+     "group": "base",
+     "id": "base_forward",
+     "label": "forward 0.2 m",
+     "plan": "move_base::dx=0.2"
+    },
+    {
+     "group": "base",
+     "id": "base_back",
+     "label": "back 0.2 m",
+     "plan": "move_base::dx=-0.2"
+    },
+    {
+     "group": "base",
+     "id": "base_left",
+     "label": "left 0.2 m",
+     "plan": "move_base::dy=0.2"
+    },
+    {
+     "group": "base",
+     "id": "base_right",
+     "label": "right 0.2 m",
+     "plan": "move_base::dy=-0.2"
+    },
+    {
+     "group": "base",
+     "id": "base_turn_left",
+     "label": "turn left 15\u00b0",
+     "plan": "move_base::drz=15"
+    },
+    {
+     "group": "base",
+     "id": "base_turn_right",
+     "label": "turn right 15\u00b0",
+     "plan": "move_base::drz=-15"
+    },
+    {
+     "group": "base",
+     "id": "base_stop",
+     "label": "STOP base",
+     "plan": "robot_stop::"
+    },
+    {
+     "group": "ready",
+     "id": "init",
+     "label": "init",
+     "plan": "init_arm::"
+    },
+    {
+     "group": "ready",
+     "id": "pick_ready",
+     "label": "pick ready",
+     "plan": "movej::inputs=\"pick_ready\", arm=\"left\"\nmovej::inputs=\"pick_ready\", arm=\"right\""
+    },
+    {
+     "group": "ready",
+     "id": "work_ready",
+     "label": "work ready",
+     "plan": "movej::inputs=\"work_ready\", arm=\"left\"\nmovej::inputs=\"work_ready\", arm=\"right\""
+    },
+    {
+     "group": "head",
+     "id": "head_front",
+     "label": "front",
+     "plan": "moveh::front"
+    },
+    {
+     "group": "head",
+     "id": "head_left",
+     "label": "left",
+     "plan": "moveh::left"
+    },
+    {
+     "group": "head",
+     "id": "head_right",
+     "label": "right",
+     "plan": "moveh::right"
+    },
+    {
+     "group": "head",
+     "id": "head_up",
+     "label": "up",
+     "plan": "moveh::up"
+    },
+    {
+     "group": "head",
+     "id": "head_down",
+     "label": "down",
+     "plan": "moveh::down"
+    },
+    {
+     "group": "head",
+     "id": "head_straight",
+     "label": "straight",
+     "plan": "moveh::straight"
+    },
+    {
+     "group": "head",
+     "id": "head_state",
+     "label": "state",
+     "plan": "head_state::"
+    },
+    {
+     "group": "lift",
+     "id": "lift_up",
+     "label": "up",
+     "plan": "dlift::0.05"
+    },
+    {
+     "group": "lift",
+     "id": "lift_down",
+     "label": "down",
+     "plan": "dlift::-0.05"
+    },
+    {
+     "group": "lift",
+     "id": "lift_highest",
+     "label": "highest",
+     "plan": "lift::highest"
+    },
+    {
+     "group": "lift",
+     "id": "lift_lowest",
+     "label": "lowest",
+     "plan": "lift::lowest"
+    },
+    {
+     "group": "lift",
+     "id": "lift_state",
+     "label": "state",
+     "plan": "lift_state::"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_joints",
+     "label": "joints",
+     "plan": "arm_joints::arm=\"left\""
+    },
+    {
+     "group": "arm_l",
+     "id": "l_pose",
+     "label": "pose",
+     "plan": "arm_pose::arm=\"left\""
+    },
+    {
+     "group": "arm_l",
+     "id": "l_ready",
+     "label": "ready",
+     "plan": "movej::inputs=\"ready\", arm=\"left\""
+    },
+    {
+     "group": "arm_l",
+     "id": "l_up",
+     "label": "up",
+     "plan": "movel::arm=\"left\", dz=0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_down",
+     "label": "down",
+     "plan": "movel::arm=\"left\", dz=-0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_to_left",
+     "label": "to left",
+     "plan": "movel::arm=\"left\", dy=0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_to_right",
+     "label": "to right",
+     "plan": "movel::arm=\"left\", dy=-0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_forward",
+     "label": "forward",
+     "plan": "movet::arm=\"left\", dz=0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_backward",
+     "label": "backward",
+     "plan": "movet::arm=\"left\", dz=-0.05"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_tool_minus",
+     "label": "tool-30",
+     "plan": "movej::arm=\"left\", dr6=-30"
+    },
+    {
+     "group": "arm_l",
+     "id": "l_tool_plus",
+     "label": "tool+30",
+     "plan": "movej::arm=\"left\", dr6=30"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_joints",
+     "label": "joints",
+     "plan": "arm_joints::arm=\"right\""
+    },
+    {
+     "group": "arm_r",
+     "id": "r_pose",
+     "label": "pose",
+     "plan": "arm_pose::arm=\"right\""
+    },
+    {
+     "group": "arm_r",
+     "id": "r_ready",
+     "label": "ready",
+     "plan": "movej::inputs=\"ready\", arm=\"right\""
+    },
+    {
+     "group": "arm_r",
+     "id": "r_up",
+     "label": "up",
+     "plan": "movel::arm=\"right\", dz=0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_down",
+     "label": "down",
+     "plan": "movel::arm=\"right\", dz=-0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_to_left",
+     "label": "to left",
+     "plan": "movel::arm=\"right\", dy=0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_to_right",
+     "label": "to right",
+     "plan": "movel::arm=\"right\", dy=-0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_forward",
+     "label": "forward",
+     "plan": "movet::arm=\"right\", dz=0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_backward",
+     "label": "backward",
+     "plan": "movet::arm=\"right\", dz=-0.05"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_tool_minus",
+     "label": "tool-30",
+     "plan": "movej::arm=\"right\", dr6=-30"
+    },
+    {
+     "group": "arm_r",
+     "id": "r_tool_plus",
+     "label": "tool+30",
+     "plan": "movej::arm=\"right\", dr6=30"
+    },
+    {
+     "group": "grip",
+     "id": "l_open",
+     "label": "L open",
+     "plan": "grip::inputs=\"open\", arm=\"left\""
+    },
+    {
+     "group": "grip",
+     "id": "l_close",
+     "label": "L close",
+     "plan": "grip::inputs=\"close\", arm=\"left\""
+    },
+    {
+     "group": "grip",
+     "id": "r_open",
+     "label": "R open",
+     "plan": "grip::inputs=\"open\", arm=\"right\""
+    },
+    {
+     "group": "grip",
+     "id": "r_close",
+     "label": "R close",
+     "plan": "grip::inputs=\"close\", arm=\"right\""
+    },
+    {
+     "group": "grip",
+     "id": "grip_state",
+     "label": "state",
+     "plan": "grip_state::"
+    },
+    {
+     "group": "task",
+     "id": "find_cube",
+     "label": "find cube",
+     "plan": "find::cube"
+    },
+    {
+     "group": "task",
+     "id": "pick_cube",
+     "label": "pick cube",
+     "plan": "pick::cube"
+    },
+    {
+     "group": "task",
+     "id": "place_left",
+     "label": "place left spot",
+     "plan": "place::0.68,0.32,0.74"
+    }
+   ],
+   "common/skill_configs.json": {
+    "ARM_CONFIGS": {
+     "poses": {
+      "grasp_ready": {
+       "left": [
+        -57.8,
+        37.1,
+        -34.3,
+        -100.7,
+        81.3,
+        46.1,
+        52.9
+       ],
+       "right": [
+        -57.8,
+        -37.1,
+        34.3,
+        -100.7,
+        -81.3,
+        46.1,
+        -52.9
+       ]
+      },
+      "pick_ready": {
+       "left": [
+        -9.3,
+        38.8,
+        -39.3,
+        -120.1,
+        -70.5,
+        35.2,
+        -70.9
+       ],
+       "right": [
+        -9.3,
+        -38.8,
+        39.3,
+        -120.1,
+        70.5,
+        35.2,
+        70.9
+       ]
+      },
+      "ready": {
+       "left": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "right": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      "work_ready": {
+       "left": [
+        -42.6,
+        40.7,
+        -73.7,
+        -101.8,
+        -23.3,
+        58.1,
+        -73.3
+       ],
+       "right": [
+        -42.6,
+        -40.7,
+        73.7,
+        -101.8,
+        23.3,
+        58.1,
+        73.3
+       ]
+      }
+     }
+    },
+    "FIND_CONFIGS": {
+     "box_threshold": 0.25,
+     "colour_hues_deg": {
+      "blue": [
+       200,
+       260
+      ],
+      "red": [
+       340,
+       15
+      ],
+      "yellow": [
+       45,
+       75
+      ]
+     },
+     "free_text": {
+      "assumed": true,
+      "max_size_m": 0.3,
+      "min_height_m": 0.01
+     },
+     "look_head_ry": 35,
+     "select": {
+      "assumed": true,
+      "distance_sigma": 0.01,
+      "near_point": "center",
+      "target_distance": 0.9,
+      "weight": {
+       "distance": 0.1,
+       "near": 0.1,
+       "quality": 0.8
+      }
+     },
+     "text_threshold": 0.2,
+     "trials": 2
+    },
+    "GRIP_CONFIGS": {
+     "positions_mm": {
+      "half": 50.0
+     }
+    },
+    "HEAD_CONFIGS": {
+     "pitch": {
+      "down": 30,
+      "straight": 0,
+      "up": -10
+     },
+     "yaw": {
+      "front": 0,
+      "left": 18,
+      "right": -18
+     }
+    },
+    "LIFT_CONFIGS": {
+     "positions": {
+      "low": -0.5,
+      "mid": -0.25,
+      "top": 0.0
+     }
+    }
+   },
+   "locations/sg2_sim/connections.json": [
+    {
+     "config": {
+      "agent_name": "head_cam",
+      "conn_name": "/zed/zed_node/rgb/image_rect_color/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "head_cam",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "wrist_l_cam",
+      "conn_name": "/camera_left/camera_left/color/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "wrist_l_cam",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "wrist_r_cam",
+      "conn_name": "/camera_right/camera_right/color/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "wrist_r_cam",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "wrist_l_depth",
+      "conn_name": "/camera_left/camera_left/depth/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "aiworker_robot.depth_codecs:decode_depth_compressed",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "wrist_l_depth",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "wrist_r_depth",
+      "conn_name": "/camera_right/camera_right/depth/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "aiworker_robot.depth_codecs:decode_depth_compressed",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "wrist_r_depth",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "joint_states",
+      "conn_name": "/joint_states",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/JointState",
+      "decode_func": "aiworker_robot.state_codecs:decode_joint_states",
+      "is_client": true
+     },
+     "name": "joint_states",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "odom",
+      "conn_name": "/odom",
+      "conn_type": "ros_topic",
+      "data_interface": "nav_msgs/msg/Odometry",
+      "decode_func": "aiworker_robot.state_codecs:decode_odom",
+      "is_client": true
+     },
+     "name": "odom",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "scan",
+      "conn_name": "/scan",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/LaserScan",
+      "decode_func": "aiworker_robot.state_codecs:decode_scan",
+      "is_client": true
+     },
+     "name": "scan",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "overview",
+      "conn_name": "/sim_overview/color/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true,
+      "is_client": true
+     },
+     "name": "overview",
+     "type": "ros_topic"
+    },
+    {
+     "config": {
+      "agent_name": "map",
+      "conn_name": "/map",
+      "conn_type": "ros_topic",
+      "data_interface": "nav_msgs/msg/OccupancyGrid",
+      "decode_func": "aiworker_robot.map_codecs:decode_occupancy_grid",
+      "is_client": true
+     },
+     "name": "map",
+     "type": "ros_topic"
+    }
+   ],
+   "locations/sg2_sim/map/topdown.png": "sha256:60ac30371bc5252cb11e66696cbd73c89dc314ba2d7642141e62c41df266edb9",
+   "locations/sg2_sim/skill_configs_override.json": {
+    "ENV": {
+     "centre bench spot": {
+      "aliases": [
+       "centre spot",
+       "middle bench spot"
+      ],
+      "assumed": true,
+      "loc": {
+       "rz": 0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      "point": {
+       "x": 0.62,
+       "y": 0.05,
+       "z": 0.72
+      },
+      "reach": "both hands (offline check, pitches 30 45 60 75 deg)",
+      "surface": true
+     },
+     "green mat": {
+      "aliases": [
+       "mat",
+       "target mat"
+      ],
+      "loc": {
+       "rz": 0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      "point": {
+       "x": 0.8,
+       "y": -0.25,
+       "z": 0.722
+      },
+      "reach": "right hand only (offline check, pitch 75 deg); the left hand, which takes the items, cannot reach it",
+      "source": "sim/scenes/workbench_pick_place.xml:19 (target_mat pos 0.8 -0.25 0.721, half height 0.001: top 0.722)",
+      "surface": true
+     },
+     "left bench spot": {
+      "aliases": [
+       "left spot"
+      ],
+      "loc": {
+       "rz": 0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      "point": {
+       "x": 0.68,
+       "y": 0.32,
+       "z": 0.72
+      },
+      "reach": "left hand (offline check, pitches 45 60 75 deg)",
+      "source": "x, y: configs/buttons.json:48 (button place_left, 0.68 0.32, chosen by hand beside the cube start, not measured again); z: bench top, sim/scenes/workbench_pick_place.xml:10-11 (0.70 + 0.02)",
+      "surface": true
+     }
+    },
+    "MAP": {
+     "confirm_goal": false,
+     "image": {
+      "file": "map/topdown.png",
+      "frame": {
+       "height": 375,
+       "origin": [
+        0.38,
+        -0.75
+       ],
+       "resolution": 0.004,
+       "width": 225
+      },
+      "source": "sim/scenes/workbench_pick_place.xml:10-11 (bench top: centre 0.83 0, half 0.35 0.65), margin MAP_MARGIN_M, resolution assumed"
+     },
+     "pose": {
+      "agent": "sim_pose",
+      "orientation": "pose.orientation",
+      "period_s": 0.5,
+      "x": "pose.position.x",
+      "y": "pose.position.y"
+     },
+     "sim": {
+      "agent": "sim_command"
+     },
+     "surfaces": [
+      {
+       "centre": [
+        0.83,
+        0.0
+       ],
+       "height": 0.72,
+       "name": "workbench",
+       "size": [
+        0.7,
+        1.3
+       ],
+       "source": "sim/scenes/workbench_pick_place.xml:10-11 (body pos 0.83 0 0.70, bench_top half 0.35 0.65 0.02)",
+       "yaw_deg": 0
+      },
+      {
+       "centre": [
+        0.8,
+        -0.25
+       ],
+       "height": 0.722,
+       "name": "green mat",
+       "size": [
+        0.18,
+        0.18
+       ],
+       "size_source": "sim/scenes/workbench_pick_place.xml:19 (target_mat half 0.09 0.09)",
+       "source": "sim/scenes/workbench_pick_place.xml:19 (target_mat pos 0.8 -0.25 0.721, half height 0.001: top 0.722)",
+       "yaw_deg": 0
+      },
+      {
+       "centre": [
+        0.68,
+        0.32
+       ],
+       "height": 0.72,
+       "name": "left bench spot",
+       "size": [
+        0.08,
+        0.08
+       ],
+       "size_assumed": true,
+       "source": "x, y: configs/buttons.json:48 (button place_left, 0.68 0.32, chosen by hand beside the cube start, not measured again); z: bench top, sim/scenes/workbench_pick_place.xml:10-11 (0.70 + 0.02)",
+       "yaw_deg": 0
+      },
+      {
+       "assumed": true,
+       "centre": [
+        0.62,
+        0.05
+       ],
+       "height": 0.72,
+       "name": "centre bench spot",
+       "size": [
+        0.08,
+        0.08
+       ],
+       "size_assumed": true,
+       "yaw_deg": 0
+      }
+     ]
+    }
+   }
+  },
+  "manifest": {
+   "capabilities": {
+    "arms": 2,
+    "base": false,
+    "drawer": false,
+    "hands": [
+     "left",
+     "right"
+    ],
+    "head": true,
+    "lift": true
+   },
+   "description": "A bimanual robot on a lift column with a head camera and two wrist cameras; it has no mobile base.",
+   "language": "en",
+   "pack": {
+    "actions": {
+     "ArmJoints": {
+      "rules": "declared",
+      "source": "skills/arm.py:24-31 reads the joints"
+     },
+     "ArmPose": {
+      "rules": "declared",
+      "source": "skills/arm.py:34-41 reads the tool pose"
+     },
+     "Lift": {
+      "rules": "declared",
+      "source": "skills/lift.py:8-13 moves the lift joint only; assumed: see above"
+     },
+     "LiftBy": {
+      "rules": "declared",
+      "source": "skills/lift.py:16-25 moves the lift joint only; assumed: see above"
+     },
+     "Look": {
+      "rules": "declared",
+      "source": "skills/scene.py:37-49 renders one camera"
+     },
+     "MoveBase": {
+      "rules": "declared",
+      "source": "skills/base.py POST /base/move of the real service; moves the base over the floor, no arm, gripper or item; assumed: no plan state of the checker changes"
+     },
+     "MoveLine": {
+      "rules": "declared",
+      "source": "skills/arm.py:98-113 moves one tool, no gripper command; assumed: see above"
+     },
+     "MoveTool": {
+      "rules": "declared",
+      "source": "skills/arm.py:116-129 moves one tool, no gripper command; assumed: see above"
+     },
+     "Observe": {
+      "class": "sense",
+      "plan_step": false,
+      "rules": "declared",
+      "source": "skills/scene.py:25-34 reads GET /scene"
+     },
+     "RobotDisarm": {
+      "class": "sense",
+      "plan_step": false,
+      "rules": "declared",
+      "source": "skills/robot_safety.py POST /disarm of the real service; changes no plan state"
+     },
+     "RobotSafety": {
+      "class": "sense",
+      "plan_step": false,
+      "rules": "declared",
+      "source": "skills/robot_safety.py GET /safety of the real service; read only"
+     },
+     "RobotStop": {
+      "class": "sense",
+      "plan_step": false,
+      "rules": "declared",
+      "source": "skills/robot_safety.py POST /stop of the real service; changes no plan state"
+     }
+    },
+    "extends": "household",
+    "name": "aiworker",
+    "schema": 2
+   },
+   "robot": "aiworker_robot",
+   "skills": [
+    {
+     "action": "Observe",
+     "description": "Read the simulated scene (its name, cameras and graspable items).",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "scene_info",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "Look",
+     "description": "Render one camera of the simulated scene and report the image size.",
+     "effects": [],
+     "errors": [
+      "absent",
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "look",
+     "params": {
+      "properties": {
+       "camera": {
+        "default": "head_cam",
+        "description": "head_cam, wrist_l_cam or wrist_r_cam",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "ArmJoints",
+     "description": "Read the 7 joint angles of one arm, degrees.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "arm_joints",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "description": "left or right",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "ArmPose",
+     "description": "Read the tool pose of one arm in the base frame: x, y, z (m), rx, ry, rz (deg).",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "arm_pose",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveJoints",
+     "description": "Move the joints of one arm: a named pose or 7 angles (deg), r0..r6 absolute, dr0..dr6 added.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "movej",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       },
+       "dr0": {
+        "type": "number"
+       },
+       "dr1": {
+        "type": "number"
+       },
+       "dr2": {
+        "type": "number"
+       },
+       "dr3": {
+        "type": "number"
+       },
+       "dr4": {
+        "type": "number"
+       },
+       "dr5": {
+        "type": "number"
+       },
+       "dr6": {
+        "type": "number"
+       },
+       "inputs": {
+        "description": "pose name (ready, pick_ready, home) or 7 angles",
+        "type": "string"
+       },
+       "r0": {
+        "type": "number"
+       },
+       "r1": {
+        "type": "number"
+       },
+       "r2": {
+        "type": "number"
+       },
+       "r3": {
+        "type": "number"
+       },
+       "r4": {
+        "type": "number"
+       },
+       "r5": {
+        "type": "number"
+       },
+       "r6": {
+        "type": "number"
+       },
+       "speed": {
+        "default": 1.0,
+        "description": "fraction of the maximum speed, (0, 1]",
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveLine",
+     "description": "Move one tool on a straight line in the base frame (m, deg); d* adds to the present value.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "movel",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       },
+       "drx": {
+        "type": "number"
+       },
+       "dry": {
+        "type": "number"
+       },
+       "drz": {
+        "type": "number"
+       },
+       "dx": {
+        "type": "number"
+       },
+       "dy": {
+        "type": "number"
+       },
+       "dz": {
+        "type": "number"
+       },
+       "rx": {
+        "type": "number"
+       },
+       "ry": {
+        "type": "number"
+       },
+       "rz": {
+        "type": "number"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "z": {
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveTool",
+     "description": "Move one tool on a straight line along its own axes: dx, dy, dz (m), rx, ry, rz (deg).",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "movet",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       },
+       "dx": {
+        "type": "number"
+       },
+       "dy": {
+        "type": "number"
+       },
+       "dz": {
+        "type": "number"
+       },
+       "rx": {
+        "type": "number"
+       },
+       "ry": {
+        "type": "number"
+       },
+       "rz": {
+        "type": "number"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "Grip",
+     "description": "Open or close one gripper: open, close or an opening in mm. Opening drops what it holds.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "grip",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "left",
+        "type": "string"
+       },
+       "inputs": {
+        "description": "open, close or mm",
+        "type": "string"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "Lift",
+     "description": "Move the lift to a height in m (0 = top), or lowest, highest, home.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "lift",
+     "params": {
+      "properties": {
+       "inputs": {
+        "description": "m, lowest, highest or home",
+        "type": "string"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "LiftBy",
+     "description": "Move the lift by this many metres (negative = down).",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "dlift",
+     "params": {
+      "properties": {
+       "inputs": {
+        "description": "metres to add",
+        "type": "string"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveHead",
+     "description": "Turn the head: names (down, left, ready ...) or ry (down +), rz (left +) in degrees.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "moveh",
+     "params": {
+      "properties": {
+       "dry": {
+        "description": "pitch, degrees ADDED to where the head is (not with ry or a pitch name)",
+        "type": "number"
+       },
+       "drz": {
+        "description": "yaw, degrees ADDED to where the head is (not with rz or a yaw name)",
+        "type": "number"
+       },
+       "inputs": {
+        "type": "string"
+       },
+       "ry": {
+        "description": "pitch, degrees or a name",
+        "type": "string"
+       },
+       "rz": {
+        "description": "yaw, degrees or a name",
+        "type": "string"
+       },
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveTo",
+     "description": "Arrive at a named place of the site (ENV). This robot has no base: nothing moves, the arms reach it from where it stands.",
+     "effects": [
+      "arrived(?inputs)"
+     ],
+     "errors": [
+      "absent",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "move_to",
+     "params": {
+      "properties": {
+       "inputs": {
+        "description": "a place of the site, e.g. 'left bench spot'",
+        "type": "string"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [
+      {
+       "kind": "symbolic"
+      }
+     ],
+     "version": "1.0"
+    },
+    {
+     "action": "LiftState",
+     "description": "Read the lift height in m (0 = top). Moves nothing.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "lift_state",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "HeadState",
+     "description": "Read the head pitch (down +) and yaw (left +) in degrees. Moves nothing.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "head_state",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "GripState",
+     "description": "Read the opening of both grippers in mm. Moves nothing.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "grip_state",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "InitArm",
+     "description": "Arms, lift and head to the ready pose, grippers open. Refused while a gripper holds something.",
+     "effects": [],
+     "errors": [
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "init_arm",
+     "params": {
+      "properties": {
+       "speed": {
+        "default": 1.0,
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [
+      "hand_empty()"
+     ],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "Find",
+     "description": "Where objects are (3D centre), by the head camera and the detector AI card (the head tilts down first); without the card: not configured.",
+     "effects": [
+      "found(?inputs)"
+     ],
+     "errors": [
+      "absent",
+      "perception_unavailable",
+      "unsupported",
+      "cancelled",
+      "estop",
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "find",
+     "params": {
+      "properties": {
+       "camera": {
+        "default": "head_cam",
+        "description": "the camera looked through",
+        "type": "string"
+       },
+       "inputs": {
+        "description": "free-text object name(s), comma separated ('red cube, blue box', 'yellow'), optional '@place' and '|N' runs ('cup@green mat|2'); the aliases cube, cylinder, block, red cylinder, blue box have declared grasp facts",
+        "type": "string"
+       },
+       "look_down": {
+        "default": true,
+        "description": "tilt the head (head only) before looking through head_cam",
+        "type": "boolean"
+       },
+       "once": {
+        "default": true,
+        "description": "false: after the first place fails, look at every place of the site",
+        "type": "boolean"
+       },
+       "views": {
+        "description": "head positions to look from, in turn until found, separated by ';' (down;down,left); default: FIND_CONFIGS look_head_ry",
+        "type": "string"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [
+      {
+       "kind": "symbolic"
+      }
+     ],
+     "version": "1.4"
+    },
+    {
+     "action": "Pick",
+     "description": "Pick up one object with the arm on its side; the arm goes to the pick stance first.",
+     "effects": [
+      "holding(?inputs)",
+      "not found(?inputs)",
+      "not hand_empty()"
+     ],
+     "errors": [
+      "absent",
+      "unsupported",
+      "perception_unavailable",
+      "unreachable",
+      "grasp_failed",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "pick",
+     "params": {
+      "properties": {
+       "approach": {
+        "default": 0.1,
+        "description": "m above the object before going down",
+        "type": "number"
+       },
+       "arm": {
+        "default": "auto",
+        "description": "auto, left or right",
+        "type": "string"
+       },
+       "inputs": {
+        "description": "the object name",
+        "type": "string"
+       },
+       "lift_height": {
+        "default": 0.1,
+        "description": "m to raise after closing",
+        "type": "number"
+       },
+       "pitch": {
+        "default": "auto",
+        "description": "auto or a forward tilt in degrees, 0..90",
+        "type": "string"
+       },
+       "trials": {
+        "description": "grasp attempts, each with a new find (default configs/grasp.json pick_trials)",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [
+      "found(?inputs)",
+      "hand_empty()"
+     ],
+     "verify": [
+      {
+       "kind": "symbolic"
+      },
+      {
+       "kind": "sensor",
+       "skill": "grasp_succeed"
+      }
+     ],
+     "version": "1.3"
+    },
+    {
+     "action": "Place",
+     "description": "Put the held object down: on another object or at x,y,z (where its centre should end up).",
+     "effects": [
+      "hand_empty()",
+      "not holding(*)"
+     ],
+     "errors": [
+      "absent",
+      "unsupported",
+      "perception_unavailable",
+      "dropped",
+      "grasp_failed",
+      "unreachable",
+      "blocked",
+      "hw_fault",
+      "timeout",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": false,
+     "name": "place",
+     "params": {
+      "properties": {
+       "approach": {
+        "default": 0.1,
+        "type": "number"
+       },
+       "arm": {
+        "default": "auto",
+        "type": "string"
+       },
+       "inputs": {
+        "description": "'target' or 'object>>target'; target = object name, a declared place (ENV) or x,y,z",
+        "type": "string"
+       }
+      },
+      "required": [
+       "inputs"
+      ],
+      "type": "object"
+     },
+     "pre": [
+      "not hand_empty()"
+     ],
+     "verify": [
+      {
+       "kind": "symbolic"
+      },
+      {
+       "expect": false,
+       "kind": "sensor",
+       "skill": "grasp_succeed"
+      }
+     ],
+     "version": "1.1"
+    },
+    {
+     "action": "Verify",
+     "description": "Read the grippers: isdone = something is held (arm=auto asks both).",
+     "effects": [],
+     "errors": [
+      "grasp_failed",
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "grasp_succeed",
+     "params": {
+      "properties": {
+       "arm": {
+        "default": "auto",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "RobotDisarm",
+     "description": "Refuse motion on the real robot again; running goals are cancelled and the controllers hold.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "robot_disarm",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "RobotStop",
+     "description": "Cancel the running goals of the real robot now; the controllers hold where they are.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "robot_stop",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "RobotSafety",
+     "description": "Read the safety status of the real robot service: armed, e-stopped, stale joint state, link, step and speed limits.",
+     "effects": [],
+     "errors": [
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "robot_safety",
+     "params": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    },
+    {
+     "action": "MoveBase",
+     "description": "Move the base a small relative amount: dx m forward (back if negative), dy m to the left, drz degrees to the left. Several capped steps (0.1 m/s, 0.2 rad/s); needs Arm; stops 0.4 m before an obstacle the lidar sees.",
+     "effects": [],
+     "errors": [
+      "blocked",
+      "hw_fault",
+      "software"
+     ],
+     "hold": [],
+     "interruptible": true,
+     "name": "move_base",
+     "params": {
+      "properties": {
+       "drz": {
+        "description": "degrees turned to the left (negative = right), at most 90",
+        "type": "number"
+       },
+       "dx": {
+        "description": "metres forward (negative = back), at most 1 with dy",
+        "type": "number"
+       },
+       "dy": {
+        "description": "metres to the left (negative = right)",
+        "type": "number"
+       },
+       "speed": {
+        "default": 1.0,
+        "description": "fraction of the service's speed caps, in (0, 1]",
+        "type": "number"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "pre": [],
+     "verify": [],
+     "version": "1.0"
+    }
+   ],
+   "version": "1.0"
+  }
+ }
+}

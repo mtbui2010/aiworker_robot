@@ -1,5 +1,10 @@
 # Changelog
 
+## family-profile (2026-12-14): BG2 and SG2 are one type; every variant names its profile; goldens guard the layers
+- Every `variants/*.yaml` now names its joints profile (`ffw_bg2`, `ffw_sg2`, and the skeletons `ffw_sg2_pi05`, `ffw_sh5` name the BG2 one they always inherited). Effective values unchanged.
+- New guards written BEFORE the change: `tools/dump_declarations.py` + `tests/test_declaration_golden.py` (golden `tests/data/declarations/<variant>.json`, 4 variants x 4 backend choices) and `tools/dump_site_seed.py` + `tests/test_site_seed_golden.py` (golden `tests/data/site_seed_golden.json`: what BG2 sim, SG2 sim and real SG2 write and read). Both byte-identical after the change.
+- Not moved: the BG2 profile line, tool points and cameras still stand in `robot.yaml` (skeleton variants inherit them; `tests/test_one_profile.py` pins the profile line; variants extend `../robot.yaml` one level). `buttons_real.json` / `button_groups_real.json` stay whole files (ordered lists, read by name by seven tests). Reasons and the layers: `docs/layers.md`.
+
 ## joints-mirror (2026-12-11): `make joints-mirror J="..." [FROM=left|right] [UNIT=deg|rad]`
 - Prints the 7 joints of the other arm from one arm's (sign rule `+,-,-,+,-,+,-`, the one of the taught poses), both arms, a line ready to paste into `ARM_CONFIGS`, and the other unit. Code: `aiworker_robot/joints_mirror.py`; test `tests/test_joints_mirror.py` (6, NOT run: /no-test).
 - Checked by hand: the taught `ready` pose of the left arm gives the taught right arm, and the other way round.

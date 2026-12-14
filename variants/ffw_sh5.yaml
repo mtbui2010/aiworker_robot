@@ -5,3 +5,5 @@ status: skeleton
 capabilities:
   gripper: null
   hands: {}
+  joints:
+    profile: ../profile/ffw_bg2.yaml  # relative to this file; the skeleton keeps the BG2 joints it always had
