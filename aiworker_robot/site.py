@@ -160,6 +160,32 @@ def seed_real_buttons(run_dir, scene_tasks=False):
         target = common / name
         if not target.exists():
             target.write_text(sim_button_file(name) if scene_tasks else (DEFAULTS_DIR / REAL_BUTTON_FILES[name]).read_text())
+    if not scene_tasks:
+        add_missing_real_groups(common)
+
+
+def add_missing_real_groups(common):
+    """A button file from an earlier run lacks the groups shipped since (e.g. `base`): add each missing group, in its shipped place, with
+    its buttons. Nothing else is touched: a renamed group, a button the user added or deleted, the order stay as they are."""
+    groups_file, buttons_file = common / 'button_groups.json', common / 'buttons.json'
+    shipped_groups = json.loads((DEFAULTS_DIR / REAL_BUTTON_FILES['button_groups.json']).read_text())
+    groups, buttons = json.loads(groups_file.read_text()), json.loads(buttons_file.read_text())
+    have = {g['id'] for g in groups}
+    added = []
+    for i, group in enumerate(shipped_groups):
+        if group['id'] in have:
+            continue
+        before = next((g['id'] for g in reversed(shipped_groups[:i]) if g['id'] in have), None)  # the nearest shipped group already before it
+        at = next((j + 1 for j, g in enumerate(groups) if g['id'] == before), 0)
+        groups.insert(at, group)
+        have.add(group['id'])
+        added.append(group['id'])
+    if not added:
+        return
+    shipped_buttons = json.loads((DEFAULTS_DIR / REAL_BUTTON_FILES['buttons.json']).read_text())
+    buttons += [b for b in shipped_buttons if b['group'] in added]
+    groups_file.write_text(json.dumps(groups, indent=2) + '\n')
+    buttons_file.write_text(json.dumps(buttons, indent=2) + '\n')
 
 
 def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None, env=os.environ):
