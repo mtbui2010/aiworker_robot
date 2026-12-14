@@ -1,7 +1,7 @@
 [
-  {"id": "safety", "name": "Safety: use Physical AI Manager or this UI, one at a time, never both"},
+  {"id": "safety", "name": "Safety · Physical AI Manager or this UI, one at a time"},
   {"id": "ready", "name": "Ready"},
-  {"id": "base", "name": "Base: small steps at 0.1 m/s and 0.2 rad/s, Arm first, stops 0.4 m before an obstacle"},
+  {"id": "base", "name": "Base · Arm first"},
   {"id": "head", "name": "Head"},
   {"id": "lift", "name": "Lift"},
   {"id": "arm_l", "name": "Arm L"},
