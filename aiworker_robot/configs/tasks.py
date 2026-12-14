@@ -159,13 +159,17 @@ RECORDER = {
     'prompts': {
         'fields': ['action', 'target_object', 'target_location', 'destination_object'],
         'templates': [
+            '{action}',                                              # only the action (e.g. "go home")
+            {'text': '{action} the {target_location}', 'not_actions': ['go']},   # action + place (e.g. "go to the bin" when the action is "go to")
+            {'text': '{action} to the {target_location}', 'actions': ['go']},   # "go" + place: "go to the bin"
+            '{action} the {destination_object}',                     # action + destination only
             '{action} the {target_object}',
             '{action} the {target_object} on the {target_location}',
             '{action} the {target_object} into the {destination_object}',
             '{action} the {target_object} from the {target_location} into the {destination_object}',
             '{action} the {target_object} from the {target_location} onto the {destination_object}',
         ],
-        'synonyms': {'put': ['put', 'place'], 'pick': ['pick up', 'grab'], 'bin': ['bin', 'throw away']},
+        'synonyms': {'put': ['put', 'place'], 'pick': ['pick up', 'grab']},
     },
 } if _SG2 else {}
 
