@@ -26,8 +26,9 @@ class RecorderConfigTest(unittest.TestCase):
         rec = reload_tasks('ffw_sg2').RECORDER
         self.assertEqual(rec['data_dir'], '/nas/vla_data')
 
-    def test_record_does_not_switch_any_teleop_function_on(self):
-        self.assertNotIn('teleop', reload_tasks('ffw_sg2').RECORDER)
+    def test_record_switches_leader_follow_off_and_on_with_the_recording(self):
+        # owner's decision 2026-12-14: Record starts (after Go to) and stops the leader follow, like the spacemouse path does
+        self.assertEqual(reload_tasks('ffw_sg2').RECORDER['teleop'], 'leader_follow')
 
     def test_the_bg2_has_no_recorder(self):
         self.assertEqual(reload_tasks('ffw_bg2').RECORDER, {})
