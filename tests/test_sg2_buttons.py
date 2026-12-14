@@ -36,7 +36,8 @@ class Sg2ButtonSet(unittest.TestCase):
     def test_the_four_grip_buttons_open_and_close_each_gripper(self):
         grip = {button['id']: button['plan'] for button in self.buttons.values() if button['group'] == 'grip'}
         self.assertEqual(grip, {'l_open': 'grip::inputs="open", arm="left"', 'l_close': 'grip::inputs="close", arm="left"',
-                                'r_open': 'grip::inputs="open", arm="right"', 'r_close': 'grip::inputs="close", arm="right"'})
+                                'r_open': 'grip::inputs="open", arm="right"', 'r_close': 'grip::inputs="close", arm="right"',
+                                'grip_state': 'grip_state::'})   # grip_state: the read-only state button added with lift_state and head_state
 
     def test_every_motion_button_of_the_bg2_sim_is_there_with_the_same_label_and_size(self):
         for sim in load('buttons.json'):
