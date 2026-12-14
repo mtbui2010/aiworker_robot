@@ -1,12 +1,12 @@
 # This repo as a member of robot_body's shared sim box (robot_body docs/shared_box.md). Default off: BOX_SHARED stays unset.
 # Each value below is what the repo uses today; the source of each is named.
-# Left out because the box cannot say it (see the report of the job): sim/docker/ros/<ROS_DISTRO>.apt (per-release packages,
-# mk/container.mk:23: they would be installed on the wrong release), and mujoco_venv (mk/container.mk:25: one venv per member).
+# Left out: nothing the box could say is missing now. The per-release apt file, the two venvs and Isaac only on jazzy are
+# declared below (member contract v2: @ROS_DISTRO@ in apt paths, `venvs`, `issac` as a list of releases).
 robot: aiworker                 # robot.yaml:11
-apt: [sim/docker/ros/common.apt]   # mk/container.mk:23 (BOX_APT, first file); @ROS_DISTRO@ inside
+apt: [sim/docker/ros/common.apt, sim/docker/ros/@ROS_DISTRO@.apt]   # mk/container.mk:23 (BOX_APT: common.apt, then <ROS_DISTRO>.apt = humble.apt / jazzy.apt)
 ros: [humble, jazzy]            # sim/docker/ros/humble.env:6 and jazzy.env:5
-venv: aiworker_venv             # mk/container.mk:24 (BOX_VENV)
+venvs: [aiworker_venv, mujoco_venv]   # mk/container.mk:24 (BOX_VENV) and :25 (BOX_VENV_mujoco)
 code: [robot_body, robot_agent, embodiplan]   # sim/scripts/install_pkgs.sh:23 (REPOS: robot_agent embodiplan aiworker_robot robot_body)
-issac: true                     # mk/issac.mk:1 (issac_venv in the same container)
+issac: [jazzy]                  # owner's decision: Isaac only on jazzy (the release it was run on, docs/isaac.md:53); venv issac_venv: mk/issac.mk:1
 issac_pins: ["isaacsim[all,extscache]==6.2.0.0", "torch==2.11.0", "isaaclab==3.0.0"]   # robot_body mk/isaac/pins.env (ISSAC_SPEC, ISSAC_TORCH_SPEC, ISSAC_LAB_SPEC); aiworker_robot has no pins of its own
 profile: profile/ffw_bg2.yaml   # profile/ffw_bg2.yaml:562-565 ports.slot 1; ffw_sg2 shares slot 1 on purpose (they never run together), so one profile is named

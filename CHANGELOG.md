@@ -1,5 +1,8 @@
 # Changelog
 
+## box_member.yaml: per-release apt, two venvs, Isaac on jazzy only
+- Uses robot_body's member contract v2: `apt` lists `common.apt` and `@ROS_DISTRO@.apt` (humble.apt / jazzy.apt), `venvs: [aiworker_venv, mujoco_venv]`, `issac: [jazzy]` (mk/container.mk:23-25). Needs a robot_body with the v2 reader; the test falls back to a plain check with an older one.
+
 ## family-profile (2026-12-14): BG2 and SG2 are one type; every variant names its profile; goldens guard the layers
 - Every `variants/*.yaml` now names its joints profile (`ffw_bg2`, `ffw_sg2`, and the skeletons `ffw_sg2_pi05`, `ffw_sh5` name the BG2 one they always inherited). Effective values unchanged.
 - New guards written BEFORE the change: `tools/dump_declarations.py` + `tests/test_declaration_golden.py` (golden `tests/data/declarations/<variant>.json`, 4 variants x 4 backend choices) and `tools/dump_site_seed.py` + `tests/test_site_seed_golden.py` (golden `tests/data/site_seed_golden.json`: what BG2 sim, SG2 sim and real SG2 write and read). Both byte-identical after the change.
