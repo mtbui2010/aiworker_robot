@@ -617,6 +617,10 @@ ports:
     value: 1
     source: assumed
     ref: the same repo and ports as ffw_bg2 (real API 8210, real motion service 9010); no second slot was allocated for the SG2
+  family:  # same family as ffw_bg2: `ports check` treats the two as one robot on slot 1
+    value: aiworker
+    source: assumed
+    ref: the same repo and ports as ffw_bg2 (the two never run together); the name of this repo
 capabilities:
 - realtime_clock
 

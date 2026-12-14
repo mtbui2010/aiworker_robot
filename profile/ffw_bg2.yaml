@@ -563,6 +563,10 @@ ports:
     value: 1
     source: sourced
     ref: 'robot_body BRIEF.md ports formula (owner, 2026-12-02): this robot is slot 1'
+  family:  # BG2 and SG2 are variants of this repo on one slot; `ports check` treats them as one robot
+    value: aiworker
+    source: assumed
+    ref: the same repo and ports as ffw_sg2 (the two never run together); the name of this repo
 capabilities:
 - camera
 
