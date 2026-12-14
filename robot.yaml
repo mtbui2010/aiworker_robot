@@ -1,18 +1,19 @@
 # AI Worker family: the ONE declaration of what the robot service offers (robot_body docs/contract.md).
-# Tolerances, timeouts, tools, grippers and cameras are declared here; backends say only where it runs.
+# Tolerances, timeouts, tool frames, grippers are declared here (cameras and tool positions in the variants); backends say only where it runs.
 # The JOINTS (limits, home, speeds) are NOT repeated here: `capabilities.joints.profile` reads them from the robot's own
 # profile file (robot_body fills `joints` AND the named `poses` from it, 19 joints, the two finger joints included); a variant
 # names its own profile and so gets its own poses. There is no `poses` block here: the poses are declared ONCE, in the profile
 # (the MuJoCo driver reads `declaration.poses`; tests/test_declaration.py checks they are the profile's). Needs a robot_body that
 # fills poses from the profile (robot_body branch ros-all / RB2); an older one loads no pose and the driver refuses to start.
 # variants/<name>.yaml extends this file; ROBOT=<name> picks one. The default is the SG2 (ffw_sg2); the BG2 (ffw_bg2) is selectable.
-# This file itself holds the BG2 facts (its joints profile below); the SG2 variant overlays them.
+# This file is NEUTRAL (BG2 and SG2 are one type): what is common to every build. The profile, the tool POSITION and the cameras
+# are facts of a build and stand in variants/<name>.yaml (docs/layers.md).
 robot: aiworker
 default_variant: ffw_sg2
 
 capabilities:
   joints:  # lift, head and both arms (and the finger joints), from the profile
-    profile: profile/ffw_bg2.yaml
+    # no `profile:` here: every variant names its own (variants/<name>.yaml), so no build inherits another's joints
     groups:
       left: [arm_l_joint1, arm_l_joint2, arm_l_joint3, arm_l_joint4, arm_l_joint5, arm_l_joint6, arm_l_joint7]
       right: [arm_r_joint1, arm_r_joint2, arm_r_joint3, arm_r_joint4, arm_r_joint5, arm_r_joint6, arm_r_joint7]
@@ -25,12 +26,10 @@ capabilities:
       settle_s: {value: 12.0, source: assumed, ref: "the sim lift creeps: 2.3 mm left 8 s after a 0.3 m move (docs/motion_sim.md)"}
     tools:  # the tool point of each arm, tool +z out of the gripper
       left:
-        link: arm_l_link7
-        position: {value: [0.0, 0.0, -0.20], source: assumed, ref: "between the finger pads, measured by eye on the sim gripper meshes"}
+        link: arm_l_link7  # the tool POSITION is a fact of a build (variants/), the link and the 180 deg about x are the family's
         quaternion: {value: [1.0, 0.0, 0.0, 0.0], source: assumed, ref: "180 deg about x, so that tool +z points out of the gripper"}
       right:
         link: arm_r_link7
-        position: {value: [0.0, 0.0, -0.20], source: assumed, ref: "between the finger pads, measured by eye on the sim gripper meshes"}
         quaternion: {value: [1.0, 0.0, 0.0, 0.0], source: assumed, ref: "180 deg about x, so that tool +z points out of the gripper"}
     linear:
       position_tolerance: {value: 0.01, source: assumed, ref: "tool position error accepted at the end of a line"}
@@ -55,21 +54,7 @@ capabilities:
       factor: {value: 2.0, source: assumed, ref: "deadline = expected time x factor + margin"}
       margin_s: {value: 6.0, source: assumed, ref: "leaves the settle time inside the deadline"}
       settle_s: {value: 3.0, source: assumed, ref: "sim seconds a gripper may take after its curve"}
-  camera:
-    cameras:  # model cameras of the same names; their sim mount poses are in sim/scripts/scene_loader.py (assumed)
-      head_cam:
-        width: {value: 640, source: sourced, ref: "the size the sim has always served; the real camera size is not in our documents"}
-        height: {value: 480, source: sourced, ref: "the size the sim has always served; the real camera size is not in our documents"}
-      wrist_l_cam:
-        width: {value: 640, source: sourced, ref: "as head_cam"}
-        height: {value: 480, source: sourced, ref: "as head_cam"}
-      wrist_r_cam:
-        width: {value: 640, source: sourced, ref: "as head_cam"}
-        height: {value: 480, source: sourced, ref: "as head_cam"}
-      overview:
-        width: {value: 640, source: sourced, ref: "as head_cam; the camera is in each scene file"}
-        height: {value: 480, source: sourced, ref: "as head_cam; the camera is in each scene file"}
-    max_age_s: {value: 1.0, source: assumed, ref: "a frame older than this is a lost camera"}
+  # no camera block here: the cameras are a fact of a build (variants/ffw_bg2.yaml), the SG2 declares none
 
 safety:
   max_state_age_s: {value: 0.5, source: assumed, ref: "a state older than this is lost"}

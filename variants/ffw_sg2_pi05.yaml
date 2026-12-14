@@ -1,9 +1,31 @@
 # FFW-SG2 for recording two-arm leader-follower data for pi0.5 (the default for DATA COLLECTION; the sim default stays ffw_bg2).
 # A minimal declaration only: the data facts (topics, joint order, frame rate, cameras) live in robot_teleop profiles/ffw_sg2_pi05.yaml.
 # NOT a sim: `make run ROBOT=ffw_sg2_pi05` is refused. Guide: docs/real_data_pi05.md.
+# It could extend ffw_sg2, but robot_body only accepts `extends:` of the family file (robot.yaml), so the BG2 values this skeleton
+# always had are repeated below (same value, source and ref) now that robot.yaml holds none; replace them with the SG2's when it is built.
 extends: ../robot.yaml
 status: skeleton
 capabilities:
   base: {}
   joints:
-    profile: ../profile/ffw_bg2.yaml  # relative to this file; the skeleton keeps the BG2 joints it always had
+    profile: ../profile/ffw_bg2.yaml  # relative to this file
+    tools:
+      left:
+        position: {value: [0.0, 0.0, -0.20], source: assumed, ref: "between the finger pads, measured by eye on the sim gripper meshes"}
+      right:
+        position: {value: [0.0, 0.0, -0.20], source: assumed, ref: "between the finger pads, measured by eye on the sim gripper meshes"}
+  camera:
+    cameras:
+      head_cam:
+        width: {value: 640, source: sourced, ref: "the size the sim has always served; the real camera size is not in our documents"}
+        height: {value: 480, source: sourced, ref: "the size the sim has always served; the real camera size is not in our documents"}
+      wrist_l_cam:
+        width: {value: 640, source: sourced, ref: "as head_cam"}
+        height: {value: 480, source: sourced, ref: "as head_cam"}
+      wrist_r_cam:
+        width: {value: 640, source: sourced, ref: "as head_cam"}
+        height: {value: 480, source: sourced, ref: "as head_cam"}
+      overview:
+        width: {value: 640, source: sourced, ref: "as head_cam; the camera is in each scene file"}
+        height: {value: 480, source: sourced, ref: "as head_cam; the camera is in each scene file"}
+    max_age_s: {value: 1.0, source: assumed, ref: "a frame older than this is a lost camera"}

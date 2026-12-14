@@ -50,7 +50,7 @@ Note: the inheritance key is `extends`, not `base`, because `base` is the robot'
   and no second reader: `aiworker_robot/profile.py`, `real/profile.py` (`load_real_profile`), `skills/_robot_data.py` and
   `real/sg2_kinematics.py` all go through `profile.load_body`, which calls robot_body's `load_profile` once.
   `tests/test_one_profile.py` pins this.
-- The BG2 has no `tool` block: no model of it names a tool link (its tool points are declared in `robot.yaml`).
+- The BG2 has no `tool` block: no model of it names a tool link (its tool points are declared in `variants/ffw_bg2.yaml`).
 - 19 joints in MJCF actuator order: lift (m, -0.5..0), 2 head, 2 x (7 arm + 1 gripper, rad, gripper 0..1.1). Limits and gains are
   `sourced` with file:line in the MJCF; `tests/test_profile_body.py` re-reads the MJCF and fails when they differ.
 - Home is `assumed` zero: the MJCF has no keyframe. The `ready` pose is the one `scene_loader.py` applies at load (READY_POSE).

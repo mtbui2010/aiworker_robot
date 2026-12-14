@@ -232,11 +232,12 @@ def jacobian(model, side, names, q):
 class DeclarationPointsAtTheProfile(unittest.TestCase):
     def test_the_family_file_and_the_variants_do_not_repeat_joint_facts(self):
         family = yaml.safe_load((ROOT / 'robot.yaml').read_text())['capabilities']['joints']
-        self.assertEqual(family['profile'], 'profile/ffw_bg2.yaml')
+        self.assertNotIn('profile', family)  # family-profile: robot.yaml names no robot's profile, every variant names its own
         self.assertNotIn('joints', family)  # the joints come from the profile, once
         for path in (ROOT / 'variants').glob('*.yaml'):
             joints = (yaml.safe_load(path.read_text()).get('capabilities') or {}).get('joints') or {}
             self.assertNotIn('joints', joints, path.name)  # a variant overlays; it does not copy joints
+            self.assertTrue(joints['profile'].startswith('../profile/'), path.name)  # each variant names its profile
         sg2 = yaml.safe_load((ROOT / 'variants' / 'ffw_sg2.yaml').read_text())['capabilities']['joints']
         self.assertEqual(sg2['profile'], '../profile/ffw_sg2.yaml')  # the variant names ITS profile
 

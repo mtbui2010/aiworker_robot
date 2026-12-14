@@ -11,10 +11,13 @@ more specific one wins per key (robot_body `docs/design_rules.md` R13: common < 
 
 ## Declaration (robot.yaml + variants/)
 
-- Every variant file names ITS profile (`capabilities.joints.profile`, relative to the variant file): `ffw_bg2`, `ffw_sg2`,
-  and the two skeletons `ffw_sg2_pi05`, `ffw_sh5` (they used to get the BG2 profile by inheritance; the value is the same).
-- `robot.yaml` still carries, as the family default, the BG2 profile, the BG2 tool points and the BG2 cameras. They cannot
-  leave it yet: the skeleton variants inherit them, and three existing tests pin it (see Not moved below).
+- `robot.yaml` is neutral: tolerances, timeouts, tool link and orientation, gripper map, safety, backends. No profile, no
+  tool position, no camera.
+- Every variant file names ITS profile (`capabilities.joints.profile`, relative to the variant file). `ffw_bg2` holds the BG2
+  tool position and cameras; `ffw_sg2` its own tool position and `camera: null`.
+- The skeletons `ffw_sg2_pi05` and `ffw_sh5` used to inherit the BG2 profile, tool position and cameras from `robot.yaml`; they
+  now repeat those values (same value, source, ref) in their own file, so nothing is inherited by accident. `ffw_sg2_pi05`
+  cannot extend `ffw_sg2`: robot_body accepts only the family file as `extends:`.
 - Proof: `tools/dump_declarations.py` dumps the effective declaration of every variant (4 backend choices each) as sorted
   JSON; `tests/data/declarations/<variant>.json` are the golden files; `tests/test_declaration_golden.py` fails on any change.
 

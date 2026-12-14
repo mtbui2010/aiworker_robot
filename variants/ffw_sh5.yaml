@@ -1,9 +1,31 @@
 # FFW-SH5: the family with five-finger hands instead of the grippers. NOT implemented: no hand capability exists yet.
 # `make run ROBOT=ffw_sh5` is refused. The model file exists (sim/models.yaml).
+# robot.yaml holds no BG2 facts any more; the SH5 repeats below the BG2 values it always had (same value, source and ref),
+# because it has no profile, tool point or camera of its own yet. Replace them when the SH5 gets its own.
 extends: ../robot.yaml
 status: skeleton
 capabilities:
   gripper: null
   hands: {}
   joints:
-    profile: ../profile/ffw_bg2.yaml  # relative to this file; the skeleton keeps the BG2 joints it always had
+    profile: ../profile/ffw_bg2.yaml  # relative to this file
+    tools:
+      left:
+        position: {value: [0.0, 0.0, -0.20], source: assumed, ref: "between the finger pads, measured by eye on the sim gripper meshes"}
+      right:
+        position: {value: [0.0, 0.0, -0.20], source: assumed, ref: "between the finger pads, measured by eye on the sim gripper meshes"}
+  camera:
+    cameras:
+      head_cam:
+        width: {value: 640, source: sourced, ref: "the size the sim has always served; the real camera size is not in our documents"}
+        height: {value: 480, source: sourced, ref: "the size the sim has always served; the real camera size is not in our documents"}
+      wrist_l_cam:
+        width: {value: 640, source: sourced, ref: "as head_cam"}
+        height: {value: 480, source: sourced, ref: "as head_cam"}
+      wrist_r_cam:
+        width: {value: 640, source: sourced, ref: "as head_cam"}
+        height: {value: 480, source: sourced, ref: "as head_cam"}
+      overview:
+        width: {value: 640, source: sourced, ref: "as head_cam; the camera is in each scene file"}
+        height: {value: 480, source: sourced, ref: "as head_cam; the camera is in each scene file"}
+    max_age_s: {value: 1.0, source: assumed, ref: "a frame older than this is a lost camera"}
