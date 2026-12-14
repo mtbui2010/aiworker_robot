@@ -162,6 +162,28 @@ def seed_real_buttons(run_dir, scene_tasks=False):
             target.write_text(sim_button_file(name) if scene_tasks else (DEFAULTS_DIR / REAL_BUTTON_FILES[name]).read_text())
     if not scene_tasks:
         add_missing_real_groups(common)
+    shorten_shipped_group_names(common)
+
+
+# The names these groups were shipped with before they were shortened (the long explanation was the name): id -> (old name, short name).
+SHORTENED_GROUP_NAMES = {
+    'safety': ('Safety: use Physical AI Manager or this UI, one at a time, never both', 'Safety · Physical AI Manager or this UI, one at a time'),
+    'base': ('Base: small steps at 0.1 m/s and 0.2 rad/s, Arm first, stops 0.4 m before an obstacle', 'Base · Arm first'),
+}
+
+
+def shorten_shipped_group_names(common):
+    """A button file from an earlier run holds the old long names: give the short name only where the name is still exactly the old
+    shipped text (an edited name stays), and touch nothing else."""
+    groups_file = common / 'button_groups.json'
+    groups = json.loads(groups_file.read_text())
+    changed = False
+    for group in groups:
+        old, short = SHORTENED_GROUP_NAMES.get(group['id'], (None, None))
+        if old is not None and group['name'] == old:
+            group['name'], changed = short, True
+    if changed:
+        groups_file.write_text(json.dumps(groups, indent=2) + '\n')
 
 
 def add_missing_real_groups(common):
