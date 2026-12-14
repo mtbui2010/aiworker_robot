@@ -150,12 +150,14 @@ LIFT_CONFIGS = {'positions': {'top': 0.0, 'mid': -0.25, 'low': -0.5}} if _SG2 el
 GRIP_CONFIGS = {'positions_mm': {'half': 50.0}} if _SG2 else {}
 
 # Raw VLA episodes recorded from the dashboard's Record button (robot_agent /recorder; the recorder node is robot_teleop's, start it with
-# `make rec-run` there). data_dir: raw/ edits/ exports/ trash/ live in the vla_data folder NEXT TO the repos (relative = from this repo's root).
+# `rec_run up` there, see its docs). data_dir: raw/ edits/ exports/ trash/ live in that folder (an absolute path is used as it is).
 # No `teleop` is named on purpose: Record only records; the robot follows the leader through robot_teleop's pedal follow (`make pedal-enable`),
 # as it did before. A prompt is a random sentence from these templates, from the words the operator types (action, target_object, ...).
 # assumed: our choice of fields, templates and synonyms; the SG2 recorder has not been run on the real robot yet.
 RECORDER = {
-    'data_dir': '../vla_data',
+    # /nas = the PC's aiworker_data folder as the aiworker_jazzy container sees it, and it is writable; the container mounts /workdir (where
+    # ../vla_data would be) READ-ONLY, so the recorder reported ready=false there (2026-12-14). robot_teleop's machine layer names the same folder.
+    'data_dir': '/nas/vla_data',
     'prompts': {
         'fields': ['action', 'target_object', 'target_location', 'destination_object'],
         'templates': [

@@ -21,9 +21,10 @@ class RecorderConfigTest(unittest.TestCase):
     def tearDown(self):
         importlib.reload(tasks)  # back to the default profile for the other tests
 
-    def test_the_sg2_has_a_recorder_that_writes_next_to_the_repos(self):
+    def test_the_sg2_recorder_writes_to_the_writable_nas_mount(self):
+        # the container mounts /workdir read-only (the relative ../vla_data cannot be written); /nas is aiworker_data on the PC, writable
         rec = reload_tasks('ffw_sg2').RECORDER
-        self.assertEqual(rec['data_dir'], '../vla_data')
+        self.assertEqual(rec['data_dir'], '/nas/vla_data')
 
     def test_record_does_not_switch_any_teleop_function_on(self):
         self.assertNotIn('teleop', reload_tasks('ffw_sg2').RECORDER)
