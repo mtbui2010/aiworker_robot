@@ -1,0 +1,235 @@
+"""The `vla_bin` skill: a pi0.5 policy served by vlaserve drives both SG2 arms to bin the bottle.
+
+The policy was fine-tuned on `sg2_bin_v3` (40 leader-follower episodes, 15 Hz, 16-D absolute joint targets, prompt
+"bin the bottle"). This skill is the client side: it reads the cameras and joints, asks the server for an action chunk
+through vlaserve's own client (`PolicyClient`, `ChunkExecutor`) and sends the actions to the arms.
+
+    vla_bin::bin the bottle                    moves the arms (execute is True by default; someone must hold the E-STOP)
+    vla_bin::bin the bottle, execute=False     dry run: reads, asks the policy, sends nothing
+    vla_bin::bin the bottle, seconds=20        caps the run (default CONFIG['seconds'])
+
+Safety, in the order it acts: the prompt must be the trained one; the policy must have the 16-D shape of the data; before
+a real run the arms must be near a start pose of the training episodes; every action is cut to a speed limit and a run stops
+when a target is too far from the arm; the agent's Stop ends the run (the arms keep their last target).
+The robot side (cameras, controller topics) is NOT configured yet: `robot_io()` refuses until CONFIG names them.
+"""
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+
+from ._common import SkillError, answer, fail, number, skill
+from ._motion_client import cancel_requested
+
+PROMPT = 'bin the bottle'  # the one task of the training data (meta/tasks.parquet of sg2_bin_v3)
+ARM_JOINTS = 7
+NAMES = ['arm_l_joint%d' % i for i in range(1, 8)] + ['gripper_l_joint1'] + \
+        ['arm_r_joint%d' % i for i in range(1, 8)] + ['gripper_r_joint1']  # the order of the dataset's state and action
+GRIPPERS = (7, 15)  # indices of the two grippers in NAMES
+
+CONFIG = {
+    'url': 'http://127.0.0.1:11450',  # AIWORKER_VLASERVE_URL overrides
+    'model': 'sg2-bin',  # the alias in ~/.config/vlaserve/models.yaml
+    'fps': 15.0,  # the data's rate: slower than this runs the motion slower than it was shown
+    'seconds': 30.0,  # cap of one run (assumed: the episodes last 10-40 s)
+    'max_seconds': 120.0,
+    'arm_speed_limit': 1.0,  # rad/s; p99 of the data is 0.55, so this is about twice the demonstrations
+    'gripper_speed_limit': 3.0,  # rad/s; p99 of the data is 2.3
+    'max_jump': 0.6,  # rad; a target farther than this from an arm joint stops the run
+    # first frames of the 40 training episodes: min / max per joint (read 2026-12-16), the arm joints only
+    'start_min': [0.720, 0.473, 0.216, -2.378, 0.289, 0.192, -0.524, 0.721, -0.705, -0.448, -2.378, -0.522, 0.192, 0.463],
+    'start_max': [0.953, 0.705, 0.448, -2.153, 0.522, 0.424, -0.498, 0.953, -0.473, -0.233, -2.146, -0.290, 0.233, 0.498],
+    'start_margin': 0.15,  # rad, assumed (about 9 deg)
+    # robot side: NOT known yet (robot off); robot_io() refuses while these are None
+    'cameras': None,  # {'head': topic, 'wrist_l': topic, 'wrist_r': topic}; wrists turned 90 deg as in the export
+    'command_topics': None,  # {'left': forward controller topic, 'right': ...}
+}
+
+
+class JumpTooBig(RuntimeError):
+    """A target is farther from the arm than CONFIG['max_jump']."""
+
+
+class Cancelled(RuntimeError):
+    """The agent's Stop was pressed."""
+
+
+def check_prompt(prompt):
+    """The prompt if it is the trained one; anything else is refused, never guessed."""
+    if str(prompt).strip().lower() != PROMPT:
+        raise SkillError('the policy was trained on the prompt %r only, not %r' % (PROMPT, prompt))
+    return PROMPT
+
+
+def start_pose_problems(state):
+    """[text]: every arm joint outside the range of the training start poses (plus margin); empty = near a start."""
+    state = np.asarray(state, dtype=float).reshape(-1)
+    if state.size != len(NAMES):
+        return ['state has %d values, expected %d' % (state.size, len(NAMES))]
+    arms = np.array([i for i in range(len(NAMES)) if i not in GRIPPERS])
+    margin = CONFIG['start_margin']
+    low, high = np.array(CONFIG['start_min']) - margin, np.array(CONFIG['start_max']) + margin
+    problems = []
+    for index, value, lo, hi in zip(arms, state[arms], low, high):
+        if not lo <= value <= hi:
+            problems.append('%s is %.2f rad, a start pose has %.2f to %.2f' % (NAMES[index], value, lo, hi))
+    return problems
+
+
+def limit_action(target, current, fps):
+    """The action to send: `target` cut to the speed limit of one tick from `current`. JumpTooBig when an arm joint is too far."""
+    target, current = np.asarray(target, dtype=float), np.asarray(current, dtype=float)
+    gap = target - current
+    for index in range(len(NAMES)):
+        if index not in GRIPPERS and abs(gap[index]) > CONFIG['max_jump']:
+            raise JumpTooBig('target of %s is %.2f rad too far from the arm (max %.2f)' % (NAMES[index], abs(gap[index]), CONFIG['max_jump']))
+    step = np.array([CONFIG['gripper_speed_limit'] if i in GRIPPERS else CONFIG['arm_speed_limit'] for i in range(len(NAMES))]) / fps
+    return (current + np.clip(gap, -step, step)).astype(np.float32)
+
+
+def vlaserve_dir():
+    """The checkout of vlaserve that holds its client: AIWORKER_VLASERVE_DIR, else the sibling of this repo."""
+    return Path(os.environ.get('AIWORKER_VLASERVE_DIR') or Path(__file__).resolve().parents[3] / 'vlaserve')
+
+
+def vlaserve_client():
+    """The module vlaserve.client (installed, or from the checkout); SkillError when neither is there."""
+    try:
+        import vlaserve.client as module  # noqa: PLC0415  (a robot-side install has it; the dashboard process does not need it)
+        return module
+    except ImportError:
+        pass
+    path = str(vlaserve_dir())
+    if path not in sys.path:
+        sys.path.append(path)
+    try:
+        import vlaserve.client as module  # noqa: PLC0415
+    except ImportError as exc:
+        raise SkillError('vlaserve client not found (pip install vlaserve, or set AIWORKER_VLASERVE_DIR): %s' % exc) from exc
+    return module
+
+
+def make_client():
+    """The PolicyClient of the served model (a hook: tests replace it)."""
+    url = os.environ.get('AIWORKER_VLASERVE_URL', CONFIG['url'])
+    return vlaserve_client().PolicyClient(url, model=CONFIG['model'])
+
+
+class RosIO:
+    """The robot side: camera frames and joint state in, joint targets out, over ROS topics. Refuses until CONFIG names them."""
+
+    def __init__(self):
+        if not CONFIG['cameras'] or not CONFIG['command_topics']:
+            raise SkillError('robot cameras and command topics are not configured (CONFIG cameras / command_topics of '
+                             'aiworker_robot/skills/vla_bin.py): read them from the running robot first')
+        raise SkillError('the ROS reader and sender of vla_bin are not written yet')  # needs the robot's real topic names
+
+    def read_state(self):
+        raise NotImplementedError
+
+    def read(self):
+        raise NotImplementedError
+
+    def send(self, action):
+        raise NotImplementedError
+
+
+def robot_io():
+    """The robot's reader and sender (a hook: tests replace it)."""
+    return RosIO()
+
+
+def _truth(value, name):
+    if isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text in ('true', '1', 'yes'):
+        return True
+    if text in ('false', '0', 'no'):
+        return False
+    raise SkillError('%s must be true or false, got %r' % (name, value))
+
+
+def _check_policy(info):
+    spec = info.get('spec') or {}
+    for key in ('action_dim', 'state_dim'):
+        if spec.get(key) != len(NAMES):
+            raise SkillError('the served policy has %s %r, this robot needs %d (is the server serving %r?)'
+                             % (key, spec.get(key), len(NAMES), CONFIG['model']))
+
+
+class _Run:
+    """The two callbacks of ChunkExecutor, with the safety checks between the policy and the robot."""
+
+    def __init__(self, io, execute):
+        self.io, self.execute = io, execute
+        self.sent = 0
+        self.max_gap = 0.0
+        self.would_stop = None  # a dry run notes a target that a real run would have stopped on
+
+    def observe(self):
+        if cancel_requested():
+            raise Cancelled('the agent was stopped')
+        return self.io.read()
+
+    def act(self, action):
+        if cancel_requested():
+            raise Cancelled('the agent was stopped')
+        current = self.io.read_state()
+        self.max_gap = max(self.max_gap, float(np.max(np.abs(np.asarray(action) - current))))
+        try:
+            safe = limit_action(action, current, CONFIG['fps'])
+        except JumpTooBig as exc:
+            if self.execute:
+                raise
+            self.would_stop = self.would_stop or str(exc)
+            return
+        if self.execute:
+            self.io.send(safe)
+        self.sent += 1
+
+
+def _seconds(value):
+    seconds = CONFIG['seconds'] if value is None else number(value, 'seconds')
+    if not 0 < seconds <= CONFIG['max_seconds']:
+        raise SkillError('seconds must be above 0 and at most %g, got %r' % (CONFIG['max_seconds'], value))
+    return seconds
+
+
+@skill
+def vla_bin(node=None, prompt=PROMPT, execute=True, seconds=None):
+    """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing."""
+    prompt = check_prompt(prompt)
+    execute = _truth(execute, 'execute')
+    seconds = _seconds(seconds)
+    client = make_client()
+    try:
+        client.load()  # no-op when the model is already loaded
+        _check_policy(client.spec())
+    except SkillError:
+        raise
+    except Exception as exc:  # noqa: BLE001  (a connection or a server error: the message goes to the user)
+        return fail('software', 'vla_bin: the policy server did not answer: %s' % (exc,))
+    io = robot_io()
+    if execute:
+        problems = start_pose_problems(io.read_state())
+        if problems:
+            raise SkillError('the arms are not at a start pose of the training data: ' + '; '.join(problems))
+    client.reset()
+    run = _Run(io, execute)
+    import threading  # noqa: PLC0415
+    stop = threading.Event()
+    executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'])
+    try:
+        stats = executor.run(task=prompt, seconds=seconds, stop=stop)
+    except Cancelled as exc:
+        return fail('cancelled', 'vla_bin stopped: %s; %d actions sent' % (exc, run.sent), sent=run.sent)
+    except JumpTooBig as exc:
+        return fail('software', 'vla_bin stopped: %s; %d actions sent' % (exc, run.sent), sent=run.sent)
+    finally:
+        stop.set()
+        client.close()
+    summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
+    return answer(True, 'vla_bin %s: %d actions in %g s' % ('dry run' if not execute else 'done', run.sent, seconds),
+                  dry_run=not execute, sent=run.sent, max_gap=round(run.max_gap, 3), would_stop=run.would_stop, stats=summary)

@@ -1,5 +1,10 @@
 # Changelog
 
+## vla-bin (2026-12-16): `vla_bin` skill, the served pi0.5 policy on both SG2 arms (not on the robot yet)
+- New `aiworker_robot/skills/vla_bin.py` + `tests/test_vla_bin.py` (20 tests, fake server and fake robot) + `docs/vla_bin.md`: trained prompt only, start-pose check, speed and jump limits, Stop; `execute=True` by default (owner's choice, as kcare).
+- Robot side (`RosIO`: cameras, controller topics) is not written: it refuses until `CONFIG` names them. The skill is not registered in the real pack or manifest, so nothing can call it yet.
+- Not tried on the robot. Offline: chunk shape and round trip checked against a served `010000` checkpoint (docs/vla_bin.md).
+
 ## box_member.yaml: per-release apt, two venvs, Isaac on jazzy only
 - Uses robot_body's member contract v2: `apt` lists `common.apt` and `@ROS_DISTRO@.apt` (humble.apt / jazzy.apt), `venvs: [aiworker_venv, mujoco_venv]`, `issac: [jazzy]` (mk/container.mk:23-25). Needs a robot_body with the v2 reader; the test fails with an older reader. The mounts of the box change (a second venv volume, Isaac only on jazzy, the per-release apt union), so an existing shared box must be recreated (stop its sims, `docker rm -f sim_<distro>`, then `up`; robot_body docs/shared_box.md, refusal rule).
 

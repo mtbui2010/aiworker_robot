@@ -1,0 +1,218 @@
+"""The `vla_bin` skill: a served pi0.5 policy drives the two SG2 arms. A fake server and a fake robot I/O: nothing here can reach a robot."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
+import unittest
+from unittest import mock
+
+import numpy as np
+
+from aiworker_robot.skills import vla_bin
+
+CHUNK = 6  # actions in one fake chunk
+START = np.array([0.84, 0.59, 0.33, -2.26, 0.41, 0.31, -0.51, 0.04,
+                  0.84, -0.59, -0.34, -2.26, -0.41, 0.21, 0.48, 0.05], dtype=np.float32)  # inside the trained start range
+
+
+class FakeChunk:
+    def __init__(self, actions):
+        self.actions = actions
+        self.n_action_steps = len(actions)
+        self.roundtrip_ms = 1.0
+
+
+class FakeClient:
+    """Stands in for vlaserve's PolicyClient: a chunk that stays near the state it was asked with."""
+
+    def __init__(self, action_dim=16, state_dim=16, step=0.001, fail_load=None, jump=0.0):
+        self.spec_dict = {'spec': {'action_dim': action_dim, 'state_dim': state_dim, 'cameras': ['head', 'wrist_l', 'wrist_r']},
+                          'license_warning': None}
+        self.step, self.fail_load, self.jump = step, fail_load, jump
+        self.asked = []
+
+    def load(self):
+        if self.fail_load:
+            raise self.fail_load
+        return {}
+
+    def spec(self):
+        return self.spec_dict
+
+    def reset(self):
+        pass
+
+    def act(self, images, state=None, task=None, **_):
+        self.asked.append({'images': sorted(images), 'task': task})
+        base = np.asarray(state, dtype=np.float32)
+        actions = np.stack([base + self.step * (i + 1) for i in range(CHUNK)])
+        actions[:, 0] += self.jump
+        return FakeChunk(actions)
+
+    def close(self):
+        pass
+
+
+class FakeIO:
+    """Stands in for the robot: fixed camera frames, a state that follows what was sent."""
+
+    def __init__(self, state=START):
+        self.state = np.array(state, dtype=np.float32)
+        self.sent = []
+
+    def read_state(self):
+        return self.state.copy()
+
+    def read(self):
+        frames = {'head': np.zeros((480, 848, 3), np.uint8), 'wrist_l': np.zeros((640, 480, 3), np.uint8),
+                  'wrist_r': np.zeros((640, 480, 3), np.uint8)}
+        return {'images': frames, 'state': self.state.copy()}
+
+    def send(self, action):
+        self.sent.append(np.array(action))
+        self.state = np.array(action, dtype=np.float32)
+
+
+def run(client=None, io=None, **params):
+    """The skill with its two hooks replaced; returns (result, client, io)."""
+    client, io = client or FakeClient(), io or FakeIO()
+    params.setdefault('seconds', 1.0)
+    with mock.patch.object(vla_bin, 'make_client', return_value=client), mock.patch.object(vla_bin, 'robot_io', return_value=io):
+        return vla_bin.vla_bin(None, **params), client, io
+
+
+class Prompt(unittest.TestCase):
+    def test_the_trained_prompt_is_accepted(self):
+        self.assertEqual(vla_bin.check_prompt('bin the bottle'), 'bin the bottle')
+
+    def test_another_prompt_is_refused_not_guessed(self):
+        with self.assertRaises(vla_bin.SkillError):
+            vla_bin.check_prompt('open the drawer')
+
+
+class StartPose(unittest.TestCase):
+    def test_a_pose_inside_the_trained_range_has_no_problem(self):
+        self.assertEqual(vla_bin.start_pose_problems(START), [])
+
+    def test_a_joint_far_from_every_start_is_named(self):
+        far = START.copy()
+        far[3] += 1.0
+        problems = vla_bin.start_pose_problems(far)
+        self.assertEqual(len(problems), 1)
+        self.assertIn('arm_l_joint4', problems[0])
+
+    def test_a_state_of_the_wrong_size_is_a_problem(self):
+        self.assertTrue(vla_bin.start_pose_problems(START[:7]))
+
+
+class Limits(unittest.TestCase):
+    def test_a_step_is_cut_to_the_speed_limit(self):
+        current = np.zeros(16, np.float32)
+        target = np.full(16, 0.5, np.float32)
+        out = vla_bin.limit_action(target, current, fps=15.0)
+        self.assertTrue(np.all(out[:7] <= vla_bin.CONFIG['arm_speed_limit'] / 15.0 + 1e-6))
+        self.assertTrue(np.all(out > 0))  # it still moves towards the target
+
+    def test_a_target_far_from_the_arm_stops_the_run(self):
+        current = np.zeros(16, np.float32)
+        target = current.copy()
+        target[2] = vla_bin.CONFIG['max_jump'] + 0.1
+        with self.assertRaises(vla_bin.JumpTooBig):
+            vla_bin.limit_action(target, current, fps=15.0)
+
+    def test_the_gripper_has_its_own_faster_limit(self):
+        current = np.zeros(16, np.float32)
+        target = current.copy()
+        target[7] = 0.05
+        out = vla_bin.limit_action(target, current, fps=15.0)
+        self.assertAlmostEqual(float(out[7]), 0.05, places=5)  # a gripper step of 0.05 is below its limit
+
+
+def _has_vlaserve():
+    try:
+        vla_bin.vlaserve_client()
+        return True
+    except vla_bin.SkillError:
+        return False
+
+
+@unittest.skipUnless(_has_vlaserve(), 'vlaserve client not installed and no checkout next to this repo')
+class Skill(unittest.TestCase):
+    def test_a_wrong_prompt_fails_and_nothing_is_asked_or_sent(self):
+        result, client, io = run(prompt='open the drawer')
+        self.assertFalse(result['isdone'])
+        self.assertEqual((client.asked, io.sent), ([], []))
+
+    def test_a_dry_run_asks_the_policy_and_sends_nothing(self):
+        result, client, io = run(execute=False)
+        self.assertTrue(result['isdone'], result['msg'])
+        self.assertEqual(io.sent, [])
+        self.assertGreaterEqual(len(client.asked), 1)
+        self.assertEqual(client.asked[0]['task'], 'bin the bottle')
+        self.assertEqual(client.asked[0]['images'], ['head', 'wrist_l', 'wrist_r'])
+        self.assertTrue(result['dry_run'])
+
+    def test_execute_is_the_default_and_sends_actions_in_order(self):
+        result, _, io = run()
+        self.assertTrue(result['isdone'], result['msg'])
+        self.assertFalse(result['dry_run'])
+        self.assertGreater(len(io.sent), 3)
+        self.assertTrue(all(a.shape == (16,) for a in io.sent))
+
+    def test_an_arm_not_at_a_start_pose_is_refused_before_any_command(self):
+        far = START.copy()
+        far[3] += 1.0
+        result, client, io = run(io=FakeIO(far))
+        self.assertFalse(result['isdone'])
+        self.assertIn('arm_l_joint4', result['msg'])
+        self.assertEqual((client.asked, io.sent), ([], []))
+
+    def test_a_dry_run_does_not_need_the_start_pose(self):
+        far = START.copy()
+        far[3] += 1.0
+        result, _, io = run(io=FakeIO(far), execute=False)
+        self.assertTrue(result['isdone'], result['msg'])
+        self.assertEqual(io.sent, [])
+
+    def test_a_policy_of_another_size_is_refused(self):
+        result, _, io = run(client=FakeClient(action_dim=7))
+        self.assertFalse(result['isdone'])
+        self.assertIn('action_dim', result['msg'])
+        self.assertEqual(io.sent, [])
+
+    def test_a_server_that_cannot_be_reached_fails_with_its_message(self):
+        result, _, io = run(client=FakeClient(fail_load=ConnectionError('refused')))
+        self.assertFalse(result['isdone'])
+        self.assertIn('refused', result['msg'])
+        self.assertEqual(io.sent, [])
+
+    def test_a_chunk_that_jumps_stops_the_run_before_the_arm_moves(self):
+        result, _, io = run(client=FakeClient(jump=1.0))
+        self.assertFalse(result['isdone'])
+        self.assertIn('far', result['msg'])
+        self.assertEqual(io.sent, [])
+
+    def test_a_stop_of_the_agent_ends_the_run_with_the_cancelled_code(self):
+        with mock.patch.object(vla_bin, 'cancel_requested', return_value=True):
+            result, _, io = run(seconds=5.0)
+        self.assertFalse(result['isdone'])
+        self.assertEqual(result['code'], 'cancelled')
+        self.assertLessEqual(len(io.sent), 1)
+
+    def test_seconds_must_be_a_positive_number(self):
+        result, _, _ = run(seconds=-1)
+        self.assertFalse(result['isdone'])
+
+    def test_a_misspelt_parameter_is_refused(self):
+        result, _, io = run(excute=False)
+        self.assertFalse(result['isdone'])
+        self.assertEqual(io.sent, [])
+
+
+class Unconfigured(unittest.TestCase):
+    def test_the_default_robot_io_refuses_while_cameras_and_controllers_are_not_set(self):
+        with mock.patch.object(vla_bin, 'make_client', return_value=FakeClient()):
+            result = vla_bin.vla_bin(None, seconds=1.0)
+        self.assertFalse(result['isdone'])
+        self.assertIn('not configured', result['msg'])
+
+
+if __name__ == '__main__':
+    unittest.main()
