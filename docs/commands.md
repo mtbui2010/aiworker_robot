@@ -81,7 +81,7 @@ The two robots share robot_body's port slot 1, so they use the SAME ports and RO
 |---|---|---|---|---|
 | API (dashboard) | 8210 | 8211 (issac 8212) | 8211 (issac 8212) | slot 0 / slot 2: robot_body `docs/ports.md` |
 | motion service / scene server | 9010 | 9011 humble, 9012 jazzy (the service itself) | 9011 humble, 9012 jazzy (`scene_server.py`) | - |
-| ROS domain | 30 (the robot's, Zenoh) | 41 = 40 + slot, loopback, no Zenoh | 41 (same) | kcare 40, mir 42 |
+| ROS domain | 30 (the robot's, Zenoh) | sim rclpy nodes 41 = 40 + slot, loopback, no Zenoh; container/scene 51 humble / 52 jazzy (31 + 20 slot + d) | 41 (same) | kcare 40, mir 42 |
 | dashboard location | `sg2_yujin` | `sg2_sim` | `aiworker_sim` | - |
 
 How to start (every command is a make target or a script of this repo; nothing here is started by a test):

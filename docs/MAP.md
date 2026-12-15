@@ -88,7 +88,7 @@ Real robot (192.168.6.2), Isaac, the swerve base, RustDesk, leader teleop, push.
 | D1 | sg2-d1 (this change) | SG2 is the default robot (`default_variant`, `ROBOT`, `AIWORKER_PROFILE`, `run_scene.sh`), the SG2 declaration is `supported`, BG2 selectable with `ROBOT=ffw_bg2`; docs and help text |
 | TS1, V1 | later | teleop chain on the SG2 sim; verification of the 4 repos |
 
-Ports and domains (SG2 and BG2 share slot 1, so they never run together): real API 8210 and service 9010, sim API 8211 (issac 8212), scene 9011 humble / 9012 jazzy, sim ROS domain 41 (40 + slot); kcare_robot 40, mir_robot 42. How to start each one: `docs/commands.md` "The two robots".
+Ports and domains (SG2 and BG2 share slot 1, so they never run together): real API 8210 and service 9010, sim API 8211 (issac 8212), scene 9011 humble / 9012 jazzy, two ROS domains: container/scene = the reader `python -m robot_body.ports show --slot S --distro D` (51 humble / 52 jazzy at slot 1; formula 31 + 20 s + d), sim ROS nodes = 40 + slot (41), isolated loopback; kcare_robot 40, mir_robot 42. How to start each one: `docs/commands.md` "The two robots".
 
 NOT verified (from the CHANGELOG and `docs/real_robot.md` "What is NOT verified"):
 - Anything on the real robot, and `Ros2Link` against a real rclpy (action names, QoS, `/cmd_vel` Twist or TwistStamped, the real `/scan`, the 0.3 s watchdog and the lidar stop on hardware).
