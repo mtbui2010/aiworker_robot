@@ -41,6 +41,11 @@ class MakefileCase(unittest.TestCase):
         for target in ("install", "run", "terminate", "status", "logs", "build-mujoco", "test"):
             self.assertIn(target, out)
 
+    def test_help_names_both_ros_domains(self):
+        out = make("help").stdout
+        self.assertIn("40+slot", out)  # the sim's rclpy nodes
+        self.assertIn("51 humble / 52 jazzy", out)  # the container / scene domain from the ports reader
+
     def test_help_works_even_with_wrong_values(self):
         self.assertEqual(make("help", "ROS_DISTRO=foo").returncode, 0)  # a wrong release never blocks help
         wrong_sim = make("help", "SIM=x")  # robot_body mk/robot.mk: a wrong SIM stops any goal and lists the valid ones
