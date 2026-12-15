@@ -252,11 +252,23 @@ class ServerFromCard(unittest.TestCase):
 
 
 class Unconfigured(unittest.TestCase):
-    def test_the_default_robot_io_refuses_while_cameras_and_controllers_are_not_set(self):
-        with mock.patch.object(vla_bin, 'make_client', return_value=FakeClient()):
+    def test_the_default_robot_io_refuses_while_the_cameras_are_not_set(self):
+        with mock.patch.object(vla_bin, 'make_client', return_value=FakeClient()), \
+                mock.patch.dict(vla_bin.CONFIG, {'cameras': None}):
             result = vla_bin.vla_bin(None, seconds=1.0)
         self.assertFalse(result['isdone'])
         self.assertIn('not configured', result['msg'])
+
+    def test_without_ros_the_skill_says_where_to_run_it_and_sends_nothing(self):
+        try:
+            import rclpy  # noqa: F401
+            self.skipTest('rclpy is installed here: the real feed would start')
+        except ImportError:
+            pass
+        with mock.patch.object(vla_bin, 'make_client', return_value=FakeClient()):
+            result = vla_bin.vla_bin(None, seconds=1.0)
+        self.assertFalse(result['isdone'])
+        self.assertIn('rclpy', result['msg'])
 
 
 if __name__ == '__main__':

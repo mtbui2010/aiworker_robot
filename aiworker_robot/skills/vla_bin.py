@@ -41,9 +41,12 @@ CONFIG = {
     'start_min': [0.720, 0.473, 0.216, -2.378, 0.289, 0.192, -0.524, 0.721, -0.705, -0.448, -2.378, -0.522, 0.192, 0.463],
     'start_max': [0.953, 0.705, 0.448, -2.153, 0.522, 0.424, -0.498, 0.953, -0.473, -0.233, -2.146, -0.290, 0.233, 0.498],
     'start_margin': 0.15,  # rad, assumed (about 9 deg)
-    # robot side: NOT known yet (robot off); robot_io() refuses while these are None
-    'cameras': None,  # {'head': topic, 'wrist_l': topic, 'wrist_r': topic}; wrists turned 90 deg as in the export
-    'command_topics': None,  # {'left': forward controller topic, 'right': ...}
+    # the robot side (read from the running robot 2026-12-16): the topics the training data was recorded from; the head is the ZED's
+    # left image (meta.json of the episodes), the wrists are the RealSense colour images
+    'cameras': {'head': '/zed/zed_node/left/image_rect_color/compressed',
+                'wrist_l': '/camera_left/camera_left/color/image_rect_raw/compressed',
+                'wrist_r': '/camera_right/camera_right/color/image_rect_raw/compressed'},
+    'command_speed_scale': 1.0,  # fraction of the service's speed cap (0.5 rad/s) for every arm move
 }
 
 
@@ -150,28 +153,15 @@ def make_client():
     return vlaserve_client().PolicyClient(url, model=model)
 
 
-class RosIO:
-    """The robot side: camera frames and joint state in, joint targets out, over ROS topics. Refuses until CONFIG names them."""
-
-    def __init__(self):
-        if not CONFIG['cameras'] or not CONFIG['command_topics']:
-            raise SkillError('robot cameras and command topics are not configured (CONFIG cameras / command_topics of '
-                             'aiworker_robot/skills/vla_bin.py): read them from the running robot first')
-        raise SkillError('the ROS reader and sender of vla_bin are not written yet')  # needs the robot's real topic names
-
-    def read_state(self):
-        raise NotImplementedError
-
-    def read(self):
-        raise NotImplementedError
-
-    def send(self, action):
-        raise NotImplementedError
-
-
 def robot_io():
-    """The robot's reader and sender (a hook: tests replace it)."""
-    return RosIO()
+    """The robot's reader and sender (a hook: tests replace it). Needs rclpy (the container of the real robot service)."""
+    if not CONFIG['cameras']:
+        raise SkillError('robot cameras are not configured (CONFIG cameras of aiworker_robot/skills/vla_bin.py)')
+    try:
+        from ._vla_io import RosIO  # noqa: PLC0415  (numpy and the motion client only; rclpy comes with the camera feed)
+        return RosIO(CONFIG['cameras'], NAMES, speed_scale=CONFIG['command_speed_scale'])
+    except ImportError as exc:  # no rclpy here: a bare script or the dashboard process
+        raise SkillError('vla_bin needs ROS 2 (rclpy) to read the cameras: run it where the real robot service runs (%s)' % exc) from exc
 
 
 def _truth(value, name):
