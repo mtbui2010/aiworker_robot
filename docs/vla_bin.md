@@ -15,8 +15,11 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 2. Call the skill as a plan step:
 
        vla_bin::bin the bottle                   moves both arms; execute is True by default, someone holds the E-STOP
-       vla_bin::bin the bottle, execute=False    dry run: reads, asks the policy, sends nothing
-       vla_bin::bin the bottle, seconds=20       cap of the run (default 30 s, at most 120 s)
+       vla_bin::inputs="bin the bottle", execute=False   dry run: reads, asks the policy, sends nothing
+       vla_bin::inputs="bin the bottle", seconds=20      cap of the run (default 30 s, at most 120 s)
+
+   robot_agent passes the text after `::` as `inputs`: the bare form works only when it is the whole step. With `execute=` or
+   `seconds=` write `inputs="..."` (a bare `bin the bottle, execute=False` would be read as one prompt and refused).
 
    The server address and model come from the AI card `vla_bin` (Connections -> AI; declared in `configs/tasks.py`
    `AI_CARDS_ALL`, default `http://127.0.0.1:11450`, model `sg2-bin`) when an agent runs the skill; a missing or switched-off

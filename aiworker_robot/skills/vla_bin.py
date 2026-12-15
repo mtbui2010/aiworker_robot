@@ -5,8 +5,8 @@ The policy was fine-tuned on `sg2_bin_v3` (40 leader-follower episodes, 15 Hz, 1
 through vlaserve's own client (`PolicyClient`, `ChunkExecutor`) and sends the actions to the arms.
 
     vla_bin::bin the bottle                    moves the arms (execute is True by default; someone must hold the E-STOP)
-    vla_bin::bin the bottle, execute=False     dry run: reads, asks the policy, sends nothing
-    vla_bin::bin the bottle, seconds=20        caps the run (default CONFIG['seconds'])
+    vla_bin::inputs="bin the bottle", execute=False   dry run: reads, asks the policy, sends nothing
+    vla_bin::inputs="bin the bottle", seconds=20      caps the run (default CONFIG['seconds'])
 
 Safety, in the order it acts: the prompt must be the trained one; the policy must have the 16-D shape of the data; before
 a real run the arms must be near a start pose of the training episodes; every action is cut to a speed limit and a run stops
@@ -232,9 +232,11 @@ def _seconds(value):
 
 
 @skill
-def vla_bin(node=None, prompt=PROMPT, execute=True, seconds=None):
-    """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing."""
-    prompt = check_prompt(prompt)
+def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None):
+    """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
+
+    `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...". """
+    prompt = check_prompt(inputs)
     execute = _truth(execute, 'execute')
     seconds = _seconds(seconds)
     client = make_client()

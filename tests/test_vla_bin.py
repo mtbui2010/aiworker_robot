@@ -136,7 +136,23 @@ def _has_vlaserve():
 @unittest.skipUnless(_has_vlaserve(), 'vlaserve client not installed and no checkout next to this repo')
 class Skill(unittest.TestCase):
     def test_a_wrong_prompt_fails_and_nothing_is_asked_or_sent(self):
-        result, client, io = run(prompt='open the drawer')
+        result, client, io = run(inputs='open the drawer')
+        self.assertFalse(result['isdone'])
+        self.assertEqual((client.asked, io.sent), ([], []))
+
+    def test_the_prompt_is_the_inputs_parameter_as_robot_agent_passes_it(self):
+        # robot_agent turns `vla_bin::bin the bottle` and `vla_bin::inputs="bin the bottle"` into inputs='bin the bottle'
+        result, client, _ = run(inputs='bin the bottle', execute=False)
+        self.assertTrue(result['isdone'], result['msg'])
+        self.assertEqual(client.asked[0]['task'], 'bin the bottle')
+
+    def test_no_inputs_means_the_trained_prompt(self):
+        result, client, _ = run(execute=False)
+        self.assertTrue(result['isdone'], result['msg'])
+        self.assertEqual(client.asked[0]['task'], 'bin the bottle')
+
+    def test_the_old_name_prompt_is_refused_so_a_typo_never_runs_the_wrong_task(self):
+        result, client, io = run(prompt='bin the bottle')
         self.assertFalse(result['isdone'])
         self.assertEqual((client.asked, io.sent), ([], []))
 
