@@ -206,6 +206,35 @@ class Skill(unittest.TestCase):
         self.assertEqual(io.sent, [])
 
 
+class ServerFromCard(unittest.TestCase):
+    """Where the skill finds the server: the AI card `vla_bin` on a running robot, CONFIG and the environment otherwise."""
+
+    def test_the_robot_declares_the_card_on_the_sim_and_on_the_real_robot(self):
+        from aiworker_robot.configs import tasks
+        for env in ({}, {'AIWORKER_REAL_ROBOT': '1'}):
+            card = tasks.ai_cards_for(env)['vla_bin']
+            self.assertEqual(card['kind'], 'vlas')
+            self.assertEqual(card['servers'][0]['model'], vla_bin.CONFIG['model'])
+            self.assertEqual(card['servers'][0]['url'], vla_bin.CONFIG['url'])
+
+    def test_a_bare_script_uses_config_when_the_environment_names_no_server(self):
+        with mock.patch.object(vla_bin, 'runs_a_robot', return_value=False), mock.patch.dict('os.environ', clear=True):
+            self.assertEqual(vla_bin.server(), (vla_bin.CONFIG['url'], vla_bin.CONFIG['model']))
+
+    def test_a_running_robot_takes_url_and_model_from_the_card(self):
+        line = {'url': 'http://10.0.0.5:11450', 'model': 'sg2-bin-6000'}
+        with mock.patch.object(vla_bin, 'runs_a_robot', return_value=True), mock.patch.object(vla_bin, 'card_line', return_value=line):
+            self.assertEqual(vla_bin.server(), ('http://10.0.0.5:11450', 'sg2-bin-6000'))
+
+    def test_a_running_robot_without_the_card_fails_before_any_server_is_asked(self):
+        def missing():
+            raise vla_bin.SkillError("the AI card 'vla_bin' is not configured: add it in Connections -> AI")
+        with mock.patch.object(vla_bin, 'runs_a_robot', return_value=True), mock.patch.object(vla_bin, 'card_line', side_effect=missing):
+            result = vla_bin.vla_bin(None, seconds=1.0)
+        self.assertFalse(result['isdone'])
+        self.assertIn('not configured', result['msg'])
+
+
 class Unconfigured(unittest.TestCase):
     def test_the_default_robot_io_refuses_while_cameras_and_controllers_are_not_set(self):
         with mock.patch.object(vla_bin, 'make_client', return_value=FakeClient()):

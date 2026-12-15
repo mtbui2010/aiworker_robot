@@ -110,10 +110,44 @@ def vlaserve_client():
     return module
 
 
+CARD = 'vla_bin'  # the AI card (Connections -> AI) that names the server and the model (configs/tasks.py AI_CARDS_ALL)
+
+
+def runs_a_robot():
+    """True when an agent runs this skill (then the card is the only source of the server); False for a bare script or test."""
+    from ._vision import _runs_a_robot  # noqa: PLC0415  (one reading of "an agent runs", shared with the detector card)
+    return _runs_a_robot()
+
+
+def card_line():
+    """The first enabled line {url, model, ...} of the card `vla_bin`; SkillError when the card is missing or unusable."""
+    try:
+        from robot_agent.core.ai_cards import CardError, CardNotConfigured, ai  # noqa: PLC0415
+    except ImportError as exc:  # an agent too old to read cards must not be answered from a hidden default
+        raise SkillError('needs a robot_agent with AI cards (%s)' % exc, 'unsupported') from exc
+    try:
+        card = ai(CARD, kind='vlas')
+        return card.pool.servers[card.pool.enabled()[0]]
+    except CardNotConfigured as exc:
+        raise SkillError("the AI card '%s' is not configured: add it in Connections -> AI (url of vlaserve, model)" % CARD) from exc
+    except (CardError, IndexError) as exc:  # switched off, no model, or no enabled line
+        raise SkillError("the AI card '%s' cannot be used: %s" % (CARD, exc or 'no enabled line')) from exc
+
+
+def server():
+    """(url, model) of the policy server: the card on a running robot; else AIWORKER_VLASERVE_URL or CONFIG (scripts, tests)."""
+    if runs_a_robot():
+        line = card_line()
+        if not line.get('url') or not line.get('model'):
+            raise SkillError("the AI card '%s' needs a url and a model" % CARD)
+        return str(line['url']), str(line['model'])
+    return os.environ.get('AIWORKER_VLASERVE_URL', CONFIG['url']), CONFIG['model']
+
+
 def make_client():
     """The PolicyClient of the served model (a hook: tests replace it)."""
-    url = os.environ.get('AIWORKER_VLASERVE_URL', CONFIG['url'])
-    return vlaserve_client().PolicyClient(url, model=CONFIG['model'])
+    url, model = server()
+    return vlaserve_client().PolicyClient(url, model=model)
 
 
 class RosIO:

@@ -305,6 +305,7 @@ class RobotDataTest(unittest.TestCase):
                                                    'model': 'deepdml/faster-whisper-large-v3-turbo-ct2'}]},
             'detector': {'kind': 'visions', 'skills': ['find', 'pick'],
                          'servers': [{'url': 'http://127.0.0.1:11435', 'model': 'grounded-sam'}]},
+            'vla_bin': {'kind': 'vlas', 'servers': [{'url': 'http://127.0.0.1:11450', 'model': 'sg2-bin'}]},
         })
         self.assertFalse(hasattr(tasks, 'SERVER_CONFIGS'))
         # 'free_text' and 'select' were added on the owner's request (2026-12-07, find-kcare-like): free-text names

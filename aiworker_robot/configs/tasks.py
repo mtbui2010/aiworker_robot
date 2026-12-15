@@ -24,6 +24,8 @@ AI_CARDS_ALL = {
     # open vocabulary words
     'detector': {'kind': 'visions', 'skills': ['find', 'pick'],
                  'servers': [{'url': 'http://127.0.0.1:11435', 'model': 'grounded-sam'}]},
+    # the vlaserve that serves the fine-tuned pi0.5 policy of the vla_bin skill (docs/vla_bin.md); on the real robot too
+    'vla_bin': {'kind': 'vlas', 'servers': [{'url': 'http://127.0.0.1:11450', 'model': 'sg2-bin'}]},
 }
 # The real robot (AIWORKER_REAL_ROBOT=1, sim/scripts/run_real.sh) has no detector card: find, pick and place are not part of its
 # dashboard, and a card whose server is not running would be a red entry. vlm and stt stay. The sim declares all three.
