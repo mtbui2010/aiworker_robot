@@ -144,15 +144,15 @@ class SimSiteUnchangedTest(unittest.TestCase):
 
 class DetectorCardTest(unittest.TestCase):
     def test_the_sim_declares_vlm_stt_and_detector(self):
-        self.assertEqual(sorted(tasks.ai_cards_for({})), ['detector', 'stt', 'vlm'])
+        self.assertEqual(sorted(tasks.ai_cards_for({})), ['detector', 'stt', 'vla_bin', 'vlm'])
         self.assertEqual(tasks.ai_cards_for({}), tasks.AI_CARDS_ALL)
 
     def test_the_real_robot_declares_only_vlm_and_stt(self):
-        self.assertEqual(sorted(tasks.ai_cards_for(REAL)), ['stt', 'vlm'])
+        self.assertEqual(sorted(tasks.ai_cards_for(REAL)), ['stt', 'vla_bin', 'vlm'])
 
     def test_the_module_follows_the_environment_when_robot_agent_reads_it(self):
         code = 'from aiworker_robot.configs import tasks; print(sorted(tasks.AI_CARDS))'
-        for env_extra, expected in (({}, "['detector', 'stt', 'vlm']"), (REAL, "['stt', 'vlm']")):
+        for env_extra, expected in (({}, "['detector', 'stt', 'vla_bin', 'vlm']"), (REAL, "['stt', 'vla_bin', 'vlm']")):
             env = {key: value for key, value in os.environ.items() if key != 'AIWORKER_REAL_ROBOT'}
             env.update(env_extra, PYTHONPATH=str(ROOT))
             out = subprocess.run([sys.executable, '-B', '-c', code], env=env, capture_output=True, text=True, cwd=str(ROOT))

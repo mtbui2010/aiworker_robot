@@ -18,7 +18,9 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
        vla_bin::bin the bottle, execute=False    dry run: reads, asks the policy, sends nothing
        vla_bin::bin the bottle, seconds=20       cap of the run (default 30 s, at most 120 s)
 
-   `AIWORKER_VLASERVE_URL` changes the server address (default `http://127.0.0.1:11450`).
+   The server address and model come from the AI card `vla_bin` (Connections -> AI; declared in `configs/tasks.py`
+   `AI_CARDS_ALL`, default `http://127.0.0.1:11450`, model `sg2-bin`) when an agent runs the skill; a missing or switched-off
+   card stops the skill before any server is asked. A bare script or test uses `AIWORKER_VLASERVE_URL` or `CONFIG['url']`.
 
 ## What it checks before and while it moves
 - The prompt must be `bin the bottle` (the only one in `meta/tasks.parquet`); anything else is refused.
