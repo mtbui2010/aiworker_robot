@@ -1,5 +1,8 @@
 # Changelog
 
+## vla-done2 (2026-12-16): the early end waits for the hand that still holds
+- Done = no gripper still closed (handover), stillness tolerance 0.05 -> 0.10 rad. From a real run (bottle binned at ~36 s, ran to 70 s): replayed, it stops at 38 s. Not on the robot yet.
+
 ## vla-args (2026-12-16): `vla_bin` arguments `still=` and `log=`
 - `still=N` (seconds of stillness for the early end, default 2, 0 < N <= 30); `log=True | <folder> | False` (default off; True writes under VLA_BIN_LOG_DIR or `../vla_bin_runs`; an unwritable folder refuses the run before the robot moves). Fakes only; not on the robot.
 

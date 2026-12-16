@@ -37,7 +37,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 
 ## When a run ends (`_vla_done.py`)
 - The cap is 70 s: the 40 training episodes last 29-61 s (median 39 s); the first version's 30 s ended the run before the task was over.
-- It ends earlier when a gripper went above 0.8 rad and then below 0.3 rad and both arms then stood still for 2 s (0.05 rad), judged
+- It ends earlier when every gripper that went above 0.8 rad is below 0.3 rad again (so not after a handover while the other hand still holds) and both arms then stood still for 2 s (0.10 rad: a finished policy still wobbles), judged
   from the 10th second on; the message says why. All 40 training episodes have that gripper cycle and end within 2.5 s of the last arm
   movement, so kcare's 5-7 s of stillness would not be seen. `stop=False` turns the early end off.
 - A run that only reaches the cap says "not seen done" and is still a success; `require_done=True` (for a plan step) makes it a failure.

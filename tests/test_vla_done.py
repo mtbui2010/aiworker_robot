@@ -53,6 +53,22 @@ class Tracker(unittest.TestCase):
         self.assertEqual(feed(done_.DoneTracker(FPS), [(1, action(1.0)), (1, action(0.0)), (3, action(0.0))]), '')
 
 
+class Handover(unittest.TestCase):
+    """The left hand picks, the right hand takes over and places: one gripper cycle is not the end while the other still holds."""
+
+    def test_not_done_while_the_other_gripper_still_holds(self):
+        steps = [(8, action()), (4, action(left_grip=1.0)), (2, action(1.0, 1.0)), (8, action(right_grip=1.0))]
+        self.assertEqual(feed(done_.DoneTracker(FPS), steps), '')
+
+    def test_done_once_every_closed_gripper_is_open_again(self):
+        steps = [(8, action()), (4, action(left_grip=1.0)), (2, action(1.0, 1.0)), (4, action(right_grip=1.0)), (4, action())]
+        self.assertIn('opened again', feed(done_.DoneTracker(FPS), steps))
+
+    def test_the_small_wobble_of_a_finished_policy_counts_as_still(self):
+        wobble = [(1 / FPS, action(0.0, arm=0.04 * (i % 2 * 2 - 1))) for i in range(90)]  # 0.08 rad peak to peak
+        self.assertIn('stood still', feed(done_.DoneTracker(FPS), [(8, action()), (2, action(1.0))] + wobble))
+
+
 class InTheSkill(unittest.TestCase):
     def test_the_default_limit_is_70_seconds(self):
         self.assertEqual(vla_bin.CONFIG['seconds'], 70.0)
