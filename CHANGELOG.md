@@ -1,5 +1,8 @@
 # Changelog
 
+## vla-missoff (2026-12-16): the missed-grasp stop is off unless `miss=True`
+- A real run holding the bottle by the neck (1.02 rad) was stopped as a miss: the gripper position alone cannot tell.
+
 ## vla-miss (2026-12-16): a missed grasp ends the run
 - The gripper closed on nothing -> stop, "missed grasp". Replayed on 9 real logs: 5 misses caught, 3 successes untouched, 1 slip after a hold not caught. Not on the robot yet.
 

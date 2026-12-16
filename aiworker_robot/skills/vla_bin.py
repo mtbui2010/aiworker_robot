@@ -205,10 +205,10 @@ def _check_policy(info):
 class _Run:
     """The two callbacks of ChunkExecutor, with the safety checks between the policy and the robot."""
 
-    def __init__(self, io, execute, log=None, done=None, stop=None):
+    def __init__(self, io, execute, log=None, done=None, stop=None, grasp=None):
         self.io, self.execute, self.log = io, execute, log
         self.done, self.stop, self.done_reason = done, stop, ''  # `done` judges the actions sent; `stop` ends the loop
-        self.grasp, self.missed = GraspCheck(CONFIG['fps']) if done else None, ''  # off with stop=False, like `done`
+        self.grasp, self.missed = grasp, ''  # the missed-grasp check, only with miss=True
         self.sent = 0
         self.max_gap = 0.0
         self.would_stop = None  # a dry run notes a target that a real run would have stopped on
@@ -266,17 +266,20 @@ def _still(value):
 
 
 @skill
-def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=False, still=None, log=None):
+def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=False, still=None, log=None, miss=False):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
     The run ends early when a gripper closed and opened again and the arms stood still (stop=False: only at `seconds`).
+    miss=True also ends it when a gripper closes past 0.95 rad without a firm hold first (off: a bottle held by its neck reads
+    the same as nothing).
     require_done=True makes a run that only reached `seconds` a failure (for a plan step). still=N: seconds the arms must stand
     still for that early end (default 2). log=True writes steps.csv and the frames of the run under $VLA_BIN_LOG_DIR or the folder
     next to the repo; log=/some/folder writes there; default: off (unless the agent has VLA_BIN_LOG_DIR). """
     prompt = check_prompt(inputs)
     execute = _truth(execute, 'execute')
     stop_early, require_done = _truth(stop, 'stop'), _truth(require_done, 'require_done')
+    miss = _truth(miss, 'miss')
     seconds = _seconds(seconds)
     still = _still(still)
     client = make_client()
@@ -296,7 +299,8 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     run_log_ = run_log('real' if execute else 'dry', log)
     import threading  # noqa: PLC0415
     cancel = threading.Event()
-    run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still) if stop_early else None, cancel)
+    run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still) if stop_early else None, cancel,
+               GraspCheck(CONFIG['fps']) if miss else None)
     started = time.monotonic()
     executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'])
     ended = 'unknown'

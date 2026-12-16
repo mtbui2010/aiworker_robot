@@ -104,14 +104,14 @@ class MissedGraspInTheSkill(unittest.TestCase):
     def test_a_missed_grasp_ends_the_run_as_a_failure(self):
         with mock.patch.object(vla_bin, 'GraspCheck') as check:
             check.return_value.push.return_value = 'the left gripper closed on nothing'
-            result, _, io = run()
+            result, _, io = run(miss=True)
         self.assertFalse(result['isdone'])
         self.assertIn('missed grasp', result['msg'])
         self.assertEqual(io.holds, 1)
 
-    def test_stop_false_does_not_judge_the_grasp(self):
+    def test_the_grasp_is_not_judged_unless_asked(self):
         with mock.patch.object(vla_bin, 'GraspCheck') as check:
-            run(stop=False, seconds=1)
+            run(seconds=1)
         check.assert_not_called()
 
 
