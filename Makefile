@@ -59,6 +59,15 @@ else
   SIM_FLOW_MODES = mujoco issac
 endif
 -include $(ISSAC_MK)
+# `make test` (so `ci`) may run in robot_body's shared sim box (its docs/container_behaviour.md): IN=auto|box|host, part
+# `container` of makekit. A robot_body without that wiring leaves the goals as they were.
+BOX_WIRING := $(wildcard $(dir $(ROBOT_BODY_MK))box_part.mk)
+ifneq ($(BOX_WIRING),)
+MAKEKIT_MIN = 0.2.0
+MAKEKIT_GOALS = test
+MAKEKIT_PARTS += container
+endif
+
 # robot.mk goes after the mode files: it makes run|terminate|status|logs|check of the flow modes from their hooks
 -include $(ROBOT_BODY_MK)
 help: ## show this list
@@ -69,16 +78,22 @@ help: ## show this list
 	@echo "make <target> [SIM=mujoco|issac] [ROS_DISTRO=humble|jazzy] [ROBOT=...] [SCENE=...] [PORT=...] [ROS_ID=...]"
 	@echo "defaults: SIM=mujoco only with make sim*/SIM=; ROS_DISTRO=humble (the real robot: jazzy); ROBOT=ffw_sg2 (the SG2; ROBOT=ffw_bg2 selects the BG2; SIM=issac keeps the BG2); SG2 and BG2 share ports 8210/9010/8211/9012 and two ROS domains (the sim's rclpy nodes 40+slot = 41 for slot 1; the container/scene domain comes from the ports reader, 51 humble / 52 jazzy for slot 1), never run both"
 	@echo "API port (PORT): real 8210, SIM=mujoco 8211, SIM=issac 8212 (same for humble and jazzy); scene port 9011 humble / 9012 jazzy"
-	@grep -h -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/^([a-zA-Z_-]+):.*## (.*)$$/  \1\t\2/'
+	@grep -h -E '^[a-zA-Z_-]+:.*## ' $(filter-out $(MAKEKIT_CORE) %/robot_goals_fallback.mk,$(MAKEFILE_LIST)) | sed -E 's/^([a-zA-Z_-]+):.*## (.*)$$/  \1\t\2/'
 
 # `make install` is robot_body's (mk/container.mk, included by its robot.mk); this robot's part is the hooks in mk/container.mk
 
 # the tests import the robot_body of ROBOT_BODY_DIR; when it is one, the variable itself is dropped so that it does not
 # override the made-up folders of the tests
 TEST_UNSET = -u AUTO_INSTALL $(if $(wildcard $(ROBOT_BODY_DIR)/robot_body),-u ROBOT_BODY_DIR)
+define TEST_CMD
+@[ -f $(ROBOT_BODY_MK) ] || echo "NOTE: robot_body not found at $(ROBOT_BODY_DIR): the tests that run make or the door are SKIPPED. Set ROBOT_BODY_DIR=<folder that holds the package robot_body>."
+env $(TEST_UNSET) PYTHONPATH="$(ROBOT_BODY_DIR)$${PYTHONPATH:+:$$PYTHONPATH}" python3 -B -m unittest discover -s tests # AUTO_INSTALL=0 on this command line must not leak into the tests that run make
+endef
+# with the box wiring the recipe of `test` is makekit's (it runs TEST_CMD, here or in the box)
 test: ## unit tests (no docker, no ROS)
-	@[ -f $(ROBOT_BODY_MK) ] || echo "NOTE: robot_body not found at $(ROBOT_BODY_DIR): the tests that run make or the door are SKIPPED. Set ROBOT_BODY_DIR=<folder that holds the package robot_body>."
-	env $(TEST_UNSET) PYTHONPATH="$(ROBOT_BODY_DIR)$${PYTHONPATH:+:$$PYTHONPATH}" python3 -B -m unittest discover -s tests # AUTO_INSTALL=0 on this command line must not leak into the tests that run make
+ifeq ($(BOX_WIRING),)
+	$(TEST_CMD)
+endif
 
 # the joints of one arm mirrored to the other: make joints-mirror J="23.62,46.34,4.1,-129.12,32.39,24.72,-20" [FROM=left|right] [UNIT=deg|rad]
 joints-mirror: ## the 7 joints of one arm (J="..." in deg; FROM=left default, or right; UNIT=rad) mirrored to the other arm

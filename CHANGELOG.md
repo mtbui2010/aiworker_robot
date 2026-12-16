@@ -1,5 +1,8 @@
 # Changelog
 
+## box-member (2026-12-17): `make test` / `ci` can run in the shared sim box
+- `make test` (and `ci`) can run in robot_body's shared sim box (`IN=auto|box|host`, makekit part `container`). `auto` uses the box only when `robot_body.box check` is green, else the host as before (one `IN=auto:` line on stderr).
+
 ## vla-missoff (2026-12-16): the missed-grasp stop is off unless `miss=True`
 - A real run holding the bottle by the neck (1.02 rad) was stopped as a miss: the gripper position alone cannot tell.
 
