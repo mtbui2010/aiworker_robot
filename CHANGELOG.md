@@ -1,5 +1,8 @@
 # Changelog
 
+## vla-register (2026-12-16): `vla_bin` is in the skill table of the real robot
+- `real_pack.VLA_SKILL_CONFIGS`, added to `SKILL_CONFIGS` only when AIWORKER_REAL_ROBOT is set; in no manifest (no existing test changed). `tests/test_vla_register.py`. Not tried through the agent or the dashboard yet.
+
 ## vla-rosio (2026-12-16): `vla_bin` robot side: cameras, joint state, commands at 15 Hz
 - New `aiworker_robot/skills/_vla_io.py` (+ `tests/test_vla_io.py`, `tools/run_vla_bin.py`): frames prepared as the export did, state read through the motion service, commands published as one-point `JointTrajectory` per arm on the leader-broadcaster topics the arm controllers listen to. This bypasses the motion service's speed cap; the checks that stay are in `docs/vla_bin.md`.
 - `vla_bin` commands the arms to hold where they are at every end of a real run.

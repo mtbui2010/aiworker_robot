@@ -19,6 +19,9 @@ REAL_SKILL_CONFIGS = {
     'move_base': ('aiworker_robot.skills.base', 'move_base'),  # POST /base/move: the swerve base, small relative moves
 }
 OPERATOR_SKILL_CONFIGS = {'robot_arm': ('aiworker_robot.skills.robot_safety', 'robot_arm')}  # for the Arm button, not a planner step
+# the served pi0.5 policy on both arms (docs/vla_bin.md): typed as `vla_bin::bin the bottle`; real robot only, because it reads the
+# cameras through rclpy (the agent of the real robot runs in the container that has it), and in no manifest: not a planner step
+VLA_SKILL_CONFIGS = {'vla_bin': ('aiworker_robot.skills.vla_bin', 'vla_bin')}
 CONFIGS = Path(__file__).resolve().parent
 
 

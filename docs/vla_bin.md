@@ -48,6 +48,15 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 - Not done: blending the first steps of a new chunk (vlaserve's `ChunkExecutor` here has no `blend_steps`); registering
   the skill in `real_pack.py` or the manifest, so no button or plan reaches it yet.
 
+## From the agent (UI, command box)
+- On the real robot (`make run`, AIWORKER_REAL_ROBOT=1) the agent lists `vla_bin` (`real_pack.VLA_SKILL_CONFIGS`): type
+  `vla_bin::bin the bottle` (or `vla_bin::inputs="bin the bottle", execute=False, seconds=20`). Not in the sim, in no manifest, no button yet.
+- Before it: the robot is Armed and at pick_ready, and vlaserve serves `sg2-bin` on the address of the `vla_bin` AI card
+  (`~/.config/vlaserve/models.yaml`; start it by hand, see the log of the first runs).
+- `VLA_BIN_LOG_DIR=/nas/vla_bin_runs` (environment of the agent) writes the log of each run: `steps.csv` and the frames.
+- Not tried through the agent: the run blocks the request for its length (default 30 s); if the dashboard times out earlier,
+  use `tools/run_vla_bin.py` in the container.
+
 ## Measured 2026-12-16 (offline, no robot)
 - Served checkpoint `010000`: chunk 50 x 16; server time about 195 ms per chunk (first call 610 ms); GPU 9.7 GB.
 - Replay of 3 training episodes (12 frames): mean absolute error against the leader actions 0.050 rad over the chunk,
