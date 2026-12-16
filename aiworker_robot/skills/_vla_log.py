@@ -1,0 +1,62 @@
+"""A log of one `vla_bin` run, to see afterwards why it went badly.
+
+Set the environment variable VLA_BIN_LOG_DIR and every run writes its own folder there:
+  steps.csv   one row per action: time, the policy's target, the measured state, what was sent (empty when nothing was sent)
+  images/     the three frames of every observation, as JPEG, named <observation>_<camera>.jpg (RGB as the policy saw them)
+"""
+import csv
+import os
+import time
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+
+from ._vla_io import SIDE_JOINTS
+
+NAMES = SIDE_JOINTS['left'] + SIDE_JOINTS['right']  # the 16 joints in the order of the dataset's state and action
+
+ENV_DIR = 'VLA_BIN_LOG_DIR'
+JPEG_QUALITY = 90
+
+
+class RunLog:
+    """The folder of one run: open it, call observed() and acted() as the run goes, close() at the end."""
+
+    def __init__(self, folder):
+        self.folder = Path(folder)
+        (self.folder / 'images').mkdir(parents=True, exist_ok=True)
+        self._file = open(self.folder / 'steps.csv', 'w', newline='')
+        self._writer = csv.writer(self._file)
+        self._writer.writerow(['t_s'] + ['%s_%s' % (kind, name) for kind in ('target', 'state', 'sent') for name in NAMES])
+        self._start = time.monotonic()
+        self._observations = 0
+
+    def observed(self, images, state):
+        """Save the frames of an observation (the state is logged with each action, not here)."""
+        if images:
+            import cv2  # noqa: PLC0415  (the robot's venv has it)
+            for camera, frame in images.items():
+                path = self.folder / 'images' / ('%04d_%s.jpg' % (self._observations, camera))
+                cv2.imwrite(str(path), cv2.cvtColor(np.asarray(frame), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])
+        self._observations += 1
+
+    def acted(self, target, state, sent):
+        """One row: the policy's `target`, the measured `state`, what was `sent` (None = not sent)."""
+        row = [round(time.monotonic() - self._start, 3)]
+        for values in (target, state, sent):
+            row += [''] * len(NAMES) if values is None else [float(v) for v in values]
+        self._writer.writerow(row)
+        self._file.flush()  # a run that is cut short still leaves its rows
+
+    def close(self):
+        self._file.close()
+
+
+def from_environment(mode):
+    """A RunLog in a new folder under $VLA_BIN_LOG_DIR (named by the time and `mode`), or None when the variable is not set."""
+    base = os.environ.get(ENV_DIR)
+    if not base:
+        return None
+    folder = Path(base) / ('%s_%s' % (datetime.now().strftime('%Y%m%d_%H%M%S_%f'), mode))
+    return RunLog(folder)

@@ -165,6 +165,12 @@ def robot_io():
         raise SkillError('vla_bin needs ROS 2 (rclpy) to read the cameras: run it where the real robot service runs (%s)' % exc) from exc
 
 
+def run_log(mode):
+    """The log of this run (a hook: tests replace it): a folder under $VLA_BIN_LOG_DIR, or None when that is not set."""
+    from ._vla_log import from_environment  # noqa: PLC0415
+    return from_environment(mode)
+
+
 def _truth(value, name):
     if isinstance(value, bool):
         return value
@@ -187,8 +193,8 @@ def _check_policy(info):
 class _Run:
     """The two callbacks of ChunkExecutor, with the safety checks between the policy and the robot."""
 
-    def __init__(self, io, execute):
-        self.io, self.execute = io, execute
+    def __init__(self, io, execute, log=None):
+        self.io, self.execute, self.log = io, execute, log
         self.sent = 0
         self.max_gap = 0.0
         self.would_stop = None  # a dry run notes a target that a real run would have stopped on
@@ -196,7 +202,10 @@ class _Run:
     def observe(self):
         if cancel_requested():
             raise Cancelled('the agent was stopped')
-        return self.io.read()
+        observation = self.io.read()
+        if self.log:
+            self.log.observed(observation['images'], observation['state'])
+        return observation
 
     def act(self, action):
         if cancel_requested():
@@ -206,12 +215,16 @@ class _Run:
         try:
             safe = limit_action(action, current, CONFIG['fps'])
         except JumpTooBig as exc:
+            if self.log:
+                self.log.acted(action, current, None)  # the target that stopped (or would stop) the run
             if self.execute:
                 raise
             self.would_stop = self.would_stop or str(exc)
             return
         if self.execute:
             self.io.send(safe)
+        if self.log:
+            self.log.acted(action, current, safe if self.execute else None)
         self.sent += 1
 
 
@@ -244,7 +257,8 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None):
         if problems:
             raise SkillError('the arms are not at a start pose of the training data: ' + '; '.join(problems))
     client.reset()
-    run = _Run(io, execute)
+    log = run_log('real' if execute else 'dry')
+    run = _Run(io, execute, log)
     import threading  # noqa: PLC0415
     stop = threading.Event()
     executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'])
@@ -261,6 +275,9 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None):
     finally:
         stop.set()
         client.close()
+        if log:
+            log.close()
     summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
     return answer(True, 'vla_bin %s: %d actions in %g s' % ('dry run' if not execute else 'done', run.sent, seconds),
-                  dry_run=not execute, sent=run.sent, max_gap=round(run.max_gap, 3), would_stop=run.would_stop, stats=summary)
+                  dry_run=not execute, sent=run.sent, max_gap=round(run.max_gap, 3), would_stop=run.would_stop, stats=summary,
+                  log=str(log.folder) if log else None)
