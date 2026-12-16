@@ -85,5 +85,79 @@ class InTheSkill(unittest.TestCase):
         self.assertNotEqual(rows[0]['target_arm_l_joint1'], '')
 
 
+class Choice(unittest.TestCase):
+    """The `log` argument: off unless asked (True, a folder, or the environment variable of the agent)."""
+
+    def test_not_given_and_no_variable_is_off(self):
+        with mock.patch.dict('os.environ', {}, clear=True):
+            self.assertIsNone(log_.open_log(None, 'real'))
+
+    def test_false_is_off_even_with_the_variable(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict('os.environ', {'VLA_BIN_LOG_DIR': folder}):
+            self.assertIsNone(log_.open_log(False, 'real'))
+            self.assertEqual(list(Path(folder).iterdir()), [])
+
+    def test_a_folder_is_used_as_given(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run = log_.open_log(folder, 'real')
+            run.close()
+            self.assertEqual(run.folder.parent, Path(folder))
+
+    def test_true_uses_the_variable_else_the_folder_next_to_the_repo(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict('os.environ', {'VLA_BIN_LOG_DIR': folder}):
+            run = log_.open_log(True, 'real')
+            run.close()
+            self.assertEqual(run.folder.parent, Path(folder))
+        repo = Path(log_.__file__).resolve().parents[2]
+        self.assertEqual(log_.DEFAULT_DIR, repo.parent / 'vla_bin_runs')
+
+    def test_a_folder_that_cannot_be_written_is_an_error_that_names_it_and_the_alternative(self):
+        with mock.patch.object(log_, 'RunLog', side_effect=PermissionError('read-only')), \
+                self.assertRaises(log_.LogError) as caught:
+            log_.open_log('/nowhere/x', 'real')
+        self.assertIn('/nowhere/x', str(caught.exception))
+        self.assertIn('log=', str(caught.exception))
+
+    def test_text_that_means_a_switch_is_not_a_folder(self):
+        for word, want in (('true', True), ('false', False), ('yes', True), ('no', False), ('1', True), ('0', False)):
+            self.assertIs(log_.parse_choice(word), want)
+        self.assertEqual(log_.parse_choice('/nas/x'), '/nas/x')
+        self.assertIsNone(log_.parse_choice(None))
+
+
+class Arguments(unittest.TestCase):
+    def test_log_true_in_a_folder_that_cannot_be_written_refuses_before_the_robot_moves(self):
+        from test_vla_bin import FakeIO, run
+        io = FakeIO()
+        with mock.patch.object(log_, 'RunLog', side_effect=PermissionError('read-only')):
+            result, _, _ = run(io=io, log='/nowhere/x')
+        self.assertFalse(result['isdone'])
+        self.assertIn('/nowhere/x', result['msg'])
+        self.assertEqual(io.sent, [])
+        self.assertEqual(io.holds, 0)
+
+    def test_log_with_a_folder_writes_that_folder(self):
+        from test_vla_bin import run
+        with tempfile.TemporaryDirectory() as folder:
+            result, _, _ = run(log=folder)
+            runs = list(Path(folder).iterdir())
+        self.assertTrue(result['isdone'], result['msg'])
+        self.assertEqual(len(runs), 1)
+
+    def test_still_goes_to_the_tracker(self):
+        from test_vla_bin import run
+        with mock.patch.object(vla_bin, 'DoneTracker') as tracker:
+            tracker.return_value.push.return_value = ''
+            run(still=3.5)
+        self.assertEqual(tracker.call_args.kwargs['still_seconds'], 3.5)
+
+    def test_a_bad_still_is_refused(self):
+        from test_vla_bin import run
+        for bad in (0, -1, 31, 'long'):
+            result, _, io = run(still=bad)
+            self.assertFalse(result['isdone'], repr(bad))
+            self.assertEqual(io.sent, [])
+
+
 if __name__ == '__main__':
     unittest.main()

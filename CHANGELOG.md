@@ -1,5 +1,8 @@
 # Changelog
 
+## vla-args (2026-12-16): `vla_bin` arguments `still=` and `log=`
+- `still=N` (seconds of stillness for the early end, default 2, 0 < N <= 30); `log=True | <folder> | False` (default off; True writes under VLA_BIN_LOG_DIR or `../vla_bin_runs`; an unwritable folder refuses the run before the robot moves). Fakes only; not on the robot.
+
 ## vla-donestop (2026-12-16): `vla_bin` runs 70 s and ends when the task is done
 - Default `seconds` 30 -> 70 (the episodes last 29-61 s). New `_vla_done.py`: the run ends when a gripper closed and opened again and the arms stood still 2 s; params `stop=False` (off) and `require_done=True` (the cap is a failure). Tried only with fakes; not on the robot.
 

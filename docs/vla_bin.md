@@ -17,6 +17,8 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
        vla_bin::bin the bottle                   moves both arms; execute is True by default, someone holds the E-STOP
        vla_bin::inputs="bin the bottle", execute=False   dry run: reads, asks the policy, sends nothing
        vla_bin::inputs="bin the bottle", seconds=20      cap of the run (default 70 s, at most 120 s)
+       vla_bin::inputs="bin the bottle", still=3         seconds of stillness that end a run early (default 2, at most 30)
+       vla_bin::inputs="bin the bottle", log=/nas/vla_bin_runs   write steps.csv and the frames of the run (default: no log)
 
    robot_agent passes the text after `::` as `inputs`: the bare form works only when it is the whole step. With `execute=` or
    `seconds=` write `inputs="..."` (a bare `bin the bottle, execute=False` would be read as one prompt and refused).
@@ -60,7 +62,10 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   `vla_bin::bin the bottle` (or `vla_bin::inputs="bin the bottle", execute=False, seconds=20`). Not in the sim, in no manifest, no button yet.
 - Before it: the robot is Armed and at pick_ready, and vlaserve serves `sg2-bin` on the address of the `vla_bin` AI card
   (`~/.config/vlaserve/models.yaml`; start it by hand, see the log of the first runs).
-- `VLA_BIN_LOG_DIR=/nas/vla_bin_runs` (environment of the agent) writes the log of each run: `steps.csv` and the frames.
+- Log (default off): `log=True` writes `steps.csv` and the frames under `$VLA_BIN_LOG_DIR`, else the folder `vla_bin_runs` next to the repo;
+  `log=/some/folder` writes there; `log=False` is off even when `VLA_BIN_LOG_DIR` is set in the agent (that variable alone also turns it on).
+  **The container mounts the repo's parent read-only: from the agent use `log=/nas/vla_bin_runs`.** A folder that cannot be written
+  refuses the run before the robot moves.
 - Not tried through the agent: the run blocks the request for its length (default 70 s); if the dashboard times out earlier,
   use `tools/run_vla_bin.py` in the container.
 

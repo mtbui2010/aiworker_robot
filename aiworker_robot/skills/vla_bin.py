@@ -38,6 +38,7 @@ CONFIG = {
     'fps': 15.0,  # the data's rate: slower than this runs the motion slower than it was shown
     'seconds': 70.0,  # cap of one run: the 40 training episodes last 29-61 s (median 39)
     'max_seconds': 120.0,
+    'still_seconds': 2.0,  # the arms stand still this long after the gripper cycle: the run is done (see _vla_done)
     'arm_speed_limit': 1.0,  # rad/s; p99 of the data is 0.55, so this is about twice the demonstrations
     'gripper_speed_limit': 3.0,  # rad/s; p99 of the data is 2.3
     'max_jump': 0.6,  # rad; a target farther than this from an arm joint stops the run
@@ -173,10 +174,13 @@ def robot_io():
         raise SkillError('vla_bin needs ROS 2 (rclpy) to read the cameras: run it where the real robot service runs (%s)' % exc) from exc
 
 
-def run_log(mode):
-    """The log of this run (a hook: tests replace it): a folder under $VLA_BIN_LOG_DIR, or None when that is not set."""
-    from ._vla_log import from_environment  # noqa: PLC0415
-    return from_environment(mode)
+def run_log(mode, choice=None):
+    """The log of this run (a hook: tests replace it) as the `log` argument asks (see _vla_log.open_log), or None."""
+    from ._vla_log import LogError, open_log, parse_choice  # noqa: PLC0415
+    try:
+        return open_log(parse_choice(choice), mode)
+    except LogError as exc:
+        raise SkillError(str(exc)) from exc
 
 
 def _truth(value, name):
@@ -248,17 +252,28 @@ def _seconds(value):
     return seconds
 
 
+def _still(value):
+    """Seconds of stillness that end a run early: the default, or the argument when it is above 0 and at most 30."""
+    still = CONFIG['still_seconds'] if value is None else number(value, 'still')
+    if not 0 < still <= 30:
+        raise SkillError('still must be above 0 and at most 30 seconds, got %r' % (value,))
+    return still
+
+
 @skill
-def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=False):
+def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=False, still=None, log=None):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
     The run ends early when a gripper closed and opened again and the arms stood still (stop=False: only at `seconds`).
-    require_done=True makes a run that only reached `seconds` a failure (for a plan step). """
+    require_done=True makes a run that only reached `seconds` a failure (for a plan step). still=N: seconds the arms must stand
+    still for that early end (default 2). log=True writes steps.csv and the frames of the run under $VLA_BIN_LOG_DIR or the folder
+    next to the repo; log=/some/folder writes there; default: off (unless the agent has VLA_BIN_LOG_DIR). """
     prompt = check_prompt(inputs)
     execute = _truth(execute, 'execute')
     stop_early, require_done = _truth(stop, 'stop'), _truth(require_done, 'require_done')
     seconds = _seconds(seconds)
+    still = _still(still)
     client = make_client()
     try:
         client.load()  # no-op when the model is already loaded
@@ -273,10 +288,10 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
         if problems:
             raise SkillError('the arms are not at a start pose of the training data: ' + '; '.join(problems))
     client.reset()
-    log = run_log('real' if execute else 'dry')
+    run_log_ = run_log('real' if execute else 'dry', log)
     import threading  # noqa: PLC0415
     cancel = threading.Event()
-    run = _Run(io, execute, log, DoneTracker(CONFIG['fps']) if stop_early else None, cancel)
+    run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still) if stop_early else None, cancel)
     started = time.monotonic()
     executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'])
     try:
@@ -292,8 +307,8 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     finally:
         cancel.set()
         client.close()
-        if log:
-            log.close()
+        if run_log_:
+            run_log_.close()
     summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
     seen = not stop_early or bool(run.done_reason)  # False: the limit came and the task was not seen done
     if require_done and execute and not seen:
@@ -302,4 +317,4 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     note = '; ' + run.done_reason if run.done_reason else '' if seen else '; the limit came and the task was not seen done'
     return answer(True, 'vla_bin %s: %d actions in %.0f s%s' % ('dry run' if not execute else 'done', run.sent, time.monotonic() - started, note),
                   dry_run=not execute, sent=run.sent, max_gap=round(run.max_gap, 3), would_stop=run.would_stop, stats=summary,
-                  log=str(log.folder) if log else None)
+                  log=str(run_log_.folder) if run_log_ else None)

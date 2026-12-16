@@ -60,3 +60,40 @@ def from_environment(mode):
         return None
     folder = Path(base) / ('%s_%s' % (datetime.now().strftime('%Y%m%d_%H%M%S_%f'), mode))
     return RunLog(folder)
+
+
+# the folder `log=True` writes to when VLA_BIN_LOG_DIR is not set: next to the repo (the container mounts that parent read-only:
+# there pass a writable folder, `log=/nas/vla_bin_runs`)
+DEFAULT_DIR = Path(__file__).resolve().parents[3] / 'vla_bin_runs'
+
+
+class LogError(RuntimeError):
+    """The log folder could not be made or written."""
+
+
+def parse_choice(value):
+    """The `log` argument: None (not given), True / False (also as the words true, yes, 1, false, no, 0), or a folder path as text."""
+    if value is None or isinstance(value, bool):
+        return value
+    text = str(value).strip()
+    if text.lower() in ('true', 'yes', '1'):
+        return True
+    if text.lower() in ('false', 'no', '0', ''):
+        return False
+    return text
+
+
+def open_log(choice, mode):
+    """The RunLog the `log` argument asks for, or None. None: the environment variable decides (off when unset); False: off;
+    True: a new folder under $VLA_BIN_LOG_DIR or DEFAULT_DIR; a path: a new folder under it. LogError when it cannot be written."""
+    if choice is None:
+        return from_environment(mode)
+    if choice is False:
+        return None
+    base = os.environ.get(ENV_DIR) or str(DEFAULT_DIR) if choice is True else str(choice)
+    folder = Path(base) / ('%s_%s' % (datetime.now().strftime('%Y%m%d_%H%M%S_%f'), mode))
+    try:
+        return RunLog(folder)
+    except OSError as exc:
+        raise LogError('the log folder %s cannot be written (%s): give a writable one, log=/nas/vla_bin_runs, '
+                       'or leave log off' % (base, exc)) from exc
