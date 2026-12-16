@@ -10,8 +10,10 @@ through vlaserve's own client (`PolicyClient`, `ChunkExecutor`) and sends the ac
 
 Safety, in the order it acts: the prompt must be the trained one; the policy must have the 16-D shape of the data; before
 a real run the arms must be near a start pose of the training episodes; every action is cut to a speed limit and a run stops
-when a target is too far from the arm; the agent's Stop ends the run (the arms keep their last target).
-The robot side (cameras, controller topics) is NOT configured yet: `robot_io()` refuses until CONFIG names them.
+when a target is too far from the arm; the agent's Stop ends the run and every end of a real run commands the arms to hold
+where they are. Commands go straight to the arm controllers' topics (see `_vla_io`), NOT through the motion service's speed cap:
+the service must be armed and not stopped, values are cut to the joint limits, and the E-STOP is the last safety.
+Run it where the real robot service runs (rclpy): `tools/run_vla_bin.py`.
 """
 import os
 import sys
@@ -46,7 +48,6 @@ CONFIG = {
     'cameras': {'head': '/zed/zed_node/left/image_rect_color/compressed',
                 'wrist_l': '/camera_left/camera_left/color/image_rect_raw/compressed',
                 'wrist_r': '/camera_right/camera_right/color/image_rect_raw/compressed'},
-    'command_speed_scale': 1.0,  # fraction of the service's speed cap (0.5 rad/s) for every arm move
 }
 
 
@@ -159,7 +160,7 @@ def robot_io():
         raise SkillError('robot cameras are not configured (CONFIG cameras of aiworker_robot/skills/vla_bin.py)')
     try:
         from ._vla_io import RosIO  # noqa: PLC0415  (numpy and the motion client only; rclpy comes with the camera feed)
-        return RosIO(CONFIG['cameras'], NAMES, speed_scale=CONFIG['command_speed_scale'])
+        return RosIO(CONFIG['cameras'], NAMES)
     except ImportError as exc:  # no rclpy here: a bare script or the dashboard process
         raise SkillError('vla_bin needs ROS 2 (rclpy) to read the cameras: run it where the real robot service runs (%s)' % exc) from exc
 
@@ -248,7 +249,11 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None):
     stop = threading.Event()
     executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'])
     try:
-        stats = executor.run(task=prompt, seconds=seconds, stop=stop)
+        try:
+            stats = executor.run(task=prompt, seconds=seconds, stop=stop)
+        finally:
+            if execute:
+                io.hold()  # whatever ended the run (done, stop, jump, error): the arms stay where they are
     except Cancelled as exc:
         return fail('cancelled', 'vla_bin stopped: %s; %d actions sent' % (exc, run.sent), sent=run.sent)
     except JumpTooBig as exc:

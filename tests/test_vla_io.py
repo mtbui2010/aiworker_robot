@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from aiworker_robot.skills import _vla_io as io_
-from aiworker_robot.skills._motion_client import JointState, finger_angle
+from aiworker_robot.skills._motion_client import JointState
 from aiworker_robot.skills.vla_bin import NAMES
 
 try:
@@ -13,33 +13,6 @@ try:
     HAS_CV2 = True
 except ImportError:
     HAS_CV2 = False
-
-
-class Widths(unittest.TestCase):
-    def test_the_width_of_a_finger_joint_value_is_the_inverse_of_finger_angle(self):
-        for width in (0.0, 0.03, 0.0715, 0.1):
-            self.assertAlmostEqual(io_.width_from_angle(finger_angle(width)), width, places=6)
-
-
-class Split(unittest.TestCase):
-    def test_a_16_d_action_splits_into_14_arm_targets_and_two_gripper_values(self):
-        action = np.arange(16, dtype=np.float32) / 10
-        arms, grippers = io_.split_action(action, NAMES)
-        self.assertEqual(len(arms), 14)
-        self.assertNotIn('gripper_l_joint1', arms)
-        self.assertAlmostEqual(arms['arm_l_joint1'], 0.0)
-        self.assertAlmostEqual(arms['arm_r_joint1'], 0.8)  # index 8 of the data order
-        self.assertAlmostEqual(grippers['left'], 0.7)  # index 7
-        self.assertAlmostEqual(grippers['right'], 1.5)  # index 15
-
-
-class Gate(unittest.TestCase):
-    def test_a_gripper_is_sent_first_then_only_on_a_real_change(self):
-        gate = io_.GripperGate()
-        self.assertTrue(gate.wanted('left', 0.10))
-        self.assertFalse(gate.wanted('left', 0.102))  # 2 mm: not worth a command
-        self.assertTrue(gate.wanted('left', 0.05))
-        self.assertTrue(gate.wanted('right', 0.10))  # its own memory
 
 
 @unittest.skipUnless(HAS_CV2, 'cv2 not installed here')
@@ -87,22 +60,27 @@ class Frames(unittest.TestCase):
 
 
 class FakeClient:
-    def __init__(self, ok=True):
-        self.moves, self.grips, self.ok = [], [], ok
+    """A motion client that only reads: the commands do not go through it any more."""
+
+    def __init__(self, safety=None):
+        self.safety = safety or {'armed': True, 'estopped': False, 'stale': False, 'link': 'ok'}
+        self.fetches = 0
 
     def joint_state(self):
         return JointState({name: 0.1 * i for i, name in enumerate(NAMES)})
 
-    def _reply(self):
-        return {'success': self.ok, 'status': 'ok' if self.ok else 'refused', 'message': '' if self.ok else 'not armed'}
+    def fetch(self, path, body=None, keys=()):
+        assert path == '/safety'
+        self.fetches += 1
+        return dict(self.safety)
 
-    def move_joints(self, targets, scale):
-        self.moves.append(dict(targets))
-        return self._reply()
 
-    def move_gripper(self, name, width, scale):
-        self.grips.append((name, round(width, 4)))
-        return self._reply()
+class FakePublisher:
+    def __init__(self):
+        self.sent = []
+
+    def publish(self, side, joints, positions):
+        self.sent.append((side, list(joints), [round(float(v), 4) for v in positions]))
 
 
 class FakeFeed:
@@ -111,33 +89,70 @@ class FakeFeed:
 
 
 class Robot(unittest.TestCase):
-    def make(self, ok=True):
-        client = FakeClient(ok)
-        return io_.RosIO({}, NAMES, client=client, feed=FakeFeed()), client
+    def make(self, **safety):
+        client = FakeClient(dict({'armed': True, 'estopped': False, 'stale': False, 'link': 'ok'}, **safety))
+        publisher = FakePublisher()
+        robot = io_.RosIO({}, NAMES, client=client, feed=FakeFeed(), publisher=publisher)
+        robot.safety_every_s = 0.0  # look at the service on every send
+        return robot, client, publisher
 
     def test_the_state_is_in_the_order_of_the_training_data(self):
-        robot, _ = self.make()
+        robot, _, _ = self.make()
         state = robot.read_state()
         self.assertEqual(state.shape, (16,))
         self.assertAlmostEqual(float(state[8]), 0.8, places=5)
 
-    def test_send_moves_both_arms_in_one_command_and_each_gripper_once(self):
-        robot, client = self.make()
-        action = np.zeros(16, np.float32)
+    def test_send_publishes_one_point_per_side_with_the_arm_joints_and_the_gripper(self):
+        robot, _, publisher = self.make()
+        action = np.arange(16, dtype=np.float32) * 0.01
         robot.send(action)
-        robot.send(action)
-        self.assertEqual(len(client.moves), 2)
-        self.assertEqual(len(client.moves[0]), 14)
-        self.assertEqual(len(client.grips), 2)  # left and right, the second tick changed nothing
+        self.assertEqual([sent[0] for sent in publisher.sent], ['left', 'right'])
+        side, joints, positions = publisher.sent[0]
+        self.assertEqual(joints, ['arm_l_joint%d' % i for i in range(1, 8)] + ['gripper_l_joint1'])
+        self.assertEqual(positions, [round(float(v), 4) for v in action[:8]])
+        self.assertEqual(publisher.sent[1][1][-1], 'gripper_r_joint1')
 
-    def test_a_refused_move_stops_the_run_with_the_reason(self):
-        robot, _ = self.make(ok=False)
-        with self.assertRaises(RuntimeError) as caught:
+    def test_a_value_outside_the_joint_limits_is_cut_to_the_limit(self):
+        robot, _, publisher = self.make()
+        action = np.zeros(16, np.float32)
+        action[3] = 2.0   # arm_l_joint4 limit is 1.0786
+        action[7] = 5.0   # gripper limit is 1.1
+        robot.send(action)
+        positions = publisher.sent[0][2]
+        self.assertAlmostEqual(positions[3], 1.0786, places=4)
+        self.assertAlmostEqual(positions[7], 1.1, places=4)
+
+    def test_a_value_that_is_not_a_number_sends_nothing(self):
+        robot, _, publisher = self.make()
+        action = np.zeros(16, np.float32)
+        action[2] = np.nan
+        with self.assertRaises(RuntimeError):
+            robot.send(action)
+        self.assertEqual(publisher.sent, [])
+
+    def test_nothing_is_sent_when_the_service_is_not_armed_or_stopped_or_stale_or_the_link_is_down(self):
+        for bad in ({'armed': False}, {'estopped': True}, {'stale': True}, {'link': 'down'}):
+            robot, _, publisher = self.make(**bad)
+            with self.assertRaises(RuntimeError, msg=str(bad)):
+                robot.send(np.zeros(16, np.float32))
+            self.assertEqual(publisher.sent, [], bad)
+
+    def test_the_service_is_asked_at_most_every_safety_period(self):
+        robot, client, _ = self.make()
+        robot.safety_every_s = 3600.0
+        for _ in range(5):
             robot.send(np.zeros(16, np.float32))
-        self.assertIn('not armed', str(caught.exception))
+        self.assertEqual(client.fetches, 1)
+
+    def test_hold_publishes_the_measured_position_again_and_again(self):
+        robot, _, publisher = self.make()
+        robot.hold(times=3, pause_s=0.0)
+        self.assertEqual(len(publisher.sent), 6)  # three times, both sides
+        self.assertEqual(publisher.sent[0][2][0], 0.0)
+        self.assertAlmostEqual(publisher.sent[0][2][1], 0.1, places=4)
 
     def test_a_silent_camera_is_an_error_not_an_old_picture(self):
-        robot, _ = self.make()
+        robot, _, _ = self.make()
         with self.assertRaises(LookupError):
             robot.read()
 

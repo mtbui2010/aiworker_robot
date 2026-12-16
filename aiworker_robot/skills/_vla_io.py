@@ -2,18 +2,17 @@
 
 Frames come from ROS 2 `CompressedImage` topics (rclpy, in the container of the real robot service) and are prepared exactly as the
 export of the training data prepared them: the head resized to 848x480, each wrist turned 90 deg counter-clockwise (`np.rot90`, as
-robot_teleop's `rotate_image`), RGB order. The joint state and the commands go through the real motion service (MotionClient), so
-its safety layer (armed, step limit, speed cap, e-stop) stays between the policy and the arms.
+robot_teleop's `rotate_image`), RGB order. The joint state is read through the motion service (MotionClient). The commands are
+published at the data's rate straight to the arm controllers' topics, like the teleop that recorded the data (a call that waits
+for each target gave 1.6 commands a second instead of 15): the service's speed cap does not apply, so RosIO.send checks what it can.
 """
 import threading
 import time
 
 import numpy as np
 
-from ._motion_client import MotionClient, finger_angle
+from ._motion_client import MotionClient
 
-ARM_NAMES = ['arm_l_joint%d' % i for i in range(1, 8)] + ['arm_r_joint%d' % i for i in range(1, 8)]
-GRIPPER_JOINTS = {'left': 'gripper_l_joint1', 'right': 'gripper_r_joint1'}
 HEAD_SIZE = (848, 480)  # (width, height) of the head frames of the training data
 RECORDED_HEAD_SIZE = (672, 376)  # what the recorder stored (raw/*/head/*.jpg); the export enlarged it to HEAD_SIZE
 RECORDED_WRIST_SIZE = (424, 240)  # what the recorder stored for a wrist; the export turned it and enlarged it to WRIST_SIZE
@@ -21,35 +20,21 @@ WRIST_SIZE = (480, 640)  # (width, height) of a wrist frame of the training data
 WRIST_TURN_DEG = 90  # counter-clockwise, as in the manifest sg2_bin_v3 `rotate`
 FRAME_MAX_AGE_S = 1.0  # a camera frame older than this is not shown to the policy
 STARTUP_WAIT_S = 8.0  # the first frame of a topic may take this long (discovery through the Zenoh router)
-GRIPPER_STEP_M = 0.005  # a gripper is sent a new width only when it differs from the last one by this much
-
-
-def width_from_angle(angle):
-    """The gripper opening (m) that a finger joint value stands for: the inverse of `finger_angle` (a straight line)."""
-    low, high = finger_angle(0.0), finger_angle(0.1)  # joint value at 0 mm and at 100 mm
-    return 0.1 * (angle - low) / (high - low)
-
-
-def split_action(action, names):
-    """({arm joint: target rad} of the 14 arm joints, {side: finger joint value}) from a 16-D action in the order `names`."""
-    values = dict(zip(names, (float(v) for v in action)))
-    arms = {name: values[name] for name in ARM_NAMES}
-    grippers = {side: values[joint] for side, joint in GRIPPER_JOINTS.items()}
-    return arms, grippers
-
-
-class GripperGate:
-    """Says whether a gripper needs a new command: only the first one and a change of at least GRIPPER_STEP_M."""
-
-    def __init__(self):
-        self.last = {}
-
-    def wanted(self, side, width_m):
-        before = self.last.get(side)
-        if before is not None and abs(width_m - before) < GRIPPER_STEP_M:
-            return False
-        self.last[side] = width_m
-        return True
+POINT_TIME_S = 0.1  # time_from_start of each command point: the same as the teleop that recorded the data
+SAFETY_EVERY_S = 0.25  # how often send() asks the motion service whether it is armed and not stopped
+SIDES = ('left', 'right')
+SIDE_JOINTS = {side: ['arm_%s_joint%d' % (letter, i) for i in range(1, 8)] + ['gripper_%s_joint1' % letter]
+               for side, letter in (('left', 'l'), ('right', 'r'))}
+# the arm controllers listen to the leader broadcaster topics (read from the running robot 2026-12-16): a point of the 7 arm joints and the gripper
+COMMAND_TOPICS = {side: '/leader/joint_trajectory_command_broadcaster_%s/joint_trajectory' % side for side in SIDES}
+# follower joint limits [rad] of robot_teleop's profiles/robots/ffw_sg2.yaml (from the SG2 URDF); grippers 0 (open) to 1.1 (closed)
+JOINT_LIMITS = {
+    'arm_l_joint1': (-3.14, 3.14), 'arm_l_joint2': (0.0, 3.14), 'arm_l_joint3': (-3.14, 3.14), 'arm_l_joint4': (-2.9361, 1.0786),
+    'arm_l_joint5': (-3.14, 3.14), 'arm_l_joint6': (-1.57, 1.57), 'arm_l_joint7': (-1.5804, 1.8201),
+    'arm_r_joint1': (-3.14, 3.14), 'arm_r_joint2': (-3.14, 0.0), 'arm_r_joint3': (-3.14, 3.14), 'arm_r_joint4': (-2.9361, 1.0786),
+    'arm_r_joint5': (-3.14, 3.14), 'arm_r_joint6': (-1.57, 1.57), 'arm_r_joint7': (-1.8201, 1.5804),
+    'gripper_l_joint1': (0.0, 1.1), 'gripper_r_joint1': (0.0, 1.1),
+}
 
 
 def _resized(rgb, size):
@@ -129,15 +114,50 @@ class CameraFeed:
         self._node.destroy_node()
 
 
-class RosIO:
-    """What `vla_bin` needs of the robot: read_state(), read() and send(action)."""
+class RclpyPublisher:
+    """Publishes one-point JointTrajectory commands on the topics the arm controllers listen to (rclpy)."""
 
-    def __init__(self, topics, names, speed_scale=1.0, client=None, feed=None):
+    def __init__(self, topics):
+        import rclpy  # noqa: PLC0415  (only the real robot's container has it)
+        from rclpy.qos import QoSProfile, ReliabilityPolicy  # noqa: PLC0415
+        from trajectory_msgs.msg import JointTrajectory  # noqa: PLC0415
+        self._message = JointTrajectory
+        if not rclpy.ok():
+            rclpy.init()
+        self._node = rclpy.create_node('vla_bin_commands')
+        qos = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)  # the controllers subscribe reliable
+        self._publishers = {side: self._node.create_publisher(JointTrajectory, topic, qos) for side, topic in topics.items()}
+
+    def publish(self, side, joints, positions):
+        from builtin_interfaces.msg import Duration  # noqa: PLC0415
+        from trajectory_msgs.msg import JointTrajectoryPoint  # noqa: PLC0415
+        point = JointTrajectoryPoint()
+        point.positions = [float(value) for value in positions]
+        point.time_from_start = Duration(sec=0, nanosec=int(POINT_TIME_S * 1e9))
+        message = self._message()
+        message.joint_names = list(joints)
+        message.points = [point]
+        self._publishers[side].publish(message)
+
+    def close(self):
+        self._node.destroy_node()
+
+
+class RosIO:
+    """What `vla_bin` needs of the robot: read_state(), read(), send(action) and hold().
+
+    send() publishes straight to the controllers' command topics, like the teleop that recorded the data, so it does NOT pass the
+    motion service's speed cap or step limit: this class checks what it can (the service is armed and not stopped, values are
+    numbers, every value inside the joint limits) and `vla_bin` limits the speed and the jump before it calls send().
+    """
+
+    def __init__(self, topics, names, client=None, feed=None, publisher=None, command_topics=None):
         self.names = list(names)
         self.client = client or MotionClient()
         self.feed = feed or CameraFeed(topics)
-        self.speed_scale = speed_scale
-        self.gate = GripperGate()
+        self.publisher = publisher or RclpyPublisher(command_topics or COMMAND_TOPICS)
+        self.safety_every_s = SAFETY_EVERY_S
+        self._safety_at = None
 
     def read_state(self):
         """The 16 joint values in the order of the training data (the grippers as finger joint values)."""
@@ -153,15 +173,36 @@ class RosIO:
                   'wrist_r': prepare_wrist(raw['wrist_r'])}
         return {'images': frames, 'state': self.read_state()}
 
+    def check_service(self):
+        """RuntimeError unless the motion service is armed, not stopped, fresh and linked; looked at every `safety_every_s`."""
+        now = time.monotonic()
+        if self._safety_at is not None and now - self._safety_at < self.safety_every_s:
+            return
+        status = self.client.fetch('/safety', None, ('armed', 'estopped', 'stale', 'link'))
+        problems = [text for bad, text in ((not status['armed'], 'not armed'), (status['estopped'], 'emergency stop'),
+                                           (status['stale'], 'joint state is stale'), (status['link'] != 'ok', 'link %s' % status['link']))
+                    if bad]
+        if problems:
+            raise RuntimeError('the robot does not take commands now: ' + ', '.join(problems))
+        self._safety_at = now
+
     def send(self, action):
-        """One tick: the arm targets as one move, then a gripper move when its width changed enough. The service judges each."""
-        arms, grippers = split_action(action, self.names)
-        reply = self.client.move_joints(arms, self.speed_scale)
-        if not reply['success']:
-            raise RuntimeError('the robot refused the arm move (%s): %s' % (reply['status'], reply['message']))
-        for side, angle in grippers.items():
-            width = min(max(width_from_angle(angle), 0.0), 0.1)
-            if self.gate.wanted(side, width):
-                reply = self.client.move_gripper(side, width, self.speed_scale)
-                if not reply['success']:
-                    raise RuntimeError('the robot refused the %s gripper move (%s): %s' % (side, reply['status'], reply['message']))
+        """One tick: each arm gets one point (its 7 joints and its gripper), cut to the joint limits."""
+        values = dict(zip(self.names, (float(v) for v in action)))
+        broken = [name for name, value in values.items() if not np.isfinite(value)]
+        if broken:  # NaN passes a min / max cut: none of the command is sent
+            raise RuntimeError('the command is not a number for %s' % ', '.join(broken))
+        self.check_service()
+        for side in SIDES:
+            joints = SIDE_JOINTS[side]
+            low_high = [JOINT_LIMITS[joint] for joint in joints]
+            self.publisher.publish(side, joints, [min(max(values[joint], lo), hi) for joint, (lo, hi) in zip(joints, low_high)])
+
+    def hold(self, times=5, pause_s=0.04):
+        """Command the arms to where they are now (as measured, not cut), a few times: a stop that leaves nothing to finish."""
+        here = dict(zip(self.names, (float(v) for v in self.read_state())))
+        for _ in range(times):
+            for side in SIDES:
+                joints = SIDE_JOINTS[side]
+                self.publisher.publish(side, joints, [here[joint] for joint in joints])
+            time.sleep(pause_s)

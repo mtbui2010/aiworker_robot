@@ -30,12 +30,23 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 - The served policy must have `state_dim` and `action_dim` 16.
 - A real run needs both arms within 0.15 rad of the range of the 40 start poses (`CONFIG['start_min'/'start_max']`).
 - Every action is cut to 1.0 rad/s (arms) or 3.0 rad/s (grippers); a target more than 0.6 rad from an arm joint stops the run.
-- The agent's Stop ends the run with code `cancelled`; the arms keep their last target.
+- The agent's Stop ends the run with code `cancelled`. Every end of a real run (done, stop, jump, error) commands both arms to
+  the position measured at that moment (`RosIO.hold`).
 
-## Not done: the robot side
-`RosIO` (cameras in, joint targets out) refuses with "not configured" until `CONFIG['cameras']` and `CONFIG['command_topics']`
-are filled from the running robot (controller and topic names of the SG2 are unknown; the robot was off). The skill is
-not in `real_pack.py` or the manifest yet, so no button or plan can reach it before that.
+## The robot side (`_vla_io.py`, read from the running robot 2026-12-16)
+- Run it in the container of the real robot service (rclpy): `tools/run_vla_bin.py [--dry-run] [--seconds N]`.
+- Cameras: the ZED `left` image and the two RealSense colour images, prepared as the export prepared them (head 672x376 then
+  848x480, wrist 424x240 turned 90 deg then 480x640, RGB). A silent camera (over 1 s) stops the run.
+- Commands: one `JointTrajectory` point per arm (7 joints + gripper, `time_from_start` 0.1 s) at 15 Hz on
+  `/leader/joint_trajectory_command_broadcaster_{left,right}/joint_trajectory`, where the arm controllers listen
+  (the same as the teleop that recorded the data). The first version called the motion service per tick and waited for
+  each target: 1.6 commands a second, so the arms barely moved.
+- **This bypasses the motion service's speed cap (0.5 rad/s) and step limit.** What stays: the service must be armed, not
+  stopped, fresh and linked (read every 0.25 s), values must be numbers and are cut to the SG2 joint limits, the speed
+  limit and jump stop above, the agent's Stop, and the E-STOP. Nobody else may publish on those topics (the leader follow
+  node must be off).
+- Not done: blending the first steps of a new chunk (vlaserve's `ChunkExecutor` here has no `blend_steps`); registering
+  the skill in `real_pack.py` or the manifest, so no button or plan reaches it yet.
 
 ## Measured 2026-12-16 (offline, no robot)
 - Served checkpoint `010000`: chunk 50 x 16; server time about 195 ms per chunk (first call 610 ms); GPU 9.7 GB.

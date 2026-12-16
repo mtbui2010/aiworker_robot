@@ -1,5 +1,10 @@
 # Changelog
 
+## vla-rosio (2026-12-16): `vla_bin` robot side: cameras, joint state, commands at 15 Hz
+- New `aiworker_robot/skills/_vla_io.py` (+ `tests/test_vla_io.py`, `tools/run_vla_bin.py`): frames prepared as the export did, state read through the motion service, commands published as one-point `JointTrajectory` per arm on the leader-broadcaster topics the arm controllers listen to. This bypasses the motion service's speed cap; the checks that stay are in `docs/vla_bin.md`.
+- `vla_bin` commands the arms to hold where they are at every end of a real run.
+- Tried on the real robot 2026-12-16 with the first (service per tick) send path: it moved but at 1.6 commands a second. The topic path of this entry has NOT been run on the robot yet.
+
 ## vla-bin (2026-12-16): `vla_bin` skill, the served pi0.5 policy on both SG2 arms (not on the robot yet)
 - New `aiworker_robot/skills/vla_bin.py` + `tests/test_vla_bin.py` (20 tests, fake server and fake robot) + `docs/vla_bin.md`: trained prompt only, start-pose check, speed and jump limits, Stop; `execute=True` by default (owner's choice, as kcare).
 - Robot side (`RosIO`: cameras, controller topics) is not written: it refuses until `CONFIG` names them. The skill is not registered in the real pack or manifest, so nothing can call it yet.

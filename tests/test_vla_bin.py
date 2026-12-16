@@ -56,6 +56,10 @@ class FakeIO:
     def __init__(self, state=START):
         self.state = np.array(state, dtype=np.float32)
         self.sent = []
+        self.holds = 0
+
+    def hold(self):
+        self.holds += 1
 
     def read_state(self):
         return self.state.copy()
@@ -211,6 +215,28 @@ class Skill(unittest.TestCase):
         self.assertFalse(result['isdone'])
         self.assertEqual(result['code'], 'cancelled')
         self.assertLessEqual(len(io.sent), 1)
+
+    def test_a_real_run_holds_the_arms_where_they_are_at_every_end(self):
+        result, _, io = run()
+        self.assertTrue(result['isdone'], result['msg'])
+        self.assertEqual(io.holds, 1)
+        result, _, io = run(client=FakeClient(jump=1.0))
+        self.assertFalse(result['isdone'])
+        self.assertEqual(io.holds, 1)
+        with mock.patch.object(vla_bin, 'cancel_requested', return_value=True):
+            _, _, io = run(seconds=5.0)
+        self.assertEqual(io.holds, 1)
+
+    def test_a_dry_run_does_not_hold_the_arms(self):
+        _, _, io = run(execute=False)
+        self.assertEqual(io.holds, 0)
+
+    def test_a_command_the_robot_refuses_ends_the_run_with_its_reason(self):
+        io = FakeIO()
+        io.send = mock.Mock(side_effect=RuntimeError('the robot does not take commands now: not armed'))
+        result, _, _ = run(io=io)
+        self.assertFalse(result['isdone'])
+        self.assertIn('not armed', result['msg'])
 
     def test_seconds_must_be_a_positive_number(self):
         result, _, _ = run(seconds=-1)
