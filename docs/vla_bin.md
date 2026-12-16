@@ -16,7 +16,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 
        vla_bin::bin the bottle                   moves both arms; execute is True by default, someone holds the E-STOP
        vla_bin::inputs="bin the bottle", execute=False   dry run: reads, asks the policy, sends nothing
-       vla_bin::inputs="bin the bottle", seconds=20      cap of the run (default 30 s, at most 120 s)
+       vla_bin::inputs="bin the bottle", seconds=20      cap of the run (default 70 s, at most 120 s)
 
    robot_agent passes the text after `::` as `inputs`: the bare form works only when it is the whole step. With `execute=` or
    `seconds=` write `inputs="..."` (a bare `bin the bottle, execute=False` would be read as one prompt and refused).
@@ -32,6 +32,13 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 - Every action is cut to 1.0 rad/s (arms) or 3.0 rad/s (grippers); a target more than 0.6 rad from an arm joint stops the run.
 - The agent's Stop ends the run with code `cancelled`. Every end of a real run (done, stop, jump, error) commands both arms to
   the position measured at that moment (`RosIO.hold`).
+
+## When a run ends (`_vla_done.py`)
+- The cap is 70 s: the 40 training episodes last 29-61 s (median 39 s); the first version's 30 s ended the run before the task was over.
+- It ends earlier when a gripper went above 0.8 rad and then below 0.3 rad and both arms then stood still for 2 s (0.05 rad), judged
+  from the 10th second on; the message says why. All 40 training episodes have that gripper cycle and end within 2.5 s of the last arm
+  movement, so kcare's 5-7 s of stillness would not be seen. `stop=False` turns the early end off.
+- A run that only reaches the cap says "not seen done" and is still a success; `require_done=True` (for a plan step) makes it a failure.
 
 ## The robot side (`_vla_io.py`, read from the running robot 2026-12-16)
 - Run it in the container of the real robot service (rclpy): `tools/run_vla_bin.py [--dry-run] [--seconds N]`.
@@ -54,7 +61,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 - Before it: the robot is Armed and at pick_ready, and vlaserve serves `sg2-bin` on the address of the `vla_bin` AI card
   (`~/.config/vlaserve/models.yaml`; start it by hand, see the log of the first runs).
 - `VLA_BIN_LOG_DIR=/nas/vla_bin_runs` (environment of the agent) writes the log of each run: `steps.csv` and the frames.
-- Not tried through the agent: the run blocks the request for its length (default 30 s); if the dashboard times out earlier,
+- Not tried through the agent: the run blocks the request for its length (default 70 s); if the dashboard times out earlier,
   use `tools/run_vla_bin.py` in the container.
 
 ## Measured 2026-12-16 (offline, no robot)

@@ -17,12 +17,14 @@ Run it where the real robot service runs (rclpy): `tools/run_vla_bin.py`.
 """
 import os
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
 
 from ._common import SkillError, answer, fail, number, skill
 from ._motion_client import cancel_requested
+from ._vla_done import DoneTracker
 
 PROMPT = 'bin the bottle'  # the one task of the training data (meta/tasks.parquet of sg2_bin_v3)
 ARM_JOINTS = 7
@@ -34,7 +36,7 @@ CONFIG = {
     'url': 'http://127.0.0.1:11450',  # AIWORKER_VLASERVE_URL overrides
     'model': 'sg2-bin',  # the alias in ~/.config/vlaserve/models.yaml
     'fps': 15.0,  # the data's rate: slower than this runs the motion slower than it was shown
-    'seconds': 30.0,  # cap of one run (assumed: the episodes last 10-40 s)
+    'seconds': 70.0,  # cap of one run: the 40 training episodes last 29-61 s (median 39)
     'max_seconds': 120.0,
     'arm_speed_limit': 1.0,  # rad/s; p99 of the data is 0.55, so this is about twice the demonstrations
     'gripper_speed_limit': 3.0,  # rad/s; p99 of the data is 2.3
@@ -199,8 +201,9 @@ def _check_policy(info):
 class _Run:
     """The two callbacks of ChunkExecutor, with the safety checks between the policy and the robot."""
 
-    def __init__(self, io, execute, log=None):
+    def __init__(self, io, execute, log=None, done=None, stop=None):
         self.io, self.execute, self.log = io, execute, log
+        self.done, self.stop, self.done_reason = done, stop, ''  # `done` judges the actions sent; `stop` ends the loop
         self.sent = 0
         self.max_gap = 0.0
         self.would_stop = None  # a dry run notes a target that a real run would have stopped on
@@ -232,6 +235,10 @@ class _Run:
         if self.log:
             self.log.acted(action, current, safe if self.execute else None)
         self.sent += 1
+        if self.done and not self.done_reason:
+            self.done_reason = self.done.push(safe)
+            if self.done_reason:
+                self.stop.set()  # the task is over: end the loop before the time limit
 
 
 def _seconds(value):
@@ -242,12 +249,15 @@ def _seconds(value):
 
 
 @skill
-def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None):
+def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=False):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
-    `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...". """
+    `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
+    The run ends early when a gripper closed and opened again and the arms stood still (stop=False: only at `seconds`).
+    require_done=True makes a run that only reached `seconds` a failure (for a plan step). """
     prompt = check_prompt(inputs)
     execute = _truth(execute, 'execute')
+    stop_early, require_done = _truth(stop, 'stop'), _truth(require_done, 'require_done')
     seconds = _seconds(seconds)
     client = make_client()
     try:
@@ -264,13 +274,14 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None):
             raise SkillError('the arms are not at a start pose of the training data: ' + '; '.join(problems))
     client.reset()
     log = run_log('real' if execute else 'dry')
-    run = _Run(io, execute, log)
     import threading  # noqa: PLC0415
-    stop = threading.Event()
+    cancel = threading.Event()
+    run = _Run(io, execute, log, DoneTracker(CONFIG['fps']) if stop_early else None, cancel)
+    started = time.monotonic()
     executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'])
     try:
         try:
-            stats = executor.run(task=prompt, seconds=seconds, stop=stop)
+            stats = executor.run(task=prompt, seconds=seconds, stop=cancel)
         finally:
             if execute:
                 io.hold()  # whatever ended the run (done, stop, jump, error): the arms stay where they are
@@ -279,11 +290,16 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None):
     except JumpTooBig as exc:
         return fail('software', 'vla_bin stopped: %s; %d actions sent' % (exc, run.sent), sent=run.sent)
     finally:
-        stop.set()
+        cancel.set()
         client.close()
         if log:
             log.close()
     summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
-    return answer(True, 'vla_bin %s: %d actions in %g s' % ('dry run' if not execute else 'done', run.sent, seconds),
+    seen = not stop_early or bool(run.done_reason)  # False: the limit came and the task was not seen done
+    if require_done and execute and not seen:
+        return fail('software', 'vla_bin: %g s passed and the task was not seen done (no gripper close-and-open then stillness); %d actions sent'
+                    % (seconds, run.sent), sent=run.sent)
+    note = '; ' + run.done_reason if run.done_reason else '' if seen else '; the limit came and the task was not seen done'
+    return answer(True, 'vla_bin %s: %d actions in %.0f s%s' % ('dry run' if not execute else 'done', run.sent, time.monotonic() - started, note),
                   dry_run=not execute, sent=run.sent, max_gap=round(run.max_gap, 3), would_stop=run.would_stop, stats=summary,
                   log=str(log.folder) if log else None)

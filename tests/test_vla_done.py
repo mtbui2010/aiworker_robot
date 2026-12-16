@@ -1,0 +1,86 @@
+"""When a `vla_bin` run is done (_vla_done) and what the skill does with it."""
+import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
+import unittest
+from unittest import mock
+
+import numpy as np
+
+from aiworker_robot.skills import _vla_done as done_
+from aiworker_robot.skills import vla_bin
+from test_vla_bin import FakeClient, FakeIO, run
+
+FPS = 15.0
+
+
+def action(left_grip=0.0, right_grip=0.0, arm=0.0):
+    a = np.full(16, arm, dtype=float)
+    a[7], a[15] = left_grip, right_grip
+    return a
+
+
+def feed(tracker, steps):
+    """Push (seconds, action) pairs; the first non-empty reason, else ''."""
+    for seconds, act in steps:
+        for _ in range(int(seconds * FPS)):
+            reason = tracker.push(act)
+            if reason:
+                return reason
+    return ''
+
+
+class Tracker(unittest.TestCase):
+    def test_a_gripper_that_closed_and_opened_and_then_stands_still_is_done(self):
+        reason = feed(done_.DoneTracker(FPS), [(8, action(0.0)), (2, action(1.0)), (2, action(0.0)), (3, action(0.0, arm=0.0))])
+        self.assertIn('left gripper closed and opened', reason)
+
+    def test_the_right_gripper_counts_too(self):
+        reason = feed(done_.DoneTracker(FPS), [(8, action()), (2, action(right_grip=1.0)), (6, action(right_grip=0.0))])
+        self.assertIn('right gripper', reason)
+
+    def test_a_closed_gripper_that_never_opens_is_not_done(self):
+        self.assertEqual(feed(done_.DoneTracker(FPS), [(8, action()), (20, action(1.0))]), '')
+
+    def test_no_cycle_is_not_done_however_still_the_arms_are(self):
+        self.assertEqual(feed(done_.DoneTracker(FPS), [(30, action())]), '')
+
+    def test_moving_arms_are_not_done(self):
+        # the arms keep moving (0.1 rad every 0.2 s) through the whole run, the gripper closes at 8 s and opens at 10 s
+        steps = [(0.2, action(1.0 if 8 <= 0.2 * i < 10 else 0.0, arm=0.1 * i)) for i in range(150)]
+        self.assertEqual(feed(done_.DoneTracker(FPS), steps), '')
+
+    def test_nothing_is_judged_in_the_first_seconds(self):
+        # the cycle and the stillness happen within 5 s: too early to trust
+        self.assertEqual(feed(done_.DoneTracker(FPS), [(1, action(1.0)), (1, action(0.0)), (3, action(0.0))]), '')
+
+
+class InTheSkill(unittest.TestCase):
+    def test_the_default_limit_is_70_seconds(self):
+        self.assertEqual(vla_bin.CONFIG['seconds'], 70.0)
+
+    def test_a_run_that_is_done_early_says_why_and_stops(self):
+        with mock.patch.object(vla_bin, 'DoneTracker') as tracker:
+            tracker.return_value.push.side_effect = [''] * 3 + ['the left gripper closed and opened again, and the arms stood still for 2 s']
+            result, _, io = run(seconds=30.0)
+        self.assertTrue(result['isdone'], result['msg'])
+        self.assertIn('closed and opened again', result['msg'])
+        self.assertLess(len(io.sent), 40)  # it did not run the 30 s
+
+    def test_a_run_that_reaches_the_limit_is_ok_by_default_and_says_it_was_not_seen_done(self):
+        result, _, _ = run(seconds=1.0)
+        self.assertTrue(result['isdone'], result['msg'])
+        self.assertIn('not seen done', result['msg'])
+
+    def test_require_done_makes_the_limit_a_failure(self):
+        result, _, _ = run(seconds=1.0, require_done=True)
+        self.assertFalse(result['isdone'])
+        self.assertIn('not seen done', result['msg'])
+
+    def test_stop_false_turns_the_early_end_off(self):
+        with mock.patch.object(vla_bin, 'DoneTracker') as tracker:
+            result, _, _ = run(seconds=1.0, stop=False)
+        tracker.assert_not_called()
+        self.assertTrue(result['isdone'], result['msg'])
+
+
+if __name__ == '__main__':
+    unittest.main()

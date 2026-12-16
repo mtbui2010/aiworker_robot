@@ -1,5 +1,8 @@
 # Changelog
 
+## vla-donestop (2026-12-16): `vla_bin` runs 70 s and ends when the task is done
+- Default `seconds` 30 -> 70 (the episodes last 29-61 s). New `_vla_done.py`: the run ends when a gripper closed and opened again and the arms stood still 2 s; params `stop=False` (off) and `require_done=True` (the cap is a failure). Tried only with fakes; not on the robot.
+
 ## vla-register (2026-12-16): `vla_bin` is in the skill table of the real robot
 - `real_pack.VLA_SKILL_CONFIGS`, added to `SKILL_CONFIGS` only when AIWORKER_REAL_ROBOT is set; in no manifest (no existing test changed). `tests/test_vla_register.py`. Not tried through the agent or the dashboard yet.
 
