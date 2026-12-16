@@ -227,6 +227,16 @@ class Skill(unittest.TestCase):
             _, _, io = run(seconds=5.0)
         self.assertEqual(io.holds, 1)
 
+    def test_the_robot_io_is_made_once_and_reused_by_the_next_run(self):
+        made = []
+        fake_module = mock.Mock()
+        fake_module.RosIO = lambda *args, **kwargs: made.append(1) or object()
+        with mock.patch.dict('sys.modules', {'aiworker_robot.skills._vla_io': fake_module}), \
+                mock.patch.dict(vla_bin._SHARED, clear=True):
+            first, second = vla_bin.robot_io(), vla_bin.robot_io()
+        self.assertIs(first, second)
+        self.assertEqual(len(made), 1)
+
     def test_a_dry_run_does_not_hold_the_arms(self):
         _, _, io = run(execute=False)
         self.assertEqual(io.holds, 0)

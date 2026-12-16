@@ -19,7 +19,7 @@ RECORDED_WRIST_SIZE = (424, 240)  # what the recorder stored for a wrist; the ex
 WRIST_SIZE = (480, 640)  # (width, height) of a wrist frame of the training data, after the turn
 WRIST_TURN_DEG = 90  # counter-clockwise, as in the manifest sg2_bin_v3 `rotate`
 FRAME_MAX_AGE_S = 1.0  # a camera frame older than this is not shown to the policy
-STARTUP_WAIT_S = 8.0  # the first frame of a topic may take this long (discovery through the Zenoh router)
+STARTUP_WAIT_S = 20.0  # the first frame of a topic may take this long (discovery through the Zenoh router; slower under load)
 POINT_TIME_S = 0.1  # time_from_start of each command point: the same as the teleop that recorded the data
 SAFETY_EVERY_S = 0.25  # how often send() asks the motion service whether it is armed and not stopped
 SIDES = ('left', 'right')
@@ -79,7 +79,7 @@ class CameraFeed:
             rclpy.init()
         self._node = rclpy.create_node('vla_bin_cameras')
         self._latest = {}
-        self._warm = False  # True once a frame came: later reads do not wait
+        self._warm = set()  # the cameras that gave a frame already: their later reads do not wait
         self._lock = threading.Lock()
         for name, topic in topics.items():
             self._node.create_subscription(CompressedImage, topic, self._remember(name), qos_profile_sensor_data)
@@ -98,14 +98,15 @@ class CameraFeed:
 
     def newest(self, name):
         """Payload of the newest frame of a camera; LookupError when none came or it is too old."""
-        deadline = time.monotonic() + (0.0 if self._warm else STARTUP_WAIT_S)  # the first frame needs the discovery
+        deadline = time.monotonic() + (0.0 if name in self._warm else STARTUP_WAIT_S)  # a camera's first frame needs the discovery
         while True:
             with self._lock:
                 seen = self._latest.get(name)
             if seen is not None or time.monotonic() >= deadline:
                 break
             time.sleep(0.1)
-        self._warm = seen is not None or self._warm
+        if seen is not None:
+            self._warm.add(name)
         if seen is None or time.monotonic() - seen[0] > FRAME_MAX_AGE_S:
             raise LookupError('no recent frame from camera %s (topic silent for more than %g s)' % (name, FRAME_MAX_AGE_S))
         return seen[1]

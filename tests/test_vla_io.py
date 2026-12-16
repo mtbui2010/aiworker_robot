@@ -2,6 +2,8 @@
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 
+from unittest import mock
+
 import numpy as np
 
 from aiworker_robot.skills import _vla_io as io_
@@ -57,6 +59,35 @@ class Frames(unittest.TestCase):
         ok, jpeg = cv2.imencode('.png', bgr)
         rgb = io_.decode_compressed(jpeg.tobytes())
         self.assertEqual(tuple(rgb[0, 0]), (0, 0, 255))  # blue stays blue in RGB order
+
+
+class CameraWait(unittest.TestCase):
+    """The first frame of a camera needs the discovery: each camera gets its own wait, not only the first one asked."""
+
+    def feed(self):
+        import threading
+        feed = object.__new__(io_.CameraFeed)  # no rclpy: only the frame table
+        feed._latest, feed._warm, feed._lock = {}, set(), threading.Lock()
+        return feed
+
+    def test_a_camera_that_is_late_is_waited_for_even_after_another_one_answered(self):
+        import threading
+        import time
+        feed = self.feed()
+        feed._latest['head'] = (time.monotonic(), b'x')
+
+        def late():
+            time.sleep(0.3)
+            feed._latest['wrist_r'] = (time.monotonic(), b'y')
+        threading.Thread(target=late).start()
+        with mock.patch.object(io_, 'STARTUP_WAIT_S', 3.0):
+            self.assertEqual(feed.newest('head'), b'x')
+            self.assertEqual(feed.newest('wrist_r'), b'y')
+
+    def test_a_camera_that_never_answers_is_an_error_after_the_wait(self):
+        feed = self.feed()
+        with mock.patch.object(io_, 'STARTUP_WAIT_S', 0.3), self.assertRaises(LookupError):
+            feed.newest('head')
 
 
 class FakeClient:
