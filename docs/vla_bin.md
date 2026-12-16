@@ -63,6 +63,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 - Before it: the robot is Armed and at pick_ready, and vlaserve serves `sg2-bin` on the address of the `vla_bin` AI card
   (`~/.config/vlaserve/models.yaml`; start it by hand, see the log of the first runs).
 - Log (default off): `log=True` writes `steps.csv` and the frames under `$VLA_BIN_LOG_DIR`, else the folder `vla_bin_runs` next to the repo;
+  `end.txt` in the run folder says why it ended (done, time limit, E-STOP and other errors with their message).
   `log=/some/folder` writes there; `log=False` is off even when `VLA_BIN_LOG_DIR` is set in the agent (that variable alone also turns it on).
   **The container mounts the repo's parent read-only: from the agent use `log=/nas/vla_bin_runs`.** A folder that cannot be written
   refuses the run before the robot moves.

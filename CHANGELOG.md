@@ -1,5 +1,8 @@
 # Changelog
 
+## vla-endlog (2026-12-16): the run log says why the run ended
+- `end.txt` in the run folder: the done reason, the time limit, or the error (E-STOP, silent camera, jump) and the actions sent. Fakes only.
+
 ## vla-done2 (2026-12-16): the early end waits for the hand that still holds
 - Done = no gripper still closed (handover), stillness tolerance 0.05 -> 0.10 rad. From a real run (bottle binned at ~36 s, ran to 70 s): replayed, it stops at 38 s. Not on the robot yet.
 

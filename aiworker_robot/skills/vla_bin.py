@@ -294,6 +294,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still) if stop_early else None, cancel)
     started = time.monotonic()
     executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'])
+    ended = 'unknown'
     try:
         try:
             stats = executor.run(task=prompt, seconds=seconds, stop=cancel)
@@ -301,13 +302,21 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
             if execute:
                 io.hold()  # whatever ended the run (done, stop, jump, error): the arms stay where they are
     except Cancelled as exc:
+        ended = 'cancelled: %s' % exc
         return fail('cancelled', 'vla_bin stopped: %s; %d actions sent' % (exc, run.sent), sent=run.sent)
     except JumpTooBig as exc:
+        ended = 'jump too big: %s' % exc
         return fail('software', 'vla_bin stopped: %s; %d actions sent' % (exc, run.sent), sent=run.sent)
+    except BaseException as exc:  # E-STOP, a silent camera, Ctrl-C: keep the reason, then let it go on
+        ended = '%s: %s' % (type(exc).__name__, exc)
+        raise
+    else:
+        ended = run.done_reason or 'time limit (%g s)' % seconds
     finally:
         cancel.set()
         client.close()
         if run_log_:
+            run_log_.end('%s; %d actions sent' % (ended, run.sent))
             run_log_.close()
     summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
     seen = not stop_early or bool(run.done_reason)  # False: the limit came and the task was not seen done

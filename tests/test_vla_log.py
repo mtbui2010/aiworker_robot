@@ -159,5 +159,32 @@ class Arguments(unittest.TestCase):
             self.assertEqual(io.sent, [])
 
 
+class EndReason(unittest.TestCase):
+    """end.txt in the run folder says why the run ended, also when it was cut short."""
+
+    def end_of(self, folder):
+        (run_folder,) = Path(folder).iterdir()
+        return (run_folder / 'end.txt').read_text()
+
+    def test_a_run_that_reaches_its_end_says_so(self):
+        from test_vla_bin import run
+        with tempfile.TemporaryDirectory() as folder:
+            run(log=folder, seconds=1, stop=False)
+            self.assertIn('time limit', self.end_of(folder))
+
+    def test_an_emergency_stop_leaves_the_message(self):
+        from test_vla_bin import FakeIO, run
+
+        def stopped(action):
+            raise RuntimeError('the robot does not take commands now: emergency stop')
+
+        io = FakeIO()
+        io.send = stopped
+        with tempfile.TemporaryDirectory() as folder:
+            result, _, _ = run(io=io, log=folder)
+            self.assertIn('emergency stop', self.end_of(folder))
+        self.assertFalse(result['isdone'])
+
+
 if __name__ == '__main__':
     unittest.main()

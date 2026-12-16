@@ -49,6 +49,13 @@ class RunLog:
         self._writer.writerow(row)
         self._file.flush()  # a run that is cut short still leaves its rows
 
+    def end(self, reason):
+        """Why the run ended (done, time limit, stop, error), in end.txt."""
+        try:
+            (self.folder / 'end.txt').write_text('%s\n' % reason)
+        except OSError:
+            pass  # the log must not replace the error that ended the run
+
     def close(self):
         self._file.close()
 
