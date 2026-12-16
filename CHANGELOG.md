@@ -1,5 +1,8 @@
 # Changelog
 
+## vla-miss (2026-12-16): a missed grasp ends the run
+- The gripper closed on nothing -> stop, "missed grasp". Replayed on 9 real logs: 5 misses caught, 3 successes untouched, 1 slip after a hold not caught. Not on the robot yet.
+
 ## vla-endlog (2026-12-16): the run log says why the run ended
 - `end.txt` in the run folder: the done reason, the time limit, or the error (E-STOP, silent camera, jump) and the actions sent. Fakes only.
 

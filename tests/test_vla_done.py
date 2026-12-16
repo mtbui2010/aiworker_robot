@@ -69,6 +69,52 @@ class Handover(unittest.TestCase):
         self.assertIn('stood still', feed(done_.DoneTracker(FPS), [(8, action()), (2, action(1.0))] + wobble))
 
 
+def watch(check, steps):
+    """Push (seconds, target grip, measured grip) of the left hand; the first non-empty reason, else ''."""
+    for seconds, target, measured in steps:
+        for _ in range(int(seconds * FPS)):
+            reason = check.push(action(target), action(measured))
+            if reason:
+                return reason
+    return ''
+
+
+class MissedGrasp(unittest.TestCase):
+    """Real logs: a held bottle stops the gripper near 0.72; an empty one closes past 1.0."""
+
+    def test_a_gripper_that_closes_on_nothing_is_a_miss(self):
+        reason = watch(done_.GraspCheck(FPS), [(3, 0.0, 0.0), (1, 1.0, 0.5), (1, 1.05, 1.05)])
+        self.assertIn('left gripper closed on nothing', reason)
+
+    def test_a_held_bottle_is_not_a_miss(self):
+        self.assertEqual(watch(done_.GraspCheck(FPS), [(1, 1.0, 0.4), (10, 1.05, 0.73)]), '')
+
+    def test_closing_fully_after_a_firm_hold_is_the_handover_not_a_miss(self):
+        self.assertEqual(watch(done_.GraspCheck(FPS), [(1, 1.0, 0.4), (10, 1.05, 0.73), (3, 1.05, 1.05)]), '')
+
+    def test_a_brief_hold_of_the_cap_then_nothing_is_a_miss(self):
+        self.assertIn('nothing', watch(done_.GraspCheck(FPS), [(1, 1.0, 0.4), (4, 1.07, 0.82), (1, 1.07, 1.06)]))
+
+    def test_the_next_closing_is_judged_again(self):
+        steps = [(3, 1.0, 0.73), (2, 0.0, 0.0), (2, 1.05, 1.05)]
+        self.assertIn('nothing', watch(done_.GraspCheck(FPS), steps))
+
+
+class MissedGraspInTheSkill(unittest.TestCase):
+    def test_a_missed_grasp_ends_the_run_as_a_failure(self):
+        with mock.patch.object(vla_bin, 'GraspCheck') as check:
+            check.return_value.push.return_value = 'the left gripper closed on nothing'
+            result, _, io = run()
+        self.assertFalse(result['isdone'])
+        self.assertIn('missed grasp', result['msg'])
+        self.assertEqual(io.holds, 1)
+
+    def test_stop_false_does_not_judge_the_grasp(self):
+        with mock.patch.object(vla_bin, 'GraspCheck') as check:
+            run(stop=False, seconds=1)
+        check.assert_not_called()
+
+
 class InTheSkill(unittest.TestCase):
     def test_the_default_limit_is_70_seconds(self):
         self.assertEqual(vla_bin.CONFIG['seconds'], 70.0)

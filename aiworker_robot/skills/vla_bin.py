@@ -24,7 +24,7 @@ import numpy as np
 
 from ._common import SkillError, answer, fail, number, skill
 from ._motion_client import cancel_requested
-from ._vla_done import DoneTracker
+from ._vla_done import DoneTracker, GraspCheck
 
 PROMPT = 'bin the bottle'  # the one task of the training data (meta/tasks.parquet of sg2_bin_v3)
 ARM_JOINTS = 7
@@ -208,6 +208,7 @@ class _Run:
     def __init__(self, io, execute, log=None, done=None, stop=None):
         self.io, self.execute, self.log = io, execute, log
         self.done, self.stop, self.done_reason = done, stop, ''  # `done` judges the actions sent; `stop` ends the loop
+        self.grasp, self.missed = GraspCheck(CONFIG['fps']) if done else None, ''  # off with stop=False, like `done`
         self.sent = 0
         self.max_gap = 0.0
         self.would_stop = None  # a dry run notes a target that a real run would have stopped on
@@ -239,6 +240,10 @@ class _Run:
         if self.log:
             self.log.acted(action, current, safe if self.execute else None)
         self.sent += 1
+        if self.grasp and self.execute and not self.missed:
+            self.missed = self.grasp.push(safe, current)
+            if self.missed:
+                self.stop.set()
         if self.done and not self.done_reason:
             self.done_reason = self.done.push(safe)
             if self.done_reason:
@@ -311,7 +316,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
         ended = '%s: %s' % (type(exc).__name__, exc)
         raise
     else:
-        ended = run.done_reason or 'time limit (%g s)' % seconds
+        ended = run.missed and 'missed grasp: ' + run.missed or run.done_reason or 'time limit (%g s)' % seconds
     finally:
         cancel.set()
         client.close()
@@ -319,6 +324,8 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
             run_log_.end('%s; %d actions sent' % (ended, run.sent))
             run_log_.close()
     summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
+    if run.missed:
+        return fail('software', 'vla_bin: missed grasp, %s; %d actions sent' % (run.missed, run.sent), sent=run.sent)
     seen = not stop_early or bool(run.done_reason)  # False: the limit came and the task was not seen done
     if require_done and execute and not seen:
         return fail('software', 'vla_bin: %g s passed and the task was not seen done (no gripper close-and-open then stillness); %d actions sent'

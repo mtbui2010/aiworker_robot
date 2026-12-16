@@ -39,3 +39,34 @@ class DoneTracker:
             return ''
         side = 'left' if self.cycled == GRIPPERS[0] else 'right'
         return 'the %s gripper closed and opened again, and the arms stood still for %g s' % (side, self.still_seconds)
+
+
+class GraspCheck:
+    """Push the target and the measured state of every tick; push() returns why a grasp was missed, or ''.
+
+    A gripper holding the bottle stops near 0.72 rad; on nothing it follows its target past 0.95. Closing fully after a firm hold
+    is the other hand taking the bottle (handover), so only a closing that never held firmly counts as a miss.
+    """
+
+    def __init__(self, fps, held=(0.3, 0.78), held_seconds=2.0, held_tol=0.03, empty_above=0.95, empty_seconds=0.5):
+        self.held, self.held_tol, self.empty_above = held, held_tol, empty_above
+        self.held_ticks = int(held_seconds * fps)
+        self.empty_ticks = max(int(empty_seconds * fps), 1)
+        self.recent = {index: [] for index in GRIPPERS}  # measured values of this closing
+        self.firm = dict.fromkeys(GRIPPERS, False)
+        self.empty = dict.fromkeys(GRIPPERS, 0)
+
+    def push(self, target, state):
+        for index in GRIPPERS:
+            if target[index] <= 0.8:  # not asked to hold: the next closing is judged anew
+                self.recent[index], self.firm[index], self.empty[index] = [], False, 0
+                continue
+            measured = float(state[index])
+            window = self.recent[index] = (self.recent[index] + [measured])[-self.held_ticks:]
+            if (len(window) == self.held_ticks and self.held[0] <= min(window) and max(window) <= self.held[1]
+                    and max(window) - min(window) <= self.held_tol):
+                self.firm[index] = True
+            self.empty[index] = self.empty[index] + 1 if measured > self.empty_above and not self.firm[index] else 0
+            if self.empty[index] >= self.empty_ticks:
+                return 'the %s gripper closed on nothing' % ('left' if index == GRIPPERS[0] else 'right')
+        return ''
