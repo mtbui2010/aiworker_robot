@@ -29,6 +29,8 @@ BOX_PIP_mujoco  = sim/requirements/mujoco.txt
 # --- data folder on the host (default: next to the checkouts), and the settings of the container ---
 # BOX_WORKDIR is robot_body's mk/container.mk: the folder that holds the main checkout (recursive on purpose)
 AIWORKER_DATA_ROOT ?= $(BOX_WORKDIR)/aiworker_data
+# the parent of the repo is writable in the box, so vla_bin log=True can write ../vla_bin_runs (robot_body default: ro)
+BOX_WORKDIR_MODE ?= rw
 BOX_DATA = $(AIWORKER_DATA_ROOT):/nas $(AIWORKER_DATA_ROOT)/hf_cache:/hf_cache
 BOX_ENV  = MUJOCO_GL=egl RMW_IMPLEMENTATION=$(or $(ROSENV_RMW_IMPLEMENTATION),rmw_fastrtps_cpp) \
   AIWORKER_DATA=/nas/datasets AIWORKER_CKPT=/nas/checkpoints HF_LEROBOT_HOME=/nas/datasets HF_HUB_CACHE=/hf_cache
