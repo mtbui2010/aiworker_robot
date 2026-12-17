@@ -1,5 +1,8 @@
 # Changelog
 
+## vla-model-name (2026-12-18): `vla_bin` names the served model
+- The answer (`msg` ends with `model <name>`, field `model`) and `end.txt` of the run folder name the model that ran. A run on 2026-12-18 used `sg2-bin` while `sg2-bin-v4` was meant; the AI card `vla_bin` (Connections -> AI) decides the name. Fakes only.
+
 ## box-member (2026-12-17): `make test` / `ci` can run in the shared sim box
 - `make test` (and `ci`) can run in robot_body's shared sim box (`IN=auto|box|host`, makekit part `container`). `auto` uses the box only when `robot_body.box check` is green, else the host as before (one `IN=auto:` line on stderr).
 

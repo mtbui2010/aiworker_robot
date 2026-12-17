@@ -282,6 +282,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     miss = _truth(miss, 'miss')
     seconds = _seconds(seconds)
     still = _still(still)
+    model = server()[1]  # named in the answer and in end.txt, so a run is never mistaken for another model
     client = make_client()
     try:
         client.load()  # no-op when the model is already loaded
@@ -312,7 +313,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
                 io.hold()  # whatever ended the run (done, stop, jump, error): the arms stay where they are
     except Cancelled as exc:
         ended = 'cancelled: %s' % exc
-        return fail('cancelled', 'vla_bin stopped: %s; %d actions sent' % (exc, run.sent), sent=run.sent)
+        return fail('cancelled', 'vla_bin stopped: %s; %d actions sent; model %s' % (exc, run.sent, model), sent=run.sent)
     except JumpTooBig as exc:
         ended = 'jump too big: %s' % exc
         return fail('software', 'vla_bin stopped: %s; %d actions sent' % (exc, run.sent), sent=run.sent)
@@ -325,7 +326,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
         cancel.set()
         client.close()
         if run_log_:
-            run_log_.end('%s; %d actions sent' % (ended, run.sent))
+            run_log_.end('%s; %d actions sent; model %s' % (ended, run.sent, model))
             run_log_.close()
     summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
     if run.missed:
@@ -335,6 +336,6 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
         return fail('software', 'vla_bin: %g s passed and the task was not seen done (no gripper close-and-open then stillness); %d actions sent'
                     % (seconds, run.sent), sent=run.sent)
     note = '; ' + run.done_reason if run.done_reason else '' if seen else '; the limit came and the task was not seen done'
-    return answer(True, 'vla_bin %s: %d actions in %.0f s%s' % ('dry run' if not execute else 'done', run.sent, time.monotonic() - started, note),
-                  dry_run=not execute, sent=run.sent, max_gap=round(run.max_gap, 3), would_stop=run.would_stop, stats=summary,
+    return answer(True, 'vla_bin %s: %d actions in %.0f s%s; model %s' % ('dry run' if not execute else 'done', run.sent, time.monotonic() - started, note, model),
+                  dry_run=not execute, model=model, sent=run.sent, max_gap=round(run.max_gap, 3), would_stop=run.would_stop, stats=summary,
                   log=str(run_log_.folder) if run_log_ else None)
