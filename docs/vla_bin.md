@@ -28,7 +28,8 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
    card stops the skill before any server is asked. A bare script or test uses `AIWORKER_VLASERVE_URL` or `CONFIG['url']`.
 
 ## What it checks before and while it moves
-- The prompt must be `bin the bottle` (the only one in `meta/tasks.parquet`); anything else is refused.
+- The default prompt is `bin the green bottle` (sg2_bin_v5_green); `bin the bottle` (the v3 / v4 models) is also accepted when typed; anything else is refused. The skill does not check that the model matches the prompt: pass the prompt the served alias was trained on.
+- The start pose must be near the pre_ready start of the v3 / v4 data or the single start pose of the 12-18 data (`CONFIG['start_extra']`).
 - The served policy must have `state_dim` and `action_dim` 16.
 - A real run needs both arms within 0.15 rad of the range of the 40 start poses (`CONFIG['start_min'/'start_max']`).
 - Every action is cut to 1.0 rad/s (arms) or 3.0 rad/s (grippers); a target more than 0.6 rad from an arm joint stops the run.

@@ -26,7 +26,9 @@ from ._common import SkillError, answer, fail, number, skill
 from ._motion_client import cancel_requested
 from ._vla_done import DoneTracker, GraspCheck
 
-PROMPT = 'bin the bottle'  # the one task of the training data (meta/tasks.parquet of sg2_bin_v3)
+PROMPT = 'bin the green bottle'  # the default: the task of sg2_bin_v5_green (the 12-18 data); the model must be trained on it
+OLD_PROMPT = 'bin the bottle'  # the task of sg2_bin_v3 / v4 (aliases sg2-bin, sg2-bin-v4): still accepted when typed
+PROMPTS = (PROMPT, OLD_PROMPT)
 ARM_JOINTS = 7
 NAMES = ['arm_l_joint%d' % i for i in range(1, 8)] + ['gripper_l_joint1'] + \
         ['arm_r_joint%d' % i for i in range(1, 8)] + ['gripper_r_joint1']  # the order of the dataset's state and action
@@ -45,6 +47,9 @@ CONFIG = {
     # first frames of the 40 training episodes: min / max per joint (read 2026-12-16), the arm joints only
     'start_min': [0.720, 0.473, 0.216, -2.378, 0.289, 0.192, -0.524, 0.721, -0.705, -0.448, -2.378, -0.522, 0.192, 0.463],
     'start_max': [0.953, 0.705, 0.448, -2.153, 0.522, 0.424, -0.498, 0.953, -0.473, -0.233, -2.146, -0.290, 0.233, 0.498],
+    # more start poses: the 59 episodes of 2026-12-18 (sg2_bin_v5_green) all start from one pose; state at their first sample, left then right arm
+    'start_extra': [{'min': [0.312, 0.047, 0.176, -1.641, 0.197, -0.296, -0.348, 0.312, -0.047, -0.176, -1.641, -0.197, -0.296, 0.348],
+                     'max': [0.312, 0.047, 0.176, -1.641, 0.197, -0.296, -0.348, 0.312, -0.047, -0.176, -1.641, -0.197, -0.296, 0.348]}],
     'start_margin': 0.15,  # rad, assumed (about 9 deg)
     # the robot side (read from the running robot 2026-12-16): the topics the training data was recorded from; the head is the ZED's
     # left image (meta.json of the episodes), the wrists are the RealSense colour images
@@ -66,25 +71,34 @@ class Cancelled(RuntimeError):
 
 
 def check_prompt(prompt):
-    """The prompt if it is the trained one; anything else is refused, never guessed."""
-    if str(prompt).strip().lower() != PROMPT:
-        raise SkillError('the policy was trained on the prompt %r only, not %r' % (PROMPT, prompt))
-    return PROMPT
+    """The prompt if it is a trained one (PROMPTS); anything else is refused, never guessed."""
+    text = str(prompt).strip().lower()
+    if text not in PROMPTS:
+        raise SkillError('the policy was trained on the prompts %s only, not %r' % (' or '.join(repr(p) for p in PROMPTS), prompt))
+    return text
 
 
 def start_pose_problems(state):
-    """[text]: every arm joint outside the range of the training start poses (plus margin); empty = near a start."""
+    """[text]: every arm joint outside the range of the training start poses (plus margin); empty = near a start.
+
+    Near ANY of the start ranges (start_min / start_max, then each of start_extra) is fine; else the problems are those of the first range."""
     state = np.asarray(state, dtype=float).reshape(-1)
     if state.size != len(NAMES):
         return ['state has %d values, expected %d' % (state.size, len(NAMES))]
     arms = np.array([i for i in range(len(NAMES)) if i not in GRIPPERS])
     margin = CONFIG['start_margin']
-    low, high = np.array(CONFIG['start_min']) - margin, np.array(CONFIG['start_max']) + margin
-    problems = []
-    for index, value, lo, hi in zip(arms, state[arms], low, high):
-        if not lo <= value <= hi:
-            problems.append('%s is %.2f rad, a start pose has %.2f to %.2f' % (NAMES[index], value, lo, hi))
-    return problems
+    ranges = [(CONFIG['start_min'], CONFIG['start_max'])] + [(r['min'], r['max']) for r in CONFIG.get('start_extra', [])]
+    first = None
+    for start_min, start_max in ranges:
+        low, high = np.array(start_min) - margin, np.array(start_max) + margin
+        problems = []
+        for index, value, lo, hi in zip(arms, state[arms], low, high):
+            if not lo <= value <= hi:
+                problems.append('%s is %.2f rad, a start pose has %.2f to %.2f' % (NAMES[index], value, lo, hi))
+        if not problems:
+            return []
+        first = problems if first is None else first
+    return first
 
 
 def limit_action(target, current, fps):

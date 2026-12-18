@@ -153,7 +153,7 @@ class Skill(unittest.TestCase):
     def test_no_inputs_means_the_trained_prompt(self):
         result, client, _ = run(execute=False)
         self.assertTrue(result['isdone'], result['msg'])
-        self.assertEqual(client.asked[0]['task'], 'bin the bottle')
+        self.assertEqual(client.asked[0]['task'], 'bin the green bottle')
 
     def test_the_old_name_prompt_is_refused_so_a_typo_never_runs_the_wrong_task(self):
         result, client, io = run(prompt='bin the bottle')
@@ -165,7 +165,7 @@ class Skill(unittest.TestCase):
         self.assertTrue(result['isdone'], result['msg'])
         self.assertEqual(io.sent, [])
         self.assertGreaterEqual(len(client.asked), 1)
-        self.assertEqual(client.asked[0]['task'], 'bin the bottle')
+        self.assertEqual(client.asked[0]['task'], 'bin the green bottle')
         self.assertEqual(client.asked[0]['images'], ['head', 'wrist_l', 'wrist_r'])
         self.assertTrue(result['dry_run'])
 

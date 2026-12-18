@@ -1,5 +1,9 @@
 # Changelog
 
+## vla-green-prompt (2026-12-18): `vla_bin` defaults to "bin the green bottle" and accepts the 12-18 start pose
+- Default prompt `bin the green bottle` (the task of `sg2_bin_v5_green`); `bin the bottle` (v3 / v4 models) is still accepted when typed, any other prompt is refused. Run the old aliases with the old prompt and the new alias with the new one: the skill does not check that the model matches the prompt.
+- `start_pose_problems` accepts any of the start ranges: the old one (pre_ready) and `CONFIG['start_extra']` (the single start pose of the 59 episodes of 2026-12-18, joint1 about 18 deg).
+
 ## vla-model-name (2026-12-18): `vla_bin` names the served model
 - The answer (`msg` ends with `model <name>`, field `model`) and `end.txt` of the run folder name the model that ran. A run on 2026-12-18 used `sg2-bin` while `sg2-bin-v4` was meant; the AI card `vla_bin` (Connections -> AI) decides the name. Fakes only.
 
