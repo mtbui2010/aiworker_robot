@@ -1,5 +1,9 @@
 # Changelog
 
+## sim-3x (2026-12-18): the SG2 sim moves 3x as fast as the robot
+- `sim/scripts/run_scene.sh` defaults: step 0.1 rad / 0.02 m (as the robot), minimum command time 0.167 s (robot 0.5 s), speed 0.9 rad/s / 0.09 m/s (robot 0.3 / 0.03), profile caps x3. Effective speed: 0.1 rad per 0.167 s = 0.6 rad/s against the robot's 0.2; lift 0.09 against 0.03 m/s (from the formulas in `real/safety.py`).
+- NOT tested (/no-test-merge): `bash -n`; speed not measured in a live sim.
+
 ## sim-2x (2026-12-18): the SG2 sim moves 2x as fast as the robot, no more
 - `sim/scripts/run_scene.sh` defaults: step 0.1 rad / 0.02 m (as the robot), minimum command time 0.25 s (robot 0.5 s), speed 0.6 rad/s / 0.06 m/s (robot 0.3 / 0.03), profile caps x2 (so 0.5 and 0.05 do not bind). Effective speed: 0.1 rad per 0.25 s = 0.4 rad/s against the robot's 0.2 rad/s; lift 0.06 against 0.03 m/s. (sim-fast had set 1.8 rad/s, step 0.5, minimum 0.1 s: too fast.)
 - NOT tested (/no-test-merge): `bash -n`; the speed is computed from the formulas in `real/safety.py`, not measured in a live sim.
