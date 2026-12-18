@@ -29,6 +29,7 @@ class SafetyConfig:
     tolerance_m: float = 0.005  # the lift within this of its target has arrived (assumed)
     grip_motion_m: float = 0.001  # a close that moved this much and stopped short holds something (sim rule)
     poll_s: float = 0.05  # how often a running move looks at the cancel flag, the clock and the state
+    profile_cap_scale: float = 1.0  # the profile's own max_step / max_velocity are multiplied by this (a fast SIM raises it; 1 = as written)
 
     def __post_init__(self):
         for field in fields(self):
@@ -46,13 +47,13 @@ def unit_of(kind):
 def step_limit(config, kind, profile_max=None):
     """The per-command step of a joint kind: our configured step, or the profile's `max_step` if that is smaller."""
     cap = config.step_m if kind == 'prismatic' else config.step_rad
-    return min(cap, profile_max) if profile_max else cap
+    return min(cap, profile_max * config.profile_cap_scale) if profile_max else cap
 
 
 def speed_limit(config, kind, profile_max=None):
     """The speed a joint kind is timed with: our cap, or the profile's if that is slower."""
     cap = config.max_speed_m_s if kind == 'prismatic' else config.max_speed_rad_s
-    return min(cap, profile_max) if profile_max else cap
+    return min(cap, profile_max * config.profile_cap_scale) if profile_max else cap
 
 
 def step_scale(deltas, steps):

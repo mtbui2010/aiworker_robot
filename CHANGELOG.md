@@ -1,5 +1,11 @@
 # Changelog
 
+## sim-fast (2026-12-18): the SG2 sim really moves fast (the speed cap alone did nothing)
+- Why the earlier raise of `--max-speed-*` changed little: the time of a move is `min(cap, profile max_velocity)` (0.5 rad/s, 0.05 m/s in `profile/ffw_sg2.yaml`), each command moves at most `step_rad` (0.1) and lasts at least `min_duration_s` (0.5 s), so about 0.2 rad/s at best.
+- `SafetyConfig.profile_cap_scale` (default 1: no change) multiplies the profile's `max_step` and `max_velocity`; new flags `--profile-cap-scale` and `--min-duration-s` of `python -m aiworker_robot.real`.
+- `sim/scripts/run_scene.sh` (SG2 sim only): step 0.5 rad / 0.1 m, minimum 0.1 s, profile caps x40, speed 1.8 rad/s / 0.18 m/s (env `SIM_STEP_RAD`, `SIM_STEP_M`, `SIM_MIN_DURATION_S`, `SIM_PROFILE_CAP_SCALE`, `SIM_MAX_SPEED_*`). The real robot's start line is not changed.
+- NOT tested (/no-test): syntax and a smoke of the caps. Not measured: whether the servos follow without overshoot at these speeds.
+
 ## sim-faster-x2 (2026-12-18): the SG2 sim limits are doubled again
 - `sim/scripts/run_scene.sh`: default `SIM_MAX_SPEED_RAD_S` 1.8 and `SIM_MAX_SPEED_M_S` 0.18 (6x the robot's 0.3 and 0.03; they were 0.9 and 0.09). The step limit stays 0.1 rad per command.
 - NOT tested (/no-test-merge): `bash -n` and a live sim start; whether the servos follow 1.8 rad/s without overshoot is not measured.

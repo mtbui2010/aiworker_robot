@@ -136,6 +136,8 @@ start_scene() {
                 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 "$PY" -m aiworker_robot.real --link mujoco --profile ffw_sg2
                 --host 127.0.0.1 --port "$SCENE_PORT" --scene "$SG2_SCENE" --latch-dir "$OUT/sg2_sim_latch"
                 --max-speed-rad-s "${SIM_MAX_SPEED_RAD_S:-1.8}" --max-speed-m-s "${SIM_MAX_SPEED_M_S:-0.18}"   # sim only: 6x the robot's 0.3 and 0.03
+                --step-limit-rad "${SIM_STEP_RAD:-0.5}" --step-limit-m "${SIM_STEP_M:-0.1}" --min-duration-s "${SIM_MIN_DURATION_S:-0.1}"
+                --profile-cap-scale "${SIM_PROFILE_CAP_SCALE:-40}"   # sim only: the profile's conservative caps (0.5 rad/s, 0.05 m/s) no longer bind
                 --ros-status-file "$ROS_STATUS_FILE" ${ODOM_NOISE:+--odom-noise "$ODOM_NOISE"} ${ODOM_BIAS:+--odom-bias $ODOM_BIAS})   # SLAM runs
     else
         # ROS_STATUS_FILE: where the scene server leaves its `ROS: on domain N` / `ROS: off (reason)` words for make run
