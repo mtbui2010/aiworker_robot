@@ -1,5 +1,10 @@
 # Changelog
 
+## sim-view-common-refresh (2026-12-18): the 3D window of VIEW=1, and run-folder copies of the shared files follow the shipped ones
+- `MujocoLink` (the SG2 sim, `--link mujoco`) opens robot_body's MuJoCo viewer when `VIEW=1` (before, nothing in this service read VIEW). A window that cannot open is logged and the sim runs on.
+- `site.write_shipped_copy`: `buttons.json`, `button_groups.json` and `skill_configs.json` of a run folder are replaced by the new shipped text at every start while they still equal the copy written last (recorded in `<name>.shipped`); an edited file, or one written by an older start (no record), stays. The agent still reads the run folder's copy, not the repo file.
+- NOT tested (/no-test): syntax plus two smokes (refresh logic, seeding for real, SG2 sim, BG2 sim). The window itself was not seen opening.
+
 ## common-from-real (2026-12-18): the real robot's buttons, skills, cards and taught values are the common part
 - ONE button set for every site: `buttons.json` / `button_groups.json` are the former `*_real.json` (the BG2 sim's own set is gone). A sim site adds the group `task` (find, pick, place) from `scene_task_buttons.json`; the real robot has none.
 - ONE skill table and manifest for every site (`service_skills_wanted` removed): robot_arm/disarm/stop/safety, move_base, vla_bin, navigate_to are listed everywhere and answer with their own error where the route or hardware is missing. The `detector` AI card is declared everywhere.

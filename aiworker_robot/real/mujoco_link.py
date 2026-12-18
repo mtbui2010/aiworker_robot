@@ -16,8 +16,10 @@ The base (BaseLink) is a kinematic body: each tick moves it by the velocity comm
 Needs mujoco and the robot model: import it for a sim link only (python -m aiworker_robot.real --link mujoco).
 """
 import logging
+import os
 import threading
 import time
+from types import SimpleNamespace
 
 from .link import ABORTED, CANCELED, REJECTED, SUCCEEDED, Goal, GoalOutcome, LinkError, RosLink, Sample, check_velocity
 from .mujoco_base import KinematicBase
@@ -92,6 +94,7 @@ class MujocoLink(RosLink):
         self._hold = self._measured()  # {joint: where its servo is told to be}; written to the actuators every tick
         self._sample = None  # the newest Sample, set by the physics thread
         self._guard = threading.Lock()  # open and close, one at a time
+        self._window = None  # the 3D window of VIEW=1
         self._thread, self._stop, self._error = None, threading.Event(), ''
         self._fed = threading.Event()  # the first state has been published
         # the base: only a profile that states where its lidars sit has one; odom_noise = relative error of every odometry step
@@ -149,10 +152,28 @@ class MujocoLink(RosLink):
             self._thread.start()
         if not self._fed.wait(START_WAIT_S) or self._error:
             raise LinkError('the MuJoCo physics did not start: %s' % (self._error or 'no first state'))
+        self._open_window()
+
+    def _open_window(self):
+        """VIEW=1 (make run SIM=mujoco VIEW=1): a 3D window over a private copy of the world; it never reaches the physics.
+        A window that cannot open (no display, no GLFW) is logged and the sim runs on without it."""
+        if os.environ.get('VIEW') != '1' or self._window is not None:
+            return
+        try:
+            from robot_body.unified import window  # noqa: PLC0415  (only a viewed sim needs robot_body's viewer)
+            # the viewer reads model, data and the step lock of what it follows
+            followed = SimpleNamespace(model=self.world.model, data=self.world.data, _lock=self.world.lock)
+            self._window = window.open_mujoco(followed)
+            LOG.info('VIEW=1: the 3D window is open')
+        except Exception as err:  # noqa: BLE001  (a lost window must not stop the sim)
+            LOG.warning('VIEW=1: no 3D window: %s: %s', type(err).__name__, err)
 
     def close(self):
         with self._guard:
             thread, self._thread = self._thread, None
+        if self._window is not None:
+            self._window.close()
+            self._window = None
         if thread is None:
             return
         self.cancel_all()

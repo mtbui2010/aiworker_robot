@@ -146,17 +146,31 @@ def sim_button_file(name):
     return json.dumps(shipped + (tasks_buttons if name == 'buttons.json' else tasks_groups), indent=2) + '\n'
 
 
+def write_shipped_copy(target, text):
+    """Keep a run folder's copy of a shipped file up to date without touching edits: the text last written goes to
+    `<name>.shipped` beside it. A file that is absent is written; a file equal to that record is replaced by the new shipped
+    text; a file that differs from the record (or has no record: written by an older start) holds the user's edits and stays."""
+    record = target.with_name(target.name + '.shipped')
+    if not target.exists():
+        target.write_text(text)
+    elif record.exists() and target.read_text() == record.read_text() and text != target.read_text():
+        target.write_text(text)
+        print('%s: refreshed from the shipped copy (it had no edit)' % target)
+    else:
+        return
+    record.write_text(text)
+
+
 def seed_real_buttons(run_dir, scene_tasks=False):
     """The dashboard of every site starts from ONE button set, the real robot's (buttons.json, button_groups.json: motion buttons
     plus the safety and base groups). `scene_tasks` (any sim) adds the group `task`: find cube, pick cube, place left spot
     (scene_task_buttons.json); the real robot's set has none.
-    Written only where no file is: a file already there holds the user's edits."""
+    Written where no file is, and refreshed where the file is still the copy this code wrote (see write_shipped_copy); a file
+    the user edited stays."""
     common = Path(run_dir) / 'configs' / 'common'
     common.mkdir(parents=True, exist_ok=True)
     for name in shared.BUTTON_FILES:
-        target = common / name
-        if not target.exists():
-            target.write_text(sim_button_file(name) if scene_tasks else (DEFAULTS_DIR / name).read_text())
+        write_shipped_copy(common / name, sim_button_file(name) if scene_tasks else (DEFAULTS_DIR / name).read_text())
     if not scene_tasks:
         add_missing_real_groups(common)
     shorten_shipped_group_names(common)
@@ -258,10 +272,12 @@ def arm_poses_to_lists(group):
 def write_common_layer(config_dir):
     """The COMMON part: the groups every site of the robot shares, written once from the values of tasks.py."""
     common_file = Path(config_dir) / 'common' / tasks.CONFIG_LAYERS['common_file']
-    if not common_file.exists():  # a file already there holds the user's edits
-        shared_groups = {name: getattr(tasks, name) for name in SHARED_GROUPS}
-        common_file.write_text(json.dumps(shared_groups, indent=2) + '\n')
+    shared_groups = {name: getattr(tasks, name) for name in SHARED_GROUPS}
+    shipped_text = json.dumps(shared_groups, indent=2) + '\n'
+    if not common_file.exists():
+        write_shipped_copy(common_file, shipped_text)  # first write: also records the copy, so a later start can refresh it
         return
+    write_shipped_copy(common_file, shipped_text)  # refreshed only while the file is still the recorded copy; else it holds edits
     try:  # a file written before a group existed: add that group, touch nothing else
         saved = json.loads(common_file.read_text())
         if not isinstance(saved, dict):
