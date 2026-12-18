@@ -138,29 +138,6 @@ def scene_task_seed():
     return shipped['buttons'], shipped['groups']
 
 
-def sim_button_file(name):
-    """Text of one button file for a SIM: the ONE shared set (the real robot's) plus the scene tasks, which only the sim link can do
-    (the real service has no scene or camera yet and answers 501, so its dashboard has no such buttons)."""
-    shipped = json.loads((DEFAULTS_DIR / name).read_text())
-    tasks_buttons, tasks_groups = scene_task_seed()
-    return json.dumps(shipped + (tasks_buttons if name == 'buttons.json' else tasks_groups), indent=2) + '\n'
-
-
-def write_shipped_copy(target, text):
-    """Keep a run folder's copy of a shipped file up to date without touching edits: the text last written goes to
-    `<name>.shipped` beside it. A file that is absent is written; a file equal to that record is replaced by the new shipped
-    text; a file that differs from the record (or has no record: written by an older start) holds the user's edits and stays."""
-    record = target.with_name(target.name + '.shipped')
-    if not target.exists():
-        target.write_text(text)
-    elif record.exists() and target.read_text() == record.read_text() and text != target.read_text():
-        target.write_text(text)
-        print('%s: refreshed from the shipped copy (it had no edit)' % target)
-    else:
-        return
-    record.write_text(text)
-
-
 def seed_real_buttons(run_dir, scene_tasks=False):
     """The dashboard of every site starts from ONE button set, the real robot's (buttons.json, button_groups.json: motion buttons
     plus the safety and base groups). `scene_tasks` (any sim) adds the group `task`: find cube, pick cube, place left spot
@@ -170,7 +147,8 @@ def seed_real_buttons(run_dir, scene_tasks=False):
     common = Path(run_dir) / 'configs' / 'common'
     common.mkdir(parents=True, exist_ok=True)
     for name in shared.BUTTON_FILES:
-        write_shipped_copy(common / name, sim_button_file(name) if scene_tasks else (DEFAULTS_DIR / name).read_text())
+        # robot_body's rule R16: the real robot's set, plus the scene tasks for a sim; the copy follows the shipped file while unedited
+        shared.write_shipped_copy(common / name, shared.shipped_buttons(DEFAULTS_DIR, name, scene_task_seed() if scene_tasks else None))
     if not scene_tasks:
         add_missing_real_groups(common)
     shorten_shipped_group_names(common)
@@ -231,7 +209,8 @@ def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='r
     # file, so an entry of another kind (a state topic after a switch to http) is dropped and never left over
     ours = connections_for(env, scene_port, host, kind, url)
     own = site_connections.all_names()
-    config_dir = shared.write_folder(run_dir, name, ours, DEFAULTS_DIR, own=own)
+    config_dir = shared.write_folder(run_dir, name, ours, DEFAULTS_DIR, own=own,
+                                     extra_buttons=scene_task_seed() if name != REAL_SITE else None)  # R16: a sim adds its scene tasks
     write_common_layer(config_dir)  # COMMON part: the groups every site shares (once; a file there holds the user's edits)
     add_missing_skills(config_dir)  # the run folder's skill registry gets the skills of the shared table it lacks
     write_site_layer(config_dir, name)  # SITE part: the groups of this location only (ENV, MAP)
@@ -271,33 +250,9 @@ def arm_poses_to_lists(group):
 
 
 def add_missing_skills(config_dir):
-    """The run folder keeps its own skill registry (common/skills.json) and the agent reads it, not the shipped table: add every skill of
-    configs/skills_config.py that the file lacks, in the shape of its first entry, and touch nothing else (the user's edits and
-    additions stay). No file yet: nothing to do, the agent builds it from the table. A file that cannot be read is left alone."""
-    skills_file = Path(config_dir) / 'common' / 'skills.json'
-    if not skills_file.exists():
-        return
-    try:
-        saved = json.loads(skills_file.read_text())
-        if not isinstance(saved, list) or not saved or not all(isinstance(entry, dict) for entry in saved):
-            raise ValueError('not a non-empty list of objects')
-    except (OSError, ValueError) as err:  # never overwrite what we cannot read: it may hold the user's edits
-        print('Skills file %s not read (%s): no skill added' % (skills_file, err))
-        return
+    """The run folder's skill registry gets the skills of the shared table it lacks (robot_body's rule R16, `add_missing_skills`)."""
     from aiworker_robot.configs import skills_config  # noqa: PLC0415  (loaded only here: it imports the real and nav packs)
-    have = {entry.get('name') for entry in saved}
-    added = []
-    for name, (module, function) in skills_config.SKILL_CONFIGS.items():
-        if name in have:
-            continue
-        entry = json.loads(json.dumps(saved[0]))  # a copy of the first entry: same keys and defaults
-        entry.update({'name': name, 'description': 'from %s:%s' % (module, function), 'module_path': module,
-                      'func_name': function, 'plan': '', 'aliases': []})
-        saved.append(entry)
-        added.append(name)
-    if added:
-        skills_file.write_text(json.dumps(saved, indent=2) + '\n')
-        print('Skills file %s: added %s' % (skills_file, ', '.join(added)))
+    return shared.add_missing_skills(config_dir, skills_config.SKILL_CONFIGS)
 
 
 def write_common_layer(config_dir):
@@ -306,9 +261,9 @@ def write_common_layer(config_dir):
     shared_groups = {name: getattr(tasks, name) for name in SHARED_GROUPS}
     shipped_text = json.dumps(shared_groups, indent=2) + '\n'
     if not common_file.exists():
-        write_shipped_copy(common_file, shipped_text)  # first write: also records the copy, so a later start can refresh it
+        shared.write_shipped_copy(common_file, shipped_text)  # first write: also records the copy, so a later start can refresh it
         return
-    write_shipped_copy(common_file, shipped_text)  # refreshed only while the file is still the recorded copy; else it holds edits
+    shared.write_shipped_copy(common_file, shipped_text)  # refreshed only while the file is still the recorded copy; else it holds edits
     try:  # a file written before a group existed: add that group, touch nothing else
         saved = json.loads(common_file.read_text())
         if not isinstance(saved, dict):

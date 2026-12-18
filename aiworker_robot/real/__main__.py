@@ -65,6 +65,9 @@ def parse_args(argv=None):
     parser.add_argument('--min-duration-s', type=float, default=DEFAULTS.min_duration_s, help='no command is timed shorter than this')
     parser.add_argument('--profile-cap-scale', type=float, default=DEFAULTS.profile_cap_scale,
                         help="the profile's max_step and max_velocity are multiplied by this (the SIM raises it to move faster)")
+    parser.add_argument('--sim-speed', type=float, default=None,
+                        help="SIM only: move this many times the robot's pace (robot_body rule R16, SIM_SPEED, default 3): "
+                             'speed limits x factor, minimum command time / factor, the profile caps x factor')
     parser.add_argument('--stale-s', type=float, default=DEFAULTS.stale_s, help='joint state older than this disarms')
     parser.add_argument('--latch-dir', default=os.environ.get('ROBOT_LATCH_DIR') or str(DEFAULT_LATCH_DIR),
                         help='folder of the saved e-stop latch')
@@ -78,9 +81,11 @@ def build(args):
     """(api, service) from the parsed arguments; ValueError / RealProfileError / SafetyConfigError stop the start."""
     if not loopback(args.host):  # before anything is opened: this service can move a robot
         raise ValueError('host %r is not loopback: the real robot service only listens on 127.0.0.1' % args.host)
+    faster = args.sim_speed or 1.0  # the real robot never gets a factor
     config = SafetyConfig(step_rad=args.step_limit_rad, step_m=args.step_limit_m,
-                          max_speed_rad_s=args.max_speed_rad_s, max_speed_m_s=args.max_speed_m_s, stale_s=args.stale_s,
-                          min_duration_s=args.min_duration_s, profile_cap_scale=args.profile_cap_scale)
+                          max_speed_rad_s=args.max_speed_rad_s * faster, max_speed_m_s=args.max_speed_m_s * faster,
+                          stale_s=args.stale_s, min_duration_s=args.min_duration_s / faster,
+                          profile_cap_scale=args.profile_cap_scale * faster)
     profile = load_real_profile(args.profile, args.profile_dir)
     wanted = args.kinematics or (SIM_KINEMATICS if args.link == 'mujoco' else None)  # the sim has the model of the real run
     kinematics = _factory(wanted)(profile) if wanted else None

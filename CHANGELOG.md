@@ -1,5 +1,10 @@
 # Changelog
 
+## use-body-shared (2026-12-18): the shared run-folder behaviour and the sim speed factor live in robot_body (rule R16)
+- `site.py` no longer carries its own `write_shipped_copy`, `sim_button_file` and the skill-registry code: it calls `robot_body.launch.site` (`write_shipped_copy`, `shipped_buttons`, `add_missing_skills`) and passes `extra_buttons` (the scene tasks) to `write_folder` for every sim. Needs the robot_body of the same date (branch shared-run-folder).
+- `python -m aiworker_robot.real --sim-speed F` (sim only; `run_scene.sh` passes `${SIM_SPEED:-3}`): speed limits x F, minimum command time / F, profile caps x F. This replaces the `SIM_MAX_SPEED_*`, `SIM_STEP_*`, `SIM_MIN_DURATION_S`, `SIM_PROFILE_CAP_SCALE` variables of sim-3x (same numbers at the default 3). `SIM_SPEED=1` gives the robot's own pace.
+- Tested: syntax and a seeding smoke against the new robot_body (real 64 buttons, SG2 and BG2 sim 67 with `task`; a 16-skill registry becomes 27). The aiworker test suite was NOT run; tests that pin the earlier shared set still fail.
+
 ## sim-3x (2026-12-18): the SG2 sim moves 3x as fast as the robot
 - `sim/scripts/run_scene.sh` defaults: step 0.1 rad / 0.02 m (as the robot), minimum command time 0.167 s (robot 0.5 s), speed 0.9 rad/s / 0.09 m/s (robot 0.3 / 0.03), profile caps x3. Effective speed: 0.1 rad per 0.167 s = 0.6 rad/s against the robot's 0.2; lift 0.09 against 0.03 m/s (from the formulas in `real/safety.py`).
 - NOT tested (/no-test-merge): `bash -n`; speed not measured in a live sim.
