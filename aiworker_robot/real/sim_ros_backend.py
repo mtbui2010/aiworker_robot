@@ -201,7 +201,7 @@ def start_bridge(make_backend, profile_name, profile_dir=None, env=None, status_
             status, bridge = _Off('robot_body has no simros package'), None
         else:
             from .. import profile as facts  # noqa: PLC0415
-            body = facts.load_body(profile_name, profile_dir)
+            body = with_overview_camera(facts.load_body(profile_name, profile_dir))
             if node_factory is None and simros_status.rclpy_available():  # without rclpy robot_body says so itself
                 node_factory = _own_node
             status, bridge = start_ros_sim(body, make_backend(body), env=env, node_factory=node_factory, hooks=hooks, log=log)
@@ -209,6 +209,23 @@ def start_bridge(make_backend, profile_name, profile_dir=None, env=None, status_
         status, bridge = _Off('%s: %s' % (type(err).__name__, str(err).split('\n')[0])), None
     _announce(status, status_file)
     return status, bridge
+
+
+OVERVIEW_TOPIC = '/sim_overview/color/image_rect_raw'  # the same topic as site_connections.yaml `sim_only.overview`
+
+
+def with_overview_camera(body):
+    """The profile body of a SIM start: the robot's cameras plus the sim-only overview (a view of the scene from outside).
+
+    The profile file stays the real robot's facts (it has no such camera, tests pin that); only the copy the bridge publishes
+    from gets the extra camera. A profile that already declares an overview (the BG2's) is returned as it is."""
+    if any(cam.name == 'overview' for cam in body.cameras):
+        return body
+    from dataclasses import replace  # noqa: PLC0415
+    from robot_body.profile.schema import CameraSpec, Fact  # noqa: PLC0415
+    ref = 'sim only: the sim\'s fourth camera, not in the profile of the real robot (aiworker_robot/configs/site_connections.yaml)'
+    overview = CameraSpec('overview', Fact(OVERVIEW_TOPIC, 'assumed', ref), Fact([640, 480], 'assumed', ref))
+    return replace(body, cameras=tuple(body.cameras) + (overview,))
 
 
 def off(reason, status_file=None):

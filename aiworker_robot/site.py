@@ -233,6 +233,7 @@ def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='r
     own = site_connections.all_names()
     config_dir = shared.write_folder(run_dir, name, ours, DEFAULTS_DIR, own=own)
     write_common_layer(config_dir)  # COMMON part: the groups every site shares (once; a file there holds the user's edits)
+    add_missing_skills(config_dir)  # the run folder's skill registry gets the skills of the shared table it lacks
     write_site_layer(config_dir, name)  # SITE part: the groups of this location only (ENV, MAP)
     write_map_files(config_dir, name)  # the Map tab's picture
     return config_dir
@@ -267,6 +268,36 @@ def arm_poses_to_lists(group):
                 entry[key] = [entry.pop(name) for name in names]
                 changed = True
     return changed
+
+
+def add_missing_skills(config_dir):
+    """The run folder keeps its own skill registry (common/skills.json) and the agent reads it, not the shipped table: add every skill of
+    configs/skills_config.py that the file lacks, in the shape of its first entry, and touch nothing else (the user's edits and
+    additions stay). No file yet: nothing to do, the agent builds it from the table. A file that cannot be read is left alone."""
+    skills_file = Path(config_dir) / 'common' / 'skills.json'
+    if not skills_file.exists():
+        return
+    try:
+        saved = json.loads(skills_file.read_text())
+        if not isinstance(saved, list) or not saved or not all(isinstance(entry, dict) for entry in saved):
+            raise ValueError('not a non-empty list of objects')
+    except (OSError, ValueError) as err:  # never overwrite what we cannot read: it may hold the user's edits
+        print('Skills file %s not read (%s): no skill added' % (skills_file, err))
+        return
+    from aiworker_robot.configs import skills_config  # noqa: PLC0415  (loaded only here: it imports the real and nav packs)
+    have = {entry.get('name') for entry in saved}
+    added = []
+    for name, (module, function) in skills_config.SKILL_CONFIGS.items():
+        if name in have:
+            continue
+        entry = json.loads(json.dumps(saved[0]))  # a copy of the first entry: same keys and defaults
+        entry.update({'name': name, 'description': 'from %s:%s' % (module, function), 'module_path': module,
+                      'func_name': function, 'plan': '', 'aliases': []})
+        saved.append(entry)
+        added.append(name)
+    if added:
+        skills_file.write_text(json.dumps(saved, indent=2) + '\n')
+        print('Skills file %s: added %s' % (skills_file, ', '.join(added)))
 
 
 def write_common_layer(config_dir):

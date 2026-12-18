@@ -1,5 +1,10 @@
 # Changelog
 
+## skills-overview-fix (2026-12-18): the run folder's skill registry follows the shared table; the SG2 sim publishes the overview camera
+- `site.add_missing_skills`: every start adds the skills of `configs/skills_config.py` that the run folder's `common/skills.json` lacks (the agent reads that file, so an older folder had no `robot_arm`, `robot_safety`, `move_base`, `vla_bin`, `navigate_to`, so the Arm button failed with "No skill robot_arm"). Existing entries and the user's additions stay.
+- `sim_ros_backend.with_overview_camera`: the bridge of a sim publishes `/sim_overview/color/image_rect_raw` (the dashboard's overview tile) from a COPY of the profile body with the sim-only camera; `profile/ffw_sg2.yaml` stays the real robot's facts, so no test about the profile changed.
+- NOT tested (/no-test): syntax plus a smoke (the stale 16-skill file becomes 27 and a second run adds none; the SG2 body gets the fourth camera). Not seen yet: the overview tile in a running sim.
+
 ## sim-view-common-refresh (2026-12-18): the 3D window of VIEW=1, and run-folder copies of the shared files follow the shipped ones
 - `MujocoLink` (the SG2 sim, `--link mujoco`) opens robot_body's MuJoCo viewer when `VIEW=1` (before, nothing in this service read VIEW). A window that cannot open is logged and the sim runs on.
 - `site.write_shipped_copy`: `buttons.json`, `button_groups.json` and `skill_configs.json` of a run folder are replaced by the new shipped text at every start while they still equal the copy written last (recorded in `<name>.shipped`); an edited file, or one written by an older start (no record), stays. The agent still reads the run folder's copy, not the repo file.
