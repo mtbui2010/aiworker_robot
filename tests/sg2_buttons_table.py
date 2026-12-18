@@ -115,7 +115,7 @@ def main(source, target):
     results = json.loads(Path(source).read_text())
     lines, counts = table(results)
     head = ['# SG2 buttons on the SG2 sim', '',
-            'Every button of `buttons_real.json` run through robot_agent\'s plan runner on the REAL service on `MujocoLink` (the SG2 in',
+            'Every button of `buttons.json` run through robot_agent\'s plan runner on the REAL service on `MujocoLink` (the SG2 in',
             'MuJoCo, real physics, real time), the skill table of the SG2 sim (`ROBOT=ffw_sg2`). Made by `python tests/sg2_sim_buttons.py --json out.json`',
             'and `python tests/sg2_buttons_table.py out.json docs/sg2_buttons.md`. Nothing here touched the robot.', '',
             'Starting states: **disarmed** (from `ready`), **armed** from `ready`, from `pick_ready`, from `work_ready` (the world is put back',

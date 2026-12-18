@@ -1,8 +1,9 @@
-"""The part of the skill pack that exists only with the REAL robot service (aiworker_robot/real, docs/real_robot.md).
+"""The skills of the REAL robot service (aiworker_robot/real, docs/real_robot.md), which are the COMMON part of the pack.
 
-The safety skills robot_disarm, robot_stop and robot_safety talk to routes that only the real service has. They are
-listed (skills_config.py) and declared (manifest_real.yaml, merged into manifest.yaml by the adapter) only when
-`AIWORKER_REAL_ROBOT=1`; without it the sim's pack is exactly what it was.
+The safety skills robot_disarm, robot_stop and robot_safety talk to routes that only the real service (and its twin in the
+SG2 sim) has. They are listed (skills_config.py) and declared (manifest_real.yaml, merged into manifest.yaml by the adapter)
+for EVERY site; where a route is missing, the skill answers with its own error. `AIWORKER_REAL_ROBOT=1` still marks the
+real robot (its site, connections, the Arm button's meaning), no longer which skills exist.
 `robot_arm` is NOT one of them: it is an operator action (the dashboard's Arm button), so it is never in the manifest
 that the planners read. It is only in the registry table, under OPERATOR_SKILL_CONFIGS, so that the button can run it.
 """
@@ -30,23 +31,11 @@ def real_mode(env=None):
     return str((os.environ if env is None else env).get(REAL_ENV, '')).strip().lower() in ('1', 'true', 'yes')
 
 
-def service_skills_wanted(env=None):
-    """True when the motion service behind the skills is the robot's (real mode) or its twin in the sim (the SG2 in MuJoCo).
-
-    The SG2 sim (`ROBOT` is a variant of the sim location of site_connections.yaml) runs the very service of the robot, so its
-    dashboard has the same Arm, Disarm, Stop and Status skills. It is NOT the real robot: real_mode stays False for it."""
-    env = os.environ if env is None else env
-    if real_mode(env):
-        return True
-    from .. import site_connections  # noqa: PLC0415  (data file reader: stdlib and yaml only)
-    return str(env.get('ROBOT', '')).strip() in site_connections.location('sim')['robots']
-
-
 def manifest_data(env=None):
-    """The manifest as a dict: manifest.yaml, plus manifest_real.yaml's skills and pack actions for the service's safety skills."""
+    """The manifest as a dict: manifest.yaml plus manifest_real.yaml's skills and pack actions, the same for every site
+    (`env` is kept so that callers need no change)."""
     data = yaml.safe_load((CONFIGS / 'manifest.yaml').read_text(encoding='utf-8'))
-    if service_skills_wanted(env):
-        extra = yaml.safe_load((CONFIGS / 'manifest_real.yaml').read_text(encoding='utf-8'))
-        data['skills'] = list(data['skills']) + list(extra['skills'])
-        data['pack']['actions'] = dict(data['pack']['actions'], **extra['pack']['actions'])
+    extra = yaml.safe_load((CONFIGS / 'manifest_real.yaml').read_text(encoding='utf-8'))
+    data['skills'] = list(data['skills']) + list(extra['skills'])
+    data['pack']['actions'] = dict(data['pack']['actions'], **extra['pack']['actions'])
     return data

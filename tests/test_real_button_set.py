@@ -52,7 +52,7 @@ class OnlyWhatTheSg2Has(RealButtonsTest):
     def test_every_group_that_is_offered_has_a_button(self):
         import json  # noqa: PLC0415
         from real_buttons import CONFIGS  # noqa: PLC0415
-        groups = {group['id'] for group in json.loads((CONFIGS / 'button_groups_real.json').read_text())}
+        groups = {group['id'] for group in json.loads((CONFIGS / 'button_groups.json').read_text())}
         self.assertEqual({button['group'] for button in real_buttons()}, groups)
 
 

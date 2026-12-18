@@ -37,7 +37,7 @@ The grippers are driven with the profile's finger angles, which are the URDF lim
 - the safety skills `robot_disarm`, `robot_stop`, `robot_safety` are listed (`configs/skills_config.py`, `REAL_SKILL_CONFIGS` in
   `configs/real_pack.py`) and declared (`configs/manifest_real.yaml`, merged into `manifest.yaml` by the adapter); `robot_arm` is only
   listed in the registry table (`OPERATOR_SKILL_CONFIGS`) for the Arm button, and is in NO manifest (see "Arm, Disarm, Stop");
-- the dashboard of a NEW run folder starts from `configs/buttons_real.json` / `button_groups_real.json` (`site.py`).
+- the dashboard of a NEW run folder starts from `configs/buttons.json` / `button_groups.json` (`site.py`).
 
 Without it the sim's skill table, manifest and buttons are exactly what they were (five existing test modules pin the skill set).
 `AIWORKER_PROFILE=ffw_sg2` (selects the robot's facts in `skills/_robot_data.py`; since job D1 `ffw_sg2` is also the default when it is not set, and the BG2 sim gets `AIWORKER_PROFILE=ffw_bg2` from `run_scene.sh`) is a separate variable and never means "real robot".
@@ -220,8 +220,8 @@ dashboard group `Base` (below) are the way to use the routes.
 It asks the service for its caps (`GET /base/state`), cuts the translation and then the turn into steps of at most 1 s at the caps times `speed`,
 sends each to `POST /base/move` (the agent's Stop is watched: it cancels the running step) and stops at the first step that does not succeed, saying
 how far the base got (`moved` in the result, measured by the odometry). Only real mode (`AIWORKER_REAL_ROBOT=1`): the registry and
-`manifest_real.yaml` have it, the BG2 sim's pack does not. The group `Base` of `buttons_real.json`: forward/back/left/right 0.1 m, turn left/right 15 deg,
-STOP base (= `robot_stop`); Arm first. `buttons.json` (BG2) is unchanged. The SG2 sim's site (`sg2_sim`) seeds the SG2 set (`buttons_real.json`; job B1) plus the three scene task buttons (job B2, below).
+`manifest_real.yaml` have it, the BG2 sim's pack does not. The group `Base` of `buttons.json`: forward/back/left/right 0.1 m, turn left/right 15 deg,
+STOP base (= `robot_stop`); Arm first. `buttons.json` (BG2) is unchanged. The SG2 sim's site (`sg2_sim`) seeds the SG2 set (`buttons.json`; job B1) plus the three scene task buttons (job B2, below).
 
 ## Arm, Disarm, Stop (dashboard group `Safety`)
 
@@ -241,7 +241,7 @@ fail with a 404 note.
 
 ## Dashboard buttons
 
-ONE button set serves the SG2, real and sim: `aiworker_robot/configs/buttons_real.json` and `button_groups_real.json` (the names stay).
+ONE button set serves the SG2, real and sim: `aiworker_robot/configs/buttons.json` and `button_groups.json` (the names stay).
 The `Safety` group comes first (its name carries the warning "use Physical AI Manager or this UI, one at a time, never both"); then
 `Ready` (`init`, `pick ready`, `work ready`), `Head`, `Lift`, `Arm L`, `Arm R`, `Grip` (L/R open and close). The motion buttons are the BG2 sim's
 (`buttons.json`) with the same labels and sizes (head names, lift 5 cm, tool lines 5 cm, tool roll 30 deg), plus `work ready`. The scene

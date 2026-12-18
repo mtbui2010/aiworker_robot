@@ -41,12 +41,12 @@ class SceneTaskButtons(unittest.TestCase):
 
     def test_the_sg2_sim_keeps_every_other_button_of_the_sg2_set(self):
         buttons, groups = seeded({'ROBOT': 'ffw_sg2'})
-        self.assertEqual([button for button in buttons if button['group'] != 'task'], load('buttons_real.json'))
-        self.assertEqual([group for group in groups if group['id'] != 'task'], load('button_groups_real.json'))
+        self.assertEqual([button for button in buttons if button['group'] != 'task'], load('buttons.json'))
+        self.assertEqual([group for group in groups if group['id'] != 'task'], load('button_groups.json'))
 
     def test_the_real_robot_has_no_scene_task_buttons_and_its_set_is_unchanged(self):
         buttons, groups = seeded({'AIWORKER_REAL_ROBOT': '1'})
-        self.assertEqual((buttons, groups), (load('buttons_real.json'), load('button_groups_real.json')))
+        self.assertEqual((buttons, groups), (load('buttons.json'), load('button_groups.json')))
         self.assertNotIn('task', {button['group'] for button in buttons})
 
     def test_the_task_plans_name_skills_the_sg2_sim_has(self):

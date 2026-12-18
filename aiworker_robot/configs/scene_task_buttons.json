@@ -1,0 +1,28 @@
+{
+  "buttons": [
+    {
+      "id": "find_cube",
+      "group": "task",
+      "label": "find cube",
+      "plan": "find::cube"
+    },
+    {
+      "id": "pick_cube",
+      "group": "task",
+      "label": "pick cube",
+      "plan": "pick::cube"
+    },
+    {
+      "id": "place_left",
+      "group": "task",
+      "label": "place left spot",
+      "plan": "place::0.68,0.32,0.74"
+    }
+  ],
+  "groups": [
+    {
+      "id": "task",
+      "name": "Task"
+    }
+  ]
+}

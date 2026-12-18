@@ -133,8 +133,8 @@ class Registration(unittest.TestCase):
         self.assertNotIn('move_base', {s['name'] for s in real_pack.manifest_data({})['skills']})  # the sim's pack is unchanged
 
     def test_the_base_buttons_are_in_the_real_set_only_and_use_small_steps(self):
-        real = json.loads((CONFIGS / 'buttons_real.json').read_text())
-        groups = {g['id'] for g in json.loads((CONFIGS / 'button_groups_real.json').read_text())}
+        real = json.loads((CONFIGS / 'buttons.json').read_text())
+        groups = {g['id'] for g in json.loads((CONFIGS / 'button_groups.json').read_text())}
         base = {b['id']: b['plan'] for b in real if b['group'] == 'base'}
         self.assertIn('base', groups)
         self.assertEqual(set(base.values()), {'move_base::dx=0.2', 'move_base::dx=-0.2', 'move_base::dy=0.2', 'move_base::dy=-0.2',

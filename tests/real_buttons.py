@@ -1,4 +1,4 @@
-"""Runs the dashboard's buttons of the real robot (configs/buttons_real.json) on a service with a FakeLink.
+"""Runs the dashboard's buttons of the real robot (configs/buttons.json) on a service with a FakeLink.
 
 A button is run the way the dashboard runs it: robot_agent's own plan reader (`UnifiedAgent._parse_plan`), its step
 runner (`UnifiedAgent._exec_task_direct`, which parses the arguments) and `SkillRegistry.execute`; only the registry
@@ -31,7 +31,7 @@ NO_MOTION_SKILLS = ('robot_arm', 'robot_disarm', 'robot_stop', 'robot_safety', '
 
 def real_buttons():
     """The list of buttons of the real set, as the dashboard gets it."""
-    return json.loads((CONFIGS / 'buttons_real.json').read_text())
+    return json.loads((CONFIGS / 'buttons.json').read_text())
 
 
 def skills_of(plan):

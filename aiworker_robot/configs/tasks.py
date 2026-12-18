@@ -27,15 +27,12 @@ AI_CARDS_ALL = {
     # the vlaserve that serves the fine-tuned pi0.5 policy of the vla_bin skill (docs/vla_bin.md); on the real robot too
     'vla_bin': {'kind': 'vlas', 'servers': [{'url': 'http://127.0.0.1:11450', 'model': 'sg2-bin'}]},
 }
-# The real robot (AIWORKER_REAL_ROBOT=1, sim/scripts/run_real.sh) has no detector card: find, pick and place are not part of its
-# dashboard, and a card whose server is not running would be a red entry. vlm and stt stay. The sim declares all three.
-REAL_WITHOUT_CARDS = ('detector',)
 
 
 def ai_cards_for(env):
-    """The AI cards of this start: all of AI_CARDS_ALL, less REAL_WITHOUT_CARDS when `env` says it is the real robot."""
-    real = str(env.get('AIWORKER_REAL_ROBOT', '')).strip().lower() in ('1', 'true', 'yes')  # the reading of configs/real_pack.py
-    return {name: card for name, card in AI_CARDS_ALL.items() if not (real and name in REAL_WITHOUT_CARDS)}
+    """The AI cards of this start: every card of AI_CARDS_ALL, the same for the real robot and every sim (`env` is kept so that
+    callers need no change). A card whose server is not running shows as not reachable; it does not hide the skill."""
+    return dict(AI_CARDS_ALL)
 
 
 AI_CARDS = ai_cards_for(os.environ)  # what robot_agent reads: it imports this module in the API process, where the switch is set
@@ -133,9 +130,14 @@ TELEOP = {'functions': [{'name': 'leader', 'label': 'Leader arms'},
 # keeps its own profile values: a number taught for one robot must not move the other.
 _SG2 = os.environ.get('AIWORKER_PROFILE', '').strip() in ('', 'ffw_sg2')
 _ARM_POSES_SG2 = {
-    'ready': {'left': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 'right': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
-    'pick_ready': {'left': [-9.3, 38.8, -39.3, -120.1, -70.5, 35.2, -70.9],
-                   'right': [-9.3, -38.8, 39.3, -120.1, 70.5, 35.2, 70.9]},
+    # ready, pick_ready, pre_ready and home are the values taught on the real robot (read from its agent, GET /skill-configs/layers,
+    # 2026-12-18): the real robot's values are the common ones, so every SG2 site starts from them
+    'ready': {'left': [-0.86, 3.9, 8.5, -75.69, 9.3, -16.78, -19.23], 'right': [-0.86, -3.9, -8.5, -75.69, -9.3, -16.78, 19.23]},
+    'pick_ready': {'left': [17.89, 2.7, 10.07, -94.04, 11.3, -16.98, -19.95],
+                   'right': [17.89, -2.7, -10.07, -94.04, -11.3, -16.98, 19.95]},
+    'pre_ready': {'left': [75.48, 27.38, 31.35, -140.94, 22.99, -4.79, -34.4],
+                  'right': [75.48, -27.38, -31.35, -140.94, -22.99, -4.79, 34.4]},
+    'home': {'left': [0, 0, 0, 0, 0, 0, 0], 'right': [0, 0, 0, 0, 0, 0, 0]},
     'work_ready': {'left': [-42.6, 40.7, -73.7, -101.8, -23.3, 58.1, -73.3],
                    'right': [-42.6, -40.7, 73.7, -101.8, 23.3, 58.1, 73.3]},
     'grasp_ready': {'left': [-57.8, 37.1, -34.3, -100.7, 81.3, 46.1, 52.9],
@@ -147,7 +149,7 @@ ARM_CONFIGS = {'poses': _ARM_POSES_SG2 if _SG2 else {}}
 # yaw = head_joint2, positive = left). lift: metres (0 = top, -0.5 = lowest on the SG2). grip: opening in mm.
 # `open` and `close` of grip always stay the profile's widths. assumed: our choice of names and numbers, except lowest/open
 # (URDF limit, maker's 107.6 mm); the head signs are not checked on the SG2.
-HEAD_CONFIGS = {'pitch': {'straight': 0, 'down': 30, 'up': -10}, 'yaw': {'front': 0, 'left': 18, 'right': -18}} if _SG2 else {}
+HEAD_CONFIGS = {'pitch': {'straight': 0, 'down': 35, 'up': -10}, 'yaw': {'front': 0, 'left': 18, 'right': -18}} if _SG2 else {}
 LIFT_CONFIGS = {'positions': {'top': 0.0, 'mid': -0.25, 'low': -0.5}} if _SG2 else {}
 GRIP_CONFIGS = {'positions_mm': {'half': 50.0}} if _SG2 else {}
 

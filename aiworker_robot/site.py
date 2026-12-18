@@ -30,8 +30,7 @@ CAMERAS = ('head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview')  # camera names
 DEFAULT_SCENE_PORT = 9011  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
 DEFAULTS_DIR = Path(__file__).resolve().parent / 'configs'  # the shipped dashboard buttons
 REAL_ROBOT_VARIABLE = real_pack.REAL_ENV  # AIWORKER_REAL_ROBOT, set to 1 by sim/scripts/run_real.sh: the API of the real robot
-REAL_BUTTON_FILES = {'buttons.json': 'buttons_real.json', 'button_groups.json': 'button_groups_real.json'}  # shipped for it
-SCENE_TASK_GROUP = 'task'  # the group of find, pick and place in the BG2 sim's buttons.json (the SG2 sim seeds the same)
+SCENE_TASK_GROUP = 'task'  # the group of find, pick and place: shipped in scene_task_buttons.json, added to every SIM's buttons
 SHARED_GROUPS = ('FIND_CONFIGS', 'ARM_CONFIGS', 'HEAD_CONFIGS', 'LIFT_CONFIGS', 'GRIP_CONFIGS')  # config groups every site shares (the common layer); ENV and MAP are the site's own
 EMPTY_FIRST_VERSION = {'ARM_CONFIGS': {'poses': {}}}  # ARM_CONFIGS was first shipped empty: that file holds no edit, so it is refilled
 ADDED_LATER_SITE_GROUPS = ('MAP',)  # site groups that older starts did not write: added to a site file that lacks them
@@ -134,32 +133,30 @@ def connections_for(env=os.environ, scene_port=DEFAULT_SCENE_PORT, host='127.0.0
 
 
 def scene_task_seed():
-    """The BG2 sim's scene tasks (find, pick, place) exactly as buttons.json and button_groups.json have them: (buttons, groups)."""
-    buttons = json.loads((DEFAULTS_DIR / 'buttons.json').read_text())
-    groups = json.loads((DEFAULTS_DIR / 'button_groups.json').read_text())
-    return ([button for button in buttons if button['group'] == SCENE_TASK_GROUP],
-            [group for group in groups if group['id'] == SCENE_TASK_GROUP])
+    """The scene tasks (find, pick, place) of scene_task_buttons.json: (buttons, groups)."""
+    shipped = json.loads((DEFAULTS_DIR / 'scene_task_buttons.json').read_text())
+    return shipped['buttons'], shipped['groups']
 
 
 def sim_button_file(name):
-    """Text of one SG2 button file for the SG2 SIM: the real robot's set plus the scene tasks, which only the sim link can do
+    """Text of one button file for a SIM: the ONE shared set (the real robot's) plus the scene tasks, which only the sim link can do
     (the real service has no scene or camera yet and answers 501, so its dashboard has no such buttons)."""
-    shipped = json.loads((DEFAULTS_DIR / REAL_BUTTON_FILES[name]).read_text())
+    shipped = json.loads((DEFAULTS_DIR / name).read_text())
     tasks_buttons, tasks_groups = scene_task_seed()
     return json.dumps(shipped + (tasks_buttons if name == 'buttons.json' else tasks_groups), indent=2) + '\n'
 
 
 def seed_real_buttons(run_dir, scene_tasks=False):
-    """The SG2's dashboard starts from its ONE button set, for the real robot and for the SG2 sim (buttons_real.json: the BG2
-    sim's motion buttons in the same sizes plus the safety group). `scene_tasks` (the SG2 sim) adds the group `task`: find cube,
-    pick cube, place left spot, the BG2 sim's own entries; the real robot's set has none.
-    Written only where the shared writer would write the BG2 sim's: a file already there holds the user's edits."""
+    """The dashboard of every site starts from ONE button set, the real robot's (buttons.json, button_groups.json: motion buttons
+    plus the safety and base groups). `scene_tasks` (any sim) adds the group `task`: find cube, pick cube, place left spot
+    (scene_task_buttons.json); the real robot's set has none.
+    Written only where no file is: a file already there holds the user's edits."""
     common = Path(run_dir) / 'configs' / 'common'
     common.mkdir(parents=True, exist_ok=True)
     for name in shared.BUTTON_FILES:
         target = common / name
         if not target.exists():
-            target.write_text(sim_button_file(name) if scene_tasks else (DEFAULTS_DIR / REAL_BUTTON_FILES[name]).read_text())
+            target.write_text(sim_button_file(name) if scene_tasks else (DEFAULTS_DIR / name).read_text())
     if not scene_tasks:
         add_missing_real_groups(common)
     shorten_shipped_group_names(common)
@@ -190,7 +187,7 @@ def add_missing_real_groups(common):
     """A button file from an earlier run lacks the groups shipped since (e.g. `base`): add each missing group, in its shipped place, with
     its buttons. Nothing else is touched: a renamed group, a button the user added or deleted, the order stay as they are."""
     groups_file, buttons_file = common / 'button_groups.json', common / 'buttons.json'
-    shipped_groups = json.loads((DEFAULTS_DIR / REAL_BUTTON_FILES['button_groups.json']).read_text())
+    shipped_groups = json.loads((DEFAULTS_DIR / 'button_groups.json').read_text())
     groups, buttons = json.loads(groups_file.read_text()), json.loads(buttons_file.read_text())
     have = {g['id'] for g in groups}
     added = []
@@ -204,7 +201,7 @@ def add_missing_real_groups(common):
         added.append(group['id'])
     if not added:
         return
-    shipped_buttons = json.loads((DEFAULTS_DIR / REAL_BUTTON_FILES['buttons.json']).read_text())
+    shipped_buttons = json.loads((DEFAULTS_DIR / 'buttons.json').read_text())
     buttons += [b for b in shipped_buttons if b['group'] in added]
     groups_file.write_text(json.dumps(groups, indent=2) + '\n')
     buttons_file.write_text(json.dumps(buttons, indent=2) + '\n')
@@ -213,8 +210,9 @@ def add_missing_real_groups(common):
 def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None, env=os.environ):
     """Write <run_dir>/configs/...; return the config dir to hand to robot_agent."""
     name = site_name(env)
-    if name != SITE:  # the SG2, real or sim: before the shared writer, which only adds the BG2 sim's buttons where none are
-        seed_real_buttons(run_dir, scene_tasks=name == SG2_SIM_SITE)  # only the sim link has a scene to find, pick and place in
+    # ONE button set for every site (the real robot's); only a sim link has a scene to find, pick and place in, so only a sim
+    # site gets the group `task` on top. Seeded before the shared writer, which only copies a button file where none is there.
+    seed_real_buttons(run_dir, scene_tasks=name != REAL_SITE)
     # the connections are made anew; the shared writer keeps what the user added in the dashboard. `own` = every name of the data
     # file, so an entry of another kind (a state topic after a switch to http) is dropped and never left over
     ours = connections_for(env, scene_port, host, kind, url)

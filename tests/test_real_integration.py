@@ -115,7 +115,7 @@ class ButtonsNameExistingSkills(unittest.TestCase):
         table = set(importlib.reload(skills_config).SKILL_CONFIGS)
         os.environ.pop(real_pack.REAL_ENV, None)
         importlib.reload(skills_config)
-        buttons = json.loads((ROOT / 'aiworker_robot' / 'configs' / 'buttons_real.json').read_text())
+        buttons = json.loads((ROOT / 'aiworker_robot' / 'configs' / 'buttons.json').read_text())
         used = set()
         for button in buttons:
             for line in button['plan'].splitlines():  # a plan is skill::arguments, one per line
@@ -125,7 +125,7 @@ class ButtonsNameExistingSkills(unittest.TestCase):
 
     def test_the_names_are_declared_in_the_real_manifest_too(self):
         declared = {skill['name'] for skill in real_pack.manifest_data({real_pack.REAL_ENV: '1'})['skills']}
-        buttons = json.loads((ROOT / 'aiworker_robot' / 'configs' / 'buttons_real.json').read_text())
+        buttons = json.loads((ROOT / 'aiworker_robot' / 'configs' / 'buttons.json').read_text())
         used = {line.split('::', 1)[0].strip() for button in buttons for line in button['plan'].splitlines()}
         self.assertEqual(sorted(used - declared), sorted(real_pack.OPERATOR_SKILL_CONFIGS))  # only the Arm button's skill
 
@@ -274,7 +274,7 @@ class OperatorArm(unittest.TestCase):
         from aiworker_robot.skills import robot_safety  # noqa: PLC0415
         self.assertEqual(real_pack.OPERATOR_SKILL_CONFIGS, {'robot_arm': ('aiworker_robot.skills.robot_safety', 'robot_arm')})
         plans = {button['id']: button['plan'] for button in json.loads(
-            (ROOT / 'aiworker_robot' / 'configs' / 'buttons_real.json').read_text())}
+            (ROOT / 'aiworker_robot' / 'configs' / 'buttons.json').read_text())}
         self.assertEqual(plans['safety_arm'], 'robot_arm::by="%s"' % robot_safety.OPERATOR)
 
     def test_the_operator_skill_is_in_the_registry_table_in_real_mode_only(self):

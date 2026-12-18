@@ -156,30 +156,30 @@ class RealButtons(unittest.TestCase):
         return json.loads((CONFIGS / name).read_text())
 
     def test_the_real_button_files_are_valid_and_every_group_exists(self):
-        buttons, groups = self.load("buttons_real.json"), self.load("button_groups_real.json")
+        buttons, groups = self.load("buttons.json"), self.load("button_groups.json")
         self.assertEqual(len({b["id"] for b in buttons}), len(buttons))
         self.assertEqual({b["group"] for b in buttons}, {g["id"] for g in groups})
 
     def test_the_safety_group_has_the_four_buttons_and_the_one_at_a_time_warning(self):
-        buttons = [b for b in self.load("buttons_real.json") if b["group"] == "safety"]
+        buttons = [b for b in self.load("buttons.json") if b["group"] == "safety"]
         plans = {b["plan"] for b in buttons}
         self.assertEqual(plans, {'robot_arm::by="operator"', "robot_disarm::", "robot_stop::", "robot_safety::"})  # Arm is the operator's skill
-        group = next(g for g in self.load("button_groups_real.json") if g["id"] == "safety")
+        group = next(g for g in self.load("button_groups.json") if g["id"] == "safety")
         text = group["name"].lower()
         self.assertIn("physical ai manager", text)  # visible: the group name is what the dashboard shows
         self.assertIn("one at a time", text)
 
     def test_the_safety_group_comes_first_and_no_scene_task_is_offered(self):
-        groups = [g["id"] for g in self.load("button_groups_real.json")]
+        groups = [g["id"] for g in self.load("button_groups.json")]
         self.assertEqual(groups[0], "safety")
-        plans = " ".join(b["plan"] for b in self.load("buttons_real.json"))
+        plans = " ".join(b["plan"] for b in self.load("buttons.json"))
         for scene_skill in ("find::", "pick::", "place::"):  # the real service has no scene (contract: not in scope)
             self.assertNotIn(scene_skill, plans)
 
     NOT_ON_THE_SG2 = set()  # init, pick ready, the four grip buttons are back: the SG2 profile has the poses and the finger angles (job B1)
 
     def test_the_motion_buttons_of_the_sim_are_all_there(self):
-        real = {b["id"] for b in self.load("buttons_real.json")}  # ids, not plans: the plans may be sized to the SG2's step clip
+        real = {b["id"] for b in self.load("buttons.json")}  # ids, not plans: the plans may be sized to the SG2's step clip
         sim = {b["id"] for b in self.load("buttons.json") if b["group"] != "task"}
         self.assertEqual(sim - real, self.NOT_ON_THE_SG2)  # nothing is missing: the skills split a long move into clipped steps
 
@@ -188,7 +188,7 @@ class RealButtons(unittest.TestCase):
 
     def test_a_run_folder_of_the_real_robot_gets_the_real_buttons_and_the_sim_one_the_sim_buttons(self):
         from aiworker_robot import site
-        for real, buttons, groups in ((True, "buttons_real.json", "button_groups_real.json"),
+        for real, buttons, groups in ((True, "buttons.json", "button_groups.json"),
                                       (False, "buttons.json", "button_groups.json")):
             env = {"AIWORKER_REAL_ROBOT": "1"} if real else {"AIWORKER_PROFILE": "ffw_sg2", "ROBOT": "ffw_bg2"}  # the profile alone never means real; D1: the BG2 sim is named
             with tempfile.TemporaryDirectory() as run_dir:

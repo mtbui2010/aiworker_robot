@@ -1,19 +1,30 @@
 [
+  {"id": "safety_arm", "group": "safety", "label": "Arm", "plan": "robot_arm::by=\"operator\""},
+  {"id": "safety_disarm", "group": "safety", "label": "Disarm", "plan": "robot_disarm::"},
+  {"id": "safety_stop", "group": "safety", "label": "STOP", "plan": "robot_stop::"},
+  {"id": "safety_status", "group": "safety", "label": "Safety status", "plan": "robot_safety::"},
+  {"id": "base_forward", "group": "base", "label": "forward 0.2 m", "plan": "move_base::dx=0.2"},
+  {"id": "base_back", "group": "base", "label": "back 0.2 m", "plan": "move_base::dx=-0.2"},
+  {"id": "base_left", "group": "base", "label": "left 0.2 m", "plan": "move_base::dy=0.2"},
+  {"id": "base_right", "group": "base", "label": "right 0.2 m", "plan": "move_base::dy=-0.2"},
+  {"id": "base_turn_left", "group": "base", "label": "turn left 15°", "plan": "move_base::drz=15"},
+  {"id": "base_turn_right", "group": "base", "label": "turn right 15°", "plan": "move_base::drz=-15"},
+  {"id": "base_stop", "group": "base", "label": "STOP base", "plan": "robot_stop::"},
   {"id": "init", "group": "ready", "label": "init", "plan": "init_arm::"},
   {"id": "pick_ready", "group": "ready", "label": "pick ready", "plan": "movej::inputs=\"pick_ready\", arm=\"left\"\nmovej::inputs=\"pick_ready\", arm=\"right\""},
-
+  {"id": "work_ready", "group": "ready", "label": "work ready", "plan": "movej::inputs=\"work_ready\", arm=\"left\"\nmovej::inputs=\"work_ready\", arm=\"right\""},
   {"id": "head_front", "group": "head", "label": "front", "plan": "moveh::front"},
   {"id": "head_left", "group": "head", "label": "left", "plan": "moveh::left"},
   {"id": "head_right", "group": "head", "label": "right", "plan": "moveh::right"},
   {"id": "head_up", "group": "head", "label": "up", "plan": "moveh::up"},
   {"id": "head_down", "group": "head", "label": "down", "plan": "moveh::down"},
   {"id": "head_straight", "group": "head", "label": "straight", "plan": "moveh::straight"},
-
+  {"id": "head_state", "group": "head", "label": "state", "plan": "head_state::"},
   {"id": "lift_up", "group": "lift", "label": "up", "plan": "dlift::0.05"},
   {"id": "lift_down", "group": "lift", "label": "down", "plan": "dlift::-0.05"},
   {"id": "lift_highest", "group": "lift", "label": "highest", "plan": "lift::highest"},
   {"id": "lift_lowest", "group": "lift", "label": "lowest", "plan": "lift::lowest"},
-
+  {"id": "lift_state", "group": "lift", "label": "state", "plan": "lift_state::"},
   {"id": "l_joints", "group": "arm_l", "label": "joints", "plan": "arm_joints::arm=\"left\""},
   {"id": "l_pose", "group": "arm_l", "label": "pose", "plan": "arm_pose::arm=\"left\""},
   {"id": "l_ready", "group": "arm_l", "label": "ready", "plan": "movej::inputs=\"ready\", arm=\"left\""},
@@ -25,7 +36,6 @@
   {"id": "l_backward", "group": "arm_l", "label": "backward", "plan": "movet::arm=\"left\", dz=-0.05"},
   {"id": "l_tool_minus", "group": "arm_l", "label": "tool-30", "plan": "movej::arm=\"left\", dr6=-30"},
   {"id": "l_tool_plus", "group": "arm_l", "label": "tool+30", "plan": "movej::arm=\"left\", dr6=30"},
-
   {"id": "r_joints", "group": "arm_r", "label": "joints", "plan": "arm_joints::arm=\"right\""},
   {"id": "r_pose", "group": "arm_r", "label": "pose", "plan": "arm_pose::arm=\"right\""},
   {"id": "r_ready", "group": "arm_r", "label": "ready", "plan": "movej::inputs=\"ready\", arm=\"right\""},
@@ -37,13 +47,9 @@
   {"id": "r_backward", "group": "arm_r", "label": "backward", "plan": "movet::arm=\"right\", dz=-0.05"},
   {"id": "r_tool_minus", "group": "arm_r", "label": "tool-30", "plan": "movej::arm=\"right\", dr6=-30"},
   {"id": "r_tool_plus", "group": "arm_r", "label": "tool+30", "plan": "movej::arm=\"right\", dr6=30"},
-
   {"id": "l_open", "group": "grip", "label": "L open", "plan": "grip::inputs=\"open\", arm=\"left\""},
   {"id": "l_close", "group": "grip", "label": "L close", "plan": "grip::inputs=\"close\", arm=\"left\""},
   {"id": "r_open", "group": "grip", "label": "R open", "plan": "grip::inputs=\"open\", arm=\"right\""},
   {"id": "r_close", "group": "grip", "label": "R close", "plan": "grip::inputs=\"close\", arm=\"right\""},
-
-  {"id": "find_cube", "group": "task", "label": "find cube", "plan": "find::cube"},
-  {"id": "pick_cube", "group": "task", "label": "pick cube", "plan": "pick::cube"},
-  {"id": "place_left", "group": "task", "label": "place left spot", "plan": "place::0.68,0.32,0.74"}
+  {"id": "grip_state", "group": "grip", "label": "state", "plan": "grip_state::"}
 ]

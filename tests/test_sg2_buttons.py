@@ -1,4 +1,4 @@
-"""The SG2 has ONE button set, for the real robot and for the SG2 in the sim (buttons_real.json, button_groups_real.json).
+"""The SG2 has ONE button set, for the real robot and for the SG2 in the sim (buttons.json, button_groups.json).
 
 It is the BG2 sim's motion buttons with the same sizes (the skills split a long move into clipped steps now) plus the
 Safety group; the scene tasks (find, pick, place) are not in it (the SG2 sim folder adds them, job B2). The BG2 sim keeps buttons.json as it was.
@@ -20,8 +20,8 @@ def load(name):
 
 class Sg2ButtonSet(unittest.TestCase):
     def setUp(self):
-        self.buttons = {button['id']: button for button in load('buttons_real.json')}
-        self.groups = [group['id'] for group in load('button_groups_real.json')]
+        self.buttons = {button['id']: button for button in load('buttons.json')}
+        self.groups = [group['id'] for group in load('button_groups.json')]
 
     def test_the_groups_are_safety_ready_head_lift_two_arms_and_grip(self):
         self.assertEqual(self.groups, ['safety', 'ready', 'base', 'head', 'lift', 'arm_l', 'arm_r', 'grip'])
@@ -59,7 +59,7 @@ class Sg2ButtonSet(unittest.TestCase):
         self.assertEqual({button['group'] for button in self.buttons.values()}, set(self.groups))
 
     def test_the_safety_group_is_first_and_keeps_its_warning(self):
-        first = load('button_groups_real.json')[0]
+        first = load('button_groups.json')[0]
         self.assertEqual(first['id'], 'safety')
         self.assertIn('one at a time', first['name'])
 
@@ -87,10 +87,10 @@ class SeedingByRobot(unittest.TestCase):
         for variant in site.SG2_SIM_ROBOTS:
             with self.subTest(robot=variant):
                 self.assertEqual(self.seeded({'ROBOT': variant}),
-                                 (load('buttons_real.json') + tasks, load('button_groups_real.json') + task_group))
+                                 (load('buttons.json') + tasks, load('button_groups.json') + task_group))
 
     def test_the_real_robot_gets_the_same_set(self):
-        self.assertEqual(self.seeded({'AIWORKER_REAL_ROBOT': '1'}), (load('buttons_real.json'), load('button_groups_real.json')))
+        self.assertEqual(self.seeded({'AIWORKER_REAL_ROBOT': '1'}), (load('buttons.json'), load('button_groups.json')))
 
     def test_the_bg2_sim_gets_its_own_set(self):
         self.assertEqual(self.seeded({'ROBOT': 'ffw_bg2'}), (load('buttons.json'), load('button_groups.json')))

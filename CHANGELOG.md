@@ -1,5 +1,11 @@
 # Changelog
 
+## common-from-real (2026-12-18): the real robot's buttons, skills, cards and taught values are the common part
+- ONE button set for every site: `buttons.json` / `button_groups.json` are the former `*_real.json` (the BG2 sim's own set is gone). A sim site adds the group `task` (find, pick, place) from `scene_task_buttons.json`; the real robot has none.
+- ONE skill table and manifest for every site (`service_skills_wanted` removed): robot_arm/disarm/stop/safety, move_base, vla_bin, navigate_to are listed everywhere and answer with their own error where the route or hardware is missing. The `detector` AI card is declared everywhere.
+- Common values read (GET) from the running real agent: `ARM_CONFIGS` poses ready, pick_ready, pre_ready, home and `HEAD_CONFIGS` pitch down 35. The SG2 gate (`AIWORKER_PROFILE`) stays: the BG2 profile keeps empty groups.
+- NOT tested (/no-test-merge): only syntax and a seeding smoke ran. Tests that pinned the old split (41 sim buttons, no safety group in the sim, skills only in real mode, no detector card on the real robot) are NOT updated and will fail until they are.
+
 ## vla-green-prompt (2026-12-18): `vla_bin` defaults to "bin the green bottle" and accepts the 12-18 start pose
 - Default prompt `bin the green bottle` (the task of `sg2_bin_v5_green`); `bin the bottle` (v3 / v4 models) is still accepted when typed, any other prompt is refused. Run the old aliases with the old prompt and the new alias with the new one: the skill does not check that the model matches the prompt.
 - `start_pose_problems` accepts any of the start ranges: the old one (pre_ready) and `CONFIG['start_extra']` (the single start pose of the 59 episodes of 2026-12-18, joint1 about 18 deg).

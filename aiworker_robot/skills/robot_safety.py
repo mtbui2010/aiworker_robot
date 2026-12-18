@@ -9,7 +9,7 @@ from ._common import answer, fail, skill
 from ._motion_client import MotionClient
 
 SAFETY_KEYS = ('armed', 'estopped', 'stale', 'link')
-OPERATOR = 'operator'  # the word of the Arm button (buttons_real.json): `robot_arm::by="operator"`
+OPERATOR = 'operator'  # the word of the Arm button (buttons.json): `robot_arm::by="operator"`
 
 
 def _post(path, what):

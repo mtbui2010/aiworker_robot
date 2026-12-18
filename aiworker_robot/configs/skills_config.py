@@ -3,7 +3,7 @@
 The motion skills and find / pick / place need the scene server started with MOTION=1 (docs/motion_skills.md).
 """
 from .nav_pack import NAV_SKILL_CONFIGS
-from .real_pack import OPERATOR_SKILL_CONFIGS, REAL_SKILL_CONFIGS, VLA_SKILL_CONFIGS, real_mode, service_skills_wanted
+from .real_pack import OPERATOR_SKILL_CONFIGS, REAL_SKILL_CONFIGS, VLA_SKILL_CONFIGS
 
 SKILL_CONFIGS = {
     'scene_info': ('aiworker_robot.skills.scene', 'scene_info'),  # read the scene server's /scene
@@ -27,12 +27,10 @@ SKILL_CONFIGS = {
     'place': ('aiworker_robot.skills.pick', 'place'),
     'grasp_succeed': ('aiworker_robot.skills.pick', 'grasp_succeed'),
 }
-# the safety skills of the REAL robot service (docs/real_robot.md) are listed only with AIWORKER_REAL_ROBOT=1 or for the SG2 sim
-# (ROBOT=ffw_sg2*, the same service on MuJoCo): the BG2 sim's scene server has no routes for them, so its table stays what it was
-if service_skills_wanted():
-    SKILL_CONFIGS.update(REAL_SKILL_CONFIGS)
-    SKILL_CONFIGS.update(OPERATOR_SKILL_CONFIGS)  # robot_arm: run by the Arm button, declared in no manifest
-    if real_mode():  # vla_bin: the real robot only (rclpy for the cameras), in no manifest
-        SKILL_CONFIGS.update(VLA_SKILL_CONFIGS)
-    if not real_mode():  # navigate_to (the Map tab's goal, through Nav2): the SG2 sim only, in no manifest (job NV1)
-        SKILL_CONFIGS.update(NAV_SKILL_CONFIGS)
+# ONE skill table for every site (real robot, SG2 sim, BG2 sim): the skills of the real robot are the common part. A skill whose
+# service route or hardware a link does not have (Nav2 on the robot, ROS 2 cameras in a bare process, the safety routes of the
+# BG2 sim's scene server) is listed all the same and answers with its own plain error when it is called.
+SKILL_CONFIGS.update(REAL_SKILL_CONFIGS)
+SKILL_CONFIGS.update(OPERATOR_SKILL_CONFIGS)  # robot_arm: run by the Arm button, declared in no manifest
+SKILL_CONFIGS.update(VLA_SKILL_CONFIGS)  # vla_bin: in no manifest; needs rclpy for the cameras
+SKILL_CONFIGS.update(NAV_SKILL_CONFIGS)  # navigate_to (the Map tab's goal, through Nav2), in no manifest
