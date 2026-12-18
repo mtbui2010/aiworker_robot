@@ -1,5 +1,9 @@
 # Changelog
 
+## buttons-from-8210 (2026-12-18): the shared button set is the real robot's own
+- `configs/buttons.json` / `button_groups.json` are now the set the real robot's run folder (`sim/out/real_api_8210/configs/common`) holds: 64 buttons, 9 groups, including the owner's own (group `Arm`, `pre_ready`, `home`, state buttons). The four Safety buttons that stood there three times were kept once (first id wins). Every site (real, SG2 sim, BG2 sim) starts from it; a sim adds the group `task`.
+- NOT tested (/no-test-merge): syntax plus the seeding smoke. Tests that pin the earlier shipped set (button counts, ids, groups) are NOT updated and will fail. A run folder whose files were edited keeps them; an unedited copy is refreshed at the next start.
+
 ## skills-overview-fix (2026-12-18): the run folder's skill registry follows the shared table; the SG2 sim publishes the overview camera
 - `site.add_missing_skills`: every start adds the skills of `configs/skills_config.py` that the run folder's `common/skills.json` lacks (the agent reads that file, so an older folder had no `robot_arm`, `robot_safety`, `move_base`, `vla_bin`, `navigate_to`, so the Arm button failed with "No skill robot_arm"). Existing entries and the user's additions stay.
 - `sim_ros_backend.with_overview_camera`: the bridge of a sim publishes `/sim_overview/color/image_rect_raw` (the dashboard's overview tile) from a COPY of the profile body with the sim-only camera; `profile/ffw_sg2.yaml` stays the real robot's facts, so no test about the profile changed.
