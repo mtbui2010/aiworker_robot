@@ -1,5 +1,9 @@
 # Changelog
 
+## sim-faster-x2 (2026-12-18): the SG2 sim limits are doubled again
+- `sim/scripts/run_scene.sh`: default `SIM_MAX_SPEED_RAD_S` 1.8 and `SIM_MAX_SPEED_M_S` 0.18 (6x the robot's 0.3 and 0.03; they were 0.9 and 0.09). The step limit stays 0.1 rad per command.
+- NOT tested (/no-test-merge): `bash -n` and a live sim start; whether the servos follow 1.8 rad/s without overshoot is not measured.
+
 ## sim-faster-limits (2026-12-18): the SG2 sim moves 3x faster than the robot's limit
 - `sim/scripts/run_scene.sh` starts the SG2 sim service with `--max-speed-rad-s 0.9 --max-speed-m-s 0.09` (env `SIM_MAX_SPEED_RAD_S`, `SIM_MAX_SPEED_M_S` change them). The step limit (0.1 rad, 0.02 m per command) and the real robot's 0.3 / 0.03 stay. Times measured in the sim are therefore shorter than on the robot.
 - NOT tested (/no-test): `bash -n` only; not run in a live sim until the next start.
