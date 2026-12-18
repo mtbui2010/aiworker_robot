@@ -1,5 +1,9 @@
 # Changelog
 
+## sim-faster-limits (2026-12-18): the SG2 sim moves 3x faster than the robot's limit
+- `sim/scripts/run_scene.sh` starts the SG2 sim service with `--max-speed-rad-s 0.9 --max-speed-m-s 0.09` (env `SIM_MAX_SPEED_RAD_S`, `SIM_MAX_SPEED_M_S` change them). The step limit (0.1 rad, 0.02 m per command) and the real robot's 0.3 / 0.03 stay. Times measured in the sim are therefore shorter than on the robot.
+- NOT tested (/no-test): `bash -n` only; not run in a live sim until the next start.
+
 ## buttons-from-8210 (2026-12-18): the shared button set is the real robot's own
 - `configs/buttons.json` / `button_groups.json` are now the set the real robot's run folder (`sim/out/real_api_8210/configs/common`) holds: 64 buttons, 9 groups, including the owner's own (group `Arm`, `pre_ready`, `home`, state buttons). The four Safety buttons that stood there three times were kept once (first id wins). Every site (real, SG2 sim, BG2 sim) starts from it; a sim adds the group `task`.
 - NOT tested (/no-test-merge): syntax plus the seeding smoke. Tests that pin the earlier shipped set (button counts, ids, groups) are NOT updated and will fail. A run folder whose files were edited keeps them; an unedited copy is refreshed at the next start.
