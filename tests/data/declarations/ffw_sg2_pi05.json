@@ -135,6 +135,20 @@
     "transport": "inproc"
    }
   },
+  "behaviours": {
+   "command_guard": {
+    "mode": "partial",
+    "reason": "joint commands (joints/move, joints/move_linear) ask the shadow through guard_from_env when ROBOT_BODY_SHADOW_URL is set; gripper commands are not asked; the surroundings check of the SG2 shadow only warns (RECON_MODE=block not proven here)",
+    "ref": "aiworker_robot/real/api.py",
+    "source": "assumed"
+   },
+   "estop_latch": {
+    "mode": "override",
+    "reason": "RealApi keeps its own LatchFile (a saved file, read at start; tests/test_real_safety.py test_the_latch_survives_a_restart), not the latch of robot_body's RobotAPI; no robot_body card proof runs against it",
+    "ref": "aiworker_robot/real/api.py",
+    "source": "assumed"
+   }
+  },
   "capabilities": {
    "base": {},
    "camera": {
@@ -566,6 +580,20 @@
     "scene": "sim/scenes/workbench_pick_place.xml",
     "secrets": {},
     "transport": "inproc"
+   }
+  },
+  "behaviours": {
+   "command_guard": {
+    "mode": "partial",
+    "reason": "joint commands (joints/move, joints/move_linear) ask the shadow through guard_from_env when ROBOT_BODY_SHADOW_URL is set; gripper commands are not asked; the surroundings check of the SG2 shadow only warns (RECON_MODE=block not proven here)",
+    "ref": "aiworker_robot/real/api.py",
+    "source": "assumed"
+   },
+   "estop_latch": {
+    "mode": "override",
+    "reason": "RealApi keeps its own LatchFile (a saved file, read at start; tests/test_real_safety.py test_the_latch_survives_a_restart), not the latch of robot_body's RobotAPI; no robot_body card proof runs against it",
+    "ref": "aiworker_robot/real/api.py",
+    "source": "assumed"
    }
   },
   "capabilities": {
@@ -1000,6 +1028,20 @@
     "transport": "inproc"
    }
   },
+  "behaviours": {
+   "command_guard": {
+    "mode": "partial",
+    "reason": "joint commands (joints/move, joints/move_linear) ask the shadow through guard_from_env when ROBOT_BODY_SHADOW_URL is set; gripper commands are not asked; the surroundings check of the SG2 shadow only warns (RECON_MODE=block not proven here)",
+    "ref": "aiworker_robot/real/api.py",
+    "source": "assumed"
+   },
+   "estop_latch": {
+    "mode": "override",
+    "reason": "RealApi keeps its own LatchFile (a saved file, read at start; tests/test_real_safety.py test_the_latch_survives_a_restart), not the latch of robot_body's RobotAPI; no robot_body card proof runs against it",
+    "ref": "aiworker_robot/real/api.py",
+    "source": "assumed"
+   }
+  },
   "capabilities": {
    "base": {},
    "camera": {
@@ -1419,6 +1461,20 @@
     "scene": "sim/scenes/workbench_pick_place.xml",
     "secrets": {},
     "transport": "inproc"
+   }
+  },
+  "behaviours": {
+   "command_guard": {
+    "mode": "partial",
+    "reason": "joint commands (joints/move, joints/move_linear) ask the shadow through guard_from_env when ROBOT_BODY_SHADOW_URL is set; gripper commands are not asked; the surroundings check of the SG2 shadow only warns (RECON_MODE=block not proven here)",
+    "ref": "aiworker_robot/real/api.py",
+    "source": "assumed"
+   },
+   "estop_latch": {
+    "mode": "override",
+    "reason": "RealApi keeps its own LatchFile (a saved file, read at start; tests/test_real_safety.py test_the_latch_survives_a_restart), not the latch of robot_body's RobotAPI; no robot_body card proof runs against it",
+    "ref": "aiworker_robot/real/api.py",
+    "source": "assumed"
    }
   },
   "capabilities": {
