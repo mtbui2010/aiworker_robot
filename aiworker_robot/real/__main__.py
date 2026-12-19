@@ -94,10 +94,19 @@ def build(args):
     latch_dir.mkdir(parents=True, exist_ok=True)
     api = RealApi(profile, link, config, kinematics, latch_dir, name=args.link)
     try:
-        return api, RealService(api, args.host, args.port, _scene_world(link, args, profile))
+        service_class = _service_class(link)
+        return api, service_class(api, args.host, args.port, _scene_world(link, args, profile))
     except Exception:
         api.close()
         raise
+
+
+def _service_class(link):
+    """RealService itself; with ROBOT_BODY_SHADOW=1 on a sim link it also has the shadow routes."""
+    if os.environ.get('ROBOT_BODY_SHADOW') != '1':
+        return RealService  # the default: nothing of the shadow is imported
+    from .shadow_hooks import shadow_service_class  # noqa: PLC0415  (needs mujoco and robot_body.shadow)
+    return shadow_service_class(link, os.environ)
 
 
 def _make_link(args, profile):

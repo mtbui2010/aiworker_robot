@@ -26,3 +26,17 @@ The SG2 is the default robot; the BG2 shares its ports (API 8211, scene 9011/901
 `make terminate <port>` (PORT=<n> also works) stops whatever listens on that TCP port, real or sim, and ignores `SIM`: real 8210 (+ service 9010), mujoco 8211, issac 8212 (or `make terminate-issac`); the scene server of `make run SIM=mujoco|issac` is a second listener (9011 humble, 9012 jazzy). It stops any process on that port, not only ours (owner's decision), also another user's sim: to stop your own sim use `make terminate-<mode>`.
 The simulator: `make sim` (stop: `make terminate-mujoco`; also `sim-status`, `sim-logs`) or `make run SIM=mujoco|issac`. `ROS_DISTRO` alone no longer starts a sim. Details: `docs/commands.md`.
 Recording real two-arm training data for pi0.5 on the FFW-SG2: `docs/real_data_pi05.md` (variant `variants/ffw_sg2_pi05.yaml`).
+
+## Shadow
+
+A second SG2 sim can follow the first one (the real robot, or the stand-in on scene port 9011) and check what it does: robot_body's common shadow, joined through `aiworker_robot/real/shadow_hooks.py`. By hand (the ports are examples; pick free ones):
+
+```bash
+# shadow SG2: its own port, NO ROS topics (--ros 0), shadow routes on
+ROBOT_BODY_SHADOW=1 PYTHONPATH=<aiworker_robot>:<robot_body>:<robot_agent> MUJOCO_GL=egl \
+  python -m aiworker_robot.real --link mujoco --profile ffw_sg2 --ros 0 --port 9021 --latch-dir /tmp/sg2_shadow_latch
+# follower: reads GET /state of the first, POSTs it to /shadow/state of the shadow
+python -m robot_body.shadow.follow start --real http://127.0.0.1:9011 --shadow http://127.0.0.1:9021 --run-dir run/shadow
+```
+
+Without `ROBOT_BODY_SHADOW=1` the service has no `/shadow/*` routes and nothing changes. Support level: `partial` (not yet declared in `variants/ffw_sg2.yaml`: `tests/test_declaration.py` allows only `extends`, `status`, `capabilities` there). Supported: follow of the joints (arms, lift, head) and the grippers (widths); self-collision in the shadow (`POST /shadow/state`, `/shadow/check`); the surroundings check with `ROBOT_BODY_RECON=1` and a posted cloud (`POST /shadow/cloud`; no sim camera is used as a cloud source). Not supported: a map (`map_contains` is None, a pose is never refused) and a base pose (the SG2 `/state` gives `base: null`). Tests: `tests/test_shadow_hooks.py`. Not run live against a real robot.

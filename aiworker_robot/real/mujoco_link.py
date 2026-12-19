@@ -195,6 +195,11 @@ class MujocoLink(RosLink):
     def sim_world(self):
         return self.world
 
+    def hold(self, positions):
+        """Tell the servos to stay at `positions` {joint: value} (the shadow took a pose); unknown joints are ignored."""
+        with self.world.lock:
+            self._hold.update({name: value for name, value in positions.items() if name in self._hold})
+
     # ----- BaseLink: a velocity with a duration, the odometry, the lidar -----
     def has_base(self):
         return self._base is not None

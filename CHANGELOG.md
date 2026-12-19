@@ -1,5 +1,10 @@
 # Changelog
 
+## shadow-hooks-sg2 (2026-12-19): the SG2 sim can be a shadow, through robot_body's common hooks
+- New `aiworker_robot/real/shadow_hooks.py`: `Sg2ShadowHooks` (robot_body's `ShadowHooks` over a `MujocoWorld`; follow by joint name and gripper width, self-collision on a COPY of the data via `robot_body.shadow.guard`, surroundings via `robot_body.shadow.recon` with `ROBOT_BODY_RECON=1`, no map) and `shadow_service_class`. `MujocoLink.hold(positions)` lets the servos keep a pose that was taken.
+- `python -m aiworker_robot.real --link mujoco` with `ROBOT_BODY_SHADOW=1` adds `/shadow/state|check|cloud|status`; without the variable nothing is imported or changed. The `shadow: {support: partial, source: assumed}` declaration is NOT added to `variants/ffw_sg2.yaml`: an existing test allows only `extends`, `status`, `capabilities` in a variant file. README "Shadow": how to start one by hand.
+- Tests: `tests/test_shadow_hooks.py` (robot_body's contract suite on a tiny model and on the SG2 scene when the models exist; no routes without the variable; status with it). NOT run: a live shadow, a container, a real robot.
+
 ## use-body-shared (2026-12-18): the shared run-folder behaviour and the sim speed factor live in robot_body (rule R16)
 - `site.py` no longer carries its own `write_shipped_copy`, `sim_button_file` and the skill-registry code: it calls `robot_body.launch.site` (`write_shipped_copy`, `shipped_buttons`, `add_missing_skills`) and passes `extra_buttons` (the scene tasks) to `write_folder` for every sim. Needs the robot_body of the same date (branch shared-run-folder).
 - `python -m aiworker_robot.real --sim-speed F` (sim only; `run_scene.sh` passes `${SIM_SPEED:-3}`): speed limits x F, minimum command time / F, profile caps x F. This replaces the `SIM_MAX_SPEED_*`, `SIM_STEP_*`, `SIM_MIN_DURATION_S`, `SIM_PROFILE_CAP_SCALE` variables of sim-3x (same numbers at the default 3). `SIM_SPEED=1` gives the robot's own pace.
