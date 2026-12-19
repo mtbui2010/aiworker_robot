@@ -52,6 +52,8 @@ class _Running:
 class RealApi:
     """Thread safe: a command blocks its caller; stop, estop, arm and disarm come from other threads."""
 
+    command_guard = None  # robot_body's shadow guard: joint sets -> '' or why to refuse (docs/shadow.md); None = off
+
     def __init__(self, profile, link, config=None, kinematics=None, latch_dir=None, watchdog=True, name='ros2',
                  base_config=None):
         self.profile, self.link = profile, link
@@ -370,12 +372,19 @@ class RealApi:
         else:
             plan = self._line_plan(current, params, scale)
         plan.start = self._start_of(plan, current)
+        self._ask_guard(plan)
         with self._lock:
             stopped = self._stopped_since(params.get('after_stops'))
             if stopped:  # a Stop landed after the skill's last look: this step must not start
                 return stopped
             plan.stops = self._stops  # a Stop that lands during the step shows in the next count
         return self._execute(plan)
+
+    def _ask_guard(self, plan):
+        """Rejection (rejected / unreachable) when the shadow says the joint target self-collides; a gripper move is not asked."""
+        why = self.command_guard([plan.expected]) if self.command_guard and not plan.gripper else ''
+        if why:
+            raise planning.Rejection('unreachable', why)
 
     def _stopped_since(self, after_stops):
         """A canceled Result when the stop count is not `after_stops` (a skill's earlier step began at that count), else None.

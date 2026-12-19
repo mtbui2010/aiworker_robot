@@ -18,6 +18,7 @@ import signal
 import sys
 from pathlib import Path
 
+from robot_body.shadow.hooks import guard_from_env
 from robot_body.unified.service import loopback
 
 from ..profile import ProfileError, require_fact_tree_dict
@@ -93,6 +94,7 @@ def build(args):
     latch_dir = Path(args.latch_dir)
     latch_dir.mkdir(parents=True, exist_ok=True)
     api = RealApi(profile, link, config, kinematics, latch_dir, name=args.link)
+    api.command_guard = guard_from_env(os.environ)  # None without ROBOT_BODY_SHADOW_URL: nothing changes
     try:
         service_class = _service_class(link)
         return api, service_class(api, args.host, args.port, _scene_world(link, args, profile))
