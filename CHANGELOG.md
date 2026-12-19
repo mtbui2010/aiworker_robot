@@ -1,5 +1,8 @@
 # Changelog
 
+## shadow-camera-suffix (2026-12-20): the shadow's cameras named `<camera>_shadow` on the real robot's dashboard
+- New env `AIWORKER_SHADOW_CAMERAS_URL` (the shadow's scene service) on the API process (`serve --camera-kind http`): `site.shadow_camera_connections` adds `head_cam_shadow`, `wrist_l_cam_shadow`, `wrist_r_cam_shadow`, `overview_shadow`, polled from the shadow, after the real cameras (which keep their names). Unset = byte-identical connections. Tests: none (owner skipped them); checked live on a stand-in plus a shadow.
+
 ## behaviours-declared (2026-12-19): robot.yaml says what the service does with robot_body's common behaviours
 - New `behaviours:` block in `robot.yaml` (all variants; `source: assumed`): `command_guard: partial` (joint commands are asked through `guard_from_env`, gripper commands are not, the SG2 shadow's surroundings check only warns) and `estop_latch: override` (`RealApi` keeps its own `LatchFile`, proven by `tests/test_real_safety.py`, not robot_body's latch). `shadow:` stays in `variants/ffw_sg2.yaml`; BG2, pi05 and SH5 declare no shadow on purpose, so the card item `behaviours.declared` stays MANUAL for them (it names `shadow`); for the SG2 it is PASS.
 - `check_service_wiring` cannot see this wiring in one module (`real/__main__.py` calls `guard_from_env`, the routes come from `shadow_service_class` in `real/shadow_hooks.py`); the test runs it on both and pins the one-module result.

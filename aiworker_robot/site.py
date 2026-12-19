@@ -26,6 +26,8 @@ SG2_SIM_SITE = site_connections.location(SG2_SIM)['name']  # name of the SG2 sim
 SG2_SIM_ROBOTS = tuple(site_connections.location(SG2_SIM)['robots'])  # the variants (robot.yaml) whose sim runs as SG2_SIM_SITE
 ROBOT_VARIABLE = 'ROBOT'  # which variant of robot.yaml runs (the Makefile gives it to the scene server and to the API)
 ROBOT_FILE = Path(__file__).resolve().parent.parent / 'robot.yaml'  # holds default_variant
+SHADOW_CAMERAS_URL = 'AIWORKER_SHADOW_CAMERAS_URL'  # the shadow's scene service; set = its cameras are served too (default off)
+SHADOW_SUFFIX = '_shadow'
 CAMERAS = ('head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview')  # camera names of the MuJoCo scenes (overview = seen from outside)
 DEFAULT_SCENE_PORT = 9011  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
 DEFAULTS_DIR = Path(__file__).resolve().parent / 'configs'  # the shipped dashboard buttons
@@ -123,13 +125,26 @@ def sg2_sim_connections(scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='r
     return sim_connections(SG2_SIM, scene_port, host, kind, url)
 
 
+def shadow_camera_connections(env=os.environ, kind='http'):
+    """With AIWORKER_SHADOW_CAMERAS_URL (the shadow's scene service) set and kind http: the same cameras polled from the shadow,
+    named <camera>_shadow, so one dashboard shows the real cameras first and the shadow's after them. Unset: nothing."""
+    url = env.get(SHADOW_CAMERAS_URL)
+    if not url or kind != 'http':
+        return []
+    shadow = []
+    for entry in (shared.http_camera(name, url.rstrip('/')) for name in CAMERAS):
+        entry['name'] = entry['config']['agent_name'] = entry['name'] + SHADOW_SUFFIX  # the URL keeps the plain camera name
+        shadow.append(entry)
+    return shadow
+
+
 def connections_for(env=os.environ, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None):
-    """The connections this start writes: the real list, the SG2 sim's, or the BG2 sim's."""
+    """The connections this start writes: the real list, the SG2 sim's, or the BG2 sim's (plus the shadow's cameras, if asked)."""
     if is_real_robot(env):  # the real robot ignores the scene server and the camera kind
         return real_connections()
     if is_sg2_sim(env):
-        return sg2_sim_connections(scene_port, host, kind, url)
-    return camera_connections(scene_port, host, kind, url)
+        return sg2_sim_connections(scene_port, host, kind, url) + shadow_camera_connections(env, kind)
+    return camera_connections(scene_port, host, kind, url) + shadow_camera_connections(env, kind)
 
 
 def scene_task_seed():
@@ -208,7 +223,7 @@ def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='r
     # the connections are made anew; the shared writer keeps what the user added in the dashboard. `own` = every name of the data
     # file, so an entry of another kind (a state topic after a switch to http) is dropped and never left over
     ours = connections_for(env, scene_port, host, kind, url)
-    own = site_connections.all_names()
+    own = [*site_connections.all_names(), *(camera + SHADOW_SUFFIX for camera in CAMERAS)]  # a shadow camera is ours too
     config_dir = shared.write_folder(run_dir, name, ours, DEFAULTS_DIR, own=own,
                                      extra_buttons=scene_task_seed() if name != REAL_SITE else None)  # R16: a sim adds its scene tasks
     write_common_layer(config_dir)  # COMMON part: the groups every site shares (once; a file there holds the user's edits)
