@@ -112,7 +112,7 @@ class Skeletons(unittest.TestCase):
         for path in (ROOT / 'variants').glob('*.yaml'):
             child = yaml.safe_load(path.read_text())
             self.assertEqual(child['extends'], '../robot.yaml')
-            self.assertLessEqual(set(child), {'extends', 'status', 'capabilities'}, path.name)
+            self.assertLessEqual(set(child), {'extends', 'status', 'capabilities', 'shadow'}, path.name)
 
 
 if __name__ == '__main__':

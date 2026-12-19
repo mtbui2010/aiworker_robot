@@ -479,6 +479,11 @@
    "max_state_age_s": 0.5,
    "stop_timeout_s": 2.0
   },
+  "shadow": {
+   "ref": "aiworker_robot/real/shadow_hooks.py, tests/test_shadow_hooks.py (tiny model; the SG2 scene when the models are fetched); not run against a real robot",
+   "source": "assumed",
+   "support": "partial"
+  },
   "status": "supported",
   "supported_variants": [
    "ffw_bg2",
@@ -969,6 +974,11 @@
    "max_state_age_s": 0.5,
    "stop_timeout_s": 2.0
   },
+  "shadow": {
+   "ref": "aiworker_robot/real/shadow_hooks.py, tests/test_shadow_hooks.py (tiny model; the SG2 scene when the models are fetched); not run against a real robot",
+   "source": "assumed",
+   "support": "partial"
+  },
   "status": "supported",
   "supported_variants": [
    "ffw_bg2",
@@ -1458,6 +1468,11 @@
    "max_state_age_s": 0.5,
    "stop_timeout_s": 2.0
   },
+  "shadow": {
+   "ref": "aiworker_robot/real/shadow_hooks.py, tests/test_shadow_hooks.py (tiny model; the SG2 scene when the models are fetched); not run against a real robot",
+   "source": "assumed",
+   "support": "partial"
+  },
   "status": "supported",
   "supported_variants": [
    "ffw_bg2",
@@ -1935,6 +1950,11 @@
   "safety": {
    "max_state_age_s": 0.5,
    "stop_timeout_s": 2.0
+  },
+  "shadow": {
+   "ref": "aiworker_robot/real/shadow_hooks.py, tests/test_shadow_hooks.py (tiny model; the SG2 scene when the models are fetched); not run against a real robot",
+   "source": "assumed",
+   "support": "partial"
   },
   "status": "supported",
   "supported_variants": [

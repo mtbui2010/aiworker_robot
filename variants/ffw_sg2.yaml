@@ -32,3 +32,7 @@ capabilities:
       right:
         link: arm_r_link7
         position: {value: [0.0, 0.0, -0.215], source: sourced, ref: "profile/ffw_sg2/ffw_sg2_follower.urdf end_effector_r_joint (profile/ffw_sg2.yaml tool.tool_link)"}
+shadow:  # what the SG2 sim gives SHADOW (robot_body.shadow.hooks): follow, self-collision; no map; surroundings only with RECON=1
+  support: partial
+  source: assumed
+  ref: "aiworker_robot/real/shadow_hooks.py, tests/test_shadow_hooks.py (tiny model; the SG2 scene when the models are fetched); not run against a real robot"

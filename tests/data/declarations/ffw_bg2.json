@@ -420,6 +420,7 @@
    "max_state_age_s": 0.5,
    "stop_timeout_s": 2.0
   },
+  "shadow": {},
   "status": "supported",
   "supported_variants": [
    "ffw_bg2",
@@ -851,6 +852,7 @@
    "max_state_age_s": 0.5,
    "stop_timeout_s": 2.0
   },
+  "shadow": {},
   "status": "supported",
   "supported_variants": [
    "ffw_bg2",
@@ -1281,6 +1283,7 @@
    "max_state_age_s": 0.5,
    "stop_timeout_s": 2.0
   },
+  "shadow": {},
   "status": "supported",
   "supported_variants": [
    "ffw_bg2",
@@ -1700,6 +1703,7 @@
    "max_state_age_s": 0.5,
    "stop_timeout_s": 2.0
   },
+  "shadow": {},
   "status": "supported",
   "supported_variants": [
    "ffw_bg2",
