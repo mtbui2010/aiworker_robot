@@ -78,6 +78,17 @@ help: ## show this list
 	@echo "make <target> [SIM=mujoco|issac] [ROS_DISTRO=humble|jazzy] [ROBOT=...] [SCENE=...] [PORT=...] [ROS_ID=...]"
 	@echo "defaults: SIM=mujoco only with make sim*/SIM=; ROS_DISTRO=humble (the real robot: jazzy); ROBOT=ffw_sg2 (the SG2; ROBOT=ffw_bg2 selects the BG2; SIM=issac keeps the BG2); SG2 and BG2 share ports 8210/9010/8211/9012 and two ROS domains (the sim's rclpy nodes 40+slot = 41 for slot 1; the container/scene domain comes from the ports reader, 51 humble / 52 jazzy for slot 1), never run both"
 	@echo "API port (PORT): real 8210, SIM=mujoco 8211, SIM=issac 8212 (same for humble and jazzy); scene port 9011 humble / 9012 jazzy"
+	@echo "quickest sim: make sim (MuJoCo; stop: make terminate-mujoco). No SIM = the REAL robot (starts DISARMED)."
+	@echo ""
+	@echo "shared by every robot (robot_body; docs/makefile.md, docs/shadow.md):"
+	@echo "  SIM=<mode>       run|status|logs in that simulator; no SIM = the REAL robot (its REAL_* commands)"
+	@echo "  VIEW=1           with SIM=<mode>: open the sim window (needs DISPLAY; a real robot ignores it)"
+	@echo "  SHADOW=mujoco    real robot: also run a MuJoCo shadow that follows it (with SIM=mujoco: a test setup)"
+	@echo "  SHADOW_GUARD=1   the shadow refuses a command that ends in self-collision; 0 = only a warning"
+	@echo "  RECON=1          the shadow also checks the surroundings (spheres, point cloud); needs SHADOW"
+	@echo "  RECON_MODE=warn  warn = log only | block = refuse the command"
+	@echo "  make terminate <port>...   stop whatever listens on those ports (with SHADOW=mujoco: the shadow too)"
+	@echo ""
 	@grep -h -E '^[a-zA-Z_-]+:.*## ' $(filter-out $(MAKEKIT_CORE) %/robot_goals_fallback.mk,$(MAKEFILE_LIST)) | sed -E 's/^([a-zA-Z_-]+):.*## (.*)$$/  \1\t\2/'
 
 # `make install` is robot_body's (mk/container.mk, included by its robot.mk); this robot's part is the hooks in mk/container.mk
