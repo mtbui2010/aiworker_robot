@@ -1,5 +1,8 @@
 # Changelog
 
+## powerful-machine-plan (2026-12-19): proposal for a 192 GB GPU machine
+- New `docs/powerful_machine_plan.md`: what the 24 GB runs (pi0.5 v5 and v6, ACT, SmolVLA) showed, the calibrated head-image, all-camera and joint-state swap numbers, the bottle position spread of the 59 episodes, and the runs worth doing on a larger machine. Documentation only: no code changed, no tests run; the memory numbers for the larger machine are estimates.
+
 ## use-body-shared (2026-12-18): the shared run-folder behaviour and the sim speed factor live in robot_body (rule R16)
 - `site.py` no longer carries its own `write_shipped_copy`, `sim_button_file` and the skill-registry code: it calls `robot_body.launch.site` (`write_shipped_copy`, `shipped_buttons`, `add_missing_skills`) and passes `extra_buttons` (the scene tasks) to `write_folder` for every sim. Needs the robot_body of the same date (branch shared-run-folder).
 - `python -m aiworker_robot.real --sim-speed F` (sim only; `run_scene.sh` passes `${SIM_SPEED:-3}`): speed limits x F, minimum command time / F, profile caps x F. This replaces the `SIM_MAX_SPEED_*`, `SIM_STEP_*`, `SIM_MIN_DURATION_S`, `SIM_PROFILE_CAP_SCALE` variables of sim-3x (same numbers at the default 3). `SIM_SPEED=1` gives the robot's own pace.
