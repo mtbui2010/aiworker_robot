@@ -120,6 +120,55 @@ class Sg2ModelContract(unittest.TestCase):
         self.assertIsInstance(hooks.self_collisions(folded), list)  # whether it collides is not asserted
 
 
+@unittest.skipUnless(MODELS, 'the ROBOTIS model files are missing (sim/scripts/fetch_models.sh): the SG2 model is not tested')
+class Sg2GoldenCollision(unittest.TestCase):
+    """Golden poses found on a live SG2 shadow (scan of /shadow/check, no motion): one joint, inside its range."""
+
+    ALL_ZERO = {'lift_joint': 0.0, 'head_joint1': 0.0, 'head_joint2': 0.0,
+                **{'arm_%s_joint%d' % (side, i): 0.0 for side in 'lr' for i in range(1, 8)}}
+
+    @classmethod
+    def setUpClass(cls):
+        from aiworker_robot.real.mujoco_world import MujocoWorld
+        from aiworker_robot.real.profile import load_real_profile
+        profile = load_real_profile('ffw_sg2')
+        cls.world = MujocoWorld('sg2/workbench_pick_place', profile.poses.get('ready', {}))
+        cls.profile = profile
+
+    def hooks(self, recon=False):
+        return Sg2ShadowHooks(Stand(self.world, self.profile.grippers), recon=recon)
+
+    def pairs(self, hooks, lift):
+        found = hooks.self_collisions({'joints': {**self.ALL_ZERO, 'lift_joint': lift}})
+        return sorted(tuple(sorted(pair)) for pair in found)
+
+    def test_lift_down_to_minus_0_25_puts_both_grippers_into_the_base(self):
+        # lift range is [-0.5, 0]: -0.25 is inside it; the pair names are those of the live run
+        self.assertEqual(self.pairs(self.hooks(), -0.25),
+                         [('base_link', 'gripper_l_l2'), ('base_link', 'gripper_r_r2')])
+
+    def test_lift_at_minus_0_20_is_the_clear_neighbour(self):
+        self.assertEqual(self.pairs(self.hooks(), -0.20), [])
+        self.assertEqual(self.pairs(self.hooks(), 0.0), [])
+
+    def test_surroundings_name_the_link_with_a_negative_clearance(self):
+        hooks = self.hooks(recon=True)
+        hooks.set_state({'joints': self.ALL_ZERO})  # the pose of the live run: arms hang down
+        link = [float(v) for v in self.world.data.body('arm_l_link4').xpos]
+        near = [link[0], link[1] + 0.17, link[2]]  # live run: clearance -0.0117 m (outside the 0.01 m self zone)
+        hits = hooks.surroundings_clearance({'joints': self.ALL_ZERO}, points=[near])
+        self.assertEqual([hit['body'] for hit in hits], ['arm_l_link4'])
+        self.assertLess(hits[0]['clearance_m'], 0.0)
+        self.assertGreater(hits[0]['clearance_m'], -0.05)
+
+    def test_surroundings_far_and_just_clear_points_are_clear(self):
+        hooks = self.hooks(recon=True)
+        hooks.set_state({'joints': self.ALL_ZERO})
+        link = [float(v) for v in self.world.data.body('arm_l_link4').xpos]
+        clear = [link[0], link[1] + 0.25, link[2]]  # live run: no hit at 0.19 m and beyond
+        self.assertEqual(hooks.surroundings_clearance({'joints': self.ALL_ZERO}, points=[clear, [5.0, 5.0, 2.0]]), [])
+
+
 @unittest.skipUnless(BODY, 'needs mujoco and robot_body (ROBOT_BODY_DIR)')
 class ShadowRoutes(real_fixture.RealServiceTest):
     """The same service with and without ROBOT_BODY_SHADOW=1, on a FakeLink and the tiny world."""
