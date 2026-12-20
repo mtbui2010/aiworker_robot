@@ -1,8 +1,24 @@
-# VLA on the SG2: what the rounds of 2026-12-12 to 2026-12-20 taught
+# VLA on the SG2: what the rounds of 2026-12-12 to 2026-12-21 taught
 
-Status of 2026-12-20. Everything here was measured offline on one dataset (59 episodes, 8 held out) with one random seed per run, on a
-24 GB GPU; nothing was tried on the real robot. A line says "measured", "inferred" or "guess". Scripts and checkpoints live outside this
-repo (`ft/analysis`, `ft/sg2_v6`); the numbers are copied here so the lesson survives.
+Status of 2026-12-21. Everything here was measured offline on one dataset (59 episodes, 8 held out), on a 24 GB GPU; nothing was tried
+on the real robot. Early rounds had one seed per run; the SmolVLA rounds of 12-20/21 December have 3-4 seeds. A line says "measured",
+"inferred" or "guess". Scripts and checkpoints live outside this repo (`ft/analysis`, `ft/sg2_v6`); the numbers are copied here so the
+lesson survives.
+
+## 0. In plain words (read this first)
+
+- The data does contain the rule "the bottle is here, so the left hand goes there" (a straight line on the bottle position explains
+  77% of the grasp pose). A model has to learn it from the camera, but it prefers to copy "where my arm is now" (the joint state).
+- **The one thing that worked: hide the joint state in half of the training samples** (SmolVLA). Four seeds with hiding give a grasp error of
+  0.057-0.062 rad; three seeds without hiding give 0.087-0.095. It did not help pi0.5.
+- Things that did not help: bottle coordinates in the input, masking the image, an extra task "guess where the bottle is"
+  (0.060, the same as hiding alone), unfreezing the vision part of pi0.5.
+- More episodes help: 13 episodes are worse than guessing the average (0.13); 51 episodes give 0.060.
+- Looking early, every model finds the bottle (100 frames before the grasp: 3-4 cm from the right place). The weak part is the last
+  approach (49 frames before: 4 cm for hidden-state models, 6-7 cm without hiding; a line on the bottle gets 1.8 cm).
+- The handover to the right hand is the operator's free choice in the data, so a model cannot "predict it better than the average" and
+  no test can say it works; only a real-robot trial can.
+- What is next: a real-robot trial; more demos per bottle position; making the last approach more precise (see 5).
 
 ## 1. What the data is
 
@@ -35,6 +51,36 @@ Reference: mean pose 0.101, straight line on the bottle 0.045, floor (recorded a
 | pi0.5 v5 (frozen vision, step 5000) | 0.063 | 0.151 | 0.080 |
 | pi0.5 v6 (LoRA on vision+language+expert, step 5000) | 0.076 | 0.126 | 0.078 |
 | pi0.5 state hidden 50% (step 2000 / 3000) | 0.074 / 0.093 | 0.110 / 0.097 | 0.074 / 0.097 |
+
+More SmolVLA rounds (grasp error at the fixed steps 2000 / 3000, same probe, measured):
+
+| run | seeds | grasp error 2000 / 3000 | state swap | cams swap |
+|---|---|---|---|---|
+| hidden 50% | 4 | 0.050-0.069 / 0.057-0.062 | 0.036-0.038 | 0.108-0.124 |
+| not hidden | 3 | 0.086-0.105 / 0.087-0.095 | 0.095-0.111 | 0.066-0.095 |
+| hidden 25% / 75% / 100% | 1 each | 0.046 / 0.068 / 0.074 and 0.062 / 0.066 / 0.067 | 0.059 / 0.024 / 0.028 | 0.104-0.135 |
+| hidden 50% + auxiliary task (guess the bottle x, y) | 3 | 0.059-0.074 / 0.057-0.064 | 0.032-0.036 | 0.110-0.125 |
+| hidden 50%, 25% of the episodes (13) | 2 | 0.126-0.131 / 0.132-0.135 | 0.023-0.027 | 0.126-0.133 |
+| hidden 50%, 50% / 75% of the episodes (26 / 38) | 1 each | 0.079 / 0.092 and 0.095 / 0.100 | 0.028-0.030 | 0.104-0.109 |
+| hidden 50%, long run (8000 steps), at 3000 | 1 | 0.105 (cm ruler: 8.4 cm at lead 49; 4.7 cm at step 8000) | 0.03 | 0.12 |
+
+- The hiding level: 25-50% is as good as it gets; 75-100% is not better. The difference between 25% and 50% is inside the noise.
+- Against the recorded action instead of the recorded pose the order is the same (hidden 0.057-0.062, not hidden 0.075-0.085).
+- Seeds: the SD of the hidden runs at 3000 is 0.002 and the gap to not hidden is 0.03; the long 8000-step run swings between checkpoints (0.057 to 0.105),
+  so always fix the step before looking.
+
+The centimetre ruler (`ft/analysis/probe_cm.py`; gripper position from the URDF forward kinematics, 8 draws per ask, 8 validation episodes):
+
+| 49-100 frames before the grasp | bias of hidden / not hidden / ACT | baselines |
+|---|---|---|
+| lead 100 (7 episodes) | 3.1-3.4 / 3.7-3.8 / 3.4 cm | line on the joint state 15 cm, stay 15, line on the bottle 3.0, nearest demo 4.1 |
+| lead 49 | 4.0-4.5 / 6.0-7.1 / 3.8 cm | line on state 4.9, stay 7.3, line on bottle 1.8, nearest demo 2.5 |
+
+- At lead 100 every model, hidden or not, sits with the "knows where the bottle is" baseline (inferred: the head camera is what moves the
+  prediction: head-image share 0.5 not hidden, 0.7 hidden, 0.85 ACT; state share 0.17-0.21 not hidden, 0.03-0.05 hidden).
+- The handover (right hand, 10-20 frames before it closes): hidden 2.5-3.1 cm, line on the arm's own state 2.0-2.4, mean pose 4.8: not a
+  gross failure; the event order "right closes, then left opens" holds for every model but also for the mean chunk, so it tells nothing.
+- Sampling noise of SmolVLA: 1.1-1.9 cm between draws (ACT: none).
 
 - eval loss, same family only: pi0.5 v5 best 0.0790 at 1500; v6 best 0.0831 at 2000 (0.0906 at 5000); SmolVLA best at 1500-2000 (the hidden-state run still falling at 3000).
 - Peak GPU: pi0.5 v5 19.5 GB, v6 17.3 GB, ACT 9 GB, SmolVLA 8 GB. Not possible on 24 GB: pi0.5 full unfreeze at batch 16, 8 and 4 (22.9-23.9 GB),
@@ -70,6 +116,16 @@ Reference: mean pose 0.101, straight line on the bottle 0.045, floor (recorded a
 12. **Wrap, do not patch, the training library.** State hiding is a small wrapper (`train_statedrop.py`) that patches the dataset in the
     training process only (the training dataset is the only one with image transforms); it was tested on CPU (55% hidden in training, 0% in validation).
 
+13. **Repeat before you believe.** Four seeds showed that hiding helps SmolVLA (non-overlapping ranges) and that one lucky checkpoint
+    (0.050) overstated it; one long run also swung between checkpoints. Fix the step in advance and read ranges, not single numbers.
+14. **Measure in centimetres of the hand, not in joint angles.** The same error in radians can be 1.6 cm or 3.9 cm at the gripper. Ask early
+    (100 frames before) and late (49) to see where a model stops following the bottle.
+15. **A criterion that a trivial answer also passes tells nothing** (the order "right closes, left opens" holds for the mean chunk too; a
+    gain over the mean pose is easy at the grasp). Run every baseline through the same test.
+16. **An extra learning task is not automatically a gain:** guessing the bottle position from the image left the grasp error at 0.060.
+17. **The handover pose is the operator's free choice**: it follows neither the bottle (R2 0.02) nor the grasp pose (R2 -0.02), only the
+    current arm state. Do not expect a model to beat the mean there; judge it on the robot.
+
 ## 4. Mistakes of this analysis (so they are not repeated)
 
 - Said "the bottle moves in a narrow band, record more positions on the right and far side": the owner had already recorded the whole
@@ -82,16 +138,26 @@ Reference: mean pose 0.101, straight line on the bottle 0.045, floor (recorded a
 
 ## 5. What to do next
 
-1. Find the best hiding level for SmolVLA (25, 75 and 100 percent are queued; 50 percent is done) and look at the whole curve with early stopping.
-2. Try the real robot with the two checkpoints that predict the grasp best and differ most: pi0.5 v5 (step 5000) and the SmolVLA with hidden
-   state; 24 trials, 3 positions never seen (20 trials only separate gaps of about 30 points). A hidden-state policy sees the real state at run
-   time; check that its motion is still smooth (not measured).
-3. If more data is wanted: more demos per position inside the reachable range (the rule is there; the density is low).
-4. On a machine with about 192 GB of GPU: `docs/powerful_machine_plan.md`.
+1. Done: the hiding level (25-50% is enough), four seeds (hiding helps SmolVLA), the auxiliary task (no gain), the learning curve (more
+   episodes help), the centimetre ruler. Use hidden 50%, SmolVLA, fixed step 3000 as the standard recipe.
+2. Try the real robot with SmolVLA hidden 50% and pi0.5 v5 (step 5000): 24 trials, 3 positions never seen (20 trials only separate gaps of
+   about 30 points). Score every stage (grasp, handover, drop) separately; the hidden-state policy sees the real state at run time, so check
+   that its motion is smooth (not measured). Needs the owner at the E-STOP and a vlaserve alias for the new checkpoint (not set up).
+3. Make the last approach more precise (4 cm at 49 frames before, a line on the bottle gets 1.8 cm). Cheapest first: the `steps` option of
+   `vla_bin` (run only the first N actions of each chunk, so the policy looks again sooner; merged, untested; first measure the jump at a
+   chunk border offline: SmolVLA draws differ 1-2 cm, vla_bin has no blending); then more demos per bottle position (the learning curve
+   says more episodes help; inside the reachable range the density is 1-2 per position).
+4. Not now: more demos from varied start poses (the condition "not hidden copies the state at 100 frames" was not met); pi0.5 hiding levels;
+   masks and coordinates; the auxiliary task.
+5. On a machine with about 192 GB of GPU: `docs/powerful_machine_plan.md`.
 
 ## Not verified
 
-- No real-robot trial of any checkpoint; no seed repeats; the hiding probability was tried at 0.5 only (levels are queued).
+- No real-robot trial of any checkpoint; pi0.5 has one seed per setting; the hiding levels other than 50% and the learning-curve levels
+  50% and 75% have one seed each.
+- The forward kinematics come from the URDF and are not checked against the real robot (the lift height is not in the state);
+  the centimetre baselines differ a little from an independent calculation (line on the state at lead 100: 15 cm here, 9.9 cm there).
+- The nearest train bottle is 9-19 px from each validation bottle, so the tests cannot show how a model handles a really unseen position.
 - The bottle position comes from green-blob detection on the first head frame, and the head camera pose between episodes is unknown;
   edited images (bottle painted out or moved) look unnatural and only the head camera is edited.
 - Reasons given for pi0.5 not benefiting (small LoRA change of the vision part, schedule cut short) are guesses.

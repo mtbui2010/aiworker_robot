@@ -1,5 +1,8 @@
 # Changelog
 
+## vla-lessons-2 (2026-12-21): the seed, hiding-level, auxiliary-task, learning-curve and centimetre-ruler rounds
+- `docs/vla_lessons.md`: a plain-words summary on top; tables for the SmolVLA seeds (hidden 50% 0.057-0.062 against not hidden 0.087-0.095), the hiding levels, the auxiliary task (no gain), the learning curve and the centimetre ruler (grasp and handover); lessons 13-17; next steps rewritten (real-robot trial, the last approach, more demos per position). Docs only; nothing tried on the real robot.
+
 ## vla-bin-steps (2026-12-20): `vla_bin` option `steps`
 - `vla_bin(..., steps=N)` passes `execute_steps=N` to vlaserve's `ChunkExecutor`: only the first N actions (1 to 100) of each chunk run before a new chunk replaces the rest. Default None = the whole chunk, as before. Tests: `tests/test_vla_bin_steps.py`. Not tried on the real robot; the idea is to see whether a policy that looks at the cameras more often follows the bottle better.
 
