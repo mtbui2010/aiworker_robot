@@ -19,6 +19,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
        vla_bin::inputs="bin the bottle", seconds=20      cap of the run (default 70 s, at most 120 s)
        vla_bin::inputs="bin the bottle", still=3         seconds of stillness that end a run early (default 2, at most 30)
        vla_bin::inputs="bin the bottle", log=/nas/vla_bin_runs   write steps.csv and the frames of the run (default: no log)
+       vla_bin::inputs="bin the bottle", steps=15        run only the first 15 actions of each chunk (1 to 100; default: the whole chunk), so the policy looks at the cameras again sooner; untested on the real robot
 
    robot_agent passes the text after `::` as `inputs`: the bare form works only when it is the whole step. With `execute=` or
    `seconds=` write `inputs="..."` (a bare `bin the bottle, execute=False` would be read as one prompt and refused).

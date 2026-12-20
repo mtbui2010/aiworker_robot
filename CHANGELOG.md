@@ -1,5 +1,8 @@
 # Changelog
 
+## vla-bin-steps (2026-12-20): `vla_bin` option `steps`
+- `vla_bin(..., steps=N)` passes `execute_steps=N` to vlaserve's `ChunkExecutor`: only the first N actions (1 to 100) of each chunk run before a new chunk replaces the rest. Default None = the whole chunk, as before. Tests: `tests/test_vla_bin_steps.py`. Not tried on the real robot; the idea is to see whether a policy that looks at the cameras more often follows the bottle better.
+
 ## vla-lessons (2026-12-20): what the VLA rounds of 12-20 December taught
 - New `docs/vla_lessons.md`: the data facts (left arm grasps, grasp pose follows the bottle with R2 0.77), the result table of ACT, SmolVLA and pi0.5 on the grasp-time probe, 12 lessons (measure at the grasp moment, hide the joint state during training helps SmolVLA and not pi0.5, coordinates and masking do not help, eval loss is a weak guide), the mistakes of the analysis and the next steps. Documentation only: no code changed, no tests run; every number is offline, one seed, 8 validation episodes.
 

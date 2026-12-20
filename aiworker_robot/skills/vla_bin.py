@@ -279,8 +279,19 @@ def _still(value):
     return still
 
 
+def _steps(value):
+    """How many actions of each chunk are run before the next chunk replaces the rest: None (all of the chunk) or 1..100."""
+    if value is None:
+        return None
+    steps = number(value, 'steps')
+    if steps != int(steps) or not 1 <= steps <= 100:
+        raise SkillError('steps must be a whole number from 1 to 100, got %r' % (value,))
+    return int(steps)
+
+
 @skill
-def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=False, still=None, log=None, miss=False):
+def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=False, still=None, log=None, miss=False,
+            steps=None):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
@@ -289,13 +300,16 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     the same as nothing).
     require_done=True makes a run that only reached `seconds` a failure (for a plan step). still=N: seconds the arms must stand
     still for that early end (default 2). log=True writes steps.csv and the frames of the run under $VLA_BIN_LOG_DIR or the folder
-    next to the repo; log=/some/folder writes there; default: off (unless the agent has VLA_BIN_LOG_DIR). """
+    next to the repo; log=/some/folder writes there; default: off (unless the agent has VLA_BIN_LOG_DIR).
+    steps=N runs only the first N actions of every chunk (1 to 100) so the policy looks at the cameras again sooner; default: the
+    whole chunk the server says to run. """
     prompt = check_prompt(inputs)
     execute = _truth(execute, 'execute')
     stop_early, require_done = _truth(stop, 'stop'), _truth(require_done, 'require_done')
     miss = _truth(miss, 'miss')
     seconds = _seconds(seconds)
     still = _still(still)
+    steps = _steps(steps)
     model = server()[1]  # named in the answer and in end.txt, so a run is never mistaken for another model
     client = make_client()
     try:
@@ -317,7 +331,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still) if stop_early else None, cancel,
                GraspCheck(CONFIG['fps']) if miss else None)
     started = time.monotonic()
-    executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'])
+    executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'], execute_steps=steps)
     ended = 'unknown'
     try:
         try:
