@@ -1,5 +1,8 @@
 # Changelog
 
+## vla-lessons (2026-12-20): what the VLA rounds of 12-20 December taught
+- New `docs/vla_lessons.md`: the data facts (left arm grasps, grasp pose follows the bottle with R2 0.77), the result table of ACT, SmolVLA and pi0.5 on the grasp-time probe, 12 lessons (measure at the grasp moment, hide the joint state during training helps SmolVLA and not pi0.5, coordinates and masking do not help, eval loss is a weak guide), the mistakes of the analysis and the next steps. Documentation only: no code changed, no tests run; every number is offline, one seed, 8 validation episodes.
+
 ## sim-rate (2026-12-20): the SG2 sim runs SIM_RATE sim seconds per wall second
 - `MujocoLink` (`real/mujoco_link.py`): constructor `rate` (default 1); the physics thread's wall period is `TICK_S / rate` (the "far behind: do not catch up" rule is unchanged, in wall seconds); hooks `set_rate` / `rate` / `achieved` (robot_body `SimRateHooks`, a `RateMeter` fed with sim time per tick under a lock). `real/__main__.py`: `resolve_link_rate` (`resolve_rate(os.environ, 'sim')` for `--link mujoco`: default 2; `'real'` otherwise: `ROBOT_BODY_SIM_RATE` != 1 stops the start with one `FAILED` line). `real/service.py` `/health` adds `health_fields(link)`: `sim_rate` and `sim_rate_achieved` for the sim link, nothing for a real or fake link.
 - Timers: goals and physics are in sim seconds (a goal's deadline is `data.time`-based); the service waits, `stale_s`, the goal deadline, `settle_s`, base duration and watchdog are wall seconds against wall stamps (`link.now()`), so unchanged. One fix: `send_base_velocity` scales the velocity by `1/rate` (the base driver plans distance in wall seconds, so the base would go `rate` times too far). `--sim-speed` is untouched.
