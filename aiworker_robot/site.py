@@ -209,7 +209,9 @@ def add_missing_real_groups(common):
     if not added:
         return
     shipped_buttons = json.loads((DEFAULTS_DIR / 'buttons.json').read_text())
-    buttons += [b for b in shipped_buttons if b['group'] in added]
+    # a button already in the file (its group was lost from the group file, not its buttons) must not be added again
+    present = {b['id'] for b in buttons}
+    buttons += [b for b in shipped_buttons if b['group'] in added and b['id'] not in present]
     groups_file.write_text(json.dumps(groups, indent=2) + '\n')
     buttons_file.write_text(json.dumps(buttons, indent=2) + '\n')
 
