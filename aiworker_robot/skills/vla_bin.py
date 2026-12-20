@@ -41,6 +41,8 @@ CONFIG = {
     'seconds': 70.0,  # cap of one run: the 40 training episodes last 29-61 s (median 39)
     'max_seconds': 120.0,
     'still_seconds': 2.0,  # the arms stand still this long after the gripper cycle: the run is done (see _vla_done)
+    'smooth': 0.5,  # weight of the newest arm target in the moving average of the targets sent (1 = off); 2026-12-21: SmolVLA jitter 0.085 -> 0.035
+    'release_seconds': 1.0,  # the run ends this long after the right gripper dropped the bottle (0 = off), also while the arms still move
     'arm_speed_limit': 1.0,  # rad/s; p99 of the data is 0.55, so this is about twice the demonstrations
     'gripper_speed_limit': 3.0,  # rad/s; p99 of the data is 2.3
     'max_jump': 0.6,  # rad; a target farther than this from an arm joint stops the run
@@ -307,18 +309,25 @@ def _steps(value):
 
 
 def _smooth(value):
-    """The weight of the newest arm target in the moving average of the targets sent: None (off) or above 0 and at most 1 (1 = off)."""
-    if value is None:
-        return None
-    weight = number(value, 'smooth')
+    """The weight of the newest arm target in the moving average of the targets sent: the default CONFIG['smooth'], or above 0 and at most 1
+    (1 = off, the targets pass untouched); returns None for off."""
+    weight = CONFIG['smooth'] if value is None else number(value, 'smooth')
     if not 0 < weight <= 1:
         raise SkillError('smooth must be above 0 and at most 1, got %r' % (value,))
     return None if weight == 1 else float(weight)
 
 
+def _release(value):
+    """Seconds between the right gripper dropping the bottle and the end of the run: the default CONFIG['release_seconds'], 0 (off) or up to 30."""
+    seconds = CONFIG['release_seconds'] if value is None else number(value, 'release')
+    if not 0 <= seconds <= 30:
+        raise SkillError('release must be from 0 (off) to 30 seconds, got %r' % (value,))
+    return float(seconds) if seconds > 0 else None
+
+
 @skill
 def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=False, still=None, log=None, miss=False,
-            steps=None, smooth=None):
+            steps=None, smooth=None, release=None):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
@@ -330,9 +339,12 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     next to the repo; log=/some/folder writes there; default: off (unless the agent has VLA_BIN_LOG_DIR).
     steps=N runs only the first N actions of every chunk (1 to 100) so the policy looks at the cameras again sooner; default: the
     whole chunk the server says to run.
-    smooth=A (above 0, at most 1; default off) damps the step-to-step noise of the arm targets with a moving average: each target sent is
-    A times the new one plus (1 - A) times the one sent before; the grippers are not smoothed. A smaller A is smoother and lags more; 0.3
-    took the jitter of a SmolVLA run from 0.085 to 0.019 on recorded targets (demos 0.010). Untested on the real robot. """
+    smooth=A (above 0, at most 1; default 0.5, 1 = off) damps the step-to-step noise of the arm targets with a moving average: each target
+    sent is A times the new one plus (1 - A) times the one sent before; the grippers are not smoothed. A smaller A is smoother and lags more;
+    on recorded SmolVLA runs the jitter was 0.085 without it, 0.035 with 0.5, 0.019 with 0.3 (demos 0.010).
+    release=S (seconds, 0 to 30; default 1, 0 = off): the run ends S seconds after the right gripper dropped the bottle (it closed for
+    half a second after the left one let go, then opened), also while the arms still move; stop=False turns every early end off.
+    Untested on the real robot. """
     prompt = check_prompt(inputs)
     execute = _truth(execute, 'execute')
     stop_early, require_done = _truth(stop, 'stop'), _truth(require_done, 'require_done')
@@ -341,6 +353,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     still = _still(still)
     steps = _steps(steps)
     smooth = _smooth(smooth)
+    release = _release(release)
     model = server()[1]  # named in the answer and in end.txt, so a run is never mistaken for another model
     client = make_client()
     try:
@@ -359,7 +372,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     run_log_ = run_log('real' if execute else 'dry', log)
     import threading  # noqa: PLC0415
     cancel = threading.Event()
-    run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still) if stop_early else None, cancel,
+    run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still, release_seconds=release) if stop_early else None, cancel,
                GraspCheck(CONFIG['fps']) if miss else None, smooth)
     started = time.monotonic()
     executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'], execute_steps=steps)
@@ -385,7 +398,8 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
         cancel.set()
         client.close()
         if run_log_:
-            run_log_.end('%s; %d actions sent; model %s; steps %s; smooth %s' % (ended, run.sent, model, steps or 'all', smooth or 'off'))
+            run_log_.end('%s; %d actions sent; model %s; steps %s; smooth %s; release %s' % (
+                ended, run.sent, model, steps or 'all', smooth or 'off', release or 'off'))
             run_log_.close()
     summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
     if run.missed:

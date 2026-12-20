@@ -1,5 +1,10 @@
 # Changelog
 
+## vla-bin-release-stop (2026-12-21): `vla_bin` smooths by default (0.5) and ends 1 s after the right gripper dropped the bottle
+- `vla_bin` default `smooth` is 0.5 (was off; `smooth=1` turns it off). Runs of 2026-12-21 with 0.5 jittered 0.031-0.040 (SmolVLA without: 0.066-0.106; demos 0.010).
+- New option `release=S` (default 1 s, 0 = off): the right gripper closed for 0.5 s after the left one let go, then opened (the bottle is dropped); the run ends S seconds later even while the arms move. Replayed on the 20 runs of 2026-12-21: it ends 13 of them at 22-28 s (3-6 s before the stillness rule, and before the second grasp of 2 runs, 08:12 and 07:26); none of the 7 runs that never dropped the bottle ended. The old stillness rule stays as the fallback; `stop=False` turns both off.
+- `end.txt` ends with `; steps N|all; smooth A|off; release S|off`. New tests `tests/test_vla_done_release.py` (8); `test_vla_bin_smooth` expects the new default. Untested on the real robot.
+
 ## arm-r-copy-and-both-arms (2026-12-21): Arm R is a copy of Arm L, the group Arm moves both arms
 - `configs/buttons.json`: the group `arm_r` has the labels, the order and the plans of `arm_l` for the right arm (13 buttons; new `x-5mm`, `x+5mm`; `up`, `down`, `to left`, `to right` are now `z+5mm`, `z-5mm`, `y+5mm`, `y-5mm`; the ids stay). The group `Arm` (id a3bb33c0) gets `forward`, `backward`, `tool-30`, `tool+30`, `ready`: each is the left plan and the right plan joined by `&&` (the plan engine runs them in parallel). Untested on the real robot: with both arms moving at once nothing checks the distance between the hands.
 - New test `tests/test_arm_buttons_both.py` (5). The real robot's run folder (8210) was changed the same way by hand; backup `buttons.json.before-arm-copy-20261221`.

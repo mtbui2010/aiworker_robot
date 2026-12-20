@@ -14,8 +14,8 @@ def jitter(targets):
 
 
 class SmoothOption(unittest.TestCase):
-    def test_default_is_off_and_one_means_off(self):
-        self.assertIsNone(vla_bin._smooth(None))
+    def test_default_is_one_half_and_one_means_off(self):  # the default was off until 2026-12-21 (a later change: SmolVLA runs jitter)
+        self.assertEqual(vla_bin._smooth(None), 0.5)
         self.assertIsNone(vla_bin._smooth(1))
 
     def test_a_valid_weight_is_returned_as_a_float(self):

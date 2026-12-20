@@ -19,9 +19,13 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
        vla_bin::inputs="bin the bottle", seconds=20      cap of the run (default 70 s, at most 120 s)
        vla_bin::inputs="bin the bottle", still=3         seconds of stillness that end a run early (default 2, at most 30)
        vla_bin::inputs="bin the bottle", log=/nas/vla_bin_runs   write steps.csv and the frames of the run (default: no log)
-       vla_bin::inputs="bin the bottle", smooth=0.3      damp the step-to-step noise of the arm targets (moving average, weight of the new target 0.3;
-                                                         above 0, at most 1; default off; grippers untouched); a SmolVLA run jittered 0.085 against 0.010 in
-                                                         the demos, 0.019 after smoothing on recorded targets; untested on the real robot. end.txt names steps and smooth
+       vla_bin::inputs="bin the bottle", smooth=0.3      damp the step-to-step noise of the arm targets (moving average, weight of the new target;
+                                                         above 0, at most 1; DEFAULT 0.5, 1 = off; grippers untouched); SmolVLA jittered 0.085 against 0.010 in
+                                                         the demos; 0.035 with 0.5 and 0.019 with 0.3 on recorded targets; untested on the real robot
+       vla_bin::inputs="bin the bottle", release=1       seconds from the right gripper dropping the bottle (it closed after the left one let go, then opened)
+                                                         to the end of the run, also while the arms move (default 1, 0 = off, at most 30). On the 13 runs of
+                                                         2026-12-21 that dropped the bottle it ends 22-28 s into the run, 3-6 s before the stillness rule and
+                                                         before the second grasp that 2 runs began. end.txt names steps, smooth and release
        vla_bin::inputs="bin the bottle", steps=15        run only the first 15 actions of each chunk (1 to 100; default: the whole chunk), so the policy looks at the cameras again sooner; untested on the real robot
 
    robot_agent passes the text after `::` as `inputs`: the bare form works only when it is the whole step. With `execute=` or

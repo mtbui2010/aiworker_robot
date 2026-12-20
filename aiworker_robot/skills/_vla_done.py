@@ -11,8 +11,14 @@ GRIPPERS = (7, 15)  # indices of the two grippers in the 16-D action
 class DoneTracker:
     """Push every action sent; push() returns the reason the run is done, or '' while it is not."""
 
-    def __init__(self, fps, min_seconds=10.0, still_seconds=2.0, tol=0.10, close_above=0.8, open_below=0.3):
+    def __init__(self, fps, min_seconds=10.0, still_seconds=2.0, tol=0.10, close_above=0.8, open_below=0.3, release_seconds=None,
+                 hold_seconds=0.5):
         self.fps = float(fps)
+        # release rule: the right gripper held (closed for hold_seconds) after the left one let go, then opened again = the bottle was dropped;
+        # the run is done release_seconds later, whatever the arms do (None = the rule is off)
+        self.release_ticks = None if release_seconds is None else max(int(release_seconds * self.fps), 1)
+        self.hold_ticks = max(int(hold_seconds * self.fps), 1)  # a short spike of the target above close_above is not a closing
+        self.left_let_go, self.right_ticks_closed, self.right_holding, self.released_tick = False, 0, False, None
         self.min_ticks = int(min_seconds * self.fps)  # nothing is judged before this: the start is also still
         self.still_ticks = max(int(still_seconds * self.fps), 2)
         self.tol, self.close_above, self.open_below = tol, close_above, open_below
@@ -31,6 +37,9 @@ class DoneTracker:
             elif index in self.holding and action[index] < self.open_below:
                 self.holding.discard(index)
                 self.cycled = index
+        released = self._release(action)
+        if released:
+            return released
         self.recent = (self.recent + [np.delete(action, GRIPPERS)])[-self.still_ticks:]
         # after a handover one hand has let go while the other still holds: not done yet
         if self.cycled is None or self.holding or self.ticks < self.min_ticks or len(self.recent) < self.still_ticks:
@@ -39,6 +48,27 @@ class DoneTracker:
             return ''
         side = 'left' if self.cycled == GRIPPERS[0] else 'right'
         return 'the %s gripper closed and opened again, and the arms stood still for %g s' % (side, self.still_seconds)
+
+
+    def _release(self, action):
+        """The reason the run is done because the right gripper dropped the bottle, or ''. Left, then right: the left gripper closed and
+        opened (it let go), the right one held for hold_seconds and opened again; the run ends release_ticks after that opening."""
+        if self.release_ticks is None:
+            return ''
+        left, right = GRIPPERS
+        if self.cycled == left:
+            self.left_let_go = True
+        self.right_ticks_closed = self.right_ticks_closed + 1 if action[right] > self.close_above else 0
+        if self.right_ticks_closed >= self.hold_ticks:
+            self.right_holding = True
+        elif self.right_holding and action[right] < self.open_below:
+            self.right_holding = False  # this closing is over
+            if self.left_let_go and self.released_tick is None:
+                self.released_tick = self.ticks  # the left one had let go before: the bottle is dropped
+        if self.released_tick is not None and self.ticks - self.released_tick >= self.release_ticks and self.ticks >= self.min_ticks:
+            return 'the right gripper dropped the bottle (it closed after the left one let go, then opened), %g s ago' % (
+                self.release_ticks / self.fps)
+        return ''
 
 
 class GraspCheck:
