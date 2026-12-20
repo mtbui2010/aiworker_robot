@@ -1,5 +1,10 @@
 # Changelog
 
+## vla-bin-smooth (2026-12-21): `vla_bin` option `smooth`, and `steps` and `smooth` named in end.txt
+- `vla_bin(..., smooth=A)`: each ARM target sent is A times the new policy target plus (1 - A) times the one sent before (A above 0, at most 1; the grippers are not smoothed; default None = off, 1 = off). Reason: on 2026-12-21 the SmolVLA runs jittered 7-10 times the demos (second difference 0.066-0.106 against 0.010; pi0.5 0.016-0.019) and the early end never came because the arms never stood still (smallest 2 s range 0.14-0.19 rad against the 0.10 tolerance); on the recorded targets A=0.3 gave jitter 0.019 and a 2 s range of 0.09-0.10.
+- `end.txt` ends with `; steps N|all; smooth A|off`, so a run says which options it had.
+- New tests `tests/test_vla_bin_smooth.py` (7). Untested on the real robot.
+
 ## safety-buttons-in-ready (2026-12-21): the Safety group is gone, its four buttons open the Ready group
 - `configs/button_groups.json`, `configs/buttons.json`: Disarm, STOP, Safety status and Arm are in group `ready` (first four); the group `safety` is dropped; `ready` is named "Ready · Physical AI Manager or this UI, one at a time" so the warning stays on screen.
 - A run folder of an earlier start keeps what it has (its own `safety` group); the dashboard files of the real robot's run folder (8210) were changed by hand, backups `*.before-ready-merge-20261221`.

@@ -19,6 +19,9 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
        vla_bin::inputs="bin the bottle", seconds=20      cap of the run (default 70 s, at most 120 s)
        vla_bin::inputs="bin the bottle", still=3         seconds of stillness that end a run early (default 2, at most 30)
        vla_bin::inputs="bin the bottle", log=/nas/vla_bin_runs   write steps.csv and the frames of the run (default: no log)
+       vla_bin::inputs="bin the bottle", smooth=0.3      damp the step-to-step noise of the arm targets (moving average, weight of the new target 0.3;
+                                                         above 0, at most 1; default off; grippers untouched); a SmolVLA run jittered 0.085 against 0.010 in
+                                                         the demos, 0.019 after smoothing on recorded targets; untested on the real robot. end.txt names steps and smooth
        vla_bin::inputs="bin the bottle", steps=15        run only the first 15 actions of each chunk (1 to 100; default: the whole chunk), so the policy looks at the cameras again sooner; untested on the real robot
 
    robot_agent passes the text after `::` as `inputs`: the bare form works only when it is the whole step. With `execute=` or

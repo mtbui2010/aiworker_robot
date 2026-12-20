@@ -219,8 +219,9 @@ def _check_policy(info):
 class _Run:
     """The two callbacks of ChunkExecutor, with the safety checks between the policy and the robot."""
 
-    def __init__(self, io, execute, log=None, done=None, stop=None, grasp=None):
+    def __init__(self, io, execute, log=None, done=None, stop=None, grasp=None, smooth=None):
         self.io, self.execute, self.log = io, execute, log
+        self.smooth, self._last = smooth, None  # smooth: weight of the new arm target (None = off); _last: the target sent before
         self.done, self.stop, self.done_reason = done, stop, ''  # `done` judges the actions sent; `stop` ends the loop
         self.grasp, self.missed = grasp, ''  # the missed-grasp check, only with miss=True
         self.sent = 0
@@ -235,9 +236,25 @@ class _Run:
             self.log.observed(observation['images'], observation['state'])
         return observation
 
+    def _smoothed(self, action):
+        """Exponential moving average of the ARM targets (the grippers stay as asked: a late close or open would change the grasp).
+        Off (None): the action passes untouched. The first action passes unchanged and starts the average."""
+        if self.smooth is None:
+            return action
+        action = np.asarray(action, dtype=float)
+        if self._last is None:
+            self._last = action.copy()
+            return action
+        arm = [index for index in range(len(action)) if index not in GRIPPERS]
+        out = action.copy()
+        out[arm] = self.smooth * action[arm] + (1.0 - self.smooth) * self._last[arm]  # the policy's step-to-step noise is damped here
+        self._last = out
+        return out
+
     def act(self, action):
         if cancel_requested():
             raise Cancelled('the agent was stopped')
+        action = self._smoothed(action)
         current = self.io.read_state()
         self.max_gap = max(self.max_gap, float(np.max(np.abs(np.asarray(action) - current))))
         try:
@@ -289,9 +306,19 @@ def _steps(value):
     return int(steps)
 
 
+def _smooth(value):
+    """The weight of the newest arm target in the moving average of the targets sent: None (off) or above 0 and at most 1 (1 = off)."""
+    if value is None:
+        return None
+    weight = number(value, 'smooth')
+    if not 0 < weight <= 1:
+        raise SkillError('smooth must be above 0 and at most 1, got %r' % (value,))
+    return None if weight == 1 else float(weight)
+
+
 @skill
 def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=False, still=None, log=None, miss=False,
-            steps=None):
+            steps=None, smooth=None):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
@@ -302,7 +329,10 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     still for that early end (default 2). log=True writes steps.csv and the frames of the run under $VLA_BIN_LOG_DIR or the folder
     next to the repo; log=/some/folder writes there; default: off (unless the agent has VLA_BIN_LOG_DIR).
     steps=N runs only the first N actions of every chunk (1 to 100) so the policy looks at the cameras again sooner; default: the
-    whole chunk the server says to run. """
+    whole chunk the server says to run.
+    smooth=A (above 0, at most 1; default off) damps the step-to-step noise of the arm targets with a moving average: each target sent is
+    A times the new one plus (1 - A) times the one sent before; the grippers are not smoothed. A smaller A is smoother and lags more; 0.3
+    took the jitter of a SmolVLA run from 0.085 to 0.019 on recorded targets (demos 0.010). Untested on the real robot. """
     prompt = check_prompt(inputs)
     execute = _truth(execute, 'execute')
     stop_early, require_done = _truth(stop, 'stop'), _truth(require_done, 'require_done')
@@ -310,6 +340,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     seconds = _seconds(seconds)
     still = _still(still)
     steps = _steps(steps)
+    smooth = _smooth(smooth)
     model = server()[1]  # named in the answer and in end.txt, so a run is never mistaken for another model
     client = make_client()
     try:
@@ -329,7 +360,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     import threading  # noqa: PLC0415
     cancel = threading.Event()
     run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still) if stop_early else None, cancel,
-               GraspCheck(CONFIG['fps']) if miss else None)
+               GraspCheck(CONFIG['fps']) if miss else None, smooth)
     started = time.monotonic()
     executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'], execute_steps=steps)
     ended = 'unknown'
@@ -354,7 +385,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
         cancel.set()
         client.close()
         if run_log_:
-            run_log_.end('%s; %d actions sent; model %s' % (ended, run.sent, model))
+            run_log_.end('%s; %d actions sent; model %s; steps %s; smooth %s' % (ended, run.sent, model, steps or 'all', smooth or 'off'))
             run_log_.close()
     summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
     if run.missed:
