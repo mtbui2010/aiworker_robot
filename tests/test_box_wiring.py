@@ -39,6 +39,10 @@ class BoxWiring(unittest.TestCase):
         self.assertNotIn("robot_body.box", out)
         self.assertIn("unittest discover -s tests", out)
 
+    def test_sim_rate_reaches_the_scene_call_only_when_set(self):
+        self.assertIn("-e ROBOT_BODY_SIM_RATE=2", make("-n", "run", "SIM=mujoco", "SIM_RATE=2"))
+        self.assertNotIn("ROBOT_BODY_SIM_RATE", make("-n", "run", "SIM=mujoco"))
+
     def test_help_lists_only_this_repos_goals(self):
         # the files of makekit that are included hold goals this repo does not take from them
         lines = [line.split("\t")[0].strip() for line in make("help").splitlines() if "\t" in line]

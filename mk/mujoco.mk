@@ -31,7 +31,9 @@ SAVED_API_HOST = $(if $(GIVEN_API_HOST),,$(if $(API_ENFORCED),$(filter 0.0.0.0,$
 API_UNSEEN_NOTE = $(if $(and $(wildcard $(API_TOOL)),$(if $(API_FILE_SEEN),,unseen)),echo "WARNING: the container cannot read $(API_FILE) (outside BOX_WORKDIR=$(BOX_WORKDIR)): make api-* changes do not reach this robot" >&2)
 # one call of the scene script inside the container, with the code of THIS checkout (robot_body's BOX_EXEC)
 SCENE_CODE_ENV = -e AIWORKER_REPO=$(BOX_CHECKOUT_IN) -e ROBOT_BODY_DIR=$(BOX_BODY_IN) -e ROBOT_AGENT_DIR=$(call in_box,$(ROBOT_AGENT_DIR))
-SCENE_CALL = $(DOCKER) exec $(BOX_EXEC) $(SCENE_CODE_ENV) $(SCENE_ENV) $(SIM_CONTAINER) bash sim/scripts/run_scene.sh
+# SIM_RATE reaches the sim as ROBOT_BODY_SIM_RATE only when set (robot_body docs/sim_rate.md): unset = the sim's own default
+SCENE_RATE_ENV = $(if $(strip $(SIM_RATE)),-e ROBOT_BODY_SIM_RATE=$(strip $(SIM_RATE)))
+SCENE_CALL = $(DOCKER) exec $(BOX_EXEC) $(SCENE_CODE_ENV) $(SCENE_RATE_ENV) $(SCENE_ENV) $(SIM_CONTAINER) bash sim/scripts/run_scene.sh
 # IS_RUNNING (the container is running: exit 0) and SIM_GUARDED come from robot_body's mk/sim_guard.mk (included by the Makefile)
 
 # The goals run|terminate|status|logs of this mode are the shared flow's (robot_body mk/sim_flow.mk); here: its hooks

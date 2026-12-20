@@ -152,7 +152,7 @@
     "mode": "override",
     "reason": "the SG2 sim is its own MujocoLink under RealService, not robot_body's MujocoDriver: the link gives set_rate/rate/achieved, the service adds sim_rate and sim_rate_achieved to /health; tests/test_sim_rate.py measures sim time against the wall",
     "ref": "tests/test_sim_rate.py",
-    "source": "sourced"
+    "source": "assumed"
    }
   },
   "capabilities": {
@@ -604,7 +604,7 @@
     "mode": "override",
     "reason": "the SG2 sim is its own MujocoLink under RealService, not robot_body's MujocoDriver: the link gives set_rate/rate/achieved, the service adds sim_rate and sim_rate_achieved to /health; tests/test_sim_rate.py measures sim time against the wall",
     "ref": "tests/test_sim_rate.py",
-    "source": "sourced"
+    "source": "assumed"
    }
   },
   "capabilities": {
@@ -1055,7 +1055,7 @@
     "mode": "override",
     "reason": "the SG2 sim is its own MujocoLink under RealService, not robot_body's MujocoDriver: the link gives set_rate/rate/achieved, the service adds sim_rate and sim_rate_achieved to /health; tests/test_sim_rate.py measures sim time against the wall",
     "ref": "tests/test_sim_rate.py",
-    "source": "sourced"
+    "source": "assumed"
    }
   },
   "capabilities": {
@@ -1495,7 +1495,7 @@
     "mode": "override",
     "reason": "the SG2 sim is its own MujocoLink under RealService, not robot_body's MujocoDriver: the link gives set_rate/rate/achieved, the service adds sim_rate and sim_rate_achieved to /health; tests/test_sim_rate.py measures sim time against the wall",
     "ref": "tests/test_sim_rate.py",
-    "source": "sourced"
+    "source": "assumed"
    }
   },
   "capabilities": {
