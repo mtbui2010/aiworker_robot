@@ -1,5 +1,9 @@
 # Changelog
 
+## arm-r-copy-and-both-arms (2026-12-21): Arm R is a copy of Arm L, the group Arm moves both arms
+- `configs/buttons.json`: the group `arm_r` has the labels, the order and the plans of `arm_l` for the right arm (13 buttons; new `x-5mm`, `x+5mm`; `up`, `down`, `to left`, `to right` are now `z+5mm`, `z-5mm`, `y+5mm`, `y-5mm`; the ids stay). The group `Arm` (id a3bb33c0) gets `forward`, `backward`, `tool-30`, `tool+30`, `ready`: each is the left plan and the right plan joined by `&&` (the plan engine runs them in parallel). Untested on the real robot: with both arms moving at once nothing checks the distance between the hands.
+- New test `tests/test_arm_buttons_both.py` (5). The real robot's run folder (8210) was changed the same way by hand; backup `buttons.json.before-arm-copy-20261221`.
+
 ## vla-bin-smooth (2026-12-21): `vla_bin` option `smooth`, and `steps` and `smooth` named in end.txt
 - `vla_bin(..., smooth=A)`: each ARM target sent is A times the new policy target plus (1 - A) times the one sent before (A above 0, at most 1; the grippers are not smoothed; default None = off, 1 = off). Reason: on 2026-12-21 the SmolVLA runs jittered 7-10 times the demos (second difference 0.066-0.106 against 0.010; pi0.5 0.016-0.019) and the early end never came because the arms never stood still (smallest 2 s range 0.14-0.19 rad against the 0.10 tolerance); on the recorded targets A=0.3 gave jitter 0.019 and a 2 s range of 0.09-0.10.
 - `end.txt` ends with `; steps N|all; smooth A|off`, so a run says which options it had.

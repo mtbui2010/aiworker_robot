@@ -216,28 +216,40 @@
     "plan": "movej::inputs=\"ready\", arm=\"right\""
   },
   {
-    "id": "r_up",
-    "group": "arm_r",
-    "label": "up",
-    "plan": "movel::arm=\"right\", dz=0.05"
+    "id": "r_x_minus",
+    "label": "x-5mm",
+    "plan": "movel::dx=-0.05, arm=\"right\"",
+    "group": "arm_r"
+  },
+  {
+    "id": "r_x_plus",
+    "label": "x+5mm",
+    "plan": "movel::dx=0.05, arm=\"right\"",
+    "group": "arm_r"
   },
   {
     "id": "r_down",
     "group": "arm_r",
-    "label": "down",
+    "label": "z-5mm",
     "plan": "movel::arm=\"right\", dz=-0.05"
   },
   {
-    "id": "r_to_left",
+    "id": "r_up",
     "group": "arm_r",
-    "label": "to left",
-    "plan": "movel::arm=\"right\", dy=0.05"
+    "label": "z+5mm",
+    "plan": "movel::arm=\"right\", dz=0.05"
   },
   {
     "id": "r_to_right",
     "group": "arm_r",
-    "label": "to right",
+    "label": "y-5mm",
     "plan": "movel::arm=\"right\", dy=-0.05"
+  },
+  {
+    "id": "r_to_left",
+    "group": "arm_r",
+    "label": "y+5mm",
+    "plan": "movel::arm=\"right\", dy=0.05"
   },
   {
     "id": "r_forward",
@@ -382,5 +394,35 @@
     "group": "base",
     "label": "STOP base",
     "plan": "robot_stop::"
+  },
+  {
+    "id": "both_forward",
+    "label": "forward",
+    "plan": "movet::arm=\"left\", dz=0.05&&movet::arm=\"right\", dz=0.05",
+    "group": "a3bb33c0"
+  },
+  {
+    "id": "both_backward",
+    "label": "backward",
+    "plan": "movet::arm=\"left\", dz=-0.05&&movet::arm=\"right\", dz=-0.05",
+    "group": "a3bb33c0"
+  },
+  {
+    "id": "both_tool_minus",
+    "label": "tool-30",
+    "plan": "movej::arm=\"left\", dr6=-30&&movej::arm=\"right\", dr6=-30",
+    "group": "a3bb33c0"
+  },
+  {
+    "id": "both_tool_plus",
+    "label": "tool+30",
+    "plan": "movej::arm=\"left\", dr6=30&&movej::arm=\"right\", dr6=30",
+    "group": "a3bb33c0"
+  },
+  {
+    "id": "both_ready",
+    "label": "ready",
+    "plan": "movej::inputs=\"ready\", arm=\"left\"&&movej::inputs=\"ready\", arm=\"right\"",
+    "group": "a3bb33c0"
   }
 ]
