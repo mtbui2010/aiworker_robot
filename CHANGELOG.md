@@ -1,5 +1,10 @@
 # Changelog
 
+## safety-buttons-in-ready (2026-12-21): the Safety group is gone, its four buttons open the Ready group
+- `configs/button_groups.json`, `configs/buttons.json`: Disarm, STOP, Safety status and Arm are in group `ready` (first four); the group `safety` is dropped; `ready` is named "Ready · Physical AI Manager or this UI, one at a time" so the warning stays on screen.
+- A run folder of an earlier start keeps what it has (its own `safety` group); the dashboard files of the real robot's run folder (8210) were changed by hand, backups `*.before-ready-merge-20261221`.
+- Tests changed with it: `test_real_run`, `test_sg2_buttons`, `test_group_rename`, `test_site_no_repeated_buttons` (now on the group `base`). `test_site_seed_golden`'s golden file is NOT regenerated (it was red before).
+
 ## vla-lessons-2 (2026-12-21): the seed, hiding-level, auxiliary-task, learning-curve and centimetre-ruler rounds
 - `docs/vla_lessons.md`: a plain-words summary on top; tables for the SmolVLA seeds (hidden 50% 0.057-0.062 against not hidden 0.087-0.095), the hiding levels, the auxiliary task (no gain), the learning curve and the centimetre ruler (grasp and handover); lessons 13-17; next steps rewritten (real-robot trial, the last approach, more demos per position). Docs only; nothing tried on the real robot.
 

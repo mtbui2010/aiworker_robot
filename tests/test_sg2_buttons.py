@@ -23,8 +23,8 @@ class Sg2ButtonSet(unittest.TestCase):
         self.buttons = {button['id']: button for button in load('buttons.json')}
         self.groups = [group['id'] for group in load('button_groups.json')]
 
-    def test_the_groups_are_safety_ready_head_lift_two_arms_and_grip(self):
-        self.assertEqual(self.groups, ['safety', 'ready', 'base', 'head', 'lift', 'arm_l', 'arm_r', 'grip'])
+    def test_the_groups_are_ready_base_head_lift_two_arms_and_grip(self):  # the safety buttons are in ready since 2026-12-21
+        self.assertEqual(self.groups, ['ready', 'base', 'head', 'lift', 'arm_l', 'arm_r', 'grip'])
 
     def test_the_ready_group_has_init_pick_ready_and_work_ready(self):
         ready = [button['id'] for button in self.buttons.values() if button['group'] == 'ready']
@@ -58,10 +58,11 @@ class Sg2ButtonSet(unittest.TestCase):
             self.assertNotIn(scene_skill, plans)
         self.assertEqual({button['group'] for button in self.buttons.values()}, set(self.groups))
 
-    def test_the_safety_group_is_first_and_keeps_its_warning(self):
+    def test_the_ready_group_is_first_and_keeps_the_safety_warning(self):
         first = load('button_groups.json')[0]
-        self.assertEqual(first['id'], 'safety')
+        self.assertEqual(first['id'], 'ready')
         self.assertIn('one at a time', first['name'])
+        self.assertEqual({button['group'] for button in self.buttons.values() if button['id'].startswith('safety_')}, {'ready'})
 
     def test_the_bg2_sim_set_is_unchanged(self):
         sim = load('buttons.json')

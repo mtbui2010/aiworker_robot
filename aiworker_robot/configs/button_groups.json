@@ -1,11 +1,7 @@
 [
   {
-    "id": "safety",
-    "name": "Safety \u00b7 Physical AI Manager or this UI, one at a time"
-  },
-  {
     "id": "ready",
-    "name": "Ready"
+    "name": "Ready \u00b7 Physical AI Manager or this UI, one at a time"
   },
   {
     "id": "base",

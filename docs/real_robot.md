@@ -12,7 +12,7 @@ Status of this page: written from the ROBOTIS documentation, from the commands s
     - The robot's physical remote E-STOP was reported broken and its torque was OFF when this was written. Do not arm until a working
       way to cut power is within reach.
     - **One controller at a time**: Physical AI Manager (the ROBOTIS recorder UI) and this repo's dashboard must never both drive the
-      robot. There is no code that arbitrates it: it is a rule for the people. The dashboard shows it on the `Safety` group.
+      robot. There is no code that arbitrates it: it is a rule for the people. The dashboard shows it in the name of the `Ready` group (the Safety buttons are its first four).
 
 ## What runs where
 
@@ -111,7 +111,7 @@ The simulator is untouched: it keeps `rmw_fastrtps_cpp` and domain 52. The apt l
    (`robot_body.profile.schema.fact_tree_dict`): with robot_body main it stops at once with `robot_body is too old: needs ... (merge robot_body ros-all)`.
 5. **Look before touching.** `make status` prints both servers and the safety state (`armed: false`). In the container,
    `ros2 topic echo /joint_states` should show messages (ROBOTIS guide, section 5; `ros2 daemon stop` first after a change of settings).
-   The dashboard's `Safety` group has `robot_safety::` (read-only status). Read first (`arm_joints`, `arm_pose`), move later.
+   The dashboard's `Safety status` button (in `Ready`) has `robot_safety::` (read-only status). Read first (`arm_joints`, `arm_pose`), move later.
 6. **Arm.** Only when Physical AI Manager is NOT driving the robot and a way to cut power is within reach: `Arm` (`robot_arm::`), then small moves.
 7. **Finish.** `Disarm`, then `make terminate 8210 9010` (also what the RUNNING line prints). `make logs` shows the two logs
    (`sim/out/real_service_9010.log`, `sim/out/real_api_8210.log` in the container). Stop the robot software on the robot with Ctrl+C or `stop_robot`.
@@ -223,7 +223,7 @@ how far the base got (`moved` in the result, measured by the odometry). Only rea
 `manifest_real.yaml` have it, the BG2 sim's pack does not. The group `Base` of `buttons.json`: forward/back/left/right 0.1 m, turn left/right 15 deg,
 STOP base (= `robot_stop`); Arm first. `buttons.json` (BG2) is unchanged. The SG2 sim's site (`sg2_sim`) seeds the SG2 set (`buttons.json`; job B1) plus the three scene task buttons (job B2, below).
 
-## Arm, Disarm, Stop (dashboard group `Safety`)
+## Arm, Disarm, Stop (the first four buttons of the dashboard group `Ready`; a group `Safety` of its own until 2026-12-21)
 
 | Button | Skill | What it means |
 |---|---|---|
@@ -242,8 +242,8 @@ fail with a 404 note.
 ## Dashboard buttons
 
 ONE button set serves the SG2, real and sim: `aiworker_robot/configs/buttons.json` and `button_groups.json` (the names stay).
-The `Safety` group comes first (its name carries the warning "use Physical AI Manager or this UI, one at a time, never both"); then
-`Ready` (`init`, `pick ready`, `work ready`), `Head`, `Lift`, `Arm L`, `Arm R`, `Grip` (L/R open and close). The motion buttons are the BG2 sim's
+The `Ready` group comes first: `Disarm`, `STOP`, `Safety status`, `Arm`, then `init`, `pick ready`, `work ready` (its name carries the warning
+"Physical AI Manager or this UI, one at a time"); then `Head`, `Lift`, `Arm L`, `Arm R`, `Grip` (L/R open and close). The motion buttons are the BG2 sim's
 (`buttons.json`) with the same labels and sizes (head names, lift 5 cm, tool lines 5 cm, tool roll 30 deg), plus `work ready`. The scene
 tasks (find, pick, place) are NOT in the set of the real robot: only the SG2 sim's folder (`sg2_sim`) gets a `Task` group with the three BG2
 sim buttons exactly (`find_cube`, `pick_cube`, `place_left`; `site.scene_task_seed`), and the real service answers `find`/`pick`/`place` with

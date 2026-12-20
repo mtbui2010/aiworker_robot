@@ -160,18 +160,22 @@ class RealButtons(unittest.TestCase):
         self.assertEqual(len({b["id"] for b in buttons}), len(buttons))
         self.assertEqual({b["group"] for b in buttons}, {g["id"] for g in groups})
 
-    def test_the_safety_group_has_the_four_buttons_and_the_one_at_a_time_warning(self):
-        buttons = [b for b in self.load("buttons.json") if b["group"] == "safety"]
+    def test_the_safety_buttons_are_in_ready_with_the_one_at_a_time_warning(self):
+        buttons = [b for b in self.load("buttons.json") if b["id"].startswith("safety_")]
+        self.assertEqual({b["group"] for b in buttons}, {"ready"})  # no group of their own: they sit in Ready
         plans = {b["plan"] for b in buttons}
         self.assertEqual(plans, {'robot_arm::by="operator"', "robot_disarm::", "robot_stop::", "robot_safety::"})  # Arm is the operator's skill
-        group = next(g for g in self.load("button_groups.json") if g["id"] == "safety")
+        self.assertNotIn("safety", {g["id"] for g in self.load("button_groups.json")})
+        group = next(g for g in self.load("button_groups.json") if g["id"] == "ready")
         text = group["name"].lower()
         self.assertIn("physical ai manager", text)  # visible: the group name is what the dashboard shows
         self.assertIn("one at a time", text)
 
-    def test_the_safety_group_comes_first_and_no_scene_task_is_offered(self):
+    def test_the_ready_group_comes_first_with_the_safety_buttons_first_in_it_and_no_scene_task_is_offered(self):
         groups = [g["id"] for g in self.load("button_groups.json")]
-        self.assertEqual(groups[0], "safety")
+        self.assertEqual(groups[0], "ready")
+        ready = [b["id"] for b in self.load("buttons.json") if b["group"] == "ready"]
+        self.assertEqual(ready[:4], ["safety_disarm", "safety_stop", "safety_status", "safety_arm"])  # STOP stays at the front of the row
         plans = " ".join(b["plan"] for b in self.load("buttons.json"))
         for scene_skill in ("find::", "pick::", "place::"):  # the real service has no scene (contract: not in scope)
             self.assertNotIn(scene_skill, plans)

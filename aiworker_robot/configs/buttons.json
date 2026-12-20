@@ -3,19 +3,25 @@
     "id": "safety_disarm",
     "label": "Disarm",
     "plan": "robot_disarm::",
-    "group": "safety"
+    "group": "ready"
   },
   {
     "id": "safety_stop",
     "label": "STOP",
     "plan": "robot_stop::",
-    "group": "safety"
+    "group": "ready"
   },
   {
     "id": "safety_status",
     "label": "Safety status",
     "plan": "robot_safety::",
-    "group": "safety"
+    "group": "ready"
+  },
+  {
+    "id": "safety_arm",
+    "label": "Arm",
+    "plan": "robot_arm::by=\"operator\"",
+    "group": "ready"
   },
   {
     "id": "init",
@@ -40,12 +46,6 @@
     "label": "pick ready",
     "plan": "moveh::down&&movel::arm=\"left\", dz=0.1&&movel::arm=\"right\", dz=0.1\nmovej::arm=\"left\", inputs=\"pre_ready\"&&movej::arm=\"right\", inputs=\"pre_ready\"\nmovej::arm=\"left\", inputs=\"pick_ready\"&&movej::arm=\"right\", inputs=\"pick_ready\"&&lift::-0.2\ngrip::arm=\"left\", inputs=\"open\"&&grip::arm=\"right\", inputs=\"open\"",
     "group": "ready"
-  },
-  {
-    "id": "safety_arm",
-    "label": "Arm",
-    "plan": "robot_arm::by=\"operator\"",
-    "group": "safety"
   },
   {
     "id": "head_front",
