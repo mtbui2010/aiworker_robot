@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 from robot_body.shadow.hooks import guard_from_env
+from robot_body.sim_rate import resolve_rate
 from robot_body.unified.service import loopback
 
 from ..profile import ProfileError, require_fact_tree_dict
@@ -82,6 +83,7 @@ def build(args):
     """(api, service) from the parsed arguments; ValueError / RealProfileError / SafetyConfigError stop the start."""
     if not loopback(args.host):  # before anything is opened: this service can move a robot
         raise ValueError('host %r is not loopback: the real robot service only listens on 127.0.0.1' % args.host)
+    rate = resolve_link_rate(args.link)  # before anything is opened: a real link asked for a rate refuses to start
     faster = args.sim_speed or 1.0  # the real robot never gets a factor
     config = SafetyConfig(step_rad=args.step_limit_rad, step_m=args.step_limit_m,
                           max_speed_rad_s=args.max_speed_rad_s * faster, max_speed_m_s=args.max_speed_m_s * faster,
@@ -90,7 +92,7 @@ def build(args):
     profile = load_real_profile(args.profile, args.profile_dir)
     wanted = args.kinematics or (SIM_KINEMATICS if args.link == 'mujoco' else None)  # the sim has the model of the real run
     kinematics = _factory(wanted)(profile) if wanted else None
-    link = _make_link(args, profile)
+    link = _make_link(args, profile, rate)
     latch_dir = Path(args.latch_dir)
     latch_dir.mkdir(parents=True, exist_ok=True)
     api = RealApi(profile, link, config, kinematics, latch_dir, name=args.link)
@@ -111,13 +113,18 @@ def _service_class(link):
     return shadow_service_class(link, os.environ)
 
 
-def _make_link(args, profile):
-    """The RosLink of --link: the robot, a robot in memory, or the robot in MuJoCo."""
+def resolve_link_rate(link_name):
+    """SIM_RATE of the link (robot_body.sim_rate): the MuJoCo sim defaults to 2; any other link is 1 and refuses a factor."""
+    return resolve_rate(os.environ, 'sim' if link_name == 'mujoco' else 'real')
+
+
+def _make_link(args, profile, rate=1.0):
+    """The RosLink of --link: the robot, a robot in memory, or the robot in MuJoCo (at `rate` sim s per wall s)."""
     if args.link == 'fake':
         return FakeLink(profile.joint_names(), base=True)  # a point for a base and an empty room for a lidar
     if args.link == 'mujoco':
         from .mujoco_link import MujocoLink  # noqa: PLC0415  (needs mujoco and the robot model: only this link imports it)
-        options = {'odom_noise': args.odom_noise, 'odom_bias': tuple(args.odom_bias)}  # the sim base's odometry is exact unless asked
+        options = {'odom_noise': args.odom_noise, 'odom_bias': tuple(args.odom_bias), 'rate': rate}  # the sim base's odometry is exact unless asked
         return MujocoLink(profile, args.scene, **options) if args.scene else MujocoLink(profile, **options)
     return Ros2Link(profile.controllers)
 

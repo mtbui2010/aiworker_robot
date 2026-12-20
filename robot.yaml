@@ -71,6 +71,11 @@ behaviours:  # exceptions to robot_body's common behaviours (robot_body docs/des
     reason: "RealApi keeps its own LatchFile (a saved file, read at start; tests/test_real_safety.py test_the_latch_survives_a_restart), not the latch of robot_body's RobotAPI; no robot_body card proof runs against it"
     source: assumed
     ref: aiworker_robot/real/api.py
+  sim_rate:
+    mode: override
+    reason: "the SG2 sim is its own MujocoLink under RealService, not robot_body's MujocoDriver: the link gives set_rate/rate/achieved, the service adds sim_rate and sim_rate_achieved to /health; tests/test_sim_rate.py measures sim time against the wall"
+    source: sourced  # robot_body accepts only sourced|assumed; sourced = the code and its test, no guess
+    ref: tests/test_sim_rate.py
 
 backends:  # environment only; SCENE=<name> picks another file of sim/scenes
   mujoco:

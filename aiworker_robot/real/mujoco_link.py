@@ -21,6 +21,8 @@ import threading
 import time
 from types import SimpleNamespace
 
+from robot_body.sim_rate import RateMeter, validate_rate
+
 from .link import ABORTED, CANCELED, REJECTED, SUCCEEDED, Goal, GoalOutcome, LinkError, RosLink, Sample, check_velocity
 from .mujoco_base import KinematicBase
 from .mujoco_world import DEFAULT_SCENE, MujocoWorld
@@ -84,8 +86,11 @@ class _MujocoGoal(Goal):
 class MujocoLink(RosLink):
     """`profile` is the RealProfile (the joints, the controllers, the fingers' map, the ready pose)."""
 
-    def __init__(self, profile, scene=DEFAULT_SCENE, odom_noise=0.0, seed=None, odom_bias=(0.0, 0.0)):
+    def __init__(self, profile, scene=DEFAULT_SCENE, odom_noise=0.0, seed=None, odom_bias=(0.0, 0.0), rate=1.0):
+        """`rate`: sim seconds per wall second (the start resolves it with robot_body.sim_rate; 1 = as the robot)."""
         self.profile = profile
+        self._rate = validate_rate(rate)
+        self._meter, self._meter_lock = RateMeter(), threading.Lock()  # the pace reached, read by /health
         self.world = MujocoWorld(scene, profile.poses.get('ready', {}))
         self._indices = self._find_joints()  # {joint: (qpos address, actuator)}
         self._trim_friction()
@@ -195,6 +200,26 @@ class MujocoLink(RosLink):
     def sim_world(self):
         return self.world
 
+    # ----- SimRateHooks (robot_body.sim_rate): sim seconds per wall second -----
+    def set_rate(self, rate):
+        """Run at `rate` from the next tick on; SimRateError (a ValueError) for a rate outside 0 < rate <= MAX_SIM_RATE."""
+        rate = validate_rate(rate)
+        with self._meter_lock:
+            self._rate = rate
+            self._meter.restart()  # the old window measured another pace
+
+    def rate(self):
+        return self._rate
+
+    def achieved(self):
+        """Sim seconds per wall second over the last seconds; None until known."""
+        with self._meter_lock:
+            return self._meter.achieved()
+
+    def _note_sim_time(self, sim_time):
+        with self._meter_lock:
+            self._meter.note(sim_time)
+
     def hold(self, positions):
         """Tell the servos to stay at `positions` {joint: value} (the shadow took a pose); unknown joints are ignored."""
         with self.world.lock:
@@ -210,8 +235,11 @@ class MujocoLink(RosLink):
         if not self.connected():
             raise LinkError('the MuJoCo link is not open')
         check_velocity(vx, vy, wz, duration_s)
+        # the base driver plans in wall seconds (duration, watchdog): per sim second the base goes 1/rate as fast,
+        # so the distance of a planned move is the same at any rate (the base is not sped up)
+        scale = 1.0 / self._rate
         with self.world.lock:
-            self._base.command(vx, vy, wz, self.now() + duration_s)
+            self._base.command(vx * scale, vy * scale, wz * scale, self.now() + duration_s)
 
     def stop_base(self):
         if self._base is not None:
@@ -279,12 +307,12 @@ class MujocoLink(RosLink):
 
     # ----- the physics thread -----
     def _run(self):
-        """Step the world in real time until stopped; a failure ends the thread and the link reports it down."""
+        """Step the world until stopped, `rate` sim s per wall s; a failure ends the thread (the link is down)."""
         due = time.monotonic()
         try:
             while not self._stop.is_set():
                 self._tick()
-                due += TICK_S
+                due += TICK_S / self._rate  # the wall period of one tick (TICK_S sim seconds)
                 late = due - time.monotonic()
                 if late > 0:
                     self._stop.wait(late)  # also wakes at once when the link is closed
@@ -311,6 +339,7 @@ class MujocoLink(RosLink):
                 self._base.tick(self.now())  # the base moves before the physics step, so the step sees its new pose
             self.world.step(self._steps)
             self._sample = Sample(self._measured(), self.now())
+            self._note_sim_time(data.time)
         self._fed.set()
 
     def _follow(self, goal, elapsed):

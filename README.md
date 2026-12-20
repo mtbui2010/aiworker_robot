@@ -27,6 +27,10 @@ The SG2 is the default robot; the BG2 shares its ports (API 8211, scene 9011/901
 The simulator: `make sim` (stop: `make terminate-mujoco`; also `sim-status`, `sim-logs`) or `make run SIM=mujoco|issac`. `ROS_DISTRO` alone no longer starts a sim. Details: `docs/commands.md`.
 Recording real two-arm training data for pi0.5 on the FFW-SG2: `docs/real_data_pi05.md` (variant `variants/ffw_sg2_pi05.yaml`).
 
+## Sim rate
+
+The SG2 sim (`--link mujoco`) runs `SIM_RATE` sim seconds per wall second (robot_body's common `sim_rate`; `make run SIM_RATE=2` reaches the service as `ROBOT_BODY_SIM_RATE`; unset = 2, `1` = the old pace, at most 10). Physics, sensors, cameras and arm goals run faster; `--sim-speed` (speed limits) is a different thing and is untouched. The base is NOT sped up: its commands are planned in wall seconds, so it goes 1/rate as fast per sim second and covers the planned distance. `GET /health` shows `sim_rate` and `sim_rate_achieved` (measured over 5 s; lower on a slow machine, which runs flat out and never pretends). A real link (`--link ros2`) never gets a factor: `ROBOT_BODY_SIM_RATE` set to anything but 1 stops the start with one line. Declared `override` in `robot.yaml` (own `MujocoLink`, hooks `set_rate`/`rate`/`achieved`). Tests: `tests/test_sim_rate.py`.
+
 ## Shadow
 
 A second SG2 sim can follow the first one (the real robot, or the stand-in on scene port 9011) and check what it does: robot_body's common shadow, joined through `aiworker_robot/real/shadow_hooks.py`. By hand (the ports are examples; pick free ones):

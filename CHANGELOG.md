@@ -1,5 +1,10 @@
 # Changelog
 
+## sim-rate (2026-12-20): the SG2 sim runs SIM_RATE sim seconds per wall second
+- `MujocoLink` (`real/mujoco_link.py`): constructor `rate` (default 1); the physics thread's wall period is `TICK_S / rate` (the "far behind: do not catch up" rule is unchanged, in wall seconds); hooks `set_rate` / `rate` / `achieved` (robot_body `SimRateHooks`, a `RateMeter` fed with sim time per tick under a lock). `real/__main__.py`: `resolve_link_rate` (`resolve_rate(os.environ, 'sim')` for `--link mujoco`: default 2; `'real'` otherwise: `ROBOT_BODY_SIM_RATE` != 1 stops the start with one `FAILED` line). `real/service.py` `/health` adds `health_fields(link)`: `sim_rate` and `sim_rate_achieved` for the sim link, nothing for a real or fake link.
+- Timers: goals and physics are in sim seconds (a goal's deadline is `data.time`-based); the service waits, `stale_s`, the goal deadline, `settle_s`, base duration and watchdog are wall seconds against wall stamps (`link.now()`), so unchanged. One fix: `send_base_velocity` scales the velocity by `1/rate` (the base driver plans distance in wall seconds, so the base would go `rate` times too far). `--sim-speed` is untouched.
+- `robot.yaml` `behaviours.sim_rate: override` (`source: sourced`: robot_body rejects `code`; ref `tests/test_sim_rate.py`); golden dumps `tests/data/declarations/*.json` rewritten ON PURPOSE (`tools/dump_declarations.py --write`): all four gain `behaviours.sim_rate`, additions only. New `tests/test_sim_rate.py`. README "Sim rate".
+
 ## shadow-camera-suffix (2026-12-20): the shadow's cameras named `<camera>_shadow` on the real robot's dashboard
 - New env `AIWORKER_SHADOW_CAMERAS_URL` (the shadow's scene service) on the API process (`serve --camera-kind http`): `site.shadow_camera_connections` adds `head_cam_shadow`, `wrist_l_cam_shadow`, `wrist_r_cam_shadow`, `overview_shadow`, polled from the shadow, after the real cameras (which keep their names). Unset = byte-identical connections. Tests: none (owner skipped them); checked live on a stand-in plus a shadow.
 

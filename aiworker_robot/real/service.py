@@ -19,6 +19,7 @@ import json
 import threading
 from urllib.parse import parse_qs
 
+from robot_body.sim_rate import health_fields
 from robot_body.unified.service import HttpError, RobotService
 
 from ..service import SceneRoutes
@@ -62,6 +63,7 @@ class RealService(SceneRoutes, RobotService):
         extra = {'service': 'real robot motion service'}
         if self.world is not None:  # the sim says which scene it runs and how far its clock is
             extra.update(scene=self.world.name, sim_time=round(self.world.sim_time(), 3))
+        extra.update(health_fields(self.api.link))  # sim_rate and sim_rate_achieved: the sim link only, a real link adds nothing
         return extra
 
     # ----- the routes: handler(request, match, query) -> (status, body) -----
