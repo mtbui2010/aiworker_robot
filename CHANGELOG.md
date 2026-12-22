@@ -1,5 +1,9 @@
 # Changelog
 
+## common-buttons-75 (2026-12-22): the lab's edited buttons are the shipped set
+- `configs/buttons.json` holds the 75 buttons of the lab dashboard (real and sim start from it; a sim also gets the scene tasks). A run
+  folder whose copy was never edited takes it at the next start; an edited one keeps its own. Tests that pin the old set are red.
+
 ## vla-bin-any-start (2026-12-22): `vla_bin` option `any_start`
 - `any_start=True` runs from a pose outside the training start poses (default off: refused). end.txt names the joints. Untested on the robot.
 

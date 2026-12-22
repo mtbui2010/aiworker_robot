@@ -18,12 +18,6 @@
     "group": "ready"
   },
   {
-    "id": "safety_arm",
-    "label": "Arm",
-    "plan": "robot_arm::by=\"operator\"",
-    "group": "ready"
-  },
-  {
     "id": "init",
     "group": "ready",
     "label": "init",
@@ -44,7 +38,13 @@
   {
     "id": "pick_ready",
     "label": "pick ready",
-    "plan": "moveh::down&&movel::arm=\"left\", dz=0.1&&movel::arm=\"right\", dz=0.1\nmovej::arm=\"left\", inputs=\"pre_ready\"&&movej::arm=\"right\", inputs=\"pre_ready\"\nmovej::arm=\"left\", inputs=\"pick_ready\"&&movej::arm=\"right\", inputs=\"pick_ready\"&&lift::-0.2\ngrip::arm=\"left\", inputs=\"open\"&&grip::arm=\"right\", inputs=\"open\"",
+    "plan": "moveh::down&&movet::arm=\"left\", dz=-0.1&&movet::arm=\"right\", dz=-0.1\nmovej::arm=\"left\", inputs=\"pre_ready\"&&movej::arm=\"right\", inputs=\"pre_ready\"\nmovej::arm=\"left\", inputs=\"pick_ready\"&&movej::arm=\"right\", inputs=\"pick_ready\"&&lift::-0.2\ngrip::arm=\"left\", inputs=\"open\"&&grip::arm=\"right\", inputs=\"open\"",
+    "group": "ready"
+  },
+  {
+    "id": "safety_arm",
+    "label": "Arm",
+    "plan": "robot_arm::by=\"operator\"",
     "group": "ready"
   },
   {
@@ -306,16 +306,16 @@
     "plan": "grip_state::"
   },
   {
-    "id": "f7683711a14b",
-    "label": "open",
-    "plan": "grip::inputs=\"open\", arm=\"left\"&&grip::inputs=\"open\", arm=\"right\"",
-    "group": "grip"
+    "id": "0c29ab95c78b",
+    "label": "Joints",
+    "plan": "arm_joints::arm=\"left\"&&arm_joints::arm=\"right\"",
+    "group": "a3bb33c0"
   },
   {
-    "id": "4499cd800929",
-    "label": "close",
-    "plan": "grip::inputs=\"close\", arm=\"left\"&&grip::inputs=\"close\", arm=\"right\"",
-    "group": "grip"
+    "id": "5bbf48343915",
+    "label": "Pose",
+    "plan": "arm_pose::arm=\"left\"&&arm_pose::arm=\"right\"",
+    "group": "a3bb33c0"
   },
   {
     "id": "ebc8561b76da",
@@ -396,6 +396,18 @@
     "plan": "robot_stop::"
   },
   {
+    "id": "34f3046bf2b6",
+    "label": "Open",
+    "plan": "grip::arm=\"left\", inputs=\"open\"&&grip::arm=\"right\", inputs=\"open\"",
+    "group": "grip"
+  },
+  {
+    "id": "50862cfa60a5",
+    "label": "Close",
+    "plan": "grip::arm=\"left\", inputs=\"close\"&&grip::arm=\"right\", inputs=\"close\"",
+    "group": "grip"
+  },
+  {
     "id": "both_forward",
     "label": "forward",
     "plan": "movet::arm=\"left\", dz=0.05&&movet::arm=\"right\", dz=0.05",
@@ -420,9 +432,21 @@
     "group": "a3bb33c0"
   },
   {
-    "id": "both_ready",
-    "label": "ready",
-    "plan": "movej::inputs=\"ready\", arm=\"left\"&&movej::inputs=\"ready\", arm=\"right\"",
+    "id": "5605ba2291ad",
+    "label": "Pre Ready",
+    "plan": "movej::arm=\"left\", inputs=\"pre_ready\"&&movej::arm=\"right\", inputs=\"pre_ready\"",
     "group": "a3bb33c0"
+  },
+  {
+    "id": "d8c86e57682e",
+    "label": "Pick Ready",
+    "plan": "movej::arm=\"left\", inputs=\"pick_ready\"&&movej::arm=\"right\", inputs=\"pick_ready\"",
+    "group": "a3bb33c0"
+  },
+  {
+    "id": "fbf6b3922b3e",
+    "label": "rotate",
+    "plan": "movej::arm=\"left\", dr6=20&&movej::arm=\"right\", dr6=20\n",
+    "group": "ready"
   }
 ]
