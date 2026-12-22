@@ -120,7 +120,8 @@ The simulator is untouched: it keeps `rmw_fastrtps_cpp` and domain 52. The apt l
 
 The robot PC (Ubuntu 22.04) has no ROS 2 of its own: it is inside the robot's container `ai_worker`. There `make run` (runner=robot)
 makes our own container `aiworker_jazzy` from that image (`sim/scripts/real_box.sh`: host network, the workdir at the same path, no
-download), runs both servers in it, with the router `tcp/127.0.0.1:7447`; pid files and logs are in `sim/out/robot_pc`. `ai_worker` is
+download), runs both servers in it, with the router `tcp/127.0.0.1:7447`; pid files and logs are in `sim/out/robot_pc`. It runs as root, as `ai_worker` does (an
+import fails for another user), so stop it with `docker stop aiworker_jazzy` (`make terminate` cannot end root processes). `ai_worker` is
 not changed. After a reboot `make run` starts the container again; remove it with `docker rm -f aiworker_jazzy`. The image has no
 `mujoco`. Not yet run on the robot.
 

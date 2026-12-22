@@ -121,6 +121,6 @@ $(call RUN_SPEC_API,aiworker,real)
 $(call RUN_SPEC_SERVICE,scene,http://127.0.0.1:$(REAL_SERVICE_PORT))
 note=real robot ($(REAL_PROFILE), $(REAL_RMW), domain $(REAL_DOMAIN_ID), router $(REAL_ZENOH_ENDPOINT)): the service starts DISARMED, loopback only
 log=$(if $(filter host,$(REAL_RUNNER)),$(CURDIR)/sim/out,$(if $(filter robot,$(REAL_RUNNER)),$(REAL_BOX_OUT),$(SIM_CONTAINER):$(BOX_SIM_OUT)))/real_api_$(PORT).log
-stop=make terminate $(PORT) $(REAL_SERVICE_PORT)
+stop=$(if $(filter robot,$(REAL_RUNNER)),docker stop $(SIM_CONTAINER),make terminate $(PORT) $(REAL_SERVICE_PORT))
 timeout=60
 endef

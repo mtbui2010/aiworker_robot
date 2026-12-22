@@ -1,5 +1,9 @@
 # Changelog
 
+## real-box-root (2026-12-22): the robot PC's container runs as root
+- The API died there with `PermissionError ... cython.py`: the image's python has files only root may read. Measured on the robot PC
+  as root: the API answers 5.2 s after start. A container made before this needs `docker rm -f aiworker_jazzy` once.
+
 ## real-run-robot-box (2026-12-22): make run on the robot PC uses its own container from the robot's image
 - New runner `robot` (the robot PC: the container `ai_worker` is there): `make run` makes `aiworker_jazzy` from that image and runs
   both servers in it; the router default there is `tcp/127.0.0.1:7447`, pid files and logs in `sim/out/robot_pc`. Not run on the robot.
