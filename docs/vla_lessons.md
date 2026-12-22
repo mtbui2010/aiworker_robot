@@ -87,6 +87,15 @@ The centimetre ruler (`ft/analysis/probe_cm.py`; gripper position from the URDF 
   pi0.5 LoRA on all linear layers with a fully trained expert (peak 23.1-23.6 GB), SmolVLA with everything unfrozen (23.9 GB).
 - Speed: ACT 20000 steps about 1.5 h; SmolVLA 3000 steps about 30 min; pi0.5 LoRA about 4.9 s/step (5000 steps need 6.7 h).
 
+### Merged data (2026-12-22): SmolVLA hidden 50%, v4 + v5, step 8000, 2 seeds
+- 149 episodes (98 of v4, 51 of v5 without the 8 held-out), one prompt "bin the bottle". Stills were only 18% (v4) and 12% (v5) of the
+  frames, mostly short; trimming them cut 1.7% and 0.4%. v4 is longer because the arm moves more slowly (grasp at 13 s against 8 s).
+- Grasp error on the 8 v5 held-out: 0.071 / 0.067 rad, against 0.057-0.062 for v5 only (average pose 0.101). Worse in joint space.
+- Gripper position (cm ruler): at 49 frames before the grasp 3.9 / 3.8 against 4.0-4.1; handover 2.1-2.6 against 2.5-3.3; at 100 and 60
+  frames 3.1-3.7 and 2.5-2.8 against 3.1-3.3 and 2.1-2.4. So about the same: more data of another style gave no clear gain.
+- The state share of the swap test rose to 0.16-0.19 (head 0.48-0.49): v4 starts vary, so the state says something again.
+- Steps 3000 and 5000 were not scored; the robot has not run it (alias `sg2-smolvla-all`, seed 2).
+
 ## 3. Lessons (what to do, what not to do)
 
 1. **Measure at the right moment.** The first-frame "reach pose" test gave held-out skill near 0 for every model and led to the wrong claim
