@@ -20,6 +20,19 @@ from aiworker_robot.skills.find import body_of_held, find, held_by_text
 _held = {}
 
 
+def _robot(node):
+    """The primitives for this run: on the agent's node, so that they reach the robot through its safe_motion agent."""
+    robot = _primitives()
+    if node is None:  # a bare call: the primitives as they are
+        return robot
+    client = importlib.import_module('aiworker_robot.skills._motion_client')
+
+    def on_node(run):  # the calls below give None for the node
+        return lambda _node=None, **params: run(node, **params)
+    moves = {name: on_node(getattr(robot, name)) for name in ('arm_pose', 'movej', 'movel', 'grip', 'lift')}
+    return SimpleNamespace(joint_state=client.motion(node).joint_state, **moves)
+
+
 def _primitives():
     """The motion skills, imported when first used (the only way this module reaches them)."""
     arm = importlib.import_module('aiworker_robot.skills.arm')
@@ -27,7 +40,7 @@ def _primitives():
     client = importlib.import_module('aiworker_robot.skills._motion_client')
     lift = importlib.import_module('aiworker_robot.skills.lift')
     return SimpleNamespace(arm_pose=arm.arm_pose, movej=arm.movej, movel=arm.movel, grip=grip.grip,
-                           lift=lift.lift, joint_state=client.MotionClient().joint_state)
+                           lift=lift.lift, joint_state=client.motion().joint_state)
 
 
 class _Failed(Exception):
@@ -133,7 +146,7 @@ def grasp_succeed(node=None, arm='auto', **params):
     def steps():
         wanted = _check_arm(arm, _grasp.ARMS + ('auto',))
         data = _grasp.facts()
-        robot = _primitives()
+        robot = _robot(node)
         sides = _grasp.ARMS if wanted == 'auto' else (wanted,)
         state = _joints(robot)  # one reading for both hands
         full = [side for side in sides if _grasp.holds(state, side, data)]
@@ -238,7 +251,7 @@ def _close_and_lift(robot, arm, body, tool_point, pitch, approach, lift_height, 
             % (body, reading))
 
 
-def _pick(inputs, arm, approach, lift_height, pitch, trials, lines):
+def _pick(node, inputs, arm, approach, lift_height, pitch, trials, lines):
     """Up to `trials` attempts, each with a new look; only a missed grasp is tried again."""
     data = _grasp.facts()
     arm = _check_arm(arm, _grasp.ARMS + ('auto',))
@@ -260,7 +273,7 @@ def _pick(inputs, arm, approach, lift_height, pitch, trials, lines):
             code = gone.code if gone.code in STOP_CODES else miss.code
             raise _Failed('%s; the new look: %s' % (miss, gone), code) from gone
         try:
-            return _attempt(found, arm, approach, lift_height, pitches, data)
+            return _attempt(node, found, arm, approach, lift_height, pitches, data)
         except _Missed as err:
             miss = err
     raise miss
@@ -276,7 +289,7 @@ def _facts_of(found, data):
     return found['name'], found.get('facts')
 
 
-def _attempt(found, arm, approach, lift_height, pitches, data):
+def _attempt(node, found, arm, approach, lift_height, pitches, data):
     """One grasp of the object `found`; every refusal that needs no motion comes first."""
     body, obj = _facts_of(found, data)
     if obj is None:  # size unknown: do not guess a grasp
@@ -288,7 +301,7 @@ def _attempt(found, arm, approach, lift_height, pitches, data):
         raise _Failed('could not grasp %s: %.3f m is wider than the gripper (%.4f m)'
                       % (body, obj['width_m'], data['gripper_max_width_m']), 'grasp_failed')
     side = _grasp.side_of(found['loc_3d']) if arm == 'auto' else arm
-    robot = _primitives()
+    robot = _robot(node)
     state = _joints(robot)
     if _grasp.holds(state, side, data):  # opening it would drop what it has
         raise _Failed('the %s arm is occupied: its gripper already holds something' % side, 'blocked')
@@ -311,7 +324,7 @@ def pick(node=None, inputs=None, arm='auto', approach=0.10, lift_height=0.10, pi
     After looks by camera the result has `detector`, the card line that served (a reserve is said in `msg`).
     """
     lines = []
-    result = _result('pick', lambda: _pick(inputs, arm, approach, lift_height, pitch, trials, lines))
+    result = _result('pick', lambda: _pick(node, inputs, arm, approach, lift_height, pitch, trials, lines))
     return _vision.with_detector(result, _vision.reported_line(lines)) if lines else result
 
 
@@ -402,7 +415,7 @@ def _need_detector():
         pass  # another card trouble: find reports it where a look is needed
 
 
-def _place(inputs, arm, approach):
+def _place(node, inputs, arm, approach):
     """The place sequence; the target is resolved before anything moves."""
     data = _grasp.facts()
     arm = _check_arm(arm, _grasp.ARMS + ('auto',))
@@ -412,7 +425,7 @@ def _place(inputs, arm, approach):
     # a free-text name of a running robot: the hand covers the object, pick remembered what it measured (_held)
     covered = bool(obj) and body_of_held(obj) is None and held_by_text(obj)
     obj_body = None if covered or not obj else (body_of_held(obj) or _locate(obj)['body'])
-    robot = _primitives()
+    robot = _robot(node)
     side = _holding_arm(robot, arm, obj_body, data)
     held_body = obj_body or _held.get(side)  # None = unknown, sized from the safe side
     pose = _need(robot.arm_pose(None, arm=side), 'read the tool pose')['pose']
@@ -433,4 +446,4 @@ def place(node=None, inputs=None, arm='auto', approach=0.10):
     (configs/tasks.py: green mat, left bench spot ...) means standing on that surface. 'object>>' only
     says what is being held (it sets the release height); place does not pick it up first.
     """
-    return _result('place', lambda: _place(inputs, arm, approach))
+    return _result('place', lambda: _place(node, inputs, arm, approach))

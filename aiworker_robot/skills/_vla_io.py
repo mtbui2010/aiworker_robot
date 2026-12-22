@@ -1,17 +1,22 @@
 """The robot side of `vla_bin`: camera frames and joint state in, joint targets out.
 
+Inside the agent (a `node`) the frames come from its camera connections and the commands go out through its guarded `pub`
+connections (site_connections.yaml); what has no connection, and a run without a node, uses its own rclpy node here.
+AIWORKER_VLA_IO=rosio keeps the own rclpy node for everything.
 Frames come from ROS 2 `CompressedImage` topics (rclpy, in the container of the real robot service) and are prepared exactly as the
 export of the training data prepared them: the head resized to 848x480, each wrist turned 90 deg counter-clockwise (`np.rot90`, as
 robot_teleop's `rotate_image`), RGB order. The joint state is read through the motion service (MotionClient). The commands are
 published at the data's rate straight to the arm controllers' topics, like the teleop that recorded the data (a call that waits
 for each target gave 1.6 commands a second instead of 15): the service's speed cap does not apply, so RosIO.send checks what it can.
 """
+import os
 import threading
 import time
 
 import numpy as np
 
-from ._motion_client import MotionClient
+from ..trajectory import fill_trajectory
+from ._motion_client import motion
 
 HEAD_SIZE = (848, 480)  # (width, height) of the head frames of the training data
 RECORDED_HEAD_SIZE = (672, 376)  # what the recorder stored (raw/*/head/*.jpg); the export enlarged it to HEAD_SIZE
@@ -23,6 +28,7 @@ STARTUP_WAIT_S = 20.0  # the first frame of a topic may take this long (discover
 POINT_TIME_S = 0.1  # time_from_start of each command point: the same as the teleop that recorded the data
 SAFETY_EVERY_S = 0.25  # how often send() asks the motion service whether it is armed and not stopped
 SIDES = ('left', 'right')
+IO_VARIABLE = 'AIWORKER_VLA_IO'  # `rosio` = never the agent's connections
 SIDE_JOINTS = {side: ['arm_%s_joint%d' % (letter, i) for i in range(1, 8)] + ['gripper_%s_joint1' % letter]
                for side, letter in (('left', 'l'), ('right', 'r'))}
 # the arm controllers listen to the leader broadcaster topics (read from the running robot 2026-12-16): a point of the 7 arm joints and the gripper
@@ -132,16 +138,90 @@ class RclpyPublisher:
     def publish(self, side, joints, positions):
         from builtin_interfaces.msg import Duration  # noqa: PLC0415
         from trajectory_msgs.msg import JointTrajectoryPoint  # noqa: PLC0415
-        point = JointTrajectoryPoint()
-        point.positions = [float(value) for value in positions]
-        point.time_from_start = Duration(sec=0, nanosec=int(POINT_TIME_S * 1e9))
-        message = self._message()
-        message.joint_names = list(joints)
-        message.points = [point]
+        message = fill_trajectory(self._message(), JointTrajectoryPoint(), Duration, joints, positions, POINT_TIME_S)
         self._publishers[side].publish(message)
 
     def close(self):
         self._node.destroy_node()
+
+
+def _agent(node, conn_type, topic):
+    """The connection agent of `node` that has this direction and topic, else None."""
+    for agent in list((getattr(node, 'agents', None) or {}).values()):
+        if getattr(agent, 'conn_type', None) == conn_type and getattr(agent, 'conn_name', None) == topic:
+            return agent
+    return None
+
+
+class AgentFeed:
+    """Camera frames from robot_agent's camera connections; `rest` (a CameraFeed) serves the cameras without one."""
+
+    def __init__(self, agents, rest=None):
+        self.agents, self.rest = dict(agents), rest
+
+    def frame(self, name):
+        """RGB of the newest frame; LookupError when the connection's last one is too old."""
+        agent = self.agents.get(name)
+        if agent is None:
+            return decode_compressed(self.rest.newest(name))
+        if agent.rev_time is None or time.time() - agent.rev_time > FRAME_MAX_AGE_S:
+            raise LookupError('no recent frame from camera %s (topic silent for more than %g s)' % (name, FRAME_MAX_AGE_S))
+        image = (agent.rev_data or {}).get('im')
+        if image is None:
+            raise ValueError('a camera frame could not be decoded')
+        return image
+
+    def close(self):
+        if self.rest:
+            self.rest.close()
+
+
+def agent_feed(node, topics, make_feed=None):
+    """An AgentFeed for the cameras whose connection has delivered a frame, else None (then CameraFeed serves all).
+
+    A camera with no connection on exactly its topic is read by its own subscription, never from another topic."""
+    found = {name: agent for name, topic in topics.items()
+             for agent in [_agent(node, 'sub', topic)] if agent is not None and agent.rev_time is not None}
+    if not found:
+        return None
+    missing = {name: topic for name, topic in topics.items() if name not in found}
+    if missing:
+        print('vla_bin: cameras without a live connection, subscribed here: %s'
+              % ', '.join('%s (%s)' % item for item in missing.items()), flush=True)
+    return AgentFeed(found, (make_feed or CameraFeed)(missing) if missing else None)
+
+
+class AgentPublisher:
+    """The arm commands through the guarded `pub` connections of the site (guard `vla_arm`)."""
+
+    def __init__(self, agents):
+        self.agents = dict(agents)
+
+    def publish(self, side, joints, positions):
+        reply = self.agents[side].send({'joint_names': list(joints), 'positions': [float(v) for v in positions],
+                                        'time_s': POINT_TIME_S})
+        if isinstance(reply, dict) and reply.get('isdone') is False:  # the e-stop gate or the guard sent nothing
+            raise RuntimeError('the robot does not take commands now: %s' % reply.get('msg'))
+
+    def publish_stop(self, side, joints, positions):
+        """A point that only holds the arm where it is: a stop, so neither the e-stop gate nor the guard holds it back."""
+        from robot_agent.connect import stop_gate  # noqa: PLC0415
+        with stop_gate.stop_path():
+            self.publish(side, joints, positions)
+
+    def close(self):
+        pass
+
+
+def agent_publisher(node, command_topics):
+    """An AgentPublisher when both arms have a guarded JointTrajectory connection, else None."""
+    agents = {side: _agent(node, 'pub', topic) for side, topic in command_topics.items()}
+    usable = all(agent is not None and getattr(agent, 'guard', None) is not None
+                 and getattr(agent.data_interface, '__name__', '') == 'JointTrajectory' for agent in agents.values())
+    if not usable:
+        print('vla_bin: no guarded command connection for both arms, publishing here', flush=True)
+        return None
+    return AgentPublisher(agents)
 
 
 class RosIO:
@@ -152,9 +232,12 @@ class RosIO:
     numbers, every value inside the joint limits) and `vla_bin` limits the speed and the jump before it calls send().
     """
 
-    def __init__(self, topics, names, client=None, feed=None, publisher=None, command_topics=None):
+    def __init__(self, topics, names, client=None, feed=None, publisher=None, command_topics=None, node=None):
         self.names = list(names)
-        self.client = client or MotionClient()
+        self.client = client or motion(node)
+        if node is not None and os.environ.get(IO_VARIABLE, '').strip().lower() != 'rosio':
+            feed = feed or agent_feed(node, topics)
+            publisher = publisher or agent_publisher(node, command_topics or COMMAND_TOPICS)
         self.feed = feed or CameraFeed(topics)
         self.publisher = publisher or RclpyPublisher(command_topics or COMMAND_TOPICS)
         self.safety_every_s = SAFETY_EVERY_S
@@ -169,7 +252,8 @@ class RosIO:
         return np.array([state[name] for name in self.names], dtype=np.float32)
 
     def read(self):
-        raw = {name: decode_compressed(self.feed.newest(name)) for name in ('head', 'wrist_l', 'wrist_r')}
+        frame = getattr(self.feed, 'frame', None) or (lambda name: decode_compressed(self.feed.newest(name)))
+        raw = {name: frame(name) for name in ('head', 'wrist_l', 'wrist_r')}
         frames = {'head': prepare_head(raw['head']), 'wrist_l': prepare_wrist(raw['wrist_l']),
                   'wrist_r': prepare_wrist(raw['wrist_r'])}
         return {'images': frames, 'state': self.read_state()}
@@ -202,8 +286,9 @@ class RosIO:
     def hold(self, times=5, pause_s=0.04):
         """Command the arms to where they are now (as measured, not cut), a few times: a stop that leaves nothing to finish."""
         here = dict(zip(self.names, (float(v) for v in self.read_state())))
+        publish = getattr(self.publisher, 'publish_stop', self.publisher.publish)  # a hold is a stop: it always goes out
         for _ in range(times):
             for side in SIDES:
                 joints = SIDE_JOINTS[side]
-                self.publisher.publish(side, joints, [here[joint] for joint in joints])
+                publish(side, joints, [here[joint] for joint in joints])
             time.sleep(pause_s)

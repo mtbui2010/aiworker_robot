@@ -174,6 +174,7 @@ class HostScriptLife(unittest.TestCase):
                          '    exec python3 -m http.server "$port" --bind 127.0.0.1 --directory "$FAKE_WWW";;\nesac\n')
         self.env = {k: v for k, v in os.environ.items() if k not in DROPPED}
         self.env.update(REAL_RUNNER="host", PYTHON=self.py, FAKE_WWW=str(base / "www"), RUN_OUT=str(self.out),
+                        AIWORKER_MOTION="http",  # the two-server life; inproc is tests/test_real_run_inproc.py
                         PORT=str(self.API), SERVICE_PORT=str(self.SERVICE), WAIT_S="15", ROS_SETUP=str(base / "none.bash"),
                         ROS_DISTRO="jazzy", RMW_IMPLEMENTATION="rmw_zenoh_cpp", ROS_DOMAIN_ID="30",
                         REAL_ZENOH_ENDPOINT="tcp/127.0.0.1:7447", ROBOT_BODY_DIR=str(body_folder() or ""))

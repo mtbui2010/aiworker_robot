@@ -78,10 +78,15 @@ class RealSiteConnectionsTest(unittest.TestCase):
             self.assertTrue(config['decode_func'].startswith('aiworker_robot.state_codecs:'), name)
 
     def test_the_list_is_the_three_cameras_the_two_depth_tiles_and_the_state_topics_and_nothing_else(self):
-        self.assertEqual(sorted(self.by_name), sorted([*REAL_CAMERAS, *REAL_DEPTH, *REAL_STATE]))
+        listening = [name for name, config in self.by_name.items() if config['is_client']]
+        self.assertEqual(sorted(listening), sorted([*REAL_CAMERAS, *REAL_DEPTH, *REAL_STATE]))
+        self.assertEqual(sorted(set(self.by_name) - set(listening)), ['vla_arm_l_cmd', 'vla_arm_r_cmd'])  # vla_bin's
 
-    def test_every_connection_only_listens(self):
+    def test_every_connection_but_vla_bins_two_guarded_publishers_only_listens(self):
         for entry in self.connections:
+            if entry['name'] in ('vla_arm_l_cmd', 'vla_arm_r_cmd'):
+                self.assertEqual(entry['config']['guard'], 'vla_arm', entry['name'])
+                continue
             self.assertEqual(entry['type'], 'ros_topic', entry['name'])  # no action, no service, no publisher
             self.assertEqual(entry['config']['conn_type'], 'ros_topic')
             self.assertTrue(entry['config']['is_client'], entry['name'])  # the agent subscribes
@@ -90,7 +95,7 @@ class RealSiteConnectionsTest(unittest.TestCase):
                 self.assertNotIn(word, text, '%s mentions %s' % (entry['name'], word))
 
     def test_every_decoder_named_is_importable_from_here_or_is_the_agents_image_decoder(self):
-        for config in self.by_name.values():
+        for config in [c for c in self.by_name.values() if c['is_client']]:  # a publisher has an encoder, no decoder
             module, _, function = config['decode_func'].partition(':')
             if module.startswith('robot_agent'):
                 self.assertEqual(config['decode_func'], site.DECODE_IMAGE)

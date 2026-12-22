@@ -4,8 +4,9 @@
 # frame per request). The entries are the SAME for the real site and the SG2 sim site: same topics, same message types, same decoders.
 # Only the location name and its note differ, so a button or a panel written against one works on the other. The BG2 sim site
 # (`bg2_sim`, job AB) is the same list too, without what a BG2 does not have (no base: no odom, no scan).
-# Read-only on purpose: nothing here is an action, a command topic or a service. The dashboard moves the robot only through the motion
-# service (HTTP, its safety layer: arm, clip, limits), so nothing can bypass it (docs/real_robot.md "Dashboard connections").
+# Read-only on purpose (but for `commands`): nothing else is an action, a command topic or a service. The dashboard moves the robot
+# through the motion service (its safety layer: arm, clip, limits), so nothing can bypass it (docs/real_robot.md "Dashboard connections").
+# `commands` = publishers of the REAL site only, each with a guard (aiworker_robot/guards.py); vla_bin sends its arm targets on them.
 site_connections:
   # The locations (robot_agent "locations"). `robots` = the variants (robot.yaml) whose sim runs as that location. `sim` is the SG2's sim
   # (the key predates the BG2 location); the BG2 sim keeps its own site name, aiworker_sim (aiworker_robot/site.py SITE).
@@ -82,6 +83,21 @@ site_connections:
       backend: ros_topic
       source: sourced
       ref: topic list of the robot (lidar, read only)
+  # REAL ONLY: vla_bin's arm commands, the topics the arm controllers listen to. guard `vla_arm`: refused when disarmed or e-stopped,
+  # or when an arm joint would jump more than vla_bin's CONFIG max_jump; values cut to the joint limits.
+  commands:
+    vla_arm_l_cmd:
+      value: {topic: /leader/joint_trajectory_command_broadcaster_left/joint_trajectory, interface: trajectory_msgs/msg/JointTrajectory,
+              encode: 'aiworker_robot.trajectory:encode_joint_trajectory', guard: vla_arm}
+      backend: ros_topic
+      source: sourced
+      ref: read from the running robot 2026-12-16 (skills/_vla_io.py COMMAND_TOPICS)
+    vla_arm_r_cmd:
+      value: {topic: /leader/joint_trajectory_command_broadcaster_right/joint_trajectory, interface: trajectory_msgs/msg/JointTrajectory,
+              encode: 'aiworker_robot.trajectory:encode_joint_trajectory', guard: vla_arm}
+      backend: ros_topic
+      source: sourced
+      ref: read from the running robot 2026-12-16 (skills/_vla_io.py COMMAND_TOPICS)
   # SIM ONLY: extra connections of the sim location, never on the real robot (it has no such camera). Nothing else may differ.
   sim_only:
     overview:

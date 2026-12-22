@@ -1,7 +1,7 @@
 """Lift skills: the height of the lift joint in metres (0 = top); a height past a limit is rejected by the service."""
 from . import _robot_data, _stepper
 from ._common import SkillError, joint_positions, move_result, number, skill, speed_scale
-from ._motion_client import MotionClient
+from ._motion_client import motion
 
 LIFT_JOINT = 'lift_joint'
 
@@ -11,7 +11,7 @@ def lift(node=None, inputs=None, speed=1.0):
     """inputs = height in m, 'lowest', 'highest' or 'home'."""
     if inputs is None:
         raise SkillError('inputs is required: a height in m, lowest, highest or home')
-    return _move_lift(MotionClient(), 'lift', _height(inputs), speed)
+    return _move_lift(motion(node), 'lift', _height(inputs), speed)
 
 
 @skill
@@ -21,7 +21,7 @@ def dlift(node=None, inputs=None, speed=1.0):
         raise SkillError('inputs is required: metres to move')
     step = number(inputs, 'inputs')
     # relative to the measured height
-    client = MotionClient()
+    client = motion(node)
     now = joint_positions(client, [LIFT_JOINT])[LIFT_JOINT]
     return _move_lift(client, 'dlift', now + step, speed)
 
@@ -29,7 +29,7 @@ def dlift(node=None, inputs=None, speed=1.0):
 @skill
 def lift_state(node=None):
     """The present height of the lift in metres (0 = top). Read only: nothing moves."""
-    height = joint_positions(MotionClient(), [LIFT_JOINT])[LIFT_JOINT]
+    height = joint_positions(motion(node), [LIFT_JOINT])[LIFT_JOINT]
     return {'isdone': True, 'msg': 'lift at %.3f m (0 = top)' % height, 'height': round(height, 4)}
 
 

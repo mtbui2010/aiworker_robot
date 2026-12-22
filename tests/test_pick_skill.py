@@ -197,7 +197,7 @@ class PrimitivesTest(unittest.TestCase):
         for module, functions in names.items():
             fakes['aiworker_robot.skills.' + module] = types.SimpleNamespace(**{f: object() for f in functions})
         client = types.SimpleNamespace(joint_state=object())
-        fakes['aiworker_robot.skills._motion_client'] = types.SimpleNamespace(MotionClient=lambda: client)
+        fakes['aiworker_robot.skills._motion_client'] = types.SimpleNamespace(motion=lambda node=None: client)
         with mock.patch.dict(sys.modules, fakes):
             got = pick_module._primitives()
         arm, grip = fakes['aiworker_robot.skills.arm'], fakes['aiworker_robot.skills.grip']

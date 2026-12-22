@@ -176,15 +176,17 @@ def make_client():
     return vlaserve_client().PolicyClient(url, model=model)
 
 
-def robot_io():
-    """The robot's reader and sender (a hook: tests replace it). Needs rclpy (the container of the real robot service)."""
+def robot_io(node=None):
+    """The robot's reader and sender (a hook: tests replace it). Needs rclpy (the container of the real robot service).
+
+    With the agent's `node` it uses the node's connections (see _vla_io), without one its own rclpy node."""
     if not CONFIG['cameras']:
         raise SkillError('robot cameras are not configured (CONFIG cameras of aiworker_robot/skills/vla_bin.py)')
     if 'io' in _SHARED:
         return _SHARED['io']  # the agent runs many times in one process: keep the camera subscriptions (no new discovery)
     try:
         from ._vla_io import RosIO  # noqa: PLC0415  (numpy and the motion client only; rclpy comes with the camera feed)
-        _SHARED['io'] = RosIO(CONFIG['cameras'], NAMES)
+        _SHARED['io'] = RosIO(CONFIG['cameras'], NAMES, node=node)
         return _SHARED['io']
     except ImportError as exc:  # no rclpy here: a bare script or the dashboard process
         raise SkillError('vla_bin needs ROS 2 (rclpy) to read the cameras: run it where the real robot service runs (%s)' % exc) from exc
@@ -363,7 +365,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
         raise
     except Exception as exc:  # noqa: BLE001  (a connection or a server error: the message goes to the user)
         return fail('software', 'vla_bin: the policy server did not answer: %s' % (exc,))
-    io = robot_io()
+    io = robot_io() if node is None else robot_io(node)
     if execute:
         problems = start_pose_problems(io.read_state())
         if problems:

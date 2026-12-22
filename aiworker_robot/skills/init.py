@@ -5,7 +5,7 @@ raised first (the arms would swing through a bench from down there). Collisions 
 """
 from . import _grasp, _robot_data, _stepper
 from ._common import ARM_SIDES, SkillError, fail, joint_positions, move_result, skill, speed_scale
-from ._motion_client import MotionClient
+from ._motion_client import motion
 from .arm import joint_names
 from .grip import grip
 from .head import PITCH_JOINT, YAW_JOINT
@@ -31,7 +31,7 @@ def init_arm(node=None, speed=1.0):
     # every joint position of the ready pose
     ready = _robot_data.pose(READY_POSE)
     scale = speed_scale(speed)
-    client = MotionClient()
+    client = motion(node)
     grippers = list(_grasp.facts()['gripper_joint'].values())
     try:
         state = joint_positions(client, grippers + [LIFT_JOINT])

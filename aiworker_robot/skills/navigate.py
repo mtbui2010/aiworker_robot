@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 from ._common import SkillError, answer, fail, number, skill
-from ._motion_client import MotionClient, cancel_requested
+from ._motion_client import cancel_requested, motion
 
 POLL_S = 0.2  # how often a running goal looks at the agent's Stop
 GRACE_S = 10.0  # after Stop the child gets this long to cancel its goal and print before it is ended
@@ -45,7 +45,7 @@ def _last_json(text):
 def _stop_service():
     """The service's own Stop (POST /stop): the bridge halts and asks Nav2 to drop its goals. Never raises."""
     try:
-        MotionClient().fetch('/stop', {}, ('success', 'message'))
+        motion().fetch('/stop', {}, ('success', 'message'))
     except Exception:  # noqa: BLE001  (the child is interrupted anyway; the base stops by itself within the service's watchdog)
         pass
 

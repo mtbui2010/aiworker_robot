@@ -54,7 +54,13 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 - A run that only reaches the cap says "not seen done" and is still a success; `require_done=True` (for a plan step) makes it a failure.
 
 ## The robot side (`_vla_io.py`, read from the running robot 2026-12-16)
-- Run it in the container of the real robot service (rclpy): `tools/run_vla_bin.py [--dry-run] [--seconds N]`.
+- From the agent it uses the node's connections: the joint state and the safety state from `safe_motion`; the wrist frames from the
+  camera connections of the site; the commands through `vla_arm_l_cmd` / `vla_arm_r_cmd` (same topics, message and 0.1 s point time,
+  guard `vla_arm`; `tests/test_guards_vla_agents.py` compares the messages with the old path's on fakes). The HEAD keeps its own rclpy
+  subscription: the site's `head_cam` is the `rgb` image, the training data is the `left` one. A camera whose connection has not
+  delivered a frame, or a missing guarded publisher, also falls back to the own rclpy node. `AIWORKER_VLA_IO=rosio` = own node for all.
+- Not measured on the robot: frame age and rate through the connections, the 15 Hz through them, decoding (cv_bridge there, cv2 here).
+- From a terminal (own process, so `make run AIWORKER_MOTION=http` and `AIWORKER_SCENE_URL=http://127.0.0.1:9010`): `tools/run_vla_bin.py [--dry-run] [--seconds N]`.
 - Cameras: the ZED `left` image and the two RealSense colour images, prepared as the export prepared them (head 672x376 then
   848x480, wrist 424x240 turned 90 deg then 480x640, RGB). A silent camera (over 1 s) stops the run.
 - Commands: one `JointTrajectory` point per arm (7 joints + gripper, `time_from_start` 0.1 s) at 15 Hz on

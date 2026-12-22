@@ -1,7 +1,8 @@
 # The real robot (ROBOTIS AI Worker FFW-SG2)
 
 `make run|status|logs` WITHOUT `SIM` start, show and read the logs of the software that talks to the real robot from this PC:
-the real motion service (`aiworker_robot/real/`, ROS 2, with a safety layer) and the robot_agent API in front of it.
+the robot_agent API with the real motion service (`aiworker_robot/real/`, ROS 2, with a safety layer) inside it
+(`AIWORKER_MOTION=http`: the service as a server of its own, as before).
 Status of this page: written from the ROBOTIS documentation, from the commands saved for the lab robot and from tests on a
 `FakeLink` (a robot in memory); **nothing here has been run against the robot** (see "What is NOT verified").
 
@@ -19,13 +20,27 @@ Status of this page: written from the ROBOTIS documentation, from the commands s
 ```
 PC 192.168.6.10/24 ---- LAN cable ---- robot 192.168.6.2 (ai_worker container, Zenoh router tcp/192.168.6.2:7447)
  container aiworker_jazzy (host network)
-   python -m aiworker_robot.real  127.0.0.1:9010   the motion service (ROS 2 to the robot), DISARMED at start,
-                                                   --profile ffw_sg2 --kinematics aiworker_robot.real.sg2_kinematics:build
-   python -m aiworker_robot.serve 8210             robot_agent API, AIWORKER_SCENE_URL=http://127.0.0.1:9010,
-                                                   AIWORKER_PROFILE=ffw_sg2, AIWORKER_REAL_ROBOT=1
+   python -m aiworker_robot.serve 8210             robot_agent API, AIWORKER_PROFILE=ffw_sg2, AIWORKER_REAL_ROBOT=1,
+                                                   AIWORKER_MOTION=inproc: the motion service and its safety layer
+                                                   (ROS 2 to the robot, DISARMED at start) run IN this process, no port 9010
 ```
 
-The skills do not change: they reach the robot only through `aiworker_robot/skills/_motion_client.py` (HTTP to `AIWORKER_SCENE_URL`).
+### `AIWORKER_MOTION=inproc|http`
+
+- **inproc** (default on the real robot): the skills call `aiworker_robot/real/` directly (robot_body's `InProcessClient`): same routes,
+  same answers, same safety layer, no HTTP hop. `run_real.sh` passes the service's command line in `AIWORKER_MOTION_ARGS`.
+  The e-stop latch is the same file as in http mode. On SIGTERM the API disarms first (goals cancelled), then stops.
+  `make status` reads `GET /motion/safety` of the API; there is one log (`real_api_8210.log`).
+- **http**: two servers as before: `python -m aiworker_robot.real` on 127.0.0.1:9010 and the API with `AIWORKER_SCENE_URL=http://127.0.0.1:9010`
+  (`make run AIWORKER_MOTION=http`, or `AIWORKER_MOTION=http` in `env.local.mk` to keep it). The default in the sim and everywhere without `AIWORKER_REAL_ROBOT=1`.
+- One python must import both the API's and the service's modules (with `mujoco` when the service's python has it, for straight lines).
+  If none does, `make run` says so and uses http; with `AIWORKER_MOTION=inproc` given it stops instead.
+- inproc refuses to start while something listens on 9010: two motion services could both be armed.
+- **What needs http:** a SEPARATE process cannot reach an in-process service: `tools/run_vla_bin.py`, `curl` to 9010, the Nav2 bridge
+  (not started on the real robot).
+
+The skills reach the robot through `node.agents['safe_motion']` (robot_body's `MotionAgent`; `skills/_motion_client.motion(node)`;
+without a node a client of the process). `find` and `look` inside `pick`/`place` use a client of the process: the same service.
 The real service speaks the same protocol as the sim's scene server, backed by the robot's own `joint_trajectory_controller`s.
 Scope: read state; arms (`movej`, `movel`, `movet`), lift, head. Not the swerve base, not `find`/`pick`/`place` (no cameras here).
 The grippers are driven with the profile's finger angles, which are the URDF limits and `assumed` (not measured on the robot, see "Profile").
@@ -106,21 +121,21 @@ The simulator is untouched: it keeps `rmw_fastrtps_cpp` and domain 52. The apt l
    robot to the all-zero start pose (5 s) when they come up: people and objects away.
 3. **PC, container.** `make container-up` if `aiworker_jazzy` is not running (`make run` does not start it and installs nothing), and an image
    that has `rmw_zenoh_cpp` (`sim/docker/ros/jazzy.apt`: rebuild the image once; `run_real.sh` prints a note when the library is missing).
-4. **PC, software.** `make run` (no `SIM`): the container script starts the motion service (DISARMED), then the API; the last line is
-   `RUNNING aiworker real: API http://127.0.0.1:8210, scene http://127.0.0.1:9010, ...`. The service needs `robot_body` from branch ros-all
+4. **PC, software.** `make run` (no `SIM`): the container script starts the API with the motion service in it (DISARMED); the last line is
+   `RUNNING aiworker real: API http://127.0.0.1:8210, ...` (with `AIWORKER_MOTION=http` it also names `scene http://127.0.0.1:9010`). The service needs `robot_body` from branch ros-all
    (`robot_body.profile.schema.fact_tree_dict`): with robot_body main it stops at once with `robot_body is too old: needs ... (merge robot_body ros-all)`.
-5. **Look before touching.** `make status` prints both servers and the safety state (`armed: false`). In the container,
+5. **Look before touching.** `make status` prints the server(s) and the safety state (`armed: false`). In the container,
    `ros2 topic echo /joint_states` should show messages (ROBOTIS guide, section 5; `ros2 daemon stop` first after a change of settings).
    The dashboard's `Safety status` button (in `Ready`) has `robot_safety::` (read-only status). Read first (`arm_joints`, `arm_pose`), move later.
 6. **Arm.** Only when Physical AI Manager is NOT driving the robot and a way to cut power is within reach: `Arm` (`robot_arm::`), then small moves.
-7. **Finish.** `Disarm`, then `make terminate 8210 9010` (also what the RUNNING line prints). `make logs` shows the two logs
-   (`sim/out/real_service_9010.log`, `sim/out/real_api_8210.log` in the container). Stop the robot software on the robot with Ctrl+C or `stop_robot`.
+7. **Finish.** `Disarm`, then `make terminate 8210` (http mode: `make terminate 8210 9010`; also what the RUNNING line prints). `make logs`
+   shows `sim/out/real_api_8210.log` (http mode: also `real_service_9010.log`) in the container. Stop the robot software on the robot with Ctrl+C or `stop_robot`.
 
 ## Running on the robot PC
 
 The robot PC (Ubuntu 22.04) has no ROS 2 of its own: it is inside the robot's container `ai_worker`. There `make run` (runner=robot)
 makes our own container `aiworker_jazzy` from that image (`sim/scripts/real_box.sh`: host network, the workdir at the same path, no
-download), runs both servers in it, with the router `tcp/127.0.0.1:7447`; pid files and logs are in `sim/out/robot_pc`. It runs as root, as `ai_worker` does (an
+download), runs our server(s) in it, with the router `tcp/127.0.0.1:7447`; pid files and logs are in `sim/out/robot_pc`. It runs as root, as `ai_worker` does (an
 import fails for another user), so stop it with `docker stop aiworker_jazzy` (`make terminate` cannot end root processes). `ai_worker` is
 not changed. After a reboot `make run` starts the container again; remove it with `docker rm -f aiworker_jazzy`. The image has no
 `mujoco`. Not yet run on the robot.
@@ -136,7 +151,7 @@ not changed. After a reboot `make run` starts the container again; remove it wit
 4. else `make` stops: no container and no ROS 2 here.
 
 In host mode the same `run_real.sh` runs directly: same ports (8210 API, 9010 service), same settings (`rmw_zenoh_cpp`, domain 30, profile), still
-two processes, the service DISARMED. Differences: no `/venv`, both servers use `python3` (or `PY=`; it needs the modules of `sim/docker/ros/jazzy.apt`
+the service DISARMED. Differences: no `/venv`, the server(s) use `python3` (or `PY=`; it needs the modules of `sim/docker/ros/jazzy.apt`
 and pip lines, and `mujoco` for straight lines); ROS 2 is sourced from `$ROS_SETUP`; pid files and logs are `sim/out/real_*_<port>.{pid,log}`
 of THIS checkout (`RUN_OUT=<folder>` moves them); `make terminate 8210 9010` stops what listens on the ports, `run_real.sh stop` only our pid files.
 
@@ -307,6 +322,35 @@ button names is listed and declared in real mode.
 command, with that reason, unless the profile sets `allow_assumed_limits: true` (so the four grip buttons and the last step of `init`
 say so on the robot until the owner measures the angles or allows them). On the sim they move.
 
+## Your own ROS command connection (`guard: joint_trajectory`)
+
+A skill can publish on a JointTrajectory topic of your own through a connection YOU add in the dashboard (Connections, ROS topic,
+publisher). Give it `"guard": "joint_trajectory"`, or nothing limits it. The entry in `connections.json`:
+
+```json
+{"type": "ros_topic", "name": "head_cmd",
+ "config": {"conn_name": "<your controller's command topic>", "conn_type": "ros_topic", "is_client": false, "agent_name": "head_cmd",
+            "data_interface": "trajectory_msgs/msg/JointTrajectory",
+            "encode_func": "aiworker_robot.trajectory:encode_joint_trajectory", "guard": "joint_trajectory"}}
+```
+
+The skill:
+
+```python
+def nudge_head(node, down_rad=0.05):
+    """Tilt the head down a little on the user's own connection `head_cmd`."""
+    reply = node.agents['head_cmd'].send({'joint_names': ['head_joint1'], 'positions': [down_rad]})
+    if reply is not None:  # None = published; a dict says why nothing was sent
+        return reply
+    return {'isdone': True, 'msg': 'head command sent'}
+```
+
+The guard (`aiworker_robot/guards.py`) refuses while disarmed, e-stopped, stale or without the link, and past a joint limit; it cuts a
+step to the profile's `max_step` (direction kept) and stretches the time so that no joint is faster than `max_velocity`, never under
+0.5 s. A joint without `max_step` or `max_velocity` in the profile has that check OFF (a warning in the log). It is NOT the motion
+service: nothing waits for the joints, `Stop` does not cancel a point already published, and two publishers on one controller are
+not arbitrated.
+
 ## Dashboard connections of the real robot
 
 With `AIWORKER_REAL_ROBOT=1` the API's location is **`sg2_yujin`** (`site.REAL_SITE`; the sim keeps `aiworker_sim`, the robot's site name
@@ -314,6 +358,10 @@ With `AIWORKER_REAL_ROBOT=1` the API's location is **`sg2_yujin`** (`site.REAL_S
 The connections come from ONE data file, `aiworker_robot/configs/site_connections.yaml` (each value with `source` and `ref`, and a
 `backend` per entry), read by `aiworker_robot/site_connections.py`; `real_topics.py` is a thin view of it (the old `camera_topics.py` went with the `/aiworker/<cam>/image_raw` topic, job AB).
 Connections the user adds in the dashboard stay across starts.
+
+The real site also has two PUBLISHERS, `vla_arm_l_cmd` and `vla_arm_r_cmd` (guard `vla_arm`), for `vla_bin` (`docs/vla_bin.md`).
+They can be sent to from the API (`POST /agent/<name>/send`) like any connection: the guard refuses unless the robot is armed and the
+target is within 0.6 rad of the arm, but there is no speed limit on such a send (`vla_bin` applies its own before it sends).
 
 ### The same list in the SG2 sim (location `sg2_sim`)
 

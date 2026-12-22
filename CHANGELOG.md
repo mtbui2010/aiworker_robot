@@ -1,5 +1,16 @@
 # Changelog
 
+## skills-node-agents (2026-12-22): skills use `node.agents`; the real motion service runs inside the API
+- New switch `AIWORKER_MOTION=inproc|http`: inproc is the DEFAULT on the real robot (no port 9010; same safety layer, DISARMED at start,
+  same latch file), http elsewhere (two processes as before). `make status|logs`, the run verdict and `make terminate` follow it. Without
+  one python for both, `make run` says so and uses http. `GET /motion/safety` (inproc) is new.
+- The skills, adapter hooks and name map reach the robot through `node.agents['safe_motion']` (else a client of the process).
+- `vla_bin` in the agent uses the node's connections; new real-site publishers `vla_arm_l_cmd` / `vla_arm_r_cmd` (guard `vla_arm`). The
+  head camera and a terminal run keep the own rclpy node; `AIWORKER_VLA_IO=rosio` restores it for everything.
+- New guard `joint_trajectory` for connections the user adds (`docs/real_robot.md`).
+- Fix: an API started over a latched REAL service now starts latched too (the service says `estop`, only `estopped` was read).
+- Tests on fakes only. Not run: rclpy, the robot, the robot PC, the containers, rates.
+
 ## real-box-root (2026-12-22): the robot PC's container runs as root
 - The API died there with `PermissionError ... cython.py`: the image's python has files only root may read. Measured on the robot PC
   as root: the API answers 5.2 s after start. A container made before this needs `docker rm -f aiworker_jazzy` once.

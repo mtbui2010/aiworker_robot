@@ -71,7 +71,7 @@ class DepthEntriesTest(unittest.TestCase):
 
 class SameListTest(unittest.TestCase):
     def setUp(self):
-        self.real = written(REAL)
+        self.real = [entry for entry in written(REAL) if entry['config']['is_client']]  # vla_bin's publishers are real only
         self.sim = written(SG2_SIM)
 
     def test_the_real_site_and_the_sim_site_both_have_the_depth_tiles_as_cameras(self):

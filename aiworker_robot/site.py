@@ -87,8 +87,18 @@ def site_name(env=os.environ):
     return SG2_SIM_SITE if is_sg2_sim(env) else SITE
 
 
+def command_connections(entries):
+    """One robot_agent `pub` connection per command entry: a ros_topic the agent is NOT a client of, always with its guard."""
+    connections = []
+    for name, spec in entries.items():
+        entry = shared.ros_connection(name, spec['topic'], spec['interface'], encode_func=spec['encode'], guard=spec['guard'])
+        entry['config']['is_client'] = False  # robot_agent then makes a publisher
+        connections.append(entry)
+    return connections
+
+
 def ros_connections(entries):
-    """One robot_agent ros_topic connection per entry of the data file; the agent only subscribes (never a command)."""
+    """One robot_agent ros_topic connection per entry of the data file that the agent subscribes to."""
     connections = []
     for name, spec in entries.items():
         if spec['backend'] != 'ros_topic':  # the only backend the dashboard of the SG2 uses
@@ -99,10 +109,10 @@ def ros_connections(entries):
 
 
 def real_connections():
-    """The connections of the real robot: its cameras (compressed topics) and its read-only state; nothing that commands it.
-    They are all ROS topics (rmw_zenoh to the robot): no scene server, no overview camera. The agent only subscribes: the
-    robot is moved by the real motion service (HTTP, its safety layer), never from a connection here."""
-    return ros_connections(site_connections.entries_for('real'))
+    """The connections of the real robot: its cameras (compressed topics), its read-only state and vla_bin's two guarded arm
+    publishers (guard `vla_arm`: refused unless armed, no jump). All ROS topics (rmw_zenoh to the robot): no scene server, no
+    overview camera. Every other move goes through the motion service (its safety layer), never from a connection here."""
+    return ros_connections(site_connections.entries_for('real')) + command_connections(site_connections.command_entries())
 
 
 def sim_connections(location_key, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None):

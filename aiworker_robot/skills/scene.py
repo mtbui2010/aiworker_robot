@@ -7,22 +7,22 @@ import urllib.parse
 from robot_body.skill.rgbd import read_reply
 
 from ._common import fail, skill
-from ._motion_client import (DEFAULT_SCENE_URL, MotionClient, MotionError,  # noqa: F401  (the address and
+from ._motion_client import (DEFAULT_SCENE_URL, MotionClient, MotionError, motion,  # noqa: F401  (the address and
                              scene_url)  # its default: also read from here)
 
 # an HTTP refusal of GET /rgbd -> failure code; any other one is a fault of the server or the camera
 RGBD_REFUSALS = {404: 'absent', 501: 'unsupported'}  # no such camera; this backend has no depth
 
 
-def _client():
+def _client(node=None):
     """The scene routes' own words: this server also answers with motion off."""
-    return MotionClient(noun='scene server', hint_404='')
+    return motion(node, noun='scene server', hint_404='')
 
 
 @skill
 def scene_info(node=None, **params):
     """Read the scene: its name, cameras and graspable items."""
-    client = _client()
+    client = _client(node)
     try:
         info = client.fetch('/scene')  # any object will do
     except MotionError as exc:  # down, refused, timeout, bad reply
@@ -36,7 +36,7 @@ def scene_info(node=None, **params):
 @skill
 def look(node=None, camera='head_cam', **params):
     """Render one camera and report the image size (the picture itself is read via the camera API)."""
-    client = _client()
+    client = _client(node)
     try:
         frame = client.fetch('/camera/%s' % camera, {})  # the server reads a JSON body
     except MotionError as exc:
@@ -55,7 +55,7 @@ def rgbd_shot(node=None, camera='head_cam', **params):
     On success: {'isdone': True, 'msg', 'camera', 'width', 'height', 'sim_time', 'frame', 'rgb_jpeg' (bytes),
     'depth_m' (array of floats, row-major, 0 = nothing), 'intrinsics', 'camera_pose'}. A pixel becomes a base-frame
     point with _rgbd.back_project(u, v, _rgbd.depth_at(shot, u, v), shot['intrinsics'], shot['camera_pose'])."""
-    client = _client()
+    client = _client(node)
     try:
         shot = read_reply(client.fetch('/rgbd?camera=%s' % urllib.parse.quote(camera)))
     except MotionError as exc:

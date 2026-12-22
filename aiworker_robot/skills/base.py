@@ -8,7 +8,7 @@ Only relative moves exist for now; a goal in the map (absolute) comes with navig
 import math
 
 from ._common import SkillError, answer, fail, number, skill, speed_scale
-from ._motion_client import MotionClient, cancel_requested
+from ._motion_client import cancel_requested, motion
 
 STEP_S = 1.0  # one call of the service moves for at most this long, so that a Stop or an obstacle is met within a second
 MAX_DISTANCE_M = 1.0  # a relative move is a small amount: a typo must not send the robot across the hall (assumed)
@@ -28,7 +28,7 @@ def move_base(node=None, dx=0.0, dy=0.0, drz=0.0, speed=1.0):
         raise SkillError('nothing to move: give dx (m forward), dy (m left) or drz (degrees left)')
     if math.hypot(asked['dx'], asked['dy']) > MAX_DISTANCE_M or abs(asked['drz']) > MAX_TURN_DEG:
         raise SkillError('a relative move is at most %g m and %g deg: use several' % (MAX_DISTANCE_M, MAX_TURN_DEG))
-    client = MotionClient()
+    client = motion(node)
     limits = client.base_state()['limits']
     done = {'dx': 0.0, 'dy': 0.0, 'drz': 0.0}  # what the base measured itself to have moved, in the frame it started in
     for velocity, seconds in _steps(asked, limits, scale):

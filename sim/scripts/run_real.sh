@@ -6,7 +6,11 @@
 #   PORT=8210 SERVICE_PORT=9010 ROS_DISTRO=jazzy bash sim/scripts/run_real.sh start
 #   bash sim/scripts/run_real.sh stop | status | logs
 #
-# start runs TWO servers, both on loopback unless API_HOST is given (it opens the API only, never the motion service):
+# AIWORKER_MOTION picks where the motion service (aiworker_robot/real/, its safety layer) runs:
+#   inproc (default) INSIDE the API process: one server, no port SERVICE_PORT; status reads GET /motion/safety of the API;
+#   http             a server of its own as below. Without AIWORKER_MOTION, a host where no python has both the API's and the
+#                    service's modules uses http and says so; with AIWORKER_MOTION=inproc it stops instead.
+# start in http mode runs TWO servers, both on loopback unless API_HOST is given (it opens the API only, never the service):
 #   python -m aiworker_robot.real --host 127.0.0.1 --port $SERVICE_PORT --profile $AIWORKER_PROFILE
 #     the real motion service (aiworker_robot/real/, ROS 2 to the robot): the HTTP protocol of the scene server plus the safety
 #     routes (state, arm, disarm, stop). It starts DISARMED: starting it moves nothing, and nothing here arms it (a person does,
@@ -45,6 +49,10 @@ ROBOT_AGENT_DIR=${ROBOT_AGENT_DIR:-${AIWORKER_CODE:-/workdir}/robot_agent}
 HOST=${API_HOST:-127.0.0.1}                            # the API; the service is always on loopback
 PROBE_HOST=${HOST/0.0.0.0/127.0.0.1}                   # where this script connects to probe the API
 SERVICE_URL=http://127.0.0.1:$SERVICE_PORT
+MOTION=${AIWORKER_MOTION:-inproc}
+case "$MOTION" in inproc|http) ;; *) echo "AIWORKER_MOTION must be inproc or http, got $MOTION" >&2; exit 1 ;; esac
+# one goal per move (docs/real_robot.md): the limits of the service, in either mode
+MOVE_ARGS=(--step-limit-rad 3.2 --step-limit-m 0.5 --max-speed-rad-s "${REAL_SPEED_RAD_S:-0.5}" --max-speed-m-s "${REAL_SPEED_M_S:-0.05}")
 
 # the shared lifecycle: the file given, else of the robot_body both servers read, else of the importable one, else of /workdir
 find_sim_proc() {
@@ -77,6 +85,8 @@ setup_robot_env() {
     return 0
 }
 setup_robot_env
+# after the ROS setup: it puts rclpy on PYTHONPATH
+CODE_PATH="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}"
 
 start_service() {
     # the module is the stream real-ros's: say so instead of a traceback when it is not there yet
@@ -86,8 +96,27 @@ start_service() {
         env PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
         "$SERVICE_PY" -m aiworker_robot.real --host 127.0.0.1 --port "$SERVICE_PORT" --profile "$PROFILE" \
         --kinematics aiworker_robot.real.sg2_kinematics:build --latch-dir "$OUT" \
-        --step-limit-rad 3.2 --step-limit-m 0.5 \
-        --max-speed-rad-s "${REAL_SPEED_RAD_S:-0.5}" --max-speed-m-s "${REAL_SPEED_M_S:-0.05}"   # one goal per move (docs/real_robot.md)
+        "${MOVE_ARGS[@]}"
+}
+
+# the python that can be the API and the motion service at once: the modules of both (mujoco only if the service has it)
+inproc_python() {
+    local py modules='aiworker_robot.real, fastapi, uvicorn'
+    ! PYTHONPATH="$CODE_PATH" "$SERVICE_PY" -c 'import mujoco' 2>/dev/null || modules="$modules, mujoco"
+    for py in "$SERVICE_PY" "$API_PY"; do
+        PYTHONPATH="$CODE_PATH" "$py" -c "import $modules" 2>/dev/null && { echo "$py"; return 0; }
+    done
+    return 1
+}
+
+# the API with the motion service inside: no AIWORKER_SCENE_URL, no service port
+start_api_inproc() {
+    local words
+    words=$(printf '%q ' --profile "$PROFILE" --kinematics aiworker_robot.real.sg2_kinematics:build --latch-dir "$OUT" "${MOVE_ARGS[@]}")
+    PROBE=$PROBE_HOST start_one API "$PORT" "$API_PIDFILE" "$API_LOG" /skills \
+        env PYTHONPATH="$CODE_PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+        AIWORKER_MOTION=inproc AIWORKER_MOTION_ARGS="$words" AIWORKER_SIM_BAR=off AIWORKER_REAL_ROBOT=1 \
+        "$1" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --run-dir "$OUT/real_api_$PORT"
 }
 
 start_api() {
@@ -95,7 +124,7 @@ start_api() {
     # AIWORKER_REAL_ROBOT=1: the dashboard starts with the real robot's buttons (aiworker_robot/site.py)
     PROBE=$PROBE_HOST start_one API "$PORT" "$API_PIDFILE" "$API_LOG" /skills \
         env PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-        AIWORKER_SCENE_URL="http://127.0.0.1:$SERVICE_PORT" AIWORKER_SIM_BAR=off AIWORKER_REAL_ROBOT=1 \
+        AIWORKER_MOTION=http AIWORKER_SCENE_URL="http://127.0.0.1:$SERVICE_PORT" AIWORKER_SIM_BAR=off AIWORKER_REAL_ROBOT=1 \
         "$API_PY" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --scene-port "$SERVICE_PORT" \
         --run-dir "$OUT/real_api_$PORT"
 }
@@ -108,9 +137,30 @@ start() {
     if [ "$RMW_IMPLEMENTATION" = rmw_zenoh_cpp ] && [ ! -e "/opt/ros/$ROS_DISTRO/lib/librmw_zenoh_cpp.so" ]; then
         echo "note: rmw_zenoh_cpp is not in this image (ros-jazzy-rmw-zenoh-cpp is in sim/docker/ros/jazzy.apt: rebuild the image); the robot's topics will not be seen" >&2
     fi
+    if [ "$MOTION" = inproc ]; then
+        local py
+        if py=$(inproc_python); then
+            alive "$SERVICE_PIDFILE" || forget "$SERVICE_PIDFILE"
+            # never two motion services: each could be armed and command the robot
+            if port_busy "$SERVICE_PORT" 127.0.0.1; then
+                echo "port $SERVICE_PORT is held: a motion service of its own may run; stop it first (or AIWORKER_MOTION=http)" >&2
+                return 1
+            fi
+            start_api_inproc "$py"
+            return
+        fi
+        if [ -n "${AIWORKER_MOTION:-}" ]; then
+            echo "AIWORKER_MOTION=inproc: neither $SERVICE_PY nor $API_PY can import both the API and the motion service" >&2
+            return 1
+        fi
+        echo "note: no python here has both the API's and the motion service's modules: two servers (AIWORKER_MOTION=http)" >&2
+    fi
     start_service || return 1
     or_stop "$SERVICE_PIDFILE" "real motion service" start_api   # no half-started pair: the service stops too
 }
+
+# this run has a service of its own: it left its pid file, or http is asked for
+own_service() { [ -f "$SERVICE_PIDFILE" ] || [ "${AIWORKER_MOTION:-}" = http ]; }
 
 stop() {
     alive "$SERVICE_PIDFILE" || alive "$API_PIDFILE" || echo "not running"
@@ -121,6 +171,12 @@ stop() {
 
 status() {
     local rc=0
+    if ! own_service; then
+        status_one API "$PORT" "$API_PIDFILE" "http://$PROBE_HOST:$PORT/skills" || return 1
+        # the motion service is in the API: its safety state is a read-only route of it
+        printf 'motion: in the API process; safety: '; curl -s -m 3 "http://$PROBE_HOST:$PORT/motion/safety" || printf 'no answer'; echo
+        return 0
+    fi
     SHOW_BODY=1 status_one "real motion service" "$SERVICE_PORT" "$SERVICE_PIDFILE" "$SERVICE_URL/health" || rc=1
     # the safety state (armed, e-stop, stale, link) is a read-only answer of the service
     ! alive "$SERVICE_PIDFILE" || { printf 'safety: '; curl -s -m 3 "$SERVICE_URL/safety" || printf 'no answer'; echo; }
@@ -129,7 +185,7 @@ status() {
 }
 
 logs() {
-    show_logs "$SERVICE_LOG" "$API_LOG"
+    if own_service; then show_logs "$SERVICE_LOG" "$API_LOG"; else show_logs "$API_LOG"; fi
 }
 
 run_verb "${1:-}"

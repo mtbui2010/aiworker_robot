@@ -94,7 +94,8 @@ class RealRunHooks(unittest.TestCase):
     def test_the_verdict_card_says_RUNNING_aiworker_real_with_the_api_and_the_service(self):
         with tempfile.TemporaryDirectory() as folder:
             spec = Path(folder) / "spec"
-            make("run", extra_env={"ROBOT_RUN_SPEC": str(spec)})  # robot_body's tool names the file; the Makefile writes it
+            # robot_body's tool names the file; the Makefile writes it. http mode: the one with a service port to check
+            make("run", extra_env={"ROBOT_RUN_SPEC": str(spec), "AIWORKER_MOTION": "http"})
             lines = spec.read_text().splitlines()
         self.assertIn("robot=aiworker", lines)
         self.assertIn("mode=real", lines)

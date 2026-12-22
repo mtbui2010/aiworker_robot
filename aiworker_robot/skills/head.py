@@ -3,7 +3,7 @@ import math
 
 from . import _robot_data, _stepper
 from ._common import SkillError, joint_positions, move_result, number, skill, speed_scale
-from ._motion_client import MotionClient
+from ._motion_client import motion
 
 PITCH_JOINT, YAW_JOINT = 'head_joint1', 'head_joint2'
 POSE_NAMES = ('ready', 'home')  # whole poses of the profile that moveh accepts
@@ -12,7 +12,7 @@ POSE_NAMES = ('ready', 'home')  # whole poses of the profile that moveh accepts
 @skill
 def head_state(node=None):
     """The head's pitch (positive = down) and yaw (positive = left) now, degrees. Read only: nothing moves."""
-    state = joint_positions(MotionClient(), [PITCH_JOINT, YAW_JOINT])
+    state = joint_positions(motion(node), [PITCH_JOINT, YAW_JOINT])
     pitch, yaw = (round(math.degrees(state[joint]), 1) for joint in (PITCH_JOINT, YAW_JOINT))
     return {'isdone': True, 'msg': 'head pitch %.1f deg (down +), yaw %.1f deg (left +)' % (pitch, yaw), 'pitch': pitch, 'yaw': yaw}
 
@@ -32,13 +32,13 @@ def moveh(node=None, inputs=None, ry=None, rz=None, speed=1.0, dry=None, drz=Non
         if value is not None:
             targets[joint] = math.radians(_degrees(value, names, key))
     targets.update(_named_targets(inputs, pitch_names, yaw_names))
-    targets.update(_nudged_targets(targets, {PITCH_JOINT: dry, YAW_JOINT: drz}))  # relative angles, from where the head is
+    targets.update(_nudged_targets(node, targets, {PITCH_JOINT: dry, YAW_JOINT: drz}))  # relative angles, from where the head is
     if not targets:
         raise SkillError('nothing to move: give inputs, ry, rz, dry or drz')
-    return _move_head(targets, speed_scale(speed))
+    return _move_head(node, targets, speed_scale(speed))
 
 
-def _nudged_targets(absolute, offsets):
+def _nudged_targets(node, absolute, offsets):
     """{joint: rad} of the axes given a relative angle (degrees), counted from the measured angle."""
     keys = {PITCH_JOINT: 'dry', YAW_JOINT: 'drz'}
     asked = {joint: number(value, keys[joint]) for joint, value in offsets.items() if value is not None}
@@ -48,7 +48,7 @@ def _nudged_targets(absolute, offsets):
                          % ', '.join(both))
     if not asked:
         return {}
-    now = joint_positions(MotionClient(), list(asked))  # the measured head angles, rad
+    now = joint_positions(motion(node), list(asked))  # the measured head angles, rad
     return {joint: now[joint] + math.radians(degrees) for joint, degrees in asked.items()}
 
 
@@ -76,8 +76,8 @@ def _named_targets(inputs, pitch_names, yaw_names):
     return targets
 
 
-def _move_head(targets, scale):
-    reply = _stepper.go_joints(MotionClient(), targets, scale)  # past a limit: rejected there, nothing moves
+def _move_head(node, targets, scale):
+    reply = _stepper.go_joints(motion(node), targets, scale)  # past a limit: rejected there, nothing moves
     # where the head ended, in degrees
     final = reply['final']
     # head_ry, head_rz: a plan hands results to the next step, where ry, rz would turn a wrist

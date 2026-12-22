@@ -28,7 +28,7 @@ def target_of(profile, **axes):
         return {'status': 'succeeded'}
 
     with mock.patch.dict(os.environ, {'AIWORKER_PROFILE': profile}), \
-            mock.patch.object(arm, 'MotionClient', FakeClient), mock.patch.object(arm, '_move_tool', capture):
+            mock.patch.object(arm, 'motion', lambda node=None: FakeClient()), mock.patch.object(arm, '_move_tool', capture):
         arm.movet(arm='right', **axes)
     return sent['target']
 

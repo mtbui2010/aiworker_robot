@@ -7,12 +7,15 @@ joint readings in rad (mapped with the profile's facts).
 A move blocks until the service has judged it: the reply says what happened with the service's own `status` and
 `code`. Anything else that goes wrong is MotionError.
 """
+import copy
 import os
 import threading
 import urllib.parse
 import uuid
 
 from robot_body.skill.client import CANCEL_POLL_S, ServiceClient, ServiceError
+from robot_body.skill.inproc import InProcessClient
+from robot_body.skill.motion_agent import AGENT_NAME
 from robot_body.skill.stop import StopFlags, agent_modules_from
 
 DEFAULT_SCENE_URL = 'http://127.0.0.1:9011'  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
@@ -167,3 +170,41 @@ class MotionClient(ServiceClient):
                 if key in result['data']:
                     reply[key] = result['data'][key]
         return reply
+
+
+class InProcessMotionClient(MotionClient, InProcessClient):
+    """MotionClient whose requests are a function call into this process's own motion service."""
+
+    def __init__(self, dispatch, read_timeout_s=READ_TIMEOUT_S, move_timeout_s=MOVE_TIMEOUT_S,
+                 noun='motion server', hint_404=NO_MOTION_HINT):
+        InProcessClient.__init__(self, dispatch, caller=CALLER, noun=noun, hint_404=hint_404, flags=FLAGS,
+                                 read_timeout_s=read_timeout_s, command_timeout_s=move_timeout_s, poll_s=CANCEL_POLL_S)
+
+
+_DISPATCH = None  # the in-process service of this process (aiworker_robot/real/inproc.py); None = HTTP
+
+
+def use_dispatch(dispatch):
+    """Make every client of this process talk to `dispatch`; None goes back to HTTP."""
+    global _DISPATCH
+    _DISPATCH = dispatch
+
+
+def make_client(**options):
+    """A client of this process's motion service: a call into the one it runs itself, else HTTP."""
+    return MotionClient(**options) if _DISPATCH is None else InProcessMotionClient(_DISPATCH, **options)
+
+
+def motion(node=None, **options):
+    """The client of node.agents['safe_motion']; a new one without a node or agent (CLI, tests).
+
+    `options` (noun, hint_404, read_timeout_s) apply to a copy: the agent's client stays as it is."""
+    agent = (getattr(node, 'agents', None) or {}).get(AGENT_NAME)
+    client = getattr(agent, 'client', None)
+    if client is None:
+        return make_client(**options)
+    if options:
+        client = copy.copy(client)
+        for name, value in options.items():
+            setattr(client, name, value)
+    return client

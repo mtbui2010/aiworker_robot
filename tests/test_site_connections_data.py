@@ -110,8 +110,9 @@ class SameConnectionsTest(unittest.TestCase):
         self.addCleanup(self.sim_tmp.cleanup)
 
     def test_the_sim_list_is_the_real_list_plus_the_sim_only_overview_and_map(self):
-        self.assertEqual([entry['name'] for entry in self.sim], [entry['name'] for entry in self.real] + ['overview', 'map'])
-        self.assertEqual(self.sim[:-2], self.real)  # same topics, types, decoders: equal entry by entry
+        listening = [entry for entry in self.real if entry['config']['is_client']]  # vla_bin's publishers are real only
+        self.assertEqual([entry['name'] for entry in self.sim], [entry['name'] for entry in listening] + ['overview', 'map'])
+        self.assertEqual(self.sim[:-2], listening)  # same topics, types, decoders: equal entry by entry
         self.assertEqual([entry['name'] for entry in self.sim[-2:]], ['overview', 'map'])
 
     def test_each_site_is_its_own_location_and_the_active_one(self):
@@ -129,7 +130,9 @@ class SameConnectionsTest(unittest.TestCase):
         self.assertEqual(saved, {'ENV': tasks.ENV, 'MAP': tasks.MAP})
 
     def test_nothing_can_drive_a_robot(self):
-        for connections in (self.real, self.sim):
+        guarded = {'vla_arm_l_cmd', 'vla_arm_r_cmd'}  # the real site's only publishers, each with its guard
+        self.assertEqual({e['name'] for e in self.real if e['config'].get('guard') == 'vla_arm'}, guarded)
+        for connections in ([e for e in self.real if e['name'] not in guarded], self.sim):
             for entry in connections:
                 self.assertEqual(entry['type'], 'ros_topic', entry['name'])  # no action, no service, no publisher
                 self.assertTrue(entry['config']['is_client'], entry['name'])  # the agent only subscribes

@@ -10,7 +10,7 @@ import math
 from . import _robot_data, _stepper
 from ._common import (ARM_SIDES, SkillError, arm_name, joint_positions, move_result, number, numbers,
                       skill, speed_scale)
-from ._motion_client import MotionClient
+from ._motion_client import motion
 from ._rotation import euler_deg_from_quat, quat_from_euler_deg, quat_mul, rotate
 
 JOINT_COUNT = 7
@@ -34,7 +34,7 @@ def arm_joints(node=None, arm='left'):
     """The 7 joint angles of one arm, degrees."""
     # joint state is rad on the wire, the skill answers in degrees
     names = joint_names(arm)
-    state = joint_positions(MotionClient(), names)
+    state = joint_positions(motion(node), names)
     joints = [round(math.degrees(state[name]), 2) for name in names]
     return {'isdone': True, 'msg': '%s arm joints %s' % (arm, joints), 'joints': joints}
 
@@ -43,7 +43,7 @@ def arm_joints(node=None, arm='left'):
 def arm_pose(node=None, arm='left'):
     """The tool pose of one arm in the base frame: [x, y, z (m), rx, ry, rz (deg)]."""
     # position in m, orientation as a quaternion
-    reply = MotionClient().tool_pose(arm_name(arm))
+    reply = motion(node).tool_pose(arm_name(arm))
     pose = [round(v, 4) for v in reply['position']]
     pose += [round(v, 2) for v in euler_deg_from_quat(reply['quaternion'])]
     return {'isdone': True, 'msg': '%s tool pose %s' % (arm, pose), 'pose': pose}
@@ -56,7 +56,7 @@ def movej(node=None, arm='left', inputs=None, speed=1.0, **joints):
     # every argument is checked before anything is sent
     offsets = numbers(joints, ABSOLUTE_KEYS + OFFSET_KEYS)
     scale = speed_scale(speed)
-    client = MotionClient()
+    client = motion(node)
     targets = _joint_targets(client, names, inputs, offsets)
     # blocks until the robot is done: a far target is reached in several clipped steps
     reply = _stepper.go_joints(client, targets, scale)
@@ -106,7 +106,7 @@ def movel(node=None, arm='left', speed=1.0, **axes):
     """
     # refuses unknown axes before asking the robot anything
     values = _wanted(axes, MOVEL_KEYS)
-    client = MotionClient()
+    client = motion(node)
     current = client.tool_pose(arm_name(arm))
     # absolute value (else the present one) plus the offset
     position = [values.get(axis, current['position'][i]) + values.get('d' + axis, 0.0)
@@ -123,7 +123,7 @@ def movet(node=None, arm='left', speed=1.0, **axes):
     mirrored here; see TOOL_Z_SIGN)."""
     # only offsets and turns make sense in the tool frame
     values = _tool_z_out(_wanted(axes, MOVET_KEYS))
-    client = MotionClient()
+    client = motion(node)
     current = client.tool_pose(arm_name(arm))
     # the tool-frame step expressed in the base frame
     offset = rotate(current['quaternion'], [values.get(key, 0.0) for key in ('dx', 'dy', 'dz')])

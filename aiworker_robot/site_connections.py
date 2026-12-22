@@ -39,6 +39,11 @@ def sim_only_entries(path=None):
     return _values(load_raw(path)['site_connections']['sim_only'])
 
 
+def command_entries(path=None):
+    """The command (publisher) connections of the real robot: {name: {topic, interface, encode, guard, backend}}."""
+    return _values(load_raw(path)['site_connections'].get('commands', {}))
+
+
 def entries_for(which, path=None):
     """The connections of location `which`: the common ones (minus what the location leaves out), then (sims) the sim_only ones."""
     entries = common_entries(path)
@@ -51,4 +56,4 @@ def entries_for(which, path=None):
 
 def all_names(path=None):
     """Every connection name the data file writes (common and sim only): the names a restart rewrites."""
-    return [*common_entries(path), *sim_only_entries(path)]
+    return [*common_entries(path), *sim_only_entries(path), *command_entries(path)]
