@@ -226,11 +226,20 @@ def add_missing_real_groups(common):
     buttons_file.write_text(json.dumps(buttons, indent=2) + '\n')
 
 
+def share_buttons(run_dir):
+    """The run folders under this checkout's sim/out (the real robot's, the robot PC's, every sim's) use one button file,
+    sim/out/shared_buttons; a run folder elsewhere (a test) keeps its own."""
+    out = DEFAULTS_DIR.parents[1] / 'sim' / 'out'
+    if Path(run_dir).resolve().is_relative_to(out.resolve()) and hasattr(shared, 'share_files'):  # an older robot_body has none
+        shared.share_files(Path(run_dir) / 'configs' / 'common', out / 'shared_buttons')
+
+
 def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None, env=os.environ):
     """Write <run_dir>/configs/...; return the config dir to hand to robot_agent."""
     name = site_name(env)
     # ONE button set for every site (the real robot's); only a sim link has a scene to find, pick and place in, so only a sim
     # site gets the group `task` on top. Seeded before the shared writer, which only copies a button file where none is there.
+    share_buttons(run_dir)
     seed_real_buttons(run_dir, scene_tasks=name != REAL_SITE)
     # the connections are made anew; the shared writer keeps what the user added in the dashboard. `own` = every name of the data
     # file, so an entry of another kind (a state topic after a switch to http) is dropped and never left over

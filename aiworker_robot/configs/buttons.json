@@ -139,51 +139,51 @@
   },
   {
     "id": "9169744b2e5e",
-    "label": "x-5mm",
-    "plan": "movel::dx=-0.05, arm=\"left\"",
+    "label": "x-10cm",
+    "plan": "movel::dx=-0.1, arm=\"left\"",
     "group": "arm_l"
   },
   {
     "id": "13cc53b0c890",
-    "label": "x+5mm",
-    "plan": "movel::dx=0.05, arm=\"left\"",
+    "label": "x+10cm",
+    "plan": "movel::dx=0.1, arm=\"left\"",
     "group": "arm_l"
   },
   {
     "id": "l_down",
-    "label": "z-5mm",
-    "plan": "movel::arm=\"left\", dz=-0.05",
+    "label": "z-10cm",
+    "plan": "movel::arm=\"left\", dz=-0.1",
     "group": "arm_l"
   },
   {
     "id": "l_up",
-    "label": "z+5mm",
-    "plan": "movel::arm=\"left\", dz=0.05",
+    "label": "z+10cm",
+    "plan": "movel::arm=\"left\", dz=0.1",
     "group": "arm_l"
   },
   {
     "id": "l_to_right",
-    "label": "y-5mm",
-    "plan": "movel::arm=\"left\", dy=-0.05",
+    "label": "y-10cm",
+    "plan": "movel::arm=\"left\", dy=-0.1",
     "group": "arm_l"
   },
   {
     "id": "l_to_left",
-    "label": "y+5mm",
-    "plan": "movel::arm=\"left\", dy=0.05",
+    "label": "y+10cm",
+    "plan": "movel::arm=\"left\", dy=0.1",
     "group": "arm_l"
   },
   {
     "id": "l_forward",
     "group": "arm_l",
     "label": "forward",
-    "plan": "movet::arm=\"left\", dz=0.05"
+    "plan": "movet::arm=\"left\", dz=0.1"
   },
   {
     "id": "l_backward",
     "group": "arm_l",
     "label": "backward",
-    "plan": "movet::arm=\"left\", dz=-0.05"
+    "plan": "movet::arm=\"left\", dz=-0.1"
   },
   {
     "id": "l_tool_minus",
@@ -217,51 +217,51 @@
   },
   {
     "id": "r_x_minus",
-    "label": "x-5mm",
-    "plan": "movel::dx=-0.05, arm=\"right\"",
+    "label": "x-10cm",
+    "plan": "movel::dx=-0.1, arm=\"right\"",
     "group": "arm_r"
   },
   {
     "id": "r_x_plus",
-    "label": "x+5mm",
-    "plan": "movel::dx=0.05, arm=\"right\"",
+    "label": "x+10cm",
+    "plan": "movel::dx=0.1, arm=\"right\"",
     "group": "arm_r"
   },
   {
     "id": "r_down",
     "group": "arm_r",
-    "label": "z-5mm",
-    "plan": "movel::arm=\"right\", dz=-0.05"
+    "label": "z-10cm",
+    "plan": "movel::arm=\"right\", dz=-0.1"
   },
   {
     "id": "r_up",
     "group": "arm_r",
-    "label": "z+5mm",
-    "plan": "movel::arm=\"right\", dz=0.05"
+    "label": "z+10cm",
+    "plan": "movel::arm=\"right\", dz=0.1"
   },
   {
     "id": "r_to_right",
     "group": "arm_r",
-    "label": "y-5mm",
-    "plan": "movel::arm=\"right\", dy=-0.05"
+    "label": "y-10cm",
+    "plan": "movel::arm=\"right\", dy=-0.1"
   },
   {
     "id": "r_to_left",
     "group": "arm_r",
-    "label": "y+5mm",
-    "plan": "movel::arm=\"right\", dy=0.05"
+    "label": "y+10cm",
+    "plan": "movel::arm=\"right\", dy=0.1"
   },
   {
     "id": "r_forward",
     "group": "arm_r",
     "label": "forward",
-    "plan": "movet::arm=\"right\", dz=0.05"
+    "plan": "movet::arm=\"right\", dz=0.1"
   },
   {
     "id": "r_backward",
     "group": "arm_r",
     "label": "backward",
-    "plan": "movet::arm=\"right\", dz=-0.05"
+    "plan": "movet::arm=\"right\", dz=-0.1"
   },
   {
     "id": "r_tool_minus",
@@ -319,38 +319,38 @@
   },
   {
     "id": "ebc8561b76da",
-    "label": "x-5mm",
-    "plan": "movel::dx=-0.05, arm=\"left\"&&movel::dx=-0.05, arm=\"right\"",
+    "label": "x-10cm",
+    "plan": "movel::dx=-0.1, arm=\"left\"&&movel::dx=-0.1, arm=\"right\"",
     "group": "a3bb33c0"
   },
   {
     "id": "e69c3f1eab81",
-    "label": "x+5mm",
-    "plan": "movel::dx=0.05, arm=\"left\"&&movel::dx=0.05, arm=\"right\"",
+    "label": "x+10cm",
+    "plan": "movel::dx=0.1, arm=\"left\"&&movel::dx=0.1, arm=\"right\"",
     "group": "a3bb33c0"
   },
   {
     "id": "d46ca3188dea",
-    "label": "y-5mm",
-    "plan": "movel::dy=-0.05, arm=\"left\"&&movel::dy=-0.05, arm=\"right\"",
+    "label": "y-10cm",
+    "plan": "movel::dy=-0.1, arm=\"left\"&&movel::dy=-0.1, arm=\"right\"",
     "group": "a3bb33c0"
   },
   {
     "id": "a1a19c8b27d5",
-    "label": "y+5mm",
-    "plan": "movel::dy=0.05, arm=\"left\"&&movel::dy=0.05, arm=\"right\"",
+    "label": "y+10cm",
+    "plan": "movel::dy=0.1, arm=\"left\"&&movel::dy=0.1, arm=\"right\"",
     "group": "a3bb33c0"
   },
   {
     "id": "b358086b483d",
-    "label": "z-5mm",
-    "plan": "movel::dz=-0.05, arm=\"left\"&&movel::dz=-0.05, arm=\"right\"",
+    "label": "z-10cm",
+    "plan": "movel::dz=-0.1, arm=\"left\"&&movel::dz=-0.1, arm=\"right\"",
     "group": "a3bb33c0"
   },
   {
     "id": "6c1f9ed26daa",
-    "label": "z+5mm",
-    "plan": "movel::dz=0.05, arm=\"left\"&&movel::dz=0.05, arm=\"right\"",
+    "label": "z+10cm",
+    "plan": "movel::dz=0.1, arm=\"left\"&&movel::dz=0.1, arm=\"right\"",
     "group": "a3bb33c0"
   },
   {
@@ -410,13 +410,13 @@
   {
     "id": "both_forward",
     "label": "forward",
-    "plan": "movet::arm=\"left\", dz=0.05&&movet::arm=\"right\", dz=0.05",
+    "plan": "movet::arm=\"left\", dz=0.1&&movet::arm=\"right\", dz=0.1",
     "group": "a3bb33c0"
   },
   {
     "id": "both_backward",
     "label": "backward",
-    "plan": "movet::arm=\"left\", dz=-0.05&&movet::arm=\"right\", dz=-0.05",
+    "plan": "movet::arm=\"left\", dz=-0.1&&movet::arm=\"right\", dz=-0.1",
     "group": "a3bb33c0"
   },
   {

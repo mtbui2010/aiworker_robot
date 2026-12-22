@@ -1,5 +1,10 @@
 # Changelog
 
+## shared-buttons-10cm (2026-12-22)
+- Arm L, Arm R and Arm buttons move 10 cm a press (were 5 cm, labelled 5mm).
+- Run folders under sim/out share `sim/out/shared_buttons` (the real robot and the sims edit one file); the old files are kept as
+  `*.before-shared`.
+
 ## common-buttons-75 (2026-12-22): the lab's edited buttons are the shipped set
 - `configs/buttons.json` holds the 75 buttons of the lab dashboard (real and sim start from it; a sim also gets the scene tasks). A run
   folder whose copy was never edited takes it at the next start; an edited one keeps its own. Tests that pin the old set are red.
