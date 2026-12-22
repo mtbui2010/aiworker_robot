@@ -1,5 +1,9 @@
 # Changelog
 
+## real-run-robot-box (2026-12-22): make run on the robot PC uses its own container from the robot's image
+- New runner `robot` (the robot PC: the container `ai_worker` is there): `make run` makes `aiworker_jazzy` from that image and runs
+  both servers in it; the router default there is `tcp/127.0.0.1:7447`, pid files and logs in `sim/out/robot_pc`. Not run on the robot.
+
 ## real-run-on-robot-pc (2026-12-22): `make run|status|logs` of the real robot also run directly on the robot PC
 - New `sim/scripts/real_runner.sh` picks the runner by facts: container `aiworker_jazzy` exists -> container (unchanged); else ROS 2 on this host (`$ROS_SETUP` file or `python3` imports `rclpy`) -> host; else docker present -> container ("not running" as before); else a clear error. No new switch variable.
 - `mk/real.mk`: first line of run|status|logs is `aiworker real: runner=... (why); domain, rmw, router`; host mode calls `run_real.sh` with `env ...` instead of `docker exec`; `run_real.sh` takes `REAL_RUNNER=host` (no `/venv`, python3 or `PY`).

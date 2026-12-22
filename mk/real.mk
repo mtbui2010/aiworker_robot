@@ -20,6 +20,8 @@ REAL_SERVICE_PORT ?= 9010
 REAL_PROFILE ?= ffw_sg2
 REAL_RMW ?= $(or $(ROSENV_REAL_RMW_IMPLEMENTATION),rmw_zenoh_cpp)
 REAL_DOMAIN_ID ?= $(or $(ROSENV_REAL_DOMAIN_ID),30)
+# what the user gave (command line, environment, env.local.mk): the robot PC changes only the default
+REAL_ZENOH_GIVEN := $(REAL_ZENOH_ENDPOINT)
 REAL_ZENOH_ENDPOINT ?= $(or $(ROSENV_REAL_ZENOH_ENDPOINT),tcp/192.168.6.2:7447)
 
 # which runner: the container (lab PC) or this host (robot PC), by facts (sim/scripts/real_runner.sh: the container exists, else ROS 2 is here)
@@ -32,6 +34,12 @@ ifeq ($(strip $(SIM)),)
     REAL_RUNNER_WHY := $(wordlist 2,99,$(REAL_RUNNER_ANSWER))
     ifeq ($(REAL_RUNNER),none)
       $(error real robot: no runner: $(REAL_RUNNER_WHY). Start the container (make container-up) or run this on a PC with ROS 2 $(ROS_DISTRO) installed (ROS_SETUP=<setup.bash> if it is elsewhere))
+    endif
+    # on the robot PC the Zenoh router is this host
+    ifeq ($(REAL_RUNNER),robot)
+      ifeq ($(strip $(REAL_ZENOH_GIVEN)),)
+        REAL_ZENOH_ENDPOINT := tcp/127.0.0.1:7447
+      endif
     endif
   endif
 endif
@@ -50,6 +58,10 @@ REAL_HOST_CALL = env REAL_RUNNER=host AIWORKER_REPO=$(CURDIR) ROBOT_BODY_DIR=$(R
   PORT=$(PORT) SERVICE_PORT=$(REAL_SERVICE_PORT) ROS_DISTRO=$(ROS_DISTRO) RMW_IMPLEMENTATION=$(REAL_RMW) ROS_DOMAIN_ID=$(REAL_DOMAIN_ID) \
   REAL_ZENOH_ENDPOINT=$(REAL_ZENOH_ENDPOINT) AIWORKER_PROFILE=$(REAL_PROFILE)$(if $(GIVEN_API_HOST), API_HOST=$(GIVEN_API_HOST))$(if $(PY), PYTHON=$(PY))$(if $(ROS_SETUP), ROS_SETUP=$(ROS_SETUP)) \
   bash sim/scripts/run_real.sh
+# the robot PC: the host call inside our own container there (same paths); its pid files and logs apart from the lab PC's, because
+# both PCs share the checkout over NFS
+REAL_BOX_OUT = $(CURDIR)/sim/out/robot_pc
+REAL_BOX_CALL = $(DOCKER) exec -w $(CURDIR) $(SIM_CONTAINER) $(patsubst env,env RUN_OUT=$(REAL_BOX_OUT),$(REAL_HOST_CALL))
 # one action, only when the container runs (IS_RUNNING and DOCKER_ANSWERS are robot_body's mk/sim_guard.mk)
 REAL_GUARDED = if $(IS_RUNNING); then $(REAL_CALL) $(1); else $(DOCKER_ANSWERS); echo "container $(SIM_CONTAINER) is not running"; fi
 
@@ -68,6 +80,22 @@ endef
 define REAL_LOGS
 $(REAL_BANNER)
 $(REAL_HOST_CALL) logs
+endef
+else ifeq ($(REAL_RUNNER),robot)
+define REAL_RUN
+$(REAL_BANNER)
+DOCKER='$(DOCKER)' SIM_CONTAINER='$(SIM_CONTAINER)' bash sim/scripts/real_box.sh $(abspath $(CURDIR)/..)
+$(REAL_BOX_CALL) stop
+$(call SIM_PORT_GUARD,$(PORT) $(REAL_SERVICE_PORT),aiworker real)
+$(REAL_BOX_CALL) start
+endef
+define REAL_STATUS
+$(REAL_BANNER)
+@$(REAL_BOX_CALL) status
+endef
+define REAL_LOGS
+$(REAL_BANNER)
+@$(REAL_BOX_CALL) logs
 endef
 else
 define REAL_RUN
@@ -92,7 +120,7 @@ define RUN_SPEC_real
 $(call RUN_SPEC_API,aiworker,real)
 $(call RUN_SPEC_SERVICE,scene,http://127.0.0.1:$(REAL_SERVICE_PORT))
 note=real robot ($(REAL_PROFILE), $(REAL_RMW), domain $(REAL_DOMAIN_ID), router $(REAL_ZENOH_ENDPOINT)): the service starts DISARMED, loopback only
-log=$(if $(filter host,$(REAL_RUNNER)),$(CURDIR)/sim/out,$(SIM_CONTAINER):$(BOX_SIM_OUT))/real_api_$(PORT).log
+log=$(if $(filter host,$(REAL_RUNNER)),$(CURDIR)/sim/out,$(if $(filter robot,$(REAL_RUNNER)),$(REAL_BOX_OUT),$(SIM_CONTAINER):$(BOX_SIM_OUT)))/real_api_$(PORT).log
 stop=make terminate $(PORT) $(REAL_SERVICE_PORT)
 timeout=60
 endef

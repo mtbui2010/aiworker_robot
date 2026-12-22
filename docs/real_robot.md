@@ -116,7 +116,15 @@ The simulator is untouched: it keeps `rmw_fastrtps_cpp` and domain 52. The apt l
 7. **Finish.** `Disarm`, then `make terminate 8210 9010` (also what the RUNNING line prints). `make logs` shows the two logs
    (`sim/out/real_service_9010.log`, `sim/out/real_api_8210.log` in the container). Stop the robot software on the robot with Ctrl+C or `stop_robot`.
 
-## Running on the robot PC (no container, no `docker exec`)
+## Running on the robot PC
+
+The robot PC (Ubuntu 22.04) has no ROS 2 of its own: it is inside the robot's container `ai_worker`. There `make run` (runner=robot)
+makes our own container `aiworker_jazzy` from that image (`sim/scripts/real_box.sh`: host network, the workdir at the same path, no
+download), runs both servers in it, with the router `tcp/127.0.0.1:7447`; pid files and logs are in `sim/out/robot_pc`. `ai_worker` is
+not changed. After a reboot `make run` starts the container again; remove it with `docker rm -f aiworker_jazzy`. The image has no
+`mujoco`. Not yet run on the robot.
+
+### Without any container (a PC with its own ROS 2) (no container, no `docker exec`)
 
 `make run|status|logs` choose the runner themselves; the first line says which: `aiworker real: runner=host|container (<why>); domain ..., router ...`.
 `sim/scripts/real_runner.sh` tests these facts in order (the first that holds wins):
