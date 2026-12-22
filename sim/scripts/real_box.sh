@@ -10,11 +10,15 @@ ROBOT=${REAL_ROBOT_CONTAINER:-ai_worker}
 WORKDIR=${1:?usage: real_box.sh <workdir>}
 
 if $DOCKER container inspect "$CONTAINER" >/dev/null 2>&1; then
-    # one made for another user cannot import the image's python packages: say how to replace it
-    if [ -n "$($DOCKER container inspect -f '{{.Config.User}}' "$CONTAINER")" ]; then
+    # one made for another user cannot import the image's python packages: say how to replace it. An empty user, or the root
+    # the image itself names, is fine
+    case "$($DOCKER container inspect -f '{{.Config.User}}' "$CONTAINER")" in
+    "" | root | root:* | 0 | 0:*) ;;
+    *)
         echo "container $CONTAINER was made for a normal user and cannot run the API: docker rm -f $CONTAINER, then make run" >&2
         exit 1
-    fi
+        ;;
+    esac
     # made before (for example the robot PC was rebooted): start it, a no-op when it runs
     $DOCKER start "$CONTAINER" >/dev/null
 else
