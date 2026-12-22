@@ -1,5 +1,7 @@
 #!/bin/bash
-# The REAL robot's two servers, started INSIDE the container aiworker_jazzy (make calls it from the checkout, mounted under /workdir).
+# The REAL robot's two servers, started INSIDE the container aiworker_jazzy (make calls it from the checkout, mounted under /workdir),
+# or, with REAL_RUNNER=host, directly on this host (the robot PC: ROS 2 from $ROS_SETUP or /opt/ros/$ROS_DISTRO, python3 or $PYTHON;
+# pid files and logs under $RUN_OUT, default sim/out of the checkout). make chooses the runner: sim/scripts/real_runner.sh.
 #
 #   PORT=8210 SERVICE_PORT=9010 ROS_DISTRO=jazzy bash sim/scripts/run_real.sh start
 #   bash sim/scripts/run_real.sh stop | status | logs
@@ -26,6 +28,8 @@ API_PY=$VENV_ROOT/aiworker_venv/bin/python             # both servers: aiworker_
 # the motion service needs mujoco for straight lines (IK, real/sg2_kinematics.py): aiworker_venv has none, mujoco_venv has it
 MUJOCO_PY=$VENV_ROOT/mujoco_venv/bin/python
 if [ -x "$MUJOCO_PY" ]; then SERVICE_PY=${PYTHON:-$MUJOCO_PY}; else SERVICE_PY=${PYTHON:-$API_PY}; fi
+# REAL_RUNNER=host (set by make on the robot PC, mk/real.mk): no container, no /venv; both servers use PYTHON, else python3
+if [ "${REAL_RUNNER:-container}" = host ]; then API_PY=${PYTHON:-python3}; SERVICE_PY=$API_PY; fi
 WAIT_S=${WAIT_S:-30}
 STOP_TRIES=${STOP_TRIES:-20}
 OUT=${RUN_OUT:-${SIM_OUT:-$SIM/out}}; mkdir -p "$OUT"  # SIM_OUT: the one writable place of the container

@@ -1,5 +1,10 @@
 # Changelog
 
+## real-run-on-robot-pc (2026-12-22): `make run|status|logs` of the real robot also run directly on the robot PC
+- New `sim/scripts/real_runner.sh` picks the runner by facts: container `aiworker_jazzy` exists -> container (unchanged); else ROS 2 on this host (`$ROS_SETUP` file or `python3` imports `rclpy`) -> host; else docker present -> container ("not running" as before); else a clear error. No new switch variable.
+- `mk/real.mk`: first line of run|status|logs is `aiworker real: runner=... (why); domain, rmw, router`; host mode calls `run_real.sh` with `env ...` instead of `docker exec`; `run_real.sh` takes `REAL_RUNNER=host` (no `/venv`, python3 or `PY`).
+- On the robot PC the owner sets `REAL_ZENOH_ENDPOINT`. New tests `tests/test_real_run_host.py` (14, fakes only). Nothing was run on the robot PC. Docs: `docs/real_robot.md`, "Running on the robot PC".
+
 ## vla-bin-release-stop (2026-12-21): `vla_bin` smooths by default (0.5) and ends 1 s after the right gripper dropped the bottle
 - `vla_bin` default `smooth` is 0.5 (was off; `smooth=1` turns it off). Runs of 2026-12-21 with 0.5 jittered 0.031-0.040 (SmolVLA without: 0.066-0.106; demos 0.010).
 - New option `release=S` (default 1 s, 0 = off): the right gripper closed for 0.5 s after the left one let go, then opened (the bottle is dropped); the run ends S seconds later even while the arms move. Replayed on the 20 runs of 2026-12-21: it ends 13 of them at 22-28 s (3-6 s before the stillness rule, and before the second grasp of 2 runs, 08:12 and 07:26); none of the 7 runs that never dropped the bottle ended. The old stillness rule stays as the fallback; `stop=False` turns both off.

@@ -116,6 +116,29 @@ The simulator is untouched: it keeps `rmw_fastrtps_cpp` and domain 52. The apt l
 7. **Finish.** `Disarm`, then `make terminate 8210 9010` (also what the RUNNING line prints). `make logs` shows the two logs
    (`sim/out/real_service_9010.log`, `sim/out/real_api_8210.log` in the container). Stop the robot software on the robot with Ctrl+C or `stop_robot`.
 
+## Running on the robot PC (no container, no `docker exec`)
+
+`make run|status|logs` choose the runner themselves; the first line says which: `aiworker real: runner=host|container (<why>); domain ..., router ...`.
+`sim/scripts/real_runner.sh` tests these facts in order (the first that holds wins):
+
+1. `docker container inspect aiworker_jazzy` succeeds: **container** (the lab PC; nothing changes, `docker exec` as before).
+2. else this host has ROS 2: the file `$ROS_SETUP` (default `/opt/ros/jazzy/setup.bash`) exists, or `python3` (`PY=` to name another) imports `rclpy`: **host**.
+3. else a `docker` command exists: **container**, which answers "container ... is not running" as it always did.
+4. else `make` stops: no container and no ROS 2 here.
+
+In host mode the same `run_real.sh` runs directly: same ports (8210 API, 9010 service), same settings (`rmw_zenoh_cpp`, domain 30, profile), still
+two processes, the service DISARMED. Differences: no `/venv`, both servers use `python3` (or `PY=`; it needs the modules of `sim/docker/ros/jazzy.apt`
+and pip lines, and `mujoco` for straight lines); ROS 2 is sourced from `$ROS_SETUP`; pid files and logs are `sim/out/real_*_<port>.{pid,log}`
+of THIS checkout (`RUN_OUT=<folder>` moves them); `make terminate 8210 9010` stops what listens on the ports, `run_real.sh stop` only our pid files.
+
+**The owner must set `REAL_ZENOH_ENDPOINT`** to the router as the robot PC sees it (`make run REAL_ZENOH_ENDPOINT=tcp/<host>:7447`, or in `env.local.mk`).
+The default is the lab PC's `tcp/192.168.6.2:7447`; whether the router is `127.0.0.1:7447` or the robot's own LAN address on the robot PC is NOT known here.
+Also `ROBOT_BODY_DIR` and robot_agent must be next to the checkout (or named), as everywhere.
+
+Not verified: nothing here ran on the robot PC. Unknown: whether it has docker, which python3 and which Python modules (rclpy, numpy, mujoco, aiohttp-like
+deps of `aiworker_robot.serve`), where the checkout lives, whether `sim/out` is writable, and whether `source /opt/ros/jazzy/setup.bash` there is the
+Jazzy of `ai_worker`. Tested with fakes only: `tests/test_real_run_host.py`.
+
 ## The motion service
 
 ```
