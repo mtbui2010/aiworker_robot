@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
+from robot_body import data_dirs
 
 from ._vla_io import SIDE_JOINTS
 
@@ -69,9 +70,8 @@ def from_environment(mode):
     return RunLog(folder)
 
 
-# the folder `log=True` writes to when VLA_BIN_LOG_DIR is not set: next to the repo (the container mounts that parent read-only:
-# there pass a writable folder, `log=/nas/vla_bin_runs`)
-DEFAULT_DIR = Path(__file__).resolve().parents[3] / 'vla_bin_runs'
+# the folder `log=True` writes to when VLA_BIN_LOG_DIR is not set: <parent of the repo>/aiworker_data/vla_runs (robot_body data_dirs)
+DEFAULT_DIR = data_dirs.vla_runs(Path(__file__).resolve().parents[2], 'aiworker')
 
 
 class LogError(RuntimeError):
@@ -102,5 +102,5 @@ def open_log(choice, mode):
     try:
         return RunLog(folder)
     except OSError as exc:
-        raise LogError('the log folder %s cannot be written (%s): give a writable one, log=/nas/vla_bin_runs, '
+        raise LogError('the log folder %s cannot be written (%s): give a writable one, log=/another/folder, '
                        'or leave log off' % (base, exc)) from exc

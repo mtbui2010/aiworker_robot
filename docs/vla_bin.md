@@ -18,7 +18,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
        vla_bin::inputs="bin the bottle", execute=False   dry run: reads, asks the policy, sends nothing
        vla_bin::inputs="bin the bottle", seconds=20      cap of the run (default 70 s, at most 120 s)
        vla_bin::inputs="bin the bottle", still=3         seconds of stillness that end a run early (default 2, at most 30)
-       vla_bin::inputs="bin the bottle", log=/nas/vla_bin_runs   write steps.csv and the frames of the run (default: no log)
+       vla_bin::inputs="bin the bottle", log=/another/folder   write steps.csv and the frames of the run (default: no log)
        vla_bin::inputs="bin the bottle", smooth=0.3      damp the step-to-step noise of the arm targets (moving average, weight of the new target;
                                                          above 0, at most 1; DEFAULT 0.5, 1 = off; grippers untouched); SmolVLA jittered 0.085 against 0.010 in
                                                          the demos; 0.035 with 0.5 and 0.019 with 0.3 on recorded targets; untested on the real robot
@@ -84,7 +84,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 - Log (default off): `log=True` writes `steps.csv` and the frames under `$VLA_BIN_LOG_DIR`, else the folder `vla_bin_runs` next to the repo;
   `end.txt` in the run folder says why it ended (done, time limit, E-STOP and other errors with their message).
   `log=/some/folder` writes there; `log=False` is off even when `VLA_BIN_LOG_DIR` is set in the agent (that variable alone also turns it on).
-  **The container mounts the repo's parent read-only: from the agent use `log=/nas/vla_bin_runs`.** A folder that cannot be written
+  **The container mounts the repo's parent read-only: from the agent use `log=/another/folder`.** A folder that cannot be written
   refuses the run before the robot moves.
 - Not tried through the agent: the run blocks the request for its length (default 70 s); if the dashboard times out earlier,
   use `tools/run_vla_bin.py` in the container.

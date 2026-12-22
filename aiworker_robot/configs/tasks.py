@@ -5,6 +5,9 @@ With CONFIG_LAYERS on, a group is the common layer (configs/common/skill_configs
 the first start) with the site's keys merged per key; `required` groups are site-only (robot_agent docs/common_config.md).
 """
 import os  # the process environment: the switch of the real robot
+from pathlib import Path
+
+from robot_body import data_dirs  # where recordings live
 
 # The common config layer switch: ENV (the scene's places) and MAP (the Map tab: its picture and pixel frame live in the site
 # folder) are site-only, as in kcare; the other groups are shared by every site. A site-only group has to be IN the site's file to
@@ -159,9 +162,9 @@ GRIP_CONFIGS = {'positions_mm': {'half': 50.0}} if _SG2 else {}
 # off; the follower then copies the leader while the pedal is held. A prompt is a random sentence from these templates, from the words the operator types (action, target_object, ...).
 # assumed: our choice of fields, templates and synonyms; the SG2 recorder has not been run on the real robot yet.
 RECORDER = {
-    # /nas = the PC's aiworker_data folder as the aiworker_jazzy container sees it, and it is writable; the container mounts /workdir (where
-    # ../vla_data would be) READ-ONLY, so the recorder reported ready=false there (2026-12-14). robot_teleop's machine layer names the same folder.
-    'data_dir': '/nas/vla_data',
+    # <parent of the checkout>/aiworker_data/vla_train (robot_body data_dirs): the same folder on the lab PC, the robot PC (which
+    # mounts that parent) and in the containers
+    'data_dir': str(data_dirs.vla_train(Path(__file__).resolve().parents[2], 'aiworker')),
     'teleop': 'leader_follow',
     'prompts': {
         'fields': ['action', 'target_object', 'target_location', 'destination_object'],

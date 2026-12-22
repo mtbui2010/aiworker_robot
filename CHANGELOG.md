@@ -1,5 +1,9 @@
 # Changelog
 
+## data-dirs (2026-12-22)
+- The recorder writes to `../aiworker_data/vla_train`, `vla_bin log=True` to `../aiworker_data/vla_runs` (were `/nas/vla_data` and
+  `../vla_bin_runs`; nothing was moved). Two tests pin the old paths and are red.
+
 ## shared-buttons-10cm (2026-12-22)
 - Arm L, Arm R and Arm buttons move 10 cm a press (were 5 cm, labelled 5mm).
 - Run folders under sim/out share `sim/out/shared_buttons` (the real robot and the sims edit one file); the old files are kept as
