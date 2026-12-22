@@ -22,6 +22,8 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
        vla_bin::inputs="bin the bottle", smooth=0.3      damp the step-to-step noise of the arm targets (moving average, weight of the new target;
                                                          above 0, at most 1; DEFAULT 0.5, 1 = off; grippers untouched); SmolVLA jittered 0.085 against 0.010 in
                                                          the demos; 0.035 with 0.5 and 0.019 with 0.3 on recorded targets; untested on the real robot
+       vla_bin::inputs="bin the bottle", any_start=True  run from a pose that is not a training start pose (default: refused); the policy has not
+                                                         seen such a start; speed limit, jump stop and Arm still apply
        vla_bin::inputs="bin the bottle", release=1       seconds from the right gripper dropping the bottle (it closed after the left one let go, then opened)
                                                          to the end of the run, also while the arms move (default 1, 0 = off, at most 30). On the 13 runs of
                                                          2026-12-21 that dropped the bottle it ends 22-28 s into the run, 3-6 s before the stillness rule and

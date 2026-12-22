@@ -1,5 +1,8 @@
 # Changelog
 
+## vla-bin-any-start (2026-12-22): `vla_bin` option `any_start`
+- `any_start=True` runs from a pose outside the training start poses (default off: refused). end.txt names the joints. Untested on the robot.
+
 ## box-offline-deps (2026-12-22): make run installs what the robot's image lacks
 - On the robot PC `websockets` (camera tiles were all 'connection error') and `mujoco` (movel, movet refused) are installed into
   our container from `../aiworker_data/wheels`. `make wheels` fetches them.

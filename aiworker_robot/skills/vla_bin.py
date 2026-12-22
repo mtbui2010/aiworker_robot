@@ -329,7 +329,7 @@ def _release(value):
 
 @skill
 def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=False, still=None, log=None, miss=False,
-            steps=None, smooth=None, release=None):
+            steps=None, smooth=None, release=None, any_start=False):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
@@ -346,6 +346,8 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     on recorded SmolVLA runs the jitter was 0.085 without it, 0.035 with 0.5, 0.019 with 0.3 (demos 0.010).
     release=S (seconds, 0 to 30; default 1, 0 = off): the run ends S seconds after the right gripper dropped the bottle (it closed for
     half a second after the left one let go, then opened), also while the arms still move; stop=False turns every early end off.
+    any_start=True runs from a pose that is not a start pose of the training data (default off: such a run is refused). The policy has
+    not seen such a start and may move unexpectedly; the speed limit, the jump stop and Arm still apply. end.txt names it.
     Untested on the real robot. """
     prompt = check_prompt(inputs)
     execute = _truth(execute, 'execute')
@@ -356,6 +358,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     steps = _steps(steps)
     smooth = _smooth(smooth)
     release = _release(release)
+    any_start = _truth(any_start, 'any_start')
     model = server()[1]  # named in the answer and in end.txt, so a run is never mistaken for another model
     client = make_client()
     try:
@@ -366,10 +369,14 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     except Exception as exc:  # noqa: BLE001  (a connection or a server error: the message goes to the user)
         return fail('software', 'vla_bin: the policy server did not answer: %s' % (exc,))
     io = robot_io() if node is None else robot_io(node)
+    off_start = []
     if execute:
-        problems = start_pose_problems(io.read_state())
-        if problems:
-            raise SkillError('the arms are not at a start pose of the training data: ' + '; '.join(problems))
+        off_start = start_pose_problems(io.read_state())
+        if off_start and not any_start:
+            raise SkillError('the arms are not at a start pose of the training data: ' + '; '.join(off_start)
+                             + ' (any_start=True runs anyway)')
+        if off_start:  # allowed, but never silently
+            print('vla_bin: any_start, not at a training start pose: ' + '; '.join(off_start), flush=True)
     client.reset()
     run_log_ = run_log('real' if execute else 'dry', log)
     import threading  # noqa: PLC0415
@@ -400,8 +407,9 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
         cancel.set()
         client.close()
         if run_log_:
-            run_log_.end('%s; %d actions sent; model %s; steps %s; smooth %s; release %s' % (
-                ended, run.sent, model, steps or 'all', smooth or 'off', release or 'off'))
+            run_log_.end('%s; %d actions sent; model %s; steps %s; smooth %s; release %s%s' % (
+                ended, run.sent, model, steps or 'all', smooth or 'off', release or 'off',
+                '; any_start: ' + '; '.join(off_start) if off_start else ''))
             run_log_.close()
     summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
     if run.missed:
