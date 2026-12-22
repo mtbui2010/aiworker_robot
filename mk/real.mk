@@ -50,14 +50,14 @@ REAL_BANNER = @echo "aiworker real: runner=$(REAL_RUNNER) ($(REAL_RUNNER_WHY)); 
 # the code folders and settings handed to the container script (mk/mujoco.mk names the folders the same way)
 REAL_CODE_ENV = -e AIWORKER_REPO=$(BOX_CHECKOUT_IN) -e ROBOT_BODY_DIR=$(BOX_BODY_IN) -e ROBOT_AGENT_DIR=$(call in_box,$(ROBOT_AGENT_DIR))
 REAL_ENV = -e PORT=$(PORT) -e SERVICE_PORT=$(REAL_SERVICE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e RMW_IMPLEMENTATION=$(REAL_RMW) \
-  -e ROS_DOMAIN_ID=$(REAL_DOMAIN_ID) -e REAL_ZENOH_ENDPOINT=$(REAL_ZENOH_ENDPOINT) -e AIWORKER_PROFILE=$(REAL_PROFILE)$(if $(GIVEN_API_HOST), -e API_HOST=$(GIVEN_API_HOST))$(if $(AIWORKER_MOTION), -e AIWORKER_MOTION=$(AIWORKER_MOTION))
+  -e ROS_DOMAIN_ID=$(REAL_DOMAIN_ID) -e REAL_ZENOH_ENDPOINT=$(REAL_ZENOH_ENDPOINT) -e AIWORKER_PROFILE=$(REAL_PROFILE) -e API_HOST=$(REAL_API_HOST)$(if $(AIWORKER_MOTION), -e AIWORKER_MOTION=$(AIWORKER_MOTION))
 # one call of the script inside the container, with the code of THIS checkout
 REAL_CALL = $(DOCKER) exec $(BOX_EXEC) $(REAL_CODE_ENV) $(REAL_ENV) $(SIM_CONTAINER) bash sim/scripts/run_real.sh
 # the same script run on this host (the robot PC): the same settings as plain environment, the code folders of this checkout;
 # PY (when given) is the python of both servers (the script has no venv on the host), ROS_SETUP the ROS setup file
 REAL_HOST_CALL = env REAL_RUNNER=host AIWORKER_REPO=$(CURDIR) ROBOT_BODY_DIR=$(ROBOT_BODY_DIR) ROBOT_AGENT_DIR=$(ROBOT_AGENT_DIR) \
   PORT=$(PORT) SERVICE_PORT=$(REAL_SERVICE_PORT) ROS_DISTRO=$(ROS_DISTRO) RMW_IMPLEMENTATION=$(REAL_RMW) ROS_DOMAIN_ID=$(REAL_DOMAIN_ID) \
-  REAL_ZENOH_ENDPOINT=$(REAL_ZENOH_ENDPOINT) AIWORKER_PROFILE=$(REAL_PROFILE)$(if $(GIVEN_API_HOST), API_HOST=$(GIVEN_API_HOST))$(if $(PY), PYTHON=$(PY))$(if $(ROS_SETUP), ROS_SETUP=$(ROS_SETUP))$(if $(AIWORKER_MOTION), AIWORKER_MOTION=$(AIWORKER_MOTION)) \
+  REAL_ZENOH_ENDPOINT=$(REAL_ZENOH_ENDPOINT) AIWORKER_PROFILE=$(REAL_PROFILE) API_HOST=$(REAL_API_HOST)$(if $(PY), PYTHON=$(PY))$(if $(ROS_SETUP), ROS_SETUP=$(ROS_SETUP))$(if $(AIWORKER_MOTION), AIWORKER_MOTION=$(AIWORKER_MOTION)) \
   bash sim/scripts/run_real.sh
 # the robot PC: the host call inside our own container there (same paths); its pid files and logs apart from the lab PC's, because
 # both PCs share the checkout over NFS
@@ -122,7 +122,8 @@ REAL_HTTP = $(if $(filter inproc,$(AIWORKER_MOTION)),,http)
 define RUN_SPEC_real
 $(call RUN_SPEC_API,aiworker,real)
 $(if $(REAL_HTTP),$(call RUN_SPEC_SERVICE,scene,http://127.0.0.1:$(REAL_SERVICE_PORT)))
-note=real robot ($(REAL_PROFILE), $(REAL_RMW), domain $(REAL_DOMAIN_ID), router $(REAL_ZENOH_ENDPOINT)): the service starts DISARMED, loopback only, motion $(or $(AIWORKER_MOTION),http)
+$(call API_REPORT,$(REAL_API_HOST))
+note=real robot ($(REAL_PROFILE), $(REAL_RMW), domain $(REAL_DOMAIN_ID), router $(REAL_ZENOH_ENDPOINT)): API on $(REAL_API_HOST), the service starts DISARMED on loopback, motion $(or $(AIWORKER_MOTION),http)
 log=$(if $(filter host,$(REAL_RUNNER)),$(CURDIR)/sim/out,$(if $(filter robot,$(REAL_RUNNER)),$(REAL_BOX_OUT),$(SIM_CONTAINER):$(BOX_SIM_OUT)))/real_api_$(PORT).log
 stop=$(if $(filter robot,$(REAL_RUNNER)),docker stop $(SIM_CONTAINER),make terminate $(PORT)$(if $(REAL_HTTP), $(REAL_SERVICE_PORT)))
 timeout=60

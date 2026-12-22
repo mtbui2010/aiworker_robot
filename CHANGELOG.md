@@ -1,5 +1,9 @@
 # Changelog
 
+## real API open by default (2026-12-22)
+- `make run` of the real robot listens on 0.0.0.0 (robot_body's `REAL_API_HOST`); `API_HOST=127.0.0.1` closes it. The motion service stays on
+  loopback. There is no login.
+
 ## use-shared-guard (2026-12-22): the getter and the `joint_trajectory` guard are robot_body's
 - `motion(node)` and the guard of user-added connections now come from robot_body (`skill/motion_agent.motion`,
   `skill/trajectory_guard.py`); same behaviour, same names here. `vla_arm` stays here. Needs the robot_body that has them:
