@@ -7,7 +7,6 @@ joint readings in rad (mapped with the profile's facts).
 A move blocks until the service has judged it: the reply says what happened with the service's own `status` and
 `code`. Anything else that goes wrong is MotionError.
 """
-import copy
 import os
 import threading
 import urllib.parse
@@ -15,7 +14,7 @@ import uuid
 
 from robot_body.skill.client import CANCEL_POLL_S, ServiceClient, ServiceError
 from robot_body.skill.inproc import InProcessClient
-from robot_body.skill.motion_agent import AGENT_NAME
+from robot_body.skill import motion_agent
 from robot_body.skill.stop import StopFlags, agent_modules_from
 
 DEFAULT_SCENE_URL = 'http://127.0.0.1:9011'  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
@@ -199,12 +198,4 @@ def motion(node=None, **options):
     """The client of node.agents['safe_motion']; a new one without a node or agent (CLI, tests).
 
     `options` (noun, hint_404, read_timeout_s) apply to a copy: the agent's client stays as it is."""
-    agent = (getattr(node, 'agents', None) or {}).get(AGENT_NAME)
-    client = getattr(agent, 'client', None)
-    if client is None:
-        return make_client(**options)
-    if options:
-        client = copy.copy(client)
-        for name, value in options.items():
-            setattr(client, name, value)
-    return client
+    return motion_agent.motion(node, make_client, **options)

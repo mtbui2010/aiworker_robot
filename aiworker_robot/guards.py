@@ -10,43 +10,15 @@ service is disarmed, e-stopped, stale or without its link, and neither is a way 
                     a value the profile does not state means that check is off (a warning says so)
 """
 import logging
-import math
 import os
-import time
 
 LOG = logging.getLogger('aiworker_robot.guards')
 VLA_GUARD = 'vla_arm'
 TRAJECTORY_GUARD = 'joint_trajectory'
 GOAL_S = 0.1  # the time of one vla_bin goal (its messages); a shorter one is raised to it
-SAFETY_EVERY_S = 0.25  # how often the service is asked whether it takes commands (vla_bin's own period)
 
-
-class Refused(Exception):
-    """Nothing is sent; `code` is a short word, the message is for the person."""
-
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
-
-
-class _Gate:
-    """Is the motion service armed, not stopped, fresh and linked? A good answer is kept for SAFETY_EVERY_S."""
-
-    def __init__(self):
-        self.good_at = None
-
-    def check(self, client):
-        now = time.monotonic()
-        if self.good_at is not None and now - self.good_at < SAFETY_EVERY_S:
-            return
-        status = client.fetch('/safety', None, ('armed', 'estopped', 'stale', 'link'))
-        problems = [text for bad, text in ((not status['armed'], 'not armed'), (status['estopped'], 'emergency stop'),
-                                           (status['stale'], 'joint state is stale'), (status['link'] != 'ok', 'link down'))
-                    if bad]
-        if problems:
-            self.good_at = None
-            raise Refused('disarmed', 'the robot does not take commands now: ' + ', '.join(problems))
-        self.good_at = now
+# robot_body (the gate, the command parsing, the profile-driven guard) and robot_agent (allow / refuse) are imported where
+# used: this module is imported at pack import, also where one of them is missing or old.
 
 
 def _client(agent):
@@ -55,42 +27,25 @@ def _client(agent):
     return motion(getattr(agent, 'node', None))
 
 
-def _command(data):
-    """({joint: target}, time_s or None) of the data of a send; Refused when it is not such a command."""
-    if not isinstance(data, dict):
-        raise Refused('bad_data', "send {'joint_names': [...], 'positions': [...]}")
-    names, positions = data.get('joint_names'), data.get('positions')
-    try:
-        values = [float(value) for value in positions]
-        time_s = None if data.get('time_s') is None else float(data['time_s'])
-        if not names or len(names) != len(values) or len(set(names)) != len(names):
-            raise ValueError
-    except (TypeError, ValueError):
-        raise Refused('bad_data', 'joint_names and positions must be two lists of the same length, each joint once') from None
-    if not all(math.isfinite(value) for value in values) or (time_s is not None and not (math.isfinite(time_s) and time_s > 0)):
-        raise Refused('bad_data', 'every position (and time_s, above 0) must be a finite number')
-    return dict(zip(names, values)), time_s
+def _allow(data):
+    from robot_agent.connect.guard import allow  # noqa: PLC0415
+    return allow(data)
 
 
-def _guard_of(check):
-    """robot_agent's guard form of `check(data, agent) -> data to send` (Refused = send nothing)."""
-    def guard(data, agent):
-        from robot_agent.connect.guard import allow, refuse  # noqa: PLC0415
-        try:
-            return allow(check(data, agent))
-        except Refused as err:
-            return refuse(err.code, str(err))
-    return guard
+def _refuse(code, message):
+    from robot_agent.connect.guard import refuse  # noqa: PLC0415
+    return refuse(code, message)
 
 
 def vla_arm_guard(config):
     """The guard factory of `vla_bin`'s two command connections."""
     from .skills._vla_io import COMMAND_TOPICS, JOINT_LIMITS, SIDE_JOINTS  # noqa: PLC0415
+    from robot_body.skill.trajectory_guard import Gate, Refused, command, guard_of  # noqa: PLC0415
     from .skills.vla_bin import CONFIG  # noqa: PLC0415
-    gate = _Gate()
+    gate = Gate()
 
     def check(data, agent):
-        targets, _ = _command(data)
+        targets, _ = command(data)
         by_topic = {topic: side for side, topic in COMMAND_TOPICS.items()}
         side = by_topic.get(getattr(agent, 'conn_name', None))  # the topic fixes the arm
         wanted = [side] if side else list(SIDE_JOINTS)
@@ -115,52 +70,34 @@ def vla_arm_guard(config):
             return dict(data, positions=sent, time_s=GOAL_S)
         return dict(data, positions=sent)
 
-    return _guard_of(check)
+    return guard_of(check, _allow, _refuse)
+
+
+def _robot_profile(real):
+    """The robot_body RobotProfile of the joints of a RealProfile: what the shared guard reads."""
+    from robot_body.profile.schema import Fact, JointSpec, RobotProfile  # noqa: PLC0415
+
+    def fact(value):  # None stays "not stated"; the origin was checked when the profile file was loaded
+        return None if value is None else Fact(value, 'assumed', 'copied from the loaded RealProfile')
+    joints = tuple(JointSpec(name, joint.kind, 'm' if joint.kind == 'prismatic' else 'rad', fact(joint.lower),
+                             fact(joint.upper), fact(None), max_velocity=fact(joint.max_velocity),
+                             max_step=fact(joint.max_step)) for name, joint in real.joints.items())
+    return RobotProfile(real.name, None, joints)
 
 
 def joint_trajectory_guard(config, profile=None):
-    """The guard factory for a user's JointTrajectory connection: the profile's limits, clipped as the service does."""
-    from .real.plan import SLACK  # noqa: PLC0415
+    """The guard factory for a user's JointTrajectory connection: robot_body's, with this robot's profile and service."""
+    from robot_body.skill.trajectory_guard import trajectory_guard_factory  # noqa: PLC0415
     from .real.profile import load_real_profile  # noqa: PLC0415
-    from .real.safety import SafetyConfig, step_scale  # noqa: PLC0415
+    from .real.safety import SafetyConfig  # noqa: PLC0415
 
-    profile = profile or load_real_profile(os.environ.get('AIWORKER_PROFILE') or 'ffw_sg2')
-    for fact in ('max_step', 'max_velocity'):
-        without = sorted(name for name, joint in profile.joints.items() if getattr(joint, fact) is None)
-        if without:  # never an invented number: the check is off for these joints
-            LOG.warning('%s guard: profile %s states no %s for %s: that check is off', TRAJECTORY_GUARD, profile.name,
-                        fact, ', '.join(without))
-    shortest = SafetyConfig().min_duration_s
-    gate = _Gate()
+    def load():  # load_real_profile also refuses a profile of another robot than the controllers'
+        return _robot_profile(profile or load_real_profile(os.environ.get('AIWORKER_PROFILE') or 'ffw_sg2'))
 
-    def check(data, agent):
-        targets, time_s = _command(data)
-        unknown = sorted(name for name in targets if name not in profile.joints)
-        if unknown:
-            raise Refused('bad_joints', 'profile %s has no joint %s' % (profile.name, ', '.join(unknown)))
-        client = _client(agent)
-        gate.check(client)
-        for name, value in targets.items():
-            low, high = profile.limits(name)
-            if not low - SLACK <= value <= high + SLACK:
-                raise Refused('unreachable', '%s = %.4f is outside [%s, %s]' % (name, value, low, high))
-            targets[name] = min(max(value, low), high)
-        here = client.joint_state()
-        missing = sorted(name for name in targets if name not in here)
-        if missing:
-            raise Refused('stale', 'no reading of %s' % ', '.join(missing))
-        deltas = {name: value - here[name] for name, value in targets.items()}
-        steps = {name: profile.joints[name].max_step for name in deltas if profile.joints[name].max_step}
-        factor = step_scale({name: deltas[name] for name in steps}, steps)  # one factor: the direction is kept
-        sent = {name: here[name] + delta * factor for name, delta in deltas.items()}
-        needed = [abs(sent[name] - here[name]) / profile.joints[name].max_velocity
-                  for name in sent if profile.joints[name].max_velocity]
-        duration = max([time_s or 0.0, shortest, *needed])  # never faster than the profile, never shorter than the service's
-        if factor < 1.0:
-            print('%s guard: step limited to %.0f%% of the way' % (TRAJECTORY_GUARD, factor * 100), flush=True)
-        return {'joint_names': list(sent), 'positions': list(sent.values()), 'time_s': duration}
-
-    return _guard_of(check)
+    factory = trajectory_guard_factory(load, _client, allow=_allow, refuse=_refuse, name=TRAJECTORY_GUARD, log=LOG,
+                                       min_duration_s=SafetyConfig().min_duration_s,  # the service's shortest move
+                                       read_joints=lambda client: client.joint_state())  # with the finger joints
+    return factory(config)
 
 
 def register():

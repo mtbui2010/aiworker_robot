@@ -1,5 +1,10 @@
 # Changelog
 
+## use-shared-guard (2026-12-22): the getter and the `joint_trajectory` guard are robot_body's
+- `motion(node)` and the guard of user-added connections now come from robot_body (`skill/motion_agent.motion`,
+  `skill/trajectory_guard.py`); same behaviour, same names here. `vla_arm` stays here. Needs the robot_body that has them:
+  merge robot_body first.
+
 ## node.agents merge (2026-12-22): http stays the default; the vla_arm guard caps the speed
 - `AIWORKER_MOTION` is `http` unless said (`make run AIWORKER_MOTION=inproc` for one process): inproc has not run on the robot.
 - The `vla_arm` guard cuts a target to 0.1 rad from the arm per goal (vla_bin's 1 rad/s over 0.1 s) and raises a shorter time to 0.1 s.
