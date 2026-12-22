@@ -2,7 +2,7 @@
 # Included by the Makefile before robot_body's mk/robot.mk, which turns the three hooks below into the recipes of run|status|logs.
 # What runs, inside the container aiworker_jazzy (host network, so the robot's router 192.168.6.2:7447 is reachable):
 #   the robot_agent API      python -m aiworker_robot.serve  on PORT (8210), with the motion service INSIDE it (DISARMED)
-#   AIWORKER_MOTION=http instead: the motion service  python -m aiworker_robot.real  on 127.0.0.1:REAL_SERVICE_PORT (9010),
+#   By default (AIWORKER_MOTION=http): the motion service  python -m aiworker_robot.real  on 127.0.0.1:REAL_SERVICE_PORT (9010),
 #   started DISARMED, and the API with AIWORKER_SCENE_URL pointing at it (sim/scripts/run_real.sh)
 # `make run` installs and builds nothing and sends no command: the container must already run (make container-up), the robot
 # must be up (docs/real_robot.md). Everything is by our pid files (sim/scripts/run_real.sh); `make terminate 8210 9010` also works.
@@ -118,11 +118,11 @@ endif
 
 # what the verdict checks: the API answers, and with AIWORKER_MOTION=http the service's own port too (the addresses run_real.sh
 # binds), then RUNNING aiworker real: API ...[, scene ...]
-REAL_HTTP = $(filter http,$(AIWORKER_MOTION))
+REAL_HTTP = $(if $(filter inproc,$(AIWORKER_MOTION)),,http)
 define RUN_SPEC_real
 $(call RUN_SPEC_API,aiworker,real)
 $(if $(REAL_HTTP),$(call RUN_SPEC_SERVICE,scene,http://127.0.0.1:$(REAL_SERVICE_PORT)))
-note=real robot ($(REAL_PROFILE), $(REAL_RMW), domain $(REAL_DOMAIN_ID), router $(REAL_ZENOH_ENDPOINT)): the service starts DISARMED, loopback only, motion $(or $(AIWORKER_MOTION),inproc)
+note=real robot ($(REAL_PROFILE), $(REAL_RMW), domain $(REAL_DOMAIN_ID), router $(REAL_ZENOH_ENDPOINT)): the service starts DISARMED, loopback only, motion $(or $(AIWORKER_MOTION),http)
 log=$(if $(filter host,$(REAL_RUNNER)),$(CURDIR)/sim/out,$(if $(filter robot,$(REAL_RUNNER)),$(REAL_BOX_OUT),$(SIM_CONTAINER):$(BOX_SIM_OUT)))/real_api_$(PORT).log
 stop=$(if $(filter robot,$(REAL_RUNNER)),docker stop $(SIM_CONTAINER),make terminate $(PORT)$(if $(REAL_HTTP), $(REAL_SERVICE_PORT)))
 timeout=60

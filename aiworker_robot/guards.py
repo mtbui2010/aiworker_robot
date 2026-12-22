@@ -4,7 +4,8 @@ A guard runs inside TopicAgent.send, after the emergency-stop gate; a stop path 
 service is disarmed, e-stopped, stale or without its link, and neither is a way round Arm.
 
   vla_arm           the two arm topics `vla_bin` publishes: the side's 8 joints, cut to the joint limits, refused when an
-                    arm joint is farther than vla_bin's CONFIG['max_jump'] from where it is (no per-step clip: 15 Hz)
+                    arm joint is farther than vla_bin's CONFIG['max_jump'] from where it is; a target is cut to what vla_bin's
+                    CONFIG['arm_speed_limit'] covers in one goal of 0.1 s (vla_bin's own cut per tick is smaller)
   joint_trajectory  for connections a user adds: the limits of the robot's profile (joint limits, max_step, max_velocity);
                     a value the profile does not state means that check is off (a warning says so)
 """
@@ -16,6 +17,7 @@ import time
 LOG = logging.getLogger('aiworker_robot.guards')
 VLA_GUARD = 'vla_arm'
 TRAJECTORY_GUARD = 'joint_trajectory'
+GOAL_S = 0.1  # the time of one vla_bin goal (its messages); a shorter one is raised to it
 SAFETY_EVERY_S = 0.25  # how often the service is asked whether it takes commands (vla_bin's own period)
 
 
@@ -97,15 +99,21 @@ def vla_arm_guard(config):
                           % ' or '.join(', '.join(SIDE_JOINTS[name]) for name in wanted))
         client = _client(agent)
         gate.check(client)
-        cut = [min(max(value, JOINT_LIMITS[joint][0]), JOINT_LIMITS[joint][1]) for joint, value in targets.items()]
         here = client.state()['joints']
-        for joint, value in zip(targets, cut):
+        step = CONFIG['arm_speed_limit'] * GOAL_S  # the farthest one goal may ask for
+        sent = []
+        for joint, value in targets.items():
             if joint.startswith('gripper'):  # as vla_bin: a gripper has no jump limit
+                sent.append(min(max(value, JOINT_LIMITS[joint][0]), JOINT_LIMITS[joint][1]))
                 continue
-            gap = abs(value - here[joint])
+            gap = abs(min(max(value, JOINT_LIMITS[joint][0]), JOINT_LIMITS[joint][1]) - here[joint])  # the jump after the limits
             if gap > CONFIG['max_jump']:
                 raise Refused('jump', 'target of %s is %.2f rad from the arm (max %.2f)' % (joint, gap, CONFIG['max_jump']))
-        return dict(data, positions=cut)
+            value = min(max(value, here[joint] - step), here[joint] + step)
+            sent.append(min(max(value, JOINT_LIMITS[joint][0]), JOINT_LIMITS[joint][1]))
+        if data.get('time_s') is not None and float(data['time_s']) < GOAL_S:  # a short time would be a fast move
+            return dict(data, positions=sent, time_s=GOAL_S)
+        return dict(data, positions=sent)
 
     return _guard_of(check)
 

@@ -164,9 +164,9 @@ class VlaArmGuard(Ros):
         agent = self.pub_agent(side, node_of(client))
         return agent.send({'joint_names': joints or io_.SIDE_JOINTS[side], 'positions': positions, 'time_s': 0.1})
 
-    def test_it_is_not_the_service_step_clip(self):
-        self.assertIsNone(self.send(Client(), [0.5, 0.5] + [0.0] * 6))  # 0.5 rad: past 0.1, under the jump limit
-        self.assertEqual(self.ros.published[-1][1].points[0].positions[0], 0.5)
+    def test_a_far_target_is_cut_to_the_speed_of_one_goal(self):
+        self.assertIsNone(self.send(Client(), [0.5, 0.5] + [0.0] * 6))  # 0.5 rad: under the jump limit, so sent, but slower
+        self.assertAlmostEqual(self.ros.published[-1][1].points[0].positions[0], 0.1)  # 1 rad/s over the 0.1 s goal
 
     def test_a_jump_a_wrong_joint_or_a_bad_number_sends_nothing(self):
         jump = [CONFIG['max_jump'] + 0.05] + [0.0] * 7

@@ -25,8 +25,8 @@ def node_with(client):
 
 
 class Mode(unittest.TestCase):
-    def test_inproc_is_the_default_of_the_real_robot_only(self):
-        self.assertEqual(inproc.motion_mode({'AIWORKER_REAL_ROBOT': '1'}), 'inproc')
+    def test_http_is_the_default_until_inproc_has_run_on_the_robot(self):
+        self.assertEqual(inproc.motion_mode({'AIWORKER_REAL_ROBOT': '1'}), 'http')
         self.assertEqual(inproc.motion_mode({}), 'http')
 
     def test_the_switch_wins_and_a_wrong_word_is_refused(self):

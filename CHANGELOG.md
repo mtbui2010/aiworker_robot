@@ -1,5 +1,9 @@
 # Changelog
 
+## node.agents merge (2026-12-22): http stays the default; the vla_arm guard caps the speed
+- `AIWORKER_MOTION` is `http` unless said (`make run AIWORKER_MOTION=inproc` for one process): inproc has not run on the robot.
+- The `vla_arm` guard cuts a target to 0.1 rad from the arm per goal (vla_bin's 1 rad/s over 0.1 s) and raises a shorter time to 0.1 s.
+
 ## skills-node-agents (2026-12-22): skills use `node.agents`; the real motion service runs inside the API
 - New switch `AIWORKER_MOTION=inproc|http`: inproc is the DEFAULT on the real robot (no port 9010; same safety layer, DISARMED at start,
   same latch file), http elsewhere (two processes as before). `make status|logs`, the run verdict and `make terminate` follow it. Without

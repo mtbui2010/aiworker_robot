@@ -1,4 +1,4 @@
-"""`make run` of the real robot with the motion service inside the API (AIWORKER_MOTION=inproc, the default).
+"""`make run` of the real robot with the motion service inside the API (AIWORKER_MOTION=inproc, asked for).
 
 A fake python that serves files and make dry runs only: no docker, no robot; loopback ports 18213 / 19013."""
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
@@ -34,6 +34,7 @@ class Script(unittest.TestCase):
                     '    exec python3 -m http.server "$port" --bind 127.0.0.1 --directory "$FAKE_WWW";;\nesac\n')
         (base / "www" / "health").write_text("{}")
         self.env = {k: v for k, v in os.environ.items() if k not in DROPPED and not k.startswith("AIWORKER_")}
+        self.env["AIWORKER_MOTION"] = "inproc"  # these tests ask for it
         (base / "ros.bash").write_text("export PYTHONPATH=/fake/ros/site\n")  # stands for the ROS setup: rclpy's folder
         self.env.update(REAL_RUNNER="host", PYTHON=py, FAKE_WWW=str(base / "www"), FAKE_SEEN=str(self.seen), RUN_OUT=str(self.out),
                         PORT=str(API), SERVICE_PORT=str(SERVICE), WAIT_S="15", ROS_SETUP=str(base / "ros.bash"),
@@ -78,10 +79,9 @@ class Script(unittest.TestCase):
         self.assertIn("motion service of its own", started.stderr)
         self.assertFalse(self.seen.exists())
 
-    def test_without_one_python_for_both_it_says_so_and_starts_two(self):
-        started = self.call("start", FAKE_MODULES="no")
+    def test_unset_it_starts_two_servers(self):
+        started = self.call("start", FAKE_MODULES="no", AIWORKER_MOTION="")  # unset: http, as before
         self.assertEqual(started.returncode, 0, started.stdout + started.stderr)
-        self.assertIn("two servers", started.stderr)
         self.assertEqual([line.split()[0] for line in self.seen.read_text().splitlines()],
                          ["aiworker_robot.real", "aiworker_robot.serve"])
 

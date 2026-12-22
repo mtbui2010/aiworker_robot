@@ -24,8 +24,8 @@ def motion_mode(env=None):
     """'inproc' or 'http'; ValueError for another word."""
     env = os.environ if env is None else env
     word = str(env.get(MODE_VARIABLE, '')).strip().lower()
-    if not word:  # not said: in process on the real robot, a service of its own elsewhere
-        return 'inproc' if real_pack.real_mode(env) else 'http'
+    if not word:  # not said: a service of its own, as before (inproc is asked for, until it has run on the robot)
+        return 'http'
     if word not in MODES:
         raise ValueError('%s must be one of %s, got %r' % (MODE_VARIABLE, ', '.join(MODES), word))
     return word
