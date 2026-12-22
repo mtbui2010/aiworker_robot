@@ -9,3 +9,4 @@ OpenGL            pyopengl
 fsspec            fsspec
 typing_extensions typing_extensions
 zipp              zipp
+msgpack           msgpack              # the vlaserve client (vla_bin)
