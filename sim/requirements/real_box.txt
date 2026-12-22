@@ -1,0 +1,11 @@
+# What the robot's own image (robotis/ai-worker) lacks for our API and service: "<import name> <pip spec>" per line.
+# Installed without internet by robot_body's mk/sh/offline_deps.sh; fetch the wheels with `make wheels`.
+websockets        websockets==15.0.1   # the dashboard's camera tiles (/ws/camera/*)
+mujoco            mujoco>=3.3,<4       # straight-line moves (movel, movet)
+absl              absl-py              # mujoco's own needs, from here on
+etils             etils
+glfw              glfw
+OpenGL            pyopengl
+fsspec            fsspec
+typing_extensions typing_extensions
+zipp              zipp

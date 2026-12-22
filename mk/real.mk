@@ -18,6 +18,9 @@ endif
 
 # the values of the real robot: the command line wins, then the release file (jazzy.env, with its source), then the documented default
 REAL_SERVICE_PORT ?= 9010
+# what the robot's image lacks, and its wheels (robot_body mk/wheels.mk): in the workdir, which our container sees
+REAL_DEPS ?= $(CURDIR)/sim/requirements/real_box.txt
+REAL_WHEELS ?= $(abspath $(CURDIR)/..)/aiworker_data/wheels
 REAL_PROFILE ?= ffw_sg2
 REAL_RMW ?= $(or $(ROSENV_REAL_RMW_IMPLEMENTATION),rmw_zenoh_cpp)
 REAL_DOMAIN_ID ?= $(or $(ROSENV_REAL_DOMAIN_ID),30)
@@ -86,6 +89,7 @@ else ifeq ($(REAL_RUNNER),robot)
 define REAL_RUN
 $(REAL_BANNER)
 DOCKER='$(DOCKER)' SIM_CONTAINER='$(SIM_CONTAINER)' bash sim/scripts/real_box.sh $(abspath $(CURDIR)/..)
+DOCKER='$(DOCKER)' bash $(ROBOT_BODY_DIR)/mk/sh/offline_deps.sh install $(SIM_CONTAINER) $(REAL_DEPS) $(REAL_WHEELS)
 $(REAL_BOX_CALL) stop
 $(call SIM_PORT_GUARD,$(PORT) $(REAL_SERVICE_PORT),aiworker real)
 $(REAL_BOX_CALL) start

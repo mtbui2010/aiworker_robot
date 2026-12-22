@@ -1,5 +1,9 @@
 # Changelog
 
+## box-offline-deps (2026-12-22): make run installs what the robot's image lacks
+- On the robot PC `websockets` (camera tiles were all 'connection error') and `mujoco` (movel, movet refused) are installed into
+  our container from `../aiworker_data/wheels`. `make wheels` fetches them.
+
 ## real API open by default (2026-12-22)
 - `make run` of the real robot listens on 0.0.0.0 (robot_body's `REAL_API_HOST`); `API_HOST=127.0.0.1` closes it. The motion service stays on
   loopback. There is no login.

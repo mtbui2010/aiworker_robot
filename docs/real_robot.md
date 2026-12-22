@@ -137,8 +137,8 @@ The robot PC (Ubuntu 22.04) has no ROS 2 of its own: it is inside the robot's co
 makes our own container `aiworker_jazzy` from that image (`sim/scripts/real_box.sh`: host network, the workdir at the same path, no
 download), runs our server(s) in it, with the router `tcp/127.0.0.1:7447`; pid files and logs are in `sim/out/robot_pc`. It runs as root, as `ai_worker` does (an
 import fails for another user), so stop it with `docker stop aiworker_jazzy` (`make terminate` cannot end root processes). `ai_worker` is
-not changed. After a reboot `make run` starts the container again; remove it with `docker rm -f aiworker_jazzy`. The image has no
-`mujoco`. Not yet run on the robot.
+not changed. After a reboot `make run` starts the container again; remove it with `docker rm -f aiworker_jazzy`. What the image lacks (`sim/requirements/real_box.txt`: websockets, mujoco) `make run` installs from
+`../aiworker_data/wheels`, without internet; `make wheels` on a PC with internet fetches them.
 
 ### Without any container (a PC with its own ROS 2) (no container, no `docker exec`)
 
