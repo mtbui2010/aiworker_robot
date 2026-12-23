@@ -1,0 +1,21 @@
+<!-- Handover task: the SG2 with its base, the floor and the lights. Table, box, bottle, clutter and cameras are added from
+     config.json by world.py (all of them are estimated from real frames, so they are data). -->
+<mujoco model="sg2_handover">
+  <include file="../third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_sg2.xml"/>
+  <compiler meshdir="../third_party/robotis_mujoco_menagerie/robotis_ffw/assets"/>
+
+  <visual>
+    <global offwidth="1280" offheight="960"/>
+    <quality shadowsize="2048"/>
+    <headlight ambient="0.34 0.34 0.34" diffuse="0.18 0.18 0.18" specular="0 0 0"/>
+    <map znear="0.01"/>
+  </visual>
+  <statistic center="0.6 0 0.9" extent="1.6"/>
+
+  <worldbody>
+    <light name="ceiling" pos="0.3 0.2 2.6" dir="0.1 -0.05 -1" directional="true" diffuse="0.36 0.36 0.36" specular="0.1 0.1 0.1"/>
+    <light name="window" pos="1.5 1.8 2.3" dir="-0.3 -0.7 -0.6" directional="true" diffuse="0.16 0.16 0.16" specular="0 0 0"
+           castshadow="false"/>
+    <geom name="floor" type="plane" size="5 5 0.05" rgba="0.36 0.36 0.37 1"/>
+  </worldbody>
+</mujoco>
