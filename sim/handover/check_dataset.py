@@ -1,6 +1,6 @@
 """Compare a sim LeRobot dataset with the real training set: features, task, export settings, value ranges, lag.
 
-  <lerobot python> sim/handover/check_dataset.py SIM_DATASET REAL_DATASET   (both only read)
+  <lerobot python> sim/handover/check_dataset.py SIM_DATASET REAL_DATASET [FRAMES.jpg]   (datasets are only read)
 
 Exit 1 when the format differs. Ranges and the lag are printed for a person to judge.
 """
@@ -52,8 +52,37 @@ def lag_seconds(state, action, episodes, fps=15):
     return int(np.argmin(errors)) / fps
 
 
+def sheet(sim_folder, real_folder, out):
+    """Frames decoded through LeRobotDataset (as a training run loads them): sim rows over real rows, per camera."""
+    import cv2
+    from lerobot.datasets.lerobot_dataset import LeRobotDataset
+
+    rows = []
+    for label, folder in (("sim", sim_folder), ("real", real_folder)):
+        data = LeRobotDataset(f"local/{folder.name}", root=folder, video_backend="pyav")
+        starts = np.flatnonzero(np.r_[True, np.diff(np.array(data.hf_dataset["episode_index"])) != 0, True])
+        picks = np.linspace(0, len(starts) - 2, 3).astype(int)  # first, middle and last episode
+        for episode in picks:
+            cells = []
+            for share in (0.0, 0.42, 0.72, 0.99):  # start, grasp, hand-over, release
+                index = int(starts[episode] + share * (starts[episode + 1] - starts[episode] - 1))
+                item = data[index]
+                for camera in ("head", "wrist_l", "wrist_r"):
+                    image = (item[f"observation.images.{camera}"].numpy().transpose(1, 2, 0) * 255).astype(np.uint8)[..., ::-1]
+                    image = cv2.resize(image, (image.shape[1] * 200 // image.shape[0], 200))
+                    cv2.putText(image, f"{label} ep{episode} {camera}", (4, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.45,
+                                (0, 255, 255), 1)
+                    cells.append(image)
+            rows.append(np.hstack(cells))
+        rows.append(np.full((8, rows[-1].shape[1], 3), 255, np.uint8))
+    cv2.imwrite(str(out), np.vstack(rows))
+    print(f"decoded frames of both sets -> {out}")
+
+
 def main():
     sim, real = (load(Path(p)) for p in sys.argv[1:3])
+    if len(sys.argv) > 3:
+        sheet(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]))
     differences = format_differences(sim, real)
     print("format:", "same as the real set" if not differences else differences)
     for label, (info, _, state, action, episodes, _) in (("sim", sim), ("real", real)):
