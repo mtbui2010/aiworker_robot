@@ -1,0 +1,59 @@
+{
+  "_about": "How Isaac shades and lights the handover bundle. Everything is assumed: matched by eye to the real frames of bin_green_bottle_261223. Geometry and cameras come from the bundle, never from here.",
+
+  "materials": {
+    "assumed": true,
+    "source": "first entry whose 'match' starts the material name wins; a geom without a material takes 'plain'. diffuse/emissive scale the colour (or picture); emissive carries the light already baked into a real photo",
+    "rules": [
+      {"match": "tex_table_", "diffuse": 0.45, "emissive": 0.55, "roughness": 0.22, "specular_f0": 0.05},
+      {"match": "tex_box_", "diffuse": 0.35, "emissive": 0.60, "roughness": 0.75},
+      {"match": "tex_laptop_top", "diffuse": 0.6, "emissive": 0.35, "roughness": 0.45},
+      {"match": "tex_laptop_screen", "diffuse": 0.0, "emissive": 1.0, "roughness": 0.15},
+      {"match": "tex_", "diffuse": 0.0, "emissive": 1.0, "roughness": 1.0},
+      {"match": "robot_paint", "diffuse": 0.45, "roughness": 0.30, "metallic": 0.0, "clearcoat": 0.6, "clearcoat_roughness": 0.18},
+      {"match": "black", "diffuse": 0.45, "roughness": 0.38, "clearcoat": 0.3, "clearcoat_roughness": 0.25},
+      {"match": "gripper_metal", "diffuse": 1.0, "roughness": 0.38, "metallic": 0.6},
+      {"match": "gripper_plate", "diffuse": 0.8, "roughness": 0.70},
+      {"match": "screw_steel", "diffuse": 1.0, "roughness": 0.25, "metallic": 1.0},
+      {"match": "grey", "diffuse": 0.8, "roughness": 0.45},
+      {"match": "white", "diffuse": 0.8, "roughness": 0.40},
+      {"match": "bottle_gloss", "diffuse": 0.8, "roughness": 0.10, "clearcoat": 1.0, "clearcoat_roughness": 0.05},
+      {"match": "plain", "diffuse": 0.8, "roughness": 0.55}
+    ]
+  },
+
+  "lights": {
+    "assumed": true,
+    "source": "lamp places are those of scene.xml (lamp_a is where the right wrist saw the glare); sizes and intensities by eye",
+    "dome": {"intensity": 420.0, "color": [0.95, 0.96, 1.0]},
+    "rects": [
+      {"name": "lamp_a", "pos": [1.0, 2.1, 2.9], "size": [0.9, 0.5], "intensity": 9000.0},
+      {"name": "lamp_b", "pos": [3.6, 0.6, 2.9], "size": [0.9, 0.5], "intensity": 7000.0},
+      {"name": "lamp_c", "pos": [0.6, -1.3, 2.9], "size": [0.9, 0.5], "intensity": 4000.0},
+      {"name": "ceiling", "pos": [0.3, 0.2, 2.8], "size": [1.6, 1.6], "intensity": 900.0}
+    ]
+  },
+
+  "render": {
+    "assumed": true,
+    "source": "speed against noise, chosen on test frames; tone mapping and auto exposure off so a photo stays as bright as it is",
+    "renderer": "RaytracedLighting",
+    "subframes": 4,
+    "warmup_frames": 12,
+    "settings": {
+      "/rtx/post/histogram/enabled": false,
+      "/rtx/post/tonemap/op": 1,
+      "/rtx/post/aa/op": 1,
+      "/rtx/post/motionblur/enabled": false,
+      "/rtx/post/dof/enabled": false,
+      "/rtx/post/lensFlares/enabled": false,
+      "/rtx/material/enableDirectLightingFromEmissive": false,
+      "/rtx/directLighting/sampledLighting/samplesPerPixel": 4,
+      "/rtx/shadows/enabled": true,
+      "/rtx/reflections/enabled": true,
+      "/rtx/indirectDiffuse/enabled": true,
+      "/rtx/ambientOcclusion/enabled": true,
+      "/rtx/translucency/enabled": true
+    }
+  }
+}
