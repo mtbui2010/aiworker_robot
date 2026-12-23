@@ -19,6 +19,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from handover import gl  # noqa: E402
 
+LOOKS = Path(__file__).resolve().parent / "looks.json"  # its "exposure" replaces the bundle's gain for Isaac frames
 CAMERAS = ("head_cam", "wrist_l_cam", "wrist_r_cam")
 STREAM = {"head_cam": "head", "wrist_l_cam": "wrist_l", "wrist_r_cam": "wrist_r"}
 CLOSED_RAD = 0.45  # a gripper joint over this is closing on something (as replay.py reads the demos)
@@ -51,8 +52,8 @@ def iou(a, b):
 
 
 def upright(image, degrees):
-    """The camera's picture turned the way it is read (the wrist cameras are mounted on their side)."""
-    return np.rot90(image, (degrees // 90) % 4).copy()
+    """The camera's picture turned `degrees` clockwise, the way it is read (the wrist cameras are mounted sideways)."""
+    return np.rot90(image, -(degrees // 90) % 4).copy()
 
 
 def episode_streams(episode):
@@ -105,11 +106,12 @@ def mujoco_frames(bundle, episode, frames, scene):
     return out
 
 
-def isaac_pipes(scene, randomised):
+def isaac_pipes(scene, randomised, looks=LOOKS):
     from handover.realism import ImagePipeline
 
     values = scene["randomisation"] if randomised else {}
-    return {c: ImagePipeline(scene["look"][c], scene["exposure"].get(c), values, c, scene["seed"]) for c in CAMERAS}
+    exposure = {**scene["exposure"], **json.loads(Path(looks).read_text()).get("exposure", {}).get("gain", {})}
+    return {c: ImagePipeline(scene["look"][c], exposure.get(c), values, c, scene["seed"]) for c in CAMERAS}
 
 
 def read_frame(render, camera, i, pipe):

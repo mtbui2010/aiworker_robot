@@ -19,9 +19,9 @@ from handover.isaac import guard  # noqa: E402
 try:
     import numpy as np
 
-    from handover.isaac import render, report
+    from handover.isaac import render, report, shapes
 except ImportError:
-    np = render = report = None
+    np = render = report = shapes = None
 
 try:
     import mujoco
@@ -69,7 +69,7 @@ class IsolationTest(unittest.TestCase):
         looks = json.loads((FOLDER / "looks.json").read_text())
         for part in ("materials", "lights", "render"):
             self.assertTrue(looks[part]["assumed"], part)
-        self.assertIn("plain", [r["match"] for r in looks["materials"]["rules"]])
+        self.assertIn("plain", [r.get("match") for r in looks["materials"]["rules"]])
 
 
 @unittest.skipUnless(render, "needs numpy")
@@ -104,9 +104,36 @@ class FrameTest(unittest.TestCase):
         self.assertAlmostEqual(report.iou(a, b), 1 / 3)
         self.assertEqual(report.iou(a & False, a & False), 1.0)
 
-    def test_the_wrist_picture_is_turned_upright(self):
-        self.assertEqual(report.upright(np.zeros((240, 424, 3)), 270).shape, (424, 240, 3))
+    def test_the_wrist_picture_is_turned_upright_clockwise_by_the_camera_angle(self):
+        picture = np.zeros((240, 424))
+        picture[0, -1] = 1  # top right of the sensor, where 270 degrees clockwise brings to the top left
+        turned = report.upright(picture, 270)
+        self.assertEqual((turned.shape, turned[0, 0]), ((424, 240), 1))
         self.assertEqual(report.upright(np.zeros((376, 672, 3)), 0).shape, (376, 672, 3))
+
+
+@unittest.skipUnless(np, "needs numpy")
+class ShapeTest(unittest.TestCase):
+    FOLD = ([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 2], [0, 3, 1]])  # two faces at 90 degrees
+
+    def test_a_sharp_edge_stays_sharp_and_a_flat_one_is_smooth(self):
+        sharp = shapes.crease_normals(*self.FOLD, 35)
+        np.testing.assert_allclose(sharp[:3], [[0, 0, 1]] * 3)
+        np.testing.assert_allclose(sharp[3:], [[0, 1, 0]] * 3)
+        smooth = shapes.crease_normals(*self.FOLD, 100)
+        np.testing.assert_allclose(smooth[0], np.array([0, 1, 1]) / np.sqrt(2), atol=1e-6)
+
+    def test_the_cylinder_is_closed_and_faces_outwards(self):
+        verts, faces = shapes.cylinder(0.5, 1.0, 12)
+        a, b, c = verts[faces[:, 0]], verts[faces[:, 1]], verts[faces[:, 2]]
+        self.assertTrue(((np.cross(b - a, c - a) * (a + b + c) / 3).sum(1) > 0).all())
+        edges = np.sort(np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]), axis=1)
+        self.assertTrue((np.unique(edges, axis=0, return_counts=True)[1] == 2).all())
+
+    def test_a_surface_turned_away_from_the_room_is_turned_back(self):
+        verts, faces = [[0, 0, 3], [1, 0, 3], [0, 1, 3]], [[0, 1, 2]]  # normal up: a ceiling seen from above
+        self.assertEqual(shapes.inward_order(verts, faces, [0, 0, 1]).tolist(), [[0, 2, 1]])
+        self.assertEqual(shapes.inward_order(verts, faces, [0, 0, 5]).tolist(), [[0, 1, 2]])
 
 
 TINY = """<mujoco><asset><material name="paint" rgba="0.1 0.2 0.3 1"/></asset>
@@ -135,8 +162,15 @@ class UsdTest(unittest.TestCase):
         self.assertAlmostEqual(horizontal / vertical, 672 / 376)
         self.assertAlmostEqual(vertical / 2 / usdscene.FOCAL_MM, np.tan(np.radians(25.0)))
 
+    def test_a_rule_naming_the_geom_wins_over_the_material(self):
+        rules = [{"match": "gloss", "a": 1}, {"geom": "neck", "a": 2}, {"match": "plain", "a": 3}]
+        self.assertEqual(usdscene.rule_for(rules, "gloss", "neck")["a"], 2)
+        self.assertEqual(usdscene.rule_for(rules, "gloss", "body")["a"], 1)
+        self.assertEqual(usdscene.rule_for(rules, None)["a"], 3)
+
     def test_stage_holds_geoms_cameras_and_uv_counted_from_the_bottom(self):
         looks = json.loads((FOLDER / "looks.json").read_text())
+        looks["room_middle"] = [1.0, 2.0, 5.0]  # above the test triangle, so its corners keep their order
         geom = {"index": 3, "type": "mesh", "mesh": "m", "size": [0, 0, 0], "rgba": [1, 1, 1, 1], "material": "tex_wall",
                 "hidden_from": [], "robot": False, "body": "world", "name": ""}
         scene = {"geoms": [geom], "materials": {"tex_wall": {"name": "tex_wall", "textures": {"head_cam": "a.png"}}},
