@@ -98,6 +98,7 @@ def table_pictures(textures, values, folder):
     if change is None:
         return textures
     out = dict(textures)
+    folder = folder.resolve()  # MuJoCo reads a relative texture path from the folder of the scene file
     folder.mkdir(parents=True, exist_ok=True)
     for name, per_camera in textures.items():
         if not name.startswith("table_"):

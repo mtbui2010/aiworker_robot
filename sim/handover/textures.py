@@ -13,6 +13,7 @@ import cv2
 import mujoco
 import numpy as np
 
+from handover import replay
 from handover.config import OUT_DIR, data_dir
 from handover.world import (
     BOX,
@@ -21,6 +22,7 @@ from handover.world import (
     box_face_corners,
     build_model,
     laptop_screen_corners,
+    room_walls,
     set_start,
     table_bounds,
     view_option,
@@ -28,7 +30,7 @@ from handover.world import (
 
 STREAM = {"head_cam": "head", "wrist_l_cam": "wrist_l", "wrist_r_cam": "wrist_r"}
 CACHE = OUT_DIR / "assets"
-VERSION = 9  # raise when the way the pictures are cut changes: the cache is keyed on it
+VERSION = 10  # raise when the way the pictures are cut changes: the cache is keyed on it
 CLUTTER_GEOMS = ("laptop", "water_bottle", "battery", "white_box")
 
 
@@ -155,6 +157,25 @@ def _clutter_masks(model, data, sizes, config, views):
     return {n: cv2.dilate(np.isin(v.seg, list(ids)).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0 for n, v in views.items()}
 
 
+def _extra_views(model, data, config, root, table_z, sizes, gains):
+    """{camera: [(key, view, image, allowed-base)]}: frames at later instants, with the robot posed from its joints."""
+    out = {}
+    for camera, episode, t in config["texture_views"]["views"]:
+        demo = replay.Demo(root / episode)
+        replay.pose_scene(model, data, demo, t, config, config["box"]["calibration_poses"][episode], table_z)
+        width, height = sizes[camera]
+        with mujoco.Renderer(model, height=height, width=width) as renderer:
+            renderer.enable_segmentation_rendering()
+            renderer.update_scene(data, camera=camera, scene_option=view_option(camera))
+            seg = renderer.render()[..., 0].copy()
+        view = View(model, data, camera, seg)
+        image = cv2.imread(str(demo.frame_path(STREAM[camera], t))).astype(np.float32)
+        hidden = _geoms(model, "arm_", "gripper_", "head_", "pick_bottle", BOX)
+        mask = cv2.dilate(np.isin(seg, list(hidden)).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0
+        out[f"{camera}@{episode}@{t}"] = (camera, view, image, mask)
+    return out
+
+
 def _medians(root):
     images = {}
     for name in ROBOT_CAMERAS:
@@ -220,7 +241,7 @@ def build(config, table_height=None):
     if root is None:
         return {}, None
     table_z = config["table"]["height_m"] if table_height is None else table_height
-    key = hashlib.sha1(json.dumps([config["cameras"], config["table"], config["box"], config["clutter"], table_z, VERSION],
+    key = hashlib.sha1(json.dumps([config["cameras"], config["table"], config["box"], config["clutter"], config["texture_views"], table_z, VERSION],
                                   sort_keys=True).encode()).hexdigest()[:10]
     folder = CACHE / key
     meta = folder / "meta.json"
@@ -244,6 +265,8 @@ def build(config, table_height=None):
     exclude = _exclude(model, views, config, table_z)
     clutter = _clutter_masks(model, data, sizes, config, views)
 
+    extras = _extra_views(model, data, config, root, table_z, sizes, gains)
+    set_start(model, data, config, config["task"]["arm_seeds"])
     surfaces = {}
 
     def cut(surface, points, geoms, finish, hole=None):  # finish(picture, seen, camera) completes the picture
@@ -254,6 +277,12 @@ def build(config, table_height=None):
             seen_as = {n: images[n] * (gains[camera] / gains[n]) for n in ROBOT_CAMERAS}
             order = [camera] + [n for n in ROBOT_CAMERAS if n != camera]
             picture, seen = sample(points, order, views, seen_as, allowed)
+            # what no start view shows, from later instants (the camera's own first)
+            for key, (source, view, image, hidden) in sorted(extras.items(), key=lambda e: e[1][0] != camera):
+                ok = {key: np.isin(view.seg, list(geoms)) & ~hidden}
+                more, found = sample(points, [key], {key: view}, {key: image * (gains[camera] / gains[source])}, ok)
+                take = found & ~seen
+                picture[take], seen = more[take], seen | take
             if hole is not None:
                 seen &= ~hole
             picture = finish(picture, seen, camera)
@@ -284,6 +313,8 @@ def build(config, table_height=None):
         return picture
 
     cut("backdrop", plane_points(backdrop_corners(config), 1600, 850), _geoms(model, "mesh_backdrop"), far_wall)
+    for name, corners in room_walls(config).items():
+        cut(name, plane_points(corners, 1200, 900 if name == "wall_left" else 1500), _geoms(model, f"mesh_{name}"), far_wall)
 
     screen, _ = views["head_cam"].project(np.array(laptop_screen_corners(config["clutter"])))
     surfaces["laptop_screen"] = {c: warp_quad(images["head_cam"], screen, (320, 200)) for c in ROBOT_CAMERAS}

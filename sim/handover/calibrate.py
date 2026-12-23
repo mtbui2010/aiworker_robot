@@ -29,7 +29,7 @@ WRIST_ROT = Rotation.from_euler("xyz", [-np.pi / 2, 1.66678943569, 0]).as_matrix
 WRIST_POS = np.array([0.108236, -0.021, -0.062552]) + WRIST_ROT @ [0.01085, 0.009, 0.021]
 # vertical field of view of the data sheets (ZED Mini, RealSense D405), as remembered: not checked against a document
 SPEC_VFOV = {"head": 60.0, "wrist": 58.0}
-ABOVE_GRASP_M = 0.033  # cap top above the left grasp centre, solved from left wrist frames while the bottle is held
+NECK_AND_CAP_M = 0.030  # assumed: the green sleeve ends this far below the top of the cap
 ANGLES = np.linspace(0, 2 * np.pi, 24, endpoint=False)
 
 
@@ -91,25 +91,24 @@ def fit_head(demos, marks, config):
     def errors(x):
         table_z, height, radius = x[7:10]
         size, poses = x[10:13], x[13:].reshape(-1, 3)
-        box, bottle, soft = [], [], []
+        box, bottle = [], []
         for pose, ep in zip(poses, boxes):
             rows = marks["box_head"][ep]
             box += list(camera(x, ep, box_world(rows, pose, size, table_z)) - np.array([r[3:5] for r in rows]))
         for ep, (cu, cv_, bu, bv) in marks["bottle_head"].items():
-            point, axis = grasp[ep]
+            axis = grasp[ep][1]
             eye = body[ep][0] + body[ep][1] @ HEAD_POS
             away = (axis - eye[:2]) / np.linalg.norm(axis - eye[:2])
             bottle.append(camera(x, ep, [*axis, table_z + height]) - [cu, cv_])
             bottle.append(camera(x, ep, [*(axis - radius * away), table_z]) - [bu, bv])
-            soft.append((table_z + height - (point[2] + ABOVE_GRASP_M)) / 0.012)
-        return np.array(box), np.array(bottle), np.array(soft)
+        return np.array(box), np.array(bottle)
 
     spec = focal(SPEC_VFOV["head"], 376)
 
     def residuals(x):
-        box, bottle, soft = errors(x)
+        box, bottle = errors(x)
         prior = [x[1] / 0.03, x[2] / 0.04, x[3] / 0.03, *(x[4:7] / 0.01), (x[0] - spec) / 60, (x[9] - 0.022) / 0.002]
-        return np.r_[box.ravel() / 3, bottle.ravel() / 3, soft, prior]
+        return np.r_[box.ravel() / 3, bottle.ravel() / 3, prior]
 
     start_poses = [[0.63, -0.15, yaw] for yaw in (-1.0, -0.1, 1.9, 0.75)]
     x0 = np.r_[spec, np.zeros(6), 0.70, 0.16, 0.022, 0.30, 0.17, 0.12, np.ravel(start_poses)]
@@ -119,7 +118,7 @@ def fit_head(demos, marks, config):
     before[:7] = [spec, 0, 0, 0, 0, 0, 0]
     stats = {}
     for label, x in (("before", before), ("after", sol.x)):
-        box, bottle, _ = errors(x)
+        box, bottle = errors(x)
         stats[label] = float(np.median(np.linalg.norm(np.r_[box, bottle], axis=1)))
     x = sol.x
     return {"focal": x[0], "pos": HEAD_POS + x[4:7], "rot": Rotation.from_rotvec(x[1:4]).as_matrix(), "table_z": x[7],
@@ -168,7 +167,7 @@ def left_wrist_points(demos, head):
             continue
         _, axis = demos.grasp_point(ep)
         seen.append((axis, demos.body(ep, 0.0, "arm_l_link7"), blob))
-    radius, green = head["bottle_radius"], head["bottle_height"] - 0.033  # the sleeve ends below neck and cap
+    radius, green = head["bottle_radius"], head["bottle_height"] - NECK_AND_CAP_M
 
     def errors(pos, rot, f):
         out = []

@@ -66,7 +66,8 @@ class Recorder:
         self.cameras = Cameras(episode.model, config)
         self.pipes = {c: ImagePipeline(config["look"][c], (gains or {}).get(c), values, c, seed)
                       for c in cameras if c in ROBOT_CAMERAS}
-        self.writers = {c: VideoWriter(self.folder / f"{STREAMS[c]}.mp4", self.cameras.sizes[c]) for c in cameras}
+        self.writers = {c: VideoWriter(self.folder / f"{STREAMS[c]}.mp4", self.cameras.sizes[c],
+                                       crf=18 if c in ROBOT_CAMERAS else 26) for c in cameras}  # training frames: near lossless
         self.state = SceneState(episode.model, config, values)
 
     def __call__(self, episode):

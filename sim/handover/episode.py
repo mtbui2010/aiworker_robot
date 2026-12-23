@@ -53,6 +53,20 @@ class Observer:
                 "speed": float(np.linalg.norm(self.data.qvel[self.velocity:self.velocity + 3]))}
 
 
+class Lag:
+    """What the real joints do with a command: a dead time, then a first-order approach (config "control")."""
+
+    def __init__(self, start, tau, delay_s):
+        self.value = np.array(start, float)
+        self.queue = [self.value.copy()] * int(round(delay_s * CONTROL_HZ))
+        self.gain = 1.0 - np.exp(-1.0 / (CONTROL_HZ * np.asarray(tau, float))) if np.all(np.asarray(tau) > 0) else 1.0
+
+    def __call__(self, command):
+        self.queue.append(np.array(command, float))
+        self.value = self.value + self.gain * (self.queue.pop(0) - self.value)
+        return self.value
+
+
 class Episode:
     def __init__(self, config, bottle_xy, box_pose, textures=None, table_height=None, shift=None, tune=None):
         self.config, self.bottle_xy, self.box_pose = config, list(bottle_xy), list(box_pose)
@@ -67,6 +81,7 @@ class Episode:
         self.judge = Judge(config["box"]["size_m"], config["box"]["wall_m"])
         self.log = {"t": [], "state": [], "action": [], "body": [], "bottle": [], "stage": []}
         self.stages = []  # (name, start time)
+        self.lags = {}
         self.t = 0.0
 
     def _sample(self, expert, obs, stage):
@@ -79,8 +94,14 @@ class Episode:
         self.log["stage"].append(stage)
 
     def _command(self, expert):
+        """The actuators follow the command as late as the real joints do; the command itself is what is recorded."""
+        cfg = self.config["control"]
         for side, hand in (("l", expert.left), ("r", expert.right)):
-            for name, value in zip(ARM_JOINTS[side] + [GRIPPER_JOINT[side]], [*hand.q, hand.grip]):
+            command = [*hand.q, hand.grip]
+            if side not in self.lags:
+                tau = [cfg["arm_tau_s"]] * 7 + [cfg["gripper_tau_s"]]
+                self.lags[side] = Lag(command, tau, cfg["delay_s"])
+            for name, value in zip(ARM_JOINTS[side] + [GRIPPER_JOINT[side]], self.lags[side](command)):
                 self.data.ctrl[self.model.actuator(name).id] = value
 
     def run(self, on_sample=None, stop_after=None):

@@ -9,6 +9,7 @@ import sys
 import mujoco
 import numpy as np
 
+from handover import looks
 from handover.config import HERE, SIM_DIR
 
 sys.path.insert(0, str(SIM_DIR / "scripts"))
@@ -56,7 +57,7 @@ class _Builder:
     def __init__(self, spec, textures):
         self.spec, self.textures, self.count = spec, textures or {}, 0
 
-    def material(self, surface, emission):
+    def material(self, surface, emission, gloss=(0.02, 0.1)):
         """Material showing textures[surface] (one picture per camera, the head's first); None without a picture."""
         paths = self.textures.get(surface)
         if paths is None:
@@ -65,17 +66,17 @@ class _Builder:
         if not any(m.name == name for m in self.spec.materials):
             for camera, path in paths.items():
                 self.spec.add_texture(name=f"{name}__{camera}", type=mujoco.mjtTexture.mjTEXTURE_2D, file=str(path))
-            material = self.spec.add_material(name=name, emission=emission, specular=0.02, shininess=0.1)
+            material = self.spec.add_material(name=name, emission=emission, specular=gloss[0], shininess=gloss[1])
             roles = [""] * mujoco.mjtTextureRole.mjNTEXROLE
             roles[mujoco.mjtTextureRole.mjTEXROLE_RGB] = f"{name}__{ROBOT_CAMERAS[0]}"
             material.textures = roles
         return name
 
-    def quads(self, body, surface, verts, uvs, faces, rgba, emission=0.55):
+    def quads(self, body, surface, verts, uvs, faces, rgba, emission=0.55, gloss=(0.02, 0.1)):
         """A visual-only surface (no contacts, no mass): textured when there is a picture, else `rgba`."""
         self.count += 1
         name = f"mesh_{surface}_{self.count}"
-        material = self.material(surface, emission)
+        material = self.material(surface, emission, gloss)
         kwargs = {"usertexcoord": np.ravel(uvs).tolist()} if material else {}
         self.spec.add_mesh(name=name, uservert=np.ravel(verts).tolist(), userface=np.ravel(faces).tolist(),
                            inertia=mujoco.mjtMeshInertia.mjMESH_INERTIA_SHELL, **kwargs)
@@ -108,6 +109,36 @@ class _Builder:
         return geom
 
 
+TABLE_GRID, TABLE_GLOSS = 40, (0.55, 0.75)  # triangles per fan side; specular, shininess (assumed, by eye)
+
+
+def subdivide(verts, uvs, faces, n):
+    """Every triangle cut into n*n: (vertices, texture coordinates, faces) covering the same surface."""
+    out_v, out_uv, out_f = [], [], []
+    for face in faces:
+        a, b, c = verts[face]
+        ta, tb, tc = uvs[face]
+        index, base = {}, len(out_v)
+        for i in range(n + 1):
+            for j in range(n + 1 - i):
+                index[i, j] = base + len(index)
+                out_v.append(a + (b - a) * i / n + (c - a) * j / n)
+                out_uv.append(ta + (tb - ta) * i / n + (tc - ta) * j / n)
+        for i in range(n):
+            for j in range(n - i):
+                out_f.append([index[i, j], index[i + 1, j], index[i, j + 1]])
+                if i + j < n - 1:
+                    out_f.append([index[i + 1, j], index[i + 1, j + 1], index[i, j + 1]])
+    return out_v, out_uv, out_f
+
+
+def room_walls(cfg):
+    """The other two pictured surfaces of the room, corners TL, TR, BR, BL as seen from inside."""
+    x = cfg["clutter"]["wall_x_m"]
+    return {"wall_left": [[-1.5, 3.2, 3.4], [x, 3.2, 3.4], [x, 3.2, 0.0], [-1.5, 3.2, 0.0]],
+            "ceiling": [[x, 3.2, 3.4], [x, -3.2, 3.4], [-1.5, -3.2, 3.4], [-1.5, 3.2, 3.4]]}
+
+
 def table_bounds(outline):
     xs, ys = [p[0] for p in outline], [p[1] for p in outline]
     return min(xs), max(xs), min(ys), max(ys)
@@ -128,7 +159,9 @@ def _add_table(build, name, outline, height, thickness):
     area = sum(outline[i][0] * outline[(i + 1) % n][1] - outline[(i + 1) % n][0] * outline[i][1] for i in range(n))
     if area < 0:  # keep the face normal pointing up
         faces = [f[::-1] for f in faces]
-    build.quads(spec.worldbody, f"table_{name}", top, uvs, faces, rgba=[0.62, 0.55, 0.47, 1], emission=0.16)
+    grid_top, grid_uvs, grid_faces = subdivide(np.array(top), np.array(uvs), faces, TABLE_GRID)
+    build.quads(spec.worldbody, f"table_{name}", grid_top, grid_uvs, grid_faces, rgba=[0.62, 0.55, 0.47, 1], emission=0.16,
+                gloss=TABLE_GLOSS)
     for side in (x0 + 0.04, x1 - 0.04):  # legs, visual only
         build.cylinder(spec.worldbody, 0.025, 0.0, height - thickness, [0.15, 0.13, 0.12, 1],
                        xy=(side, (y0 + y1) / 2), visual=True)
@@ -171,15 +204,21 @@ def _add_bottle(build, cfg, table_z, xy):
     body = build.spec.worldbody.add_body(name=BOTTLE, pos=[xy[0], xy[1], table_z + 0.001])
     body.add_freejoint()
     h, neck, cap = cfg["body_height_m"], cfg["neck_height_m"], cfg["cap_height_m"]
-    green, glass, cork = [0.07, 0.52, 0.40, 1], [0.12, 0.28, 0.23, 1], [0.66, 0.46, 0.31, 1]
+    green, glass, cork = [0.07, 0.52, 0.40, 1], [0.12, 0.28, 0.23, 1], [0.76, 0.52, 0.37, 1]
     main = build.cylinder(body, cfg["body_radius_m"], 0, h, green, mass=cfg["mass_kg"] * 0.9, name="bottle_body")
     top = build.cylinder(body, cfg["neck_radius_m"], h, h + neck, glass, mass=cfg["mass_kg"] * 0.03, name="bottle_neck")
     lid = build.cylinder(body, cfg["cap_radius_m"], h + neck, h + neck + cap, cork, mass=cfg["mass_kg"] * 0.07,
                          name="bottle_cap")
     for geom in (main, top, lid):
         geom.friction, geom.condim, geom.priority = cfg["friction"], 4, 1
+    for k in range(24):  # the ribs round the cap
+        angle = 2 * math.pi * k / 24
+        build.cylinder(body, 0.0011, h + neck + 0.002, h + neck + cap - 0.002, [0.60, 0.40, 0.28, 1],
+                       xy=(cfg["cap_radius_m"] * math.cos(angle), cfg["cap_radius_m"] * math.sin(angle)), visual=True)
+    shown = cfg["shown_radius_m"]  # the sleeve as the cameras see it; the fingers close on the collision radius
+    build.cylinder(body, shown, 0.001, h - 0.004, green, visual=True)
     for z in np.arange(0.012, h - 0.008, 0.014):  # the ridges of the sleeve
-        build.cylinder(body, cfg["body_radius_m"] + 0.0003, z, z + 0.0015, [0.05, 0.44, 0.33, 1], visual=True)
+        build.cylinder(body, shown + 0.0003, z, z + 0.0015, [0.05, 0.44, 0.33, 1], visual=True)
     return body
 
 
@@ -270,12 +309,16 @@ def build_model(config, bottle_xy, box_pose, textures=None, table_height=None, s
     _add_bottle(build, config["bottle"], table_z, bottle_xy)
     _add_clutter(build, config["clutter"], table_z, shift or {})
     build.quad(spec.worldbody, "backdrop", backdrop_corners(config), [0.80, 0.82, 0.85, 1], emission=0.58)
+    for name, corners in room_walls(config).items():
+        rgba, emission = ([0.80, 0.82, 0.86, 1], 0.6) if name == "wall_left" else ([0.80, 0.81, 0.82, 1], 0.66)
+        build.quad(spec.worldbody, name, corners, rgba, emission=emission)
     for chair in config["clutter"]["chairs"]:
         if build.textures.get("backdrop") is None:  # with the real backdrop the chairs are already in the picture
             body = spec.worldbody.add_body(pos=[*chair["xy"], 0], quat=yaw_quat(chair["yaw"]))
             build.box(body, (0.46, 0.46, 0.06), (0, 0, 0.45), [0.12, 0.13, 0.15, 1], visual=True)
             build.box(body, (0.05, 0.46, 0.55), (-0.23, 0, 0.85), [0.12, 0.13, 0.15, 1], visual=True)
     _add_finger_pads(spec, config["gripper"])
+    looks.dress(spec)
     model = spec.compile()
     for i in range(model.ngeom):  # the head camera sits inside its own housing: it must not render the head
         if model.body(model.geom_bodyid[i]).name.startswith("head_link") and model.geom_group[i] == 2:
@@ -289,7 +332,7 @@ def _add_finger_pads(spec, cfg):
         for finger, sign in ((f"gripper_{side}_r2", 1), (f"gripper_{side}_l2", -1)):
             # in the finger's own frame (measured on the mesh): inner face at y = -sign * 3.5 mm, tip along +z
             spec.body(finger).add_geom(name=f"pad_{finger}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.012, 0.0025, 0.02],
-                                       pos=[0.0, -sign * 0.0012, 0.0205], rgba=[0.08, 0.08, 0.08, 1], friction=cfg["pad_friction"],
+                                       pos=[0.0, -sign * 0.0012, 0.0205], rgba=looks.PAD_RGBA, friction=cfg["pad_friction"],
                                        condim=4, priority=2, mass=0.001)
 
 

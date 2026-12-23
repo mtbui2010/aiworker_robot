@@ -16,10 +16,12 @@ import numpy as np
 
 CAMERAS = {"head": "head", "wrist_l": "wrist left", "wrist_r": "wrist right", "overview": "overview (not a robot camera)"}
 # shown step -> (expert stages it covers, judge event that must have happened by its end)
-STEPS = [("reach", ("reach", "advance"), None), ("grasp (left)", ("close",), None), ("lift", ("lift",), "held_by_left"),
-         ("handover left to right", ("carry_to_handover", "approach_right", "close_right", "open_left", "retreat_left"),
-          "held_by_right"),
-         ("carry to the box", ("carry_to_box",), None), ("release and return", ("open_right", "retreat_right", "home"), "success")]
+STEPS = [("reach", ("reach", "advance", "settle_grasp"), None), ("grasp (left)", ("close",), "held_by_left"),
+         ("lift", ("lift",), "held_by_left"),
+         ("handover left to right", ("carry_to_handover", "settle_carry", "approach_right", "settle_right", "close_right",
+                                     "open_left"), "held_by_right"),
+         ("carry to the box", ("carry_to_box", "settle_drop"), "held_by_right"),
+         ("release", ("open_right", "retreat_right"), "success")]
 LAYOUT = [[["head"], ["wrist_l", "wrist_r"]], [["overview"], ["steps"], ["judge"], ["status"]]]
 
 
@@ -53,7 +55,8 @@ def timeline(meta, t, bottle):
             elif now < last:
                 state = "run"
             else:
-                ok = meta["verdict"]["success"] if needs == "success" else needs is None or events.get(needs, 1e9) <= last + 1
+                # a hold is confirmed a moment after the step that made it; one that never happens marks that step failed
+                ok = meta["verdict"]["success"] if needs == "success" else needs is None or needs in events
                 state = "ok" if ok else "fail"
             steps.append([label, state])
         ops.append({"t": now, "panel": "steps", "op": "set", "steps": steps})
@@ -87,9 +90,10 @@ def contact_sheet(folder, out, moments=8):
     """One row per camera, one column per moment spread over the episode (stage ends)."""
     folder = Path(folder)
     meta, t, _ = _load(folder)
-    ends = [when for when, _ in meta["stages"][1:]] + [float(t[-1])]
+    ends = [when for _, when in meta["stages"][1:]] + [float(t[-1])]  # a stage ends where the next starts
     names = [name for name, _ in meta["stages"]]
-    wanted = ["advance", "close", "lift", "close_right", "retreat_left", "carry_to_box", "open_right", "home"][:moments]
+    wanted = ["settle_grasp", "close", "lift", "close_right", "open_left", "carry_to_box", "open_right",
+              "retreat_right"][:moments]
     rows = []
     for stream in CAMERAS:
         capture = cv2.VideoCapture(str(folder / f"{stream}.mp4"))

@@ -13,9 +13,37 @@ from handover import gl  # noqa: E402
 
 CAMERA_OF = {"head": "head_cam", "wrist_l": "wrist_l_cam", "wrist_r": "wrist_r_cam"}
 CELL_H = 376
+# gripper close-ups of ep_0001 at the configured camera sizes: (label, camera, t, crop x, y, w, h)
+CLOSEUPS = [("open", "wrist_l", 12.0, 0, 0, 240, 240), ("open", "wrist_r", 14.5, 0, 0, 240, 240),
+            ("open", "head", 14.5, 210, 170, 170, 170), ("closed", "wrist_l", 16.0, 0, 0, 240, 240),
+            ("closed", "wrist_r", 23.6, 0, 0, 240, 240), ("closed", "head", 23.6, 20, 80, 190, 190)]
 
 
-def compare(episode_name, times, out, gpu=False):
+def closeups(cameras, model, data, demo, config, gains, box, table_z, out):
+    """Real | sim crops round the grippers, open and closed, in all three cameras."""
+    import cv2
+    import numpy as np
+
+    from handover import replay
+    from handover.realism import ImagePipeline
+
+    cells = []
+    for label, cam, t, x, y, w, h in CLOSEUPS:
+        replay.pose_scene(model, data, demo, t, config, box, table_z)
+        name = CAMERA_OF[cam]
+        pipe = ImagePipeline(config["look"][name], (gains or {}).get(name), {}, name, 0)
+        pair = []
+        for title, image in (("real", cv2.imread(str(demo.frame_path(cam, t)))),
+                             ("sim", cv2.cvtColor(pipe(cameras.render(data, name)), cv2.COLOR_RGB2BGR))):
+            crop = cv2.resize(image[y:y + h, x:x + w], (480, 480), interpolation=cv2.INTER_CUBIC)
+            cv2.putText(crop, f"{title} {cam} {label} t={t:g}s", (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
+            pair.append(crop)
+        cells.append(cv2.copyMakeBorder(np.hstack(pair), 0, 8, 0, 8, cv2.BORDER_CONSTANT, value=(255, 255, 255)))
+    cv2.imwrite(str(out), np.vstack([np.hstack(cells[:3]), np.hstack(cells[3:])]))
+    print(out)
+
+
+def compare(episode_name, times, out, gpu=False, close_up=False):
     gl.setup(gpu)
     import cv2
     import mujoco
@@ -38,6 +66,11 @@ def compare(episode_name, times, out, gpu=False):
     model = build_model(config, config["task"]["bottle_positions"][0], box, found)
     data = mujoco.MjData(model)
     cameras = Cameras(model, config)
+    if close_up:
+        closeups(cameras, model, data, demo, config, gains, box, table_z,
+                 Path(out) if out else OUT_DIR / "gripper_closeup.jpg")
+        cameras.close()
+        return
     rows = []
     for t in times:
         replay.pose_scene(model, data, demo, t, config, box, table_z)
@@ -67,8 +100,9 @@ def main():
     parser.add_argument("--times", type=float, nargs="+", default=[0.0, 14.5, 19.0])
     parser.add_argument("--out")
     parser.add_argument("--gpu", action="store_true", help="render on the GPU (default: CPU)")
+    parser.add_argument("--closeup", action="store_true", help="gripper close-ups instead: open and closed, three cameras")
     args = parser.parse_args()
-    compare(args.episode, args.times, args.out, args.gpu)
+    compare(args.episode, args.times, args.out, args.gpu, args.closeup)
 
 
 if __name__ == "__main__":
