@@ -41,7 +41,7 @@
   "exposure": {
     "assumed": true,
     "source": "colour gain of each Isaac frame, chosen so mean brightness is near the real frames of 2026-12-23 (replaces the gain textures.py measured for MuJoCo)",
-    "gain": {"head_cam": 1.08, "wrist_l_cam": 0.76, "wrist_r_cam": 0.84}
+    "gain": {"head_cam": 1.03, "wrist_l_cam": 0.70, "wrist_r_cam": 0.75}
   },
 
   "render": {
