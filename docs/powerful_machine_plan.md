@@ -1,7 +1,7 @@
 # Plan for a larger GPU machine (about 192 GB)
 
 Status: proposal written 2026-12-19 from runs on a 24 GB GPU. Nothing here has run on a larger machine. The training scripts, configs
-and probes named below live on the training machine (`/media/cwroh-b/ws/ft`), not in this repo.
+and probes named below live on the training machine (`<ft>`), not in this repo.
 
 ## What the 24 GB machine showed (sg2_bin_v5_green: 59 episodes, 51 train and 8 validation, prompt "bin the green bottle")
 

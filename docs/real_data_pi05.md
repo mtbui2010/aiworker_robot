@@ -234,9 +234,9 @@ Mục đích chỉ là xem dữ liệu nạp được, không phải để có c
 <sub>*The only aim is to see that the data loads, not to get a policy. **Run for real on 2026-12-15** on `sg2_bin_v3` (section 16), batch 8, 10 steps: 2.2 s per step, peak VRAM 15.4 GB of 24 GB, GPU 65 C, 115 W. The real command (fill in your paths; needs the environment of section 16 and `HF_HOME`/`HF_HUB_OFFLINE`):*</sub>
 
 ```bash
-export HF_HOME=/media/cwroh-b/ws/ft/hf HF_HUB_OFFLINE=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True WANDB_MODE=disabled
+export HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True WANDB_MODE=disabled
 systemd-run --user --scope -q -p MemoryMax=40G \
-  /media/cwroh-b/ws/ft/lerobot05/bin/lerobot-train \
+  <ft>/lerobot05/bin/lerobot-train \
   --dataset.repo_id=local/sg2_bin_v3 --dataset.root=<data>/lerobot/sg2_bin_v3 \
   --policy.type=pi05 --policy.pretrained_path=lerobot/pi05_base \
   --policy.dtype=bfloat16 --policy.gradient_checkpointing=true \
@@ -294,11 +294,11 @@ Rủi ro đã biết khi ghi / Known recording risks: camera 15 fps so với lư
 
 **Đường cài đặt phần mềm đã chạy được (thứ tự quan trọng; mỗi bước từng là một lỗi thật) / The software route that worked (the order matters; each step was a real failure).**
 
-1. Python hệ thống không có module venv, không có gcc, không có sudo: dùng conda prefix Python 3.12 (`/media/cwroh-b/ws/ft/lerobot05`), `evdev` từ conda-forge.<br><sub>*System python has no venv module and no gcc, and there is no sudo: use a conda prefix with Python 3.12 (`/media/cwroh-b/ws/ft/lerobot05`), `evdev` from conda-forge.*</sub>
+1. Python hệ thống không có module venv, không có gcc, không có sudo: dùng conda prefix Python 3.12 (`<ft>/lerobot05`), `evdev` từ conda-forge.<br><sub>*System python has no venv module and no gcc, and there is no sudo: use a conda prefix with Python 3.12 (`<ft>/lerobot05`), `evdev` from conda-forge.*</sub>
 2. LeRobot 0.4.4 **không có** extra `pi`, và pi0.5 của nó cần một bản fork transformers đã vá: bỏ.<br><sub>*LeRobot 0.4.4 has **no** `pi` extra and its pi0.5 needs a patched transformers fork: dropped.*</sub>
 3. LeRobot 0.5.1 không biết `relative_actions_processor` mà checkpoint `lerobot/pi05_base` khai báo: bỏ.<br><sub>*LeRobot 0.5.1 does not know `relative_actions_processor`, which the `lerobot/pi05_base` checkpoint declares: dropped.*</sub>
 4. LeRobot 0.6.1 + transformers 5.5.4 chạy được: `pip install 'lerobot[pi]==0.6.1'`.<br><sub>*LeRobot 0.6.1 + transformers 5.5.4 works: `pip install 'lerobot[pi]==0.6.1'`.*</sub>
-5. Cần token Hugging Face và đã chấp nhận giấy phép của `google/paligemma-3b-pt-224` (bị khóa); `lerobot/pi05_base` nặng 14.5 GB; `HF_HOME=/media/cwroh-b/ws/ft/hf`; sau khi tải thì chạy offline (`HF_HUB_OFFLINE=1`). Token đã dán vào chat phải thu hồi sau đó.<br><sub>*Needs a Hugging Face token and the accepted licence of `google/paligemma-3b-pt-224` (gated); `lerobot/pi05_base` is 14.5 GB; `HF_HOME=/media/cwroh-b/ws/ft/hf`; run offline afterwards (`HF_HUB_OFFLINE=1`). A token pasted in a chat must be revoked afterwards.*</sub>
+5. Cần token Hugging Face và đã chấp nhận giấy phép của `google/paligemma-3b-pt-224` (bị khóa); `lerobot/pi05_base` nặng 14.5 GB; `HF_HOME=<ft>/hf`; sau khi tải thì chạy offline (`HF_HUB_OFFLINE=1`). Token đã dán vào chat phải thu hồi sau đó.<br><sub>*Needs a Hugging Face token and the accepted licence of `google/paligemma-3b-pt-224` (gated); `lerobot/pi05_base` is 14.5 GB; `HF_HOME=<ft>/hf`; run offline afterwards (`HF_HUB_OFFLINE=1`). A token pasted in a chat must be revoked afterwards.*</sub>
 
 ## 17. Lần huấn luyện thật (2026-12-15) / The real training run
 

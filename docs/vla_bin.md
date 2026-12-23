@@ -8,8 +8,8 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 ## Use
 1. Start the server (GPU about 10 GB, first load takes a few minutes; the aliases are in `~/.config/vlaserve/`):
 
-       cd ../vlaserve && HF_HOME=/media/cwroh-b/ws/ft/hf HF_HUB_OFFLINE=1 \
-         /media/cwroh-b/ws/ft/lerobot05/bin/python -m vlaserve.cli serve sg2-bin --port 11450
+       cd ../vlaserve && HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 \
+         <ft>/lerobot05/bin/python -m vlaserve.cli serve sg2-bin --port 11450
 
    That Python needs `msgpack fastapi uvicorn[standard]` besides LeRobot 0.6.1 (installed 2026-12-16).
 2. Call the skill as a plan step:

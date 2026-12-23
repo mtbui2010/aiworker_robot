@@ -1,6 +1,6 @@
 """Real run of docs/explain/32_mujoco_driver_and_cameras.md: the MuJoCo driver in this process, no port, no ROS.
 
-Usage: MUJOCO_GL=egl PYTHONPATH=<repo>:<robot_body> /home/cwroh-b/miniforge3/envs/sim/bin/python \
+Usage: MUJOCO_GL=egl PYTHONPATH=<repo>:<robot_body> <conda>/envs/sim/bin/python \
            docs/explain/tools/mujoco_cameras_demo.py [OUT_DIR]
 It needs sim/third_party (the robot model, sim/scripts/fetch_models.sh). It does not reach any network or service.
 """
