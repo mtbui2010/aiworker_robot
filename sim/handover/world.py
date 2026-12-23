@@ -133,10 +133,12 @@ def subdivide(verts, uvs, faces, n):
 
 
 def room_walls(cfg):
-    """The other two pictured surfaces of the room, corners TL, TR, BR, BL as seen from inside."""
+    """The other pictured surfaces of the room (no contacts), corners TL, TR, BR, BL as seen from inside."""
     x = cfg["clutter"]["wall_x_m"]
     return {"wall_left": [[-1.5, 3.2, 3.4], [x, 3.2, 3.4], [x, 3.2, 0.0], [-1.5, 3.2, 0.0]],
-            "ceiling": [[x, 3.2, 3.4], [x, -3.2, 3.4], [-1.5, -3.2, 3.4], [-1.5, 3.2, 3.4]]}
+            "ceiling": [[x, 3.2, 3.4], [x, -3.2, 3.4], [-1.5, -3.2, 3.4], [-1.5, 3.2, 3.4]],
+            "wall_right": [[x, -3.2, 3.4], [-1.5, -3.2, 3.4], [-1.5, -3.2, 0.0], [x, -3.2, 0.0]],
+            "wall_rear": [[-1.5, -3.2, 3.4], [-1.5, 3.2, 3.4], [-1.5, 3.2, 0.0], [-1.5, -3.2, 0.0]]}
 
 
 def table_bounds(outline):
@@ -266,9 +268,9 @@ def _add_clutter(build, cfg, table_z, shift):
         if name == "battery":
             build.box(world, (sx * 1.02, sy * 0.7, sz * 0.5), (*xy, table_z + sz * 0.3), [0.05, 0.05, 0.05, 1],
                       quat=yaw_quat(item["yaw"]), visual=True)
-    if not any(name.startswith("table_") for name in build.textures):  # the table pictures already show the cables
+    if not any(name.startswith("table_") for name in build.textures):  # the table pictures already show this cable
         _add_cable(build, moved("cable_black", cfg["cable_black"]), table_z, [0.04, 0.04, 0.04, 1])
-        _add_cable(build, moved("cable_white", cfg["cable_white"]), table_z, [0.92, 0.92, 0.92, 1])
+    _add_cable(build, moved("cable_white", cfg["cable_white"]), table_z, [0.92, 0.92, 0.92, 1])
 
 
 def backdrop_corners(cfg):
@@ -310,7 +312,7 @@ def build_model(config, bottle_xy, box_pose, textures=None, table_height=None, s
     _add_clutter(build, config["clutter"], table_z, shift or {})
     build.quad(spec.worldbody, "backdrop", backdrop_corners(config), [0.80, 0.82, 0.85, 1], emission=0.58)
     for name, corners in room_walls(config).items():
-        rgba, emission = ([0.80, 0.82, 0.86, 1], 0.6) if name == "wall_left" else ([0.80, 0.81, 0.82, 1], 0.66)
+        rgba, emission = ([0.80, 0.81, 0.82, 1], 0.66) if name == "ceiling" else ([0.80, 0.82, 0.86, 1], 0.6)
         build.quad(spec.worldbody, name, corners, rgba, emission=emission)
     for chair in config["clutter"]["chairs"]:
         if build.textures.get("backdrop") is None:  # with the real backdrop the chairs are already in the picture

@@ -43,8 +43,10 @@ def one(job):
     episode = Episode(config, xy, box, textures, shift=values.get("distractors"), tune=realism.tune_lights(values))
     recorder = None
     if folder:
-        from handover.record import Recorder, save
-        recorder = Recorder(folder, episode, config, gains, values, seed)
+        from handover.realism import ROBOT_CAMERAS
+        from handover.record import STREAMS, Recorder, save
+        cameras = tuple(STREAMS) if job["overview"] else ROBOT_CAMERAS
+        recorder = Recorder(folder, episode, config, gains, values, seed, cameras)
     started = time.time()
     verdict = episode.run(on_sample=recorder)
     result = {"seed": seed, "bottle_xy": episode.bottle_xy, "box_pose": episode.box_pose, "success": verdict["success"],
@@ -68,10 +70,12 @@ def main():
     parser.add_argument("--save", action="store_true", help="joints at 15 Hz and camera videos of every episode")
     parser.add_argument("--out", help="output folder (default sim/out/handover/episodes)")
     parser.add_argument("--gpu", action="store_true", help="render on the GPU (default: CPU, gl.py); about 0.3 GB per job")
+    parser.add_argument("--no-overview", action="store_true", help="only the three robot cameras (a training set)")
     args = parser.parse_args()
     from handover.config import OUT_DIR
     out = Path(args.out) if args.out else OUT_DIR / "episodes"
     jobs = [{"seed": seed, "bottle": args.bottle, "fixed_box": args.fixed_box, "randomize": args.randomize, "gpu": args.gpu,
+             "overview": not args.no_overview,
              "folder": str(out / f"ep_{seed:04d}") if args.save else None}
             for seed in range(args.seed, args.seed + args.episodes)]
     if args.save:  # the pictures are built once, not by every worker at the same time

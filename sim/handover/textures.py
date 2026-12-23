@@ -30,8 +30,10 @@ from handover.world import (
 
 STREAM = {"head_cam": "head", "wrist_l_cam": "wrist_l", "wrist_r_cam": "wrist_r"}
 CACHE = OUT_DIR / "assets"
-VERSION = 10  # raise when the way the pictures are cut changes: the cache is keyed on it
+VERSION = 12  # raise when the way the pictures are cut changes: the cache is keyed on it
 CLUTTER_GEOMS = ("laptop", "water_bottle", "battery", "white_box")
+GRAZING = 0.28  # sine of the smallest angle to a table at which a camera's pixels are taken
+GHOSTS_X, GHOSTS_Y = 0.935, 0.02  # table texels nearer than this and right of this are plain wood (assumed, by eye)
 
 
 class View:
@@ -75,8 +77,10 @@ def warp_quad(image, pixels, size):
                                borderMode=cv2.BORDER_REPLICATE)
 
 
-def sample(points, order, views, images, allowed):
-    """Colour of each world point from the first camera of `order` that may give it: (picture, seen mask)."""
+def sample(points, order, views, images, allowed, normal=None):
+    """Colour of each world point from the first camera of `order` that may give it: (picture, seen mask).
+
+    With the surface's `normal`, a camera looking along the surface (under GRAZING) does not count: it only smears."""
     picture, seen = np.zeros((*points.shape[:-1], 3), np.float32), np.zeros(points.shape[:-1], bool)
     for name in order:
         view, image = views[name], images[name]
@@ -86,6 +90,9 @@ def sample(points, order, views, images, allowed):
         ok = np.zeros_like(seen)
         ok[inside] = allowed[name][v[inside], u[inside]]
         take = ok & ~seen
+        if normal is not None:
+            ray = view.pos - points
+            take &= np.abs(ray @ normal) > GRAZING * np.linalg.norm(ray, axis=-1)
         colours = cv2.remap(image, pixels[..., 0].astype(np.float32), pixels[..., 1].astype(np.float32), cv2.INTER_LINEAR)
         picture[take] = colours[take]
         seen |= take
@@ -154,7 +161,7 @@ def _clutter_masks(model, data, sizes, config, views):
         elif model.geom_bodyid[g] == 0 and model.geom_group[g] == 0 and model.geom_contype[g] == 0:
             if model.geom_type[g] in (mujoco.mjtGeom.mjGEOM_CYLINDER, mujoco.mjtGeom.mjGEOM_BOX) and model.geom_pos[g][2] > 0.5:
                 ids.add(g)  # water bottle, battery, white box
-    return {n: cv2.dilate(np.isin(v.seg, list(ids)).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0 for n, v in views.items()}
+    return {n: cv2.dilate(np.isin(v.seg, list(ids)).astype(np.uint8), np.ones((17, 17), np.uint8)) > 0 for n, v in views.items()}
 
 
 def _extra_views(model, data, config, root, table_z, sizes, gains):
@@ -269,18 +276,18 @@ def build(config, table_height=None):
     set_start(model, data, config, config["task"]["arm_seeds"])
     surfaces = {}
 
-    def cut(surface, points, geoms, finish, hole=None):  # finish(picture, seen, camera) completes the picture
+    def cut(surface, points, geoms, finish, hole=None, normal=None):  # finish(picture, seen, camera) completes it
         erode = np.ones((5, 5), np.uint8)  # an outline pixel mixes in what is behind the surface
         allowed = {n: cv2.erode(np.isin(views[n].seg, list(geoms)).astype(np.uint8), erode).astype(bool)
                    & ~exclude[n] & ~clutter[n] for n in ROBOT_CAMERAS}
         for camera in ROBOT_CAMERAS:  # in the camera's own brightness: others are scaled to it
             seen_as = {n: images[n] * (gains[camera] / gains[n]) for n in ROBOT_CAMERAS}
             order = [camera] + [n for n in ROBOT_CAMERAS if n != camera]
-            picture, seen = sample(points, order, views, seen_as, allowed)
+            picture, seen = sample(points, order, views, seen_as, allowed, normal)
             # what no start view shows, from later instants (the camera's own first)
             for key, (source, view, image, hidden) in sorted(extras.items(), key=lambda e: e[1][0] != camera):
                 ok = {key: np.isin(view.seg, list(geoms)) & ~hidden}
-                more, found = sample(points, [key], {key: view}, {key: image * (gains[camera] / gains[source])}, ok)
+                more, found = sample(points, [key], {key: view}, {key: image * (gains[camera] / gains[source])}, ok, normal)
                 take = found & ~seen
                 picture[take], seen = more[take], seen | take
             if hole is not None:
@@ -300,21 +307,29 @@ def build(config, table_height=None):
         x0, x1, y0, y1 = table_bounds(outline)
         points = plane_points([[x1, y1, table_z], [x1, y0, table_z], [x0, y0, table_z], [x0, y1, table_z]],
                               int((y1 - y0) * 600), int((x1 - x0) * 600))
-        # where the box stood in some demo the median keeps its ghost: fill that stretch with the table's own wood
-        ranges, margin = config["box"]["pose_range"], config["box"]["size_m"][0] / 2 + 0.03
-        hole = ((points[..., 0] > ranges["x"][0] - margin) & (points[..., 0] < ranges["x"][1] + margin)
-                & (points[..., 1] > ranges["y"][0] - margin) & (points[..., 1] < ranges["y"][1] + margin))
+        # the box stood all over the near part of the right table in the demos, so the median keeps ghosts of its print
+        hole = (points[..., 0] < GHOSTS_X) & (points[..., 1] < GHOSTS_Y)
         turn = 1 if name == "right" else 0  # its boards run towards the robot, the others' run across
         cut(f"table_{name}", points, _geoms(model, f"mesh_table_{name}"),
-            lambda picture, seen, camera: fill_wood(picture, seen, np.rot90(wood[camera], turn)), hole)
+            lambda picture, seen, camera: fill_wood(picture, seen, np.rot90(wood[camera], turn)), hole,
+            normal=np.array([0.0, 0.0, 1.0]))
+
+    wall_tone = {}  # per camera: the colour of its far wall, for what no frame shows
 
     def far_wall(picture, seen, camera):
-        picture[~seen] = np.median(picture[seen], axis=0) if seen.any() else 200
-        return picture
+        """Unseen wall: a smooth continuation of what is seen, feathered, so no blocks or edges show."""
+        height, width = seen.shape
+        tone = wall_tone.setdefault(camera, np.median(picture[seen], axis=0) if seen.any() else np.full(3, 200.0))
+        small = cv2.resize(np.where(seen[..., None], picture, tone).astype(np.float32), (width // 16, height // 16),
+                           interpolation=cv2.INTER_AREA)
+        soft = cv2.resize(cv2.GaussianBlur(small, (0, 0), 4), (width, height))
+        weight = cv2.GaussianBlur(seen.astype(np.float32), (0, 0), 14)[..., None] * seen[..., None]
+        return picture * weight + soft * (1 - weight)
 
     cut("backdrop", plane_points(backdrop_corners(config), 1600, 850), _geoms(model, "mesh_backdrop"), far_wall)
     for name, corners in room_walls(config).items():
-        cut(name, plane_points(corners, 1200, 900 if name == "wall_left" else 1500), _geoms(model, f"mesh_{name}"), far_wall)
+        width, height = (600, 400) if name in ("wall_right", "wall_rear") else (1200, 1500 if name == "ceiling" else 900)
+        cut(name, plane_points(corners, width, height), _geoms(model, f"mesh_{name}"), far_wall)
 
     screen, _ = views["head_cam"].project(np.array(laptop_screen_corners(config["clutter"])))
     surfaces["laptop_screen"] = {c: warp_quad(images["head_cam"], screen, (320, 200)) for c in ROBOT_CAMERAS}

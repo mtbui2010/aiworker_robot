@@ -67,6 +67,7 @@ def main():
     parser.add_argument("--manifest", required=True, help="export manifest of the real training set (read only)")
     parser.add_argument("--out", required=True, help="dataset folder (must not exist)")
     parser.add_argument("--name", default="sim_bin_green")
+    parser.add_argument("--limit", type=int, help="stop after this many successful episodes")
     args = parser.parse_args()
     sys.path.insert(0, args.teleop)
     sys.path.insert(0, str(Path(args.teleop) / "tools"))
@@ -81,6 +82,8 @@ def main():
             if not meta["verdict"]["success"]:
                 print(f"left out {episode.name}: {meta['verdict']['reason']}")
                 continue
+            if args.limit and len(entries) == args.limit:
+                break
             raw_episode(episode, data / "raw" / DAY / episode.name)
             sources[f"{DAY}/{episode.name}"] = episode
             entries.append({"id": f"{DAY}/{episode.name}", "prompt": meta["prompt"], "label": "success", "trim_start_s": 0.0,
