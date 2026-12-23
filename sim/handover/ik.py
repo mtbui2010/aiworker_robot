@@ -56,11 +56,12 @@ def rotation_vector(mat):
     return out
 
 
-def gripper_rotation(yaw, pitch=0.0):
-    """link7 rotation of a hand whose fingers point to (yaw, pitch) and close horizontally; link x is then 'up'."""
+def gripper_rotation(yaw, pitch=0.0, roll=0.0):
+    """link7 rotation of a hand whose fingers point to (yaw, pitch); they close horizontally unless rolled about that line."""
     approach = np.array([np.cos(pitch) * np.cos(yaw), np.cos(pitch) * np.sin(yaw), np.sin(pitch)])
     z = -approach                                    # the fingers point along -z of link7
     y = np.array([-np.sin(yaw), np.cos(yaw), 0.0])   # the finger closing axis stays horizontal
+    y = y * np.cos(roll) + np.cross(y, z) * np.sin(roll)
     return np.column_stack([np.cross(y, z), y, z]), approach
 
 

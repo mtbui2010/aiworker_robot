@@ -61,6 +61,21 @@ class HandoverEpisodeTest(unittest.TestCase):
         np.testing.assert_allclose(np.diff(log["t"]), 1 / 15, atol=1e-6)
         self.assertGreater(log["bottle"][:, 2].max(), config["table"]["height_m"] + 0.2, "the bottle was carried")
 
+    def test_grippers_that_stay_open_move_nothing_and_fail(self):
+        config = load_config()
+        config["gripper"]["close_rad"] = 0.0  # the same motions with nothing to hold the bottle: contact physics only
+        episode = Episode(config, *sampling.scene(config, 1))
+        verdict = episode.run()
+        self.assertFalse(verdict["success"])
+        self.assertIn("left hand never held", verdict["reason"])
+        self.assertLess(episode.arrays()["bottle"][:, 2].max(), config["table"]["height_m"] + 0.15)
+
+    def test_a_bottle_out_of_reach_is_reported_as_a_failure(self):
+        config = load_config()
+        _, box = sampling.scene(config, 1)
+        verdict = Episode(config, [0.80, 0.55], box).run()
+        self.assertFalse(verdict["success"], verdict)
+
 
 if __name__ == "__main__":
     unittest.main()

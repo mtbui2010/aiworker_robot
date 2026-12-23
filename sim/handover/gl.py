@@ -1,23 +1,25 @@
-"""CPU-only rendering: MuJoCo's EGL backend on Mesa's software device (llvmpipe), never on a GPU.
+"""How MuJoCo renders: on the CPU by default (Mesa's software device), on the GPU only when asked.
 
-Call use_cpu() before anything imports mujoco. It raises when no software device exists, so a render can never fall
-back to the GPU by accident.
+Call setup() before anything imports mujoco. In CPU mode it raises when no software device exists, so a render can
+never fall back to the GPU by accident. GPU mode (run.py --gpu) is plain EGL; it is for when the GPU has room.
 """
 import os
 import sys
 
 MESA_VENDOR = "/usr/share/glvnd/egl_vendor.d/50_mesa.json"  # loads Mesa's EGL only, not the GPU vendor's
+MODE = "HANDOVER_GL"                                        # "cpu" | "gpu", inherited by worker processes
 
 
-def use_cpu():
-    """Set the environment so every MuJoCo renderer of this process runs in software."""
-    if "mujoco" in sys.modules and os.environ.get("HANDOVER_CPU_GL") != "1":
-        raise RuntimeError("gl.use_cpu() must run before mujoco is imported")
-    os.environ.update({"MUJOCO_GL": "egl", "PYOPENGL_PLATFORM": "egl", "LIBGL_ALWAYS_SOFTWARE": "1",
-                       "GALLIUM_DRIVER": "llvmpipe", "CUDA_VISIBLE_DEVICES": "",
-                       "__EGL_VENDOR_LIBRARY_FILENAMES": MESA_VENDOR, "VK_ICD_FILENAMES": "/nonexistent"})
-    os.environ["MUJOCO_EGL_DEVICE_ID"] = str(_software_device())
-    os.environ["HANDOVER_CPU_GL"] = "1"
+def setup(gpu=False):
+    """Set the environment so every MuJoCo renderer of this process runs the chosen way."""
+    mode = "gpu" if gpu else "cpu"
+    if "mujoco" in sys.modules and os.environ.get(MODE) != mode:
+        raise RuntimeError("gl.setup() must run before mujoco is imported")
+    os.environ.update({"MUJOCO_GL": "egl", "PYOPENGL_PLATFORM": "egl", MODE: mode})
+    if mode == "cpu":
+        os.environ.update({"LIBGL_ALWAYS_SOFTWARE": "1", "GALLIUM_DRIVER": "llvmpipe", "CUDA_VISIBLE_DEVICES": "",
+                           "__EGL_VENDOR_LIBRARY_FILENAMES": MESA_VENDOR, "VK_ICD_FILENAMES": "/nonexistent"})
+        os.environ["MUJOCO_EGL_DEVICE_ID"] = str(_software_device())
 
 
 def _software_device():
@@ -37,3 +39,9 @@ def renderer_name():
     from OpenGL import GL
 
     return GL.glGetString(GL.GL_RENDERER).decode()
+
+
+def check(name):
+    """Refuse a renderer that is not what was asked for."""
+    if os.environ.get(MODE) == "cpu" and "llvmpipe" not in name and "softpipe" not in name:
+        raise RuntimeError(f"refusing to render on {name!r}: CPU mode renders in software only")

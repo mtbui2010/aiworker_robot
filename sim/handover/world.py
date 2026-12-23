@@ -15,11 +15,28 @@ sys.path.insert(0, str(SIM_DIR / "scripts"))
 import scene_loader  # noqa: E402  (the shared workshop loader: torso alignment, welded base, gravity compensation)
 
 ROBOT_CAMERAS = ("head_cam", "wrist_l_cam", "wrist_r_cam")
+HEAD_GROUP = 4  # visual geoms of the head: hidden from head_cam, shown to the other cameras
 ARM_JOINTS = {side: [f"arm_{side}_joint{i}" for i in range(1, 8)] for side in "lr"}
 GRIPPER_JOINT = {side: f"gripper_{side}_joint1" for side in "lr"}
 FINGERS = {side: ([f"gripper_{side}_r1", f"gripper_{side}_r2"], [f"gripper_{side}_l1", f"gripper_{side}_l2"]) for side in "lr"}
 BOTTLE, BOX = "pick_bottle", "box"
 STATE_NAMES = [name for side in "lr" for name in ARM_JOINTS[side] + [GRIPPER_JOINT[side]]]  # the real recorder's 16 columns
+
+
+def view_option(camera):
+    """The MjvOption of one camera: every camera but the head's own sees the head."""
+    option = mujoco.MjvOption()
+    option.geomgroup[HEAD_GROUP] = 0 if camera == "head_cam" else 1
+    return option
+
+
+def use_camera_pictures(model, camera):
+    """Point every picture material at what `camera` saw (the overview uses the head's)."""
+    source = camera if camera in ROBOT_CAMERAS else ROBOT_CAMERAS[0]
+    for i in range(model.nmat):
+        name = model.mat(i).name
+        if name.startswith("tex_"):
+            model.mat_texid[i, mujoco.mjtTextureRole.mjTEXROLE_RGB] = model.texture(f"{name}__{source}").id
 
 
 def quat_of(mat):
@@ -40,16 +57,17 @@ class _Builder:
         self.spec, self.textures, self.count = spec, textures or {}, 0
 
     def material(self, surface, emission):
-        """Material showing textures[surface]; None when that surface has no picture."""
-        path = self.textures.get(surface)
-        if path is None:
+        """Material showing textures[surface] (one picture per camera, the head's first); None without a picture."""
+        paths = self.textures.get(surface)
+        if paths is None:
             return None
         name = f"tex_{surface}"
         if not any(m.name == name for m in self.spec.materials):
-            self.spec.add_texture(name=name, type=mujoco.mjtTexture.mjTEXTURE_2D, file=str(path))
-            material = self.spec.add_material(name=name, emission=emission, specular=0.05, shininess=0.1)
+            for camera, path in paths.items():
+                self.spec.add_texture(name=f"{name}__{camera}", type=mujoco.mjtTexture.mjTEXTURE_2D, file=str(path))
+            material = self.spec.add_material(name=name, emission=emission, specular=0.02, shininess=0.1)
             roles = [""] * mujoco.mjtTextureRole.mjNTEXROLE
-            roles[mujoco.mjtTextureRole.mjTEXROLE_RGB] = name
+            roles[mujoco.mjtTextureRole.mjTEXROLE_RGB] = f"{name}__{ROBOT_CAMERAS[0]}"
             material.textures = roles
         return name
 
@@ -110,7 +128,7 @@ def _add_table(build, name, outline, height, thickness):
     area = sum(outline[i][0] * outline[(i + 1) % n][1] - outline[(i + 1) % n][0] * outline[i][1] for i in range(n))
     if area < 0:  # keep the face normal pointing up
         faces = [f[::-1] for f in faces]
-    build.quads(spec.worldbody, f"table_{name}", top, uvs, faces, rgba=[0.62, 0.55, 0.47, 1], emission=0.45)
+    build.quads(spec.worldbody, f"table_{name}", top, uvs, faces, rgba=[0.62, 0.55, 0.47, 1], emission=0.16)
     for side in (x0 + 0.04, x1 - 0.04):  # legs, visual only
         build.cylinder(spec.worldbody, 0.025, 0.0, height - thickness, [0.15, 0.13, 0.12, 1],
                        xy=(side, (y0 + y1) / 2), visual=True)
@@ -129,7 +147,7 @@ def box_face_corners(size):
 
 def _add_box(build, cfg, table_z, pose):
     length, width, height = cfg["size_m"]
-    wall, card = cfg["wall_m"], [0.80, 0.70, 0.52, 1]
+    wall, card = cfg["wall_m"], [0.88, 0.82, 0.66, 1]  # the pale inside of the carton, as the head camera shows it
     body = build.spec.worldbody.add_body(name=BOX, pos=[pose[0], pose[1], table_z + 0.001], quat=yaw_quat(pose[2]))
     body.add_freejoint()
     volume = length * width * wall + 2 * (length + width) * height * wall
@@ -145,7 +163,7 @@ def _add_box(build, cfg, table_z, pose):
         axis, sign = (0, 1) if face == "xp" else (0, -1) if face == "xn" else (1, 1) if face == "yp" else (1, -1)
         out = np.array(corners, float)
         out[:, axis] += sign * 0.0006  # just outside the collision wall
-        build.quad(body, f"box_{face}", out, card)
+        build.quad(body, f"box_{face}", out, card, emission=0.52)
 
 
 def _add_bottle(build, cfg, table_z, xy):
@@ -153,7 +171,7 @@ def _add_bottle(build, cfg, table_z, xy):
     body = build.spec.worldbody.add_body(name=BOTTLE, pos=[xy[0], xy[1], table_z + 0.001])
     body.add_freejoint()
     h, neck, cap = cfg["body_height_m"], cfg["neck_height_m"], cfg["cap_height_m"]
-    green, glass, cork = [0.02, 0.40, 0.27, 1], [0.10, 0.22, 0.18, 1], [0.50, 0.33, 0.20, 1]
+    green, glass, cork = [0.07, 0.52, 0.40, 1], [0.12, 0.28, 0.23, 1], [0.66, 0.46, 0.31, 1]
     main = build.cylinder(body, cfg["body_radius_m"], 0, h, green, mass=cfg["mass_kg"] * 0.9, name="bottle_body")
     top = build.cylinder(body, cfg["neck_radius_m"], h, h + neck, glass, mass=cfg["mass_kg"] * 0.03, name="bottle_neck")
     lid = build.cylinder(body, cfg["cap_radius_m"], h + neck, h + neck + cap, cork, mass=cfg["mass_kg"] * 0.07,
@@ -161,7 +179,7 @@ def _add_bottle(build, cfg, table_z, xy):
     for geom in (main, top, lid):
         geom.friction, geom.condim, geom.priority = cfg["friction"], 4, 1
     for z in np.arange(0.012, h - 0.008, 0.014):  # the ridges of the sleeve
-        build.cylinder(body, cfg["body_radius_m"] + 0.0003, z, z + 0.0015, [0.03, 0.33, 0.22, 1], visual=True)
+        build.cylinder(body, cfg["body_radius_m"] + 0.0003, z, z + 0.0015, [0.05, 0.44, 0.33, 1], visual=True)
     return body
 
 
@@ -171,15 +189,9 @@ def _add_cable(build, points, height, rgba):
                                       conaffinity=0, fromto=[x0, y0, height + 0.004, x1, y1, height + 0.004])
 
 
-def laptop_screen_corners(cfg, table_z):
-    """TL, TR, BR, BL of the screen as the robot sees it: hinged on the left edge of the base, leaning away from it."""
-    front, back = np.array(cfg["laptop_base"][0]), np.array(cfg["laptop_base"][3])
-    along = back - front
-    away = np.array([-along[1], along[0]]) / np.linalg.norm(along)  # towards +y, away from the keyboard
-    tilt = math.radians(cfg["laptop_screen_tilt_deg"])
-    up = np.array([*(-math.cos(tilt) * away), math.sin(tilt)]) * cfg["laptop_screen_height_m"]
-    bl, br = np.array([*front, table_z + 0.015]), np.array([*back, table_z + 0.015])
-    return [bl + up, br + up, br, bl]
+def laptop_screen_corners(cfg, shift=(0, 0, 0)):
+    """TL, TR, BR, BL of the screen as the head camera sees it (measured at the configured table height)."""
+    return [np.array(p, float) + [shift[0], shift[1], 0.0] for p in cfg["laptop_screen"]]
 
 
 def _add_clutter(build, cfg, table_z, shift):
@@ -194,8 +206,10 @@ def _add_clutter(build, cfg, table_z, shift):
     verts = [[x, y, z] for z in (table_z + 0.001, table_z + 0.016) for x, y in base]
     build.spec.add_mesh(name="mesh_laptop", uservert=np.ravel(verts).tolist())
     world.add_geom(name="laptop", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="mesh_laptop", rgba=[0.09, 0.09, 0.10, 1])
-    screen = laptop_screen_corners({**cfg, "laptop_base": base}, table_z)
-    build.quad(world, "laptop_screen", screen, [0.05, 0.05, 0.07, 1], emission=0.8)
+    screen = laptop_screen_corners(cfg, shift.get("laptop", (0, 0, 0)))
+    build.quad(world, "laptop_screen", screen, [0.05, 0.05, 0.07, 1], emission=0.6)
+    top = [[*base[i], table_z + 0.0165] for i in (3, 2, 1, 0)]  # keyboard: TL, TR, BR, BL as the head camera sees it
+    build.quad(world, "laptop_top", top, [0.09, 0.09, 0.10, 1], emission=0.16)
     back = [p + np.array([0.0, 0.004, 0.0]) for p in screen]
     build.quad(world, "laptop_back", [back[1], back[0], back[3], back[2]], [0.07, 0.07, 0.08, 1])
 
@@ -205,7 +219,7 @@ def _add_clutter(build, cfg, table_z, shift):
                               (h * 0.82, h * 0.92, r * 0.5, [0.80, 0.85, 0.90, 0.6]), (h * 0.92, h, r * 0.55, [0.45, 0.25, 0.75, 1])):
         build.cylinder(world, rad, table_z + z0, table_z + z1, rgba, xy=xy, visual=True)
 
-    for name, rgba in (("battery", [0.93, 0.66, 0.05, 1]), ("white_box", [0.90, 0.90, 0.90, 1])):
+    for name, rgba in (("battery", [0.70, 0.52, 0.08, 1]), ("white_box", [0.78, 0.79, 0.82, 1])):
         item = cfg[name]
         (xy,), (sx, sy, sz) = moved(name, [item["xy"]]), item["size_m"]
         build.box(world, (sx, sy, sz), (*xy, table_z + sz / 2), rgba, quat=yaw_quat(item["yaw"] + shift.get(name, (0, 0, 0))[2]),
@@ -213,8 +227,9 @@ def _add_clutter(build, cfg, table_z, shift):
         if name == "battery":
             build.box(world, (sx * 1.02, sy * 0.7, sz * 0.5), (*xy, table_z + sz * 0.3), [0.05, 0.05, 0.05, 1],
                       quat=yaw_quat(item["yaw"]), visual=True)
-    _add_cable(build, moved("cable_black", cfg["cable_black"]), table_z, [0.04, 0.04, 0.04, 1])
-    _add_cable(build, moved("cable_white", cfg["cable_white"]), table_z, [0.92, 0.92, 0.92, 1])
+    if not any(name.startswith("table_") for name in build.textures):  # the table pictures already show the cables
+        _add_cable(build, moved("cable_black", cfg["cable_black"]), table_z, [0.04, 0.04, 0.04, 1])
+        _add_cable(build, moved("cable_white", cfg["cable_white"]), table_z, [0.92, 0.92, 0.92, 1])
 
 
 def backdrop_corners(cfg):
@@ -254,14 +269,18 @@ def build_model(config, bottle_xy, box_pose, textures=None, table_height=None, s
     _add_box(build, config["box"], table_z, box_pose)
     _add_bottle(build, config["bottle"], table_z, bottle_xy)
     _add_clutter(build, config["clutter"], table_z, shift or {})
-    build.quad(spec.worldbody, "backdrop", backdrop_corners(config), [0.80, 0.82, 0.85, 1], emission=1.0 - 0.34)
+    build.quad(spec.worldbody, "backdrop", backdrop_corners(config), [0.80, 0.82, 0.85, 1], emission=0.58)
     for chair in config["clutter"]["chairs"]:
         if build.textures.get("backdrop") is None:  # with the real backdrop the chairs are already in the picture
             body = spec.worldbody.add_body(pos=[*chair["xy"], 0], quat=yaw_quat(chair["yaw"]))
             build.box(body, (0.46, 0.46, 0.06), (0, 0, 0.45), [0.12, 0.13, 0.15, 1], visual=True)
             build.box(body, (0.05, 0.46, 0.55), (-0.23, 0, 0.85), [0.12, 0.13, 0.15, 1], visual=True)
     _add_finger_pads(spec, config["gripper"])
-    return spec.compile()
+    model = spec.compile()
+    for i in range(model.ngeom):  # the head camera sits inside its own housing: it must not render the head
+        if model.body(model.geom_bodyid[i]).name.startswith("head_link") and model.geom_group[i] == 2:
+            model.geom_group[i] = HEAD_GROUP
+    return model
 
 
 def _add_finger_pads(spec, cfg):

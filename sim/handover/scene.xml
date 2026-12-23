@@ -7,14 +7,29 @@
   <visual>
     <global offwidth="1280" offheight="960"/>
     <quality shadowsize="2048"/>
-    <headlight ambient="0.34 0.34 0.34" diffuse="0.18 0.18 0.18" specular="0 0 0"/>
+    <headlight ambient="0.34 0.34 0.34" diffuse="0 0 0" specular="0 0 0"/>
     <map znear="0.01"/>
   </visual>
   <statistic center="0.6 0 0.9" extent="1.6"/>
 
+  <asset>
+    <texture type="skybox" builtin="flat" rgb1="0.72 0.74 0.77" rgb2="0.72 0.74 0.77" width="32" height="192"/>
+    <texture name="ceiling_tiles" type="2d" builtin="flat" rgb1="0.80 0.81 0.82" rgb2="0.80 0.81 0.82" mark="edge"
+             markrgb="0.62 0.63 0.65" width="256" height="256"/>
+    <material name="ceiling_tiles" texture="ceiling_tiles" texrepeat="1.6 1.6" texuniform="true" emission="0.5" specular="0"/>
+    <material name="wall" rgba="0.80 0.82 0.86 1" emission="0.55" specular="0"/>
+  </asset>
+
   <worldbody>
+    <!-- the room round the backdrop (no contacts): a wrist camera turned away from it must not see a void -->
+    <geom name="ceiling_panel" type="box" size="3.5 3.3 0.01" pos="0.5 0 3.41" material="ceiling_tiles" contype="0" conaffinity="0"/>
+    <geom name="wall_left" type="box" size="3.5 0.01 1.7" pos="0.5 3.21 1.7" material="wall" contype="0" conaffinity="0"/>
+    <geom name="wall_right" type="box" size="3.5 0.01 1.7" pos="0.5 -3.21 1.7" material="wall" contype="0" conaffinity="0"/>
+    <geom name="wall_rear" type="box" size="0.01 3.3 1.7" pos="-3 0 1.7" material="wall" contype="0" conaffinity="0"/>
     <light name="ceiling" pos="0.3 0.2 2.6" dir="0.1 -0.05 -1" directional="true" diffuse="0.36 0.36 0.36" specular="0.1 0.1 0.1"/>
     <light name="window" pos="1.5 1.8 2.3" dir="-0.3 -0.7 -0.6" directional="true" diffuse="0.16 0.16 0.16" specular="0 0 0"
+           castshadow="false"/>
+    <light name="fill" pos="-1 -1.5 2.4" dir="0.4 0.6 -0.6" directional="true" diffuse="0.10 0.10 0.10" specular="0 0 0"
            castshadow="false"/>
     <geom name="floor" type="plane" size="5 5 0.05" rgba="0.36 0.36 0.37 1"/>
   </worldbody>

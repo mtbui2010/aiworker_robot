@@ -137,7 +137,7 @@ class Expert:
 
     # -- right hand: into the box -----------------------------------------------------------------------------------
     def to_box(self):
-        rot, _ = gripper_rotation(self.task["drop_yaw"], self.task["drop_pitch"])
+        rot, _ = gripper_rotation(self.task["drop_yaw"], self.task["drop_pitch"], self.task["drop_roll"])  # tipped, as in the demos
         # the bottle hangs where the hand took it: aim the measured offset from the grasp point at the box middle
         offset = self.data.body(BOTTLE).xpos[:2] - self.right.ik.pose(self.right.q)[0][:2]
         turned = rot @ self.right.rot.T
