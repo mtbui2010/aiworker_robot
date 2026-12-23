@@ -105,6 +105,9 @@ def main():
 
         code = real_tool.main(["--data", str(data), "--manifest", str(path), "--out", str(Path(args.out).resolve())],
                               image_reader=read)
+        if code == 0:  # which sim folder (with its scene_state.npz) each dataset episode came from
+            index = {i: str(sources[e["id"]].resolve()) for i, e in enumerate(entries)}
+            (Path(args.out) / "meta/sim_episodes.json").write_text(json.dumps(index, indent=1))
     raise SystemExit(code)
 
 
