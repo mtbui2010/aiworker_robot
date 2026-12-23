@@ -1,5 +1,11 @@
 # Changelog
 
+## configs-home (2026-12-23): `aiworker_robot/configs/` is the only config home
+- The real robot and every sim read and write `configs/common/` and `configs/locations/<site>/` (tracked), no longer
+  `sim/out/*/configs`; old run folders are not read. Needs robot_body with `config_dir(package_dir=)`.
+- ONE button file `configs/common/buttons.json` (the latest shared set); the root copies, `sim/out/shared_buttons` linking
+  and the sims' `Task` group are gone. A sim writes its runtime files under `<host>-<site>`.
+
 ## data-dirs (2026-12-22)
 - The recorder writes to `../aiworker_data/vla_train`, `vla_bin log=True` to `../aiworker_data/vla_runs` (were `/nas/vla_data` and
   `../vla_bin_runs`; nothing was moved). Two tests pin the old paths and are red.

@@ -26,13 +26,19 @@
   {
     "id": "68244067f96c",
     "label": "pre_ready",
-    "plan": "movej::arm=\"left\", inputs=\"pre_ready\"&&movej::arm=\"right\", inputs=\"pre_ready\"",
+    "plan": "moveh::down&&movet::arm=\"left\", dz=-0.1&&movet::arm=\"right\", dz=-0.1\nmovej::arm=\"left\", inputs=\"pre_ready\"&&movej::arm=\"right\", inputs=\"pre_ready\"\nmovej::arm=\"left\", inputs=\"ready_back\"&&movej::arm=\"right\", inputs=\"ready_back\"&&lift::-0.25\ngrip::arm=\"left\", inputs=\"open\"&&grip::arm=\"right\", inputs=\"open\"",
     "group": "ready"
   },
   {
     "id": "2aebc109d9b5",
     "label": "home",
-    "plan": "lift::highest\nmovej::arm=\"left\", inputs=\"pre_ready\"&&movej::arm=\"right\", inputs=\"pre_ready\"\nmovej::arm=\"left\", inputs=\"home\"&&movej::arm=\"right\", inputs=\"home\"\n",
+    "plan": "lift::highest&&movej::arm=\"left\", inputs=\"pre_ready\"&&movej::arm=\"right\", inputs=\"pre_ready\"\nmovej::arm=\"left\", inputs=\"home\"&&movej::arm=\"right\", inputs=\"home\"\n",
+    "group": "ready"
+  },
+  {
+    "id": "43d12024b5bd",
+    "label": "Ready Back",
+    "plan": "moveh::down&&movet::arm=\"left\", dz=-0.1&&movet::arm=\"right\", dz=-0.1\nmovej::arm=\"left\", inputs=\"pre_ready\"&&movej::arm=\"right\", inputs=\"pre_ready\"\nmovej::arm=\"left\", inputs=\"ready_back\"&&movej::arm=\"right\", inputs=\"ready_back\"&&lift::-0.25\ngrip::arm=\"left\", inputs=\"open\"&&grip::arm=\"right\", inputs=\"open\"",
     "group": "ready"
   },
   {
@@ -442,11 +448,5 @@
     "label": "Pick Ready",
     "plan": "movej::arm=\"left\", inputs=\"pick_ready\"&&movej::arm=\"right\", inputs=\"pick_ready\"",
     "group": "a3bb33c0"
-  },
-  {
-    "id": "fbf6b3922b3e",
-    "label": "rotate",
-    "plan": "movej::arm=\"left\", dr6=20&&movej::arm=\"right\", dr6=20\n",
-    "group": "ready"
   }
 ]

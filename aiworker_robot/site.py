@@ -1,5 +1,7 @@
 """The site folder robot_agent needs, written by robot_body.launch.site: the active location, the dashboard buttons
-and configs/locations/<site>/connections.json. Which site follows the robot and the backend:
+and configs/locations/<site>/connections.json. It is this package's own configs/ (tracked in git, robot_body rule R17):
+common/ is shared by the real robot and every sim, with ONE button file; a start never writes over a file that is there.
+A run dir (tests, dry runs: --run-dir) gets a copy under <run dir>/configs instead. Which site follows the robot and the backend:
   BG2 sim (ROBOT=ffw_bg2)            aiworker_sim  the real-like list without odom and scan (a BG2 has no base) plus the sim-only overview
   SG2 sim (ROBOT=ffw_sg2...)         sg2_sim       the real connection list plus the sim-only overview camera
   real robot (AIWORKER_REAL_ROBOT=1) sg2_yujin     the three real cameras and the read-only state
@@ -30,7 +32,9 @@ SHADOW_CAMERAS_URL = 'AIWORKER_SHADOW_CAMERAS_URL'  # the shadow's scene service
 SHADOW_SUFFIX = '_shadow'
 CAMERAS = ('head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview')  # camera names of the MuJoCo scenes (overview = seen from outside)
 DEFAULT_SCENE_PORT = 9011  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
-DEFAULTS_DIR = Path(__file__).resolve().parent / 'configs'  # the shipped dashboard buttons
+PACKAGE_DIR = Path(__file__).resolve().parent  # given to the launcher: the site folder is PACKAGE_DIR/configs
+DEFAULTS_DIR = PACKAGE_DIR / 'configs'  # the site folder at home, and what a run dir is seeded from
+BUTTONS_DIR = DEFAULTS_DIR / 'common'  # the ONE button set: buttons.json, button_groups.json
 REAL_ROBOT_VARIABLE = real_pack.REAL_ENV  # AIWORKER_REAL_ROBOT, set to 1 by sim/scripts/run_real.sh: the API of the real robot
 SCENE_TASK_GROUP = 'task'  # the group of find, pick and place: shipped in scene_task_buttons.json, added to every SIM's buttons
 SHARED_GROUPS = ('FIND_CONFIGS', 'ARM_CONFIGS', 'HEAD_CONFIGS', 'LIFT_CONFIGS', 'GRIP_CONFIGS')  # config groups every site shares (the common layer); ENV and MAP are the site's own
@@ -173,7 +177,7 @@ def seed_real_buttons(run_dir, scene_tasks=False):
     common.mkdir(parents=True, exist_ok=True)
     for name in shared.BUTTON_FILES:
         # robot_body's rule R16: the real robot's set, plus the scene tasks for a sim; the copy follows the shipped file while unedited
-        shared.write_shipped_copy(common / name, shared.shipped_buttons(DEFAULTS_DIR, name, scene_task_seed() if scene_tasks else None))
+        shared.write_shipped_copy(common / name, shared.shipped_buttons(BUTTONS_DIR, name, scene_task_seed() if scene_tasks else None))
     if not scene_tasks:
         add_missing_real_groups(common)
     shorten_shipped_group_names(common)
@@ -204,7 +208,7 @@ def add_missing_real_groups(common):
     """A button file from an earlier run lacks the groups shipped since (e.g. `base`): add each missing group, in its shipped place, with
     its buttons. Nothing else is touched: a renamed group, a button the user added or deleted, the order stay as they are."""
     groups_file, buttons_file = common / 'button_groups.json', common / 'buttons.json'
-    shipped_groups = json.loads((DEFAULTS_DIR / 'button_groups.json').read_text())
+    shipped_groups = json.loads((BUTTONS_DIR / 'button_groups.json').read_text())
     groups, buttons = json.loads(groups_file.read_text()), json.loads(buttons_file.read_text())
     have = {g['id'] for g in groups}
     added = []
@@ -218,7 +222,7 @@ def add_missing_real_groups(common):
         added.append(group['id'])
     if not added:
         return
-    shipped_buttons = json.loads((DEFAULTS_DIR / 'buttons.json').read_text())
+    shipped_buttons = json.loads((BUTTONS_DIR / 'buttons.json').read_text())
     # a button already in the file (its group was lost from the group file, not its buttons) must not be added again
     present = {b['id'] for b in buttons}
     buttons += [b for b in shipped_buttons if b['group'] in added and b['id'] not in present]
@@ -226,21 +230,14 @@ def add_missing_real_groups(common):
     buttons_file.write_text(json.dumps(buttons, indent=2) + '\n')
 
 
-def share_buttons(run_dir):
-    """The run folders under this checkout's sim/out (the real robot's, the robot PC's, every sim's) use one button file,
-    sim/out/shared_buttons; a run folder elsewhere (a test) keeps its own."""
-    out = DEFAULTS_DIR.parents[1] / 'sim' / 'out'
-    if Path(run_dir).resolve().is_relative_to(out.resolve()) and hasattr(shared, 'share_files'):  # an older robot_body has none
-        shared.share_files(Path(run_dir) / 'configs' / 'common', out / 'shared_buttons')
-
-
 def write_site(run_dir, scene_port=DEFAULT_SCENE_PORT, host='127.0.0.1', kind='ros_topic', url=None, env=os.environ):
-    """Write <run_dir>/configs/...; return the config dir to hand to robot_agent."""
+    """Write <run_dir>/configs/...; return the config dir to hand to robot_agent. run_dir = PACKAGE_DIR: the tracked files."""
     name = site_name(env)
+    home = shared.is_home(Path(run_dir) / 'configs', DEFAULTS_DIR)
     # ONE button set for every site (the real robot's); only a sim link has a scene to find, pick and place in, so only a sim
     # site gets the group `task` on top. Seeded before the shared writer, which only copies a button file where none is there.
-    share_buttons(run_dir)
-    seed_real_buttons(run_dir, scene_tasks=name != REAL_SITE)
+    if not home:  # at home the button files are the set itself: nothing to seed, nothing added for a sim
+        seed_real_buttons(run_dir, scene_tasks=name != REAL_SITE)
     # the connections are made anew; the shared writer keeps what the user added in the dashboard. `own` = every name of the data
     # file, so an entry of another kind (a state topic after a switch to http) is dropped and never left over
     ours = connections_for(env, scene_port, host, kind, url)

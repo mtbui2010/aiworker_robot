@@ -52,7 +52,7 @@ The grippers are driven with the profile's finger angles, which are the URDF lim
 - the safety skills `robot_disarm`, `robot_stop`, `robot_safety` are listed (`configs/skills_config.py`, `REAL_SKILL_CONFIGS` in
   `configs/real_pack.py`) and declared (`configs/manifest_real.yaml`, merged into `manifest.yaml` by the adapter); `robot_arm` is only
   listed in the registry table (`OPERATOR_SKILL_CONFIGS`) for the Arm button, and is in NO manifest (see "Arm, Disarm, Stop");
-- the dashboard of a NEW run folder starts from `configs/buttons.json` / `button_groups.json` (`site.py`).
+- the dashboard reads `configs/common/buttons.json` / `button_groups.json` ([api.md](api.md) "The config folder").
 
 Without it the sim's skill table, manifest and buttons are exactly what they were (five existing test modules pin the skill set).
 `AIWORKER_PROFILE=ffw_sg2` (selects the robot's facts in `skills/_robot_data.py`; since job D1 `ffw_sg2` is also the default when it is not set, and the BG2 sim gets `AIWORKER_PROFILE=ffw_bg2` from `run_scene.sh`) is a separate variable and never means "real robot".
@@ -288,7 +288,7 @@ fail with a 404 note.
 
 ## Dashboard buttons
 
-ONE button set serves the SG2, real and sim: `aiworker_robot/configs/buttons.json` and `button_groups.json` (the names stay).
+ONE button set serves the SG2, real and sim: `aiworker_robot/configs/common/buttons.json` and `button_groups.json`.
 The `Ready` group comes first: `Disarm`, `STOP`, `Safety status`, `Arm`, then `init`, `pick ready`, `work ready` (its name carries the warning
 "Physical AI Manager or this UI, one at a time"); then `Head`, `Lift`, `Arm L`, `Arm R`, `Grip` (L/R open and close). The motion buttons are the BG2 sim's
 (`buttons.json`) with the same labels and sizes (head names, lift 5 cm, tool lines 5 cm, tool roll 30 deg), plus `work ready`. The scene
@@ -310,9 +310,8 @@ Each step ends at rest (the service waits for the joints), so a long move is sto
 
 The straight-line buttons need the kinematics engine (the sim python; on the robot the service's `--kinematics`). A line can leave an
 arm's reach (the service says which waypoint is unreachable) and, at a straight arm, a singularity. `docs/sg2_buttons.md` is the table of
-every button on the SG2 sim from four states. `site.py` writes this set into a NEW run folder for the real robot (`AIWORKER_REAL_ROBOT=1`,
-`sim/out/real_api_8210`) and for the SG2 sim (`ROBOT=ffw_sg2*`, location `sg2_sim`); a folder that already has button files keeps them (they are the
-user's edits). The SG2 sim lists the service's Arm, Disarm, Stop and Status skills like the robot (`real_pack.service_skills_wanted`), and
+every button on the SG2 sim from four states. The real robot (`AIWORKER_REAL_ROBOT=1`) and
+the SG2 sim read and edit these same two files, so the sim shows no `Task` group (only a `--run-dir` copy gets it). The SG2 sim lists the service's Arm, Disarm, Stop and Status skills like the robot (`real_pack.service_skills_wanted`), and
 is not the real robot. Tests: `tests/test_sg2_buttons.py` (the set and the seeding), `tests/test_real_buttons.py` and
 `tests/test_real_button_set.py` (every button through robot_agent's plan runner on a FakeLink service), `tests/test_goto_*.py` (the steps),
 `tests/test_sg2_sim_buttons.py` (the real service on MuJoCo). A test (`tests/test_real_integration.py`) checks that every skill a real
@@ -354,7 +353,7 @@ not arbitrated.
 ## Dashboard connections of the real robot
 
 With `AIWORKER_REAL_ROBOT=1` the API's location is **`sg2_yujin`** (`site.REAL_SITE`; the sim keeps `aiworker_sim`, the robot's site name
-`sg2_jazzy` is untouched), written at every start to `<run folder>/configs/locations/sg2_yujin/connections.json` and made the active one.
+`sg2_jazzy` is untouched), kept in `aiworker_robot/configs/locations/sg2_yujin/connections.json` (rewritten only when the site's entries change).
 The connections come from ONE data file, `aiworker_robot/configs/site_connections.yaml` (each value with `source` and `ref`, and a
 `backend` per entry), read by `aiworker_robot/site_connections.py`; `real_topics.py` is a thin view of it (the old `camera_topics.py` went with the `/aiworker/<cam>/image_raw` topic, job AB).
 Connections the user adds in the dashboard stay across starts.

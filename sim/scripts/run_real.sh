@@ -88,6 +88,18 @@ setup_robot_env
 # after the ROS setup: it puts rclpy on PYTHONPATH
 CODE_PATH="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}"
 
+# The site folder is the package's tracked configs/ (robot_body rule R17). A copy under $OUT only when asked
+# (AIWORKER_RUN_DIR: tests, dry runs) or when the checkout is read-only (a worktree inside the container).
+site_args() {
+    SITE_ARGS=()
+    if [ -n "${AIWORKER_RUN_DIR:-}" ]; then
+        SITE_ARGS=(--run-dir "$AIWORKER_RUN_DIR")
+    elif [ -d "$AIWORKER_REPO/aiworker_robot/configs" ] && [ ! -w "$AIWORKER_REPO/aiworker_robot/configs" ]; then
+        echo "note: $AIWORKER_REPO/aiworker_robot/configs is read-only: this run uses a copy under $OUT/real_api_$PORT"
+        SITE_ARGS=(--run-dir "$OUT/real_api_$PORT")
+    fi
+}
+
 start_service() {
     # the module is the stream real-ros's: say so instead of a traceback when it is not there yet
     PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}" "$SERVICE_PY" -c 'import aiworker_robot.real' 2>/dev/null \
@@ -116,7 +128,7 @@ start_api_inproc() {
     PROBE=$PROBE_HOST start_one API "$PORT" "$API_PIDFILE" "$API_LOG" /skills \
         env PYTHONPATH="$CODE_PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
         AIWORKER_MOTION=inproc AIWORKER_MOTION_ARGS="$words" AIWORKER_SIM_BAR=off AIWORKER_REAL_ROBOT=1 \
-        "$1" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --run-dir "$OUT/real_api_$PORT"
+        "$1" -m aiworker_robot.serve --host "$HOST" --port "$PORT" "${SITE_ARGS[@]}"
 }
 
 start_api() {
@@ -126,7 +138,7 @@ start_api() {
         env PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
         AIWORKER_MOTION=http AIWORKER_SCENE_URL="http://127.0.0.1:$SERVICE_PORT" AIWORKER_SIM_BAR=off AIWORKER_REAL_ROBOT=1 \
         "$API_PY" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --scene-port "$SERVICE_PORT" \
-        --run-dir "$OUT/real_api_$PORT"
+        "${SITE_ARGS[@]}"
 }
 
 start() {
@@ -134,6 +146,7 @@ start() {
         echo "API environment missing ($API_PY): run 'make install' on the host" >&2
         return 1
     fi
+    site_args
     if [ "$RMW_IMPLEMENTATION" = rmw_zenoh_cpp ] && [ ! -e "/opt/ros/$ROS_DISTRO/lib/librmw_zenoh_cpp.so" ]; then
         echo "note: rmw_zenoh_cpp is not in this image (ros-jazzy-rmw-zenoh-cpp is in sim/docker/ros/jazzy.apt: rebuild the image); the robot's topics will not be seen" >&2
     fi

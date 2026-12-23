@@ -12,7 +12,7 @@ from fake_motion_server import FakeMotionTest
 from aiworker_robot import site
 from aiworker_robot.configs.skills_config import SKILL_CONFIGS
 
-CONFIGS = Path(__file__).resolve().parents[1] / 'aiworker_robot' / 'configs'
+CONFIGS = Path(__file__).resolve().parents[1] / 'aiworker_robot' / 'configs' / 'common'
 SCENE_SKILLS = {'find', 'pick', 'place'}  # they need a scene, so only their arguments are checked
 try:
     from robot_agent.core.plan_skill import parse_inputs, plan_lines

@@ -5,7 +5,7 @@ import json
 import unittest
 from pathlib import Path
 
-CONFIGS = Path(__file__).resolve().parents[1] / 'aiworker_robot' / 'configs'
+CONFIGS = Path(__file__).resolve().parents[1] / 'aiworker_robot' / 'configs' / 'common'
 BOTH = 'a3bb33c0'  # the id of the dashboard group named "Arm"
 
 

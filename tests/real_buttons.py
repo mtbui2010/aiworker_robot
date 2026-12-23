@@ -19,7 +19,7 @@ from aiworker_robot.configs import real_pack, skills_config
 from aiworker_robot.real.__main__ import build, parse_args
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIGS = ROOT / 'aiworker_robot' / 'configs'
+CONFIGS = ROOT / 'aiworker_robot' / 'configs' / 'common'
 KINEMATICS = 'aiworker_robot.real.sg2_kinematics:build'  # what run_real.sh passes to --kinematics
 ARM_PLAN = 'robot_arm::by="operator"'  # the Arm button
 # an elbow-bent state (the one the straight-line tests use): the startup pose of the SG2 is a straight arm, a singularity

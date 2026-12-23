@@ -6,13 +6,15 @@
 On the real robot (AIWORKER_MOTION=inproc, its default there) the motion service and its safety layer run INSIDE this
 process (aiworker_robot/real/inproc.py); with AIWORKER_MOTION=http, and in the sim, it is a server of its own.
 The scene server (sim/scripts/scene_server.py) is what the skills and the camera connections talk to: at
---scene-port, else AIWORKER_SCENE_URL, else port 9011. Without --config-dir the site folder is written under --run-dir.
+--scene-port, else AIWORKER_SCENE_URL, else port 9011. The site folder is this package's own configs/ (tracked); with
+--run-dir it is written under that folder instead (tests, dry runs), with --config-dir it is used as it is.
 Cameras: ros_topic = live streams of the images the scene server publishes (needs rclpy in this process: the ROS
 release sourced); http = frames polled 5 a second, no ROS. auto (default) = ros_topic when rclpy imports, else http.
 The launcher's steps are robot_body.launch.serve's.
 """
 import argparse
 import os
+import socket
 import sys
 from urllib.parse import urlsplit
 
@@ -115,13 +117,23 @@ def requested_camera_kind(requested, env=os.environ):
     return 'ros_topic' if requested == 'auto' and site.is_real_robot(env) else requested
 
 
+def separate_sim_runtime(env=os.environ):
+    """A sim writes its runtime state (world belief, run records, logs, heartbeat) under its own host name, so that it never
+    reads or overwrites the real robot's in the shared configs/common (robot_agent names these files by ROBOT_AGENT_HOST)."""
+    if not site.is_real_robot(env):
+        env.setdefault('ROBOT_AGENT_HOST', '%s-%s' % (socket.gethostname(), site.site_name(env)))
+
+
 def main(argv=None):
     args = parse_args(argv)
+    if not (args.config_dir or args.run_dir):  # the shared folder of the package
+        separate_sim_runtime()
     kind = choose_camera_kind(requested_camera_kind(args.camera_kind), rclpy_importable())
     set_agent_ros(kind)
     url = scene_address(args.scene_port)
     config_dir = shared.config_dir(args.config_dir, args.run_dir, 'aiworker_api_',
-                                   lambda run_dir: site.write_site(run_dir, kind=kind, url=url))
+                                   lambda run_dir: site.write_site(run_dir, kind=kind, url=url),
+                                   package_dir=site.PACKAGE_DIR)
     motion = start_motion()  # before robot_agent: the link initialises rclpy first
     try:
         guards.register()  # before robot_agent makes any connection

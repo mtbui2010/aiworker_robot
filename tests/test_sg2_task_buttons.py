@@ -17,7 +17,7 @@ from aiworker_robot import site  # noqa: E402
 from aiworker_robot.skills.find import find  # noqa: E402
 from aiworker_robot.skills.pick import pick, place  # noqa: E402
 
-CONFIGS = Path(__file__).resolve().parents[1] / 'aiworker_robot' / 'configs'
+CONFIGS = Path(__file__).resolve().parents[1] / 'aiworker_robot' / 'configs' / 'common'
 
 
 def load(name):

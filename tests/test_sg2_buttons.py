@@ -11,7 +11,7 @@ from pathlib import Path
 
 from aiworker_robot import site
 
-CONFIGS = Path(__file__).resolve().parents[1] / 'aiworker_robot' / 'configs'
+CONFIGS = Path(__file__).resolve().parents[1] / 'aiworker_robot' / 'configs' / 'common'
 
 
 def load(name):

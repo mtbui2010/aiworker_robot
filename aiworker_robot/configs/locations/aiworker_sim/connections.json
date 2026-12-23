@@ -1,0 +1,152 @@
+[
+  {
+    "type": "ros_topic",
+    "name": "head_cam",
+    "config": {
+      "conn_name": "/zed/zed_node/rgb/image_rect_color/compressed",
+      "conn_type": "ros_topic",
+      "is_client": true,
+      "agent_name": "head_cam",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true
+    }
+  },
+  {
+    "type": "ros_topic",
+    "name": "wrist_l_cam",
+    "config": {
+      "conn_name": "/camera_left/camera_left/color/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "is_client": true,
+      "agent_name": "wrist_l_cam",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true
+    }
+  },
+  {
+    "type": "ros_topic",
+    "name": "wrist_r_cam",
+    "config": {
+      "conn_name": "/camera_right/camera_right/color/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "is_client": true,
+      "agent_name": "wrist_r_cam",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true
+    }
+  },
+  {
+    "type": "ros_topic",
+    "name": "wrist_l_depth",
+    "config": {
+      "conn_name": "/camera_left/camera_left/depth/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "is_client": true,
+      "agent_name": "wrist_l_depth",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "aiworker_robot.depth_codecs:decode_depth_compressed",
+      "is_camera": true
+    }
+  },
+  {
+    "type": "ros_topic",
+    "name": "wrist_r_depth",
+    "config": {
+      "conn_name": "/camera_right/camera_right/depth/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "is_client": true,
+      "agent_name": "wrist_r_depth",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "aiworker_robot.depth_codecs:decode_depth_compressed",
+      "is_camera": true
+    }
+  },
+  {
+    "type": "ros_topic",
+    "name": "joint_states",
+    "config": {
+      "conn_name": "/joint_states",
+      "conn_type": "ros_topic",
+      "is_client": true,
+      "agent_name": "joint_states",
+      "data_interface": "sensor_msgs/msg/JointState",
+      "decode_func": "aiworker_robot.state_codecs:decode_joint_states"
+    }
+  },
+  {
+    "type": "ros_topic",
+    "name": "overview",
+    "config": {
+      "conn_name": "/sim_overview/color/image_rect_raw/compressed",
+      "conn_type": "ros_topic",
+      "is_client": true,
+      "agent_name": "overview",
+      "data_interface": "sensor_msgs/msg/CompressedImage",
+      "decode_func": "robot_agent.connect.ros.codecs:decode_imgmsg",
+      "is_camera": true
+    }
+  },
+  {
+    "type": "visions",
+    "name": "detector",
+    "config": {
+      "agent_name": "detector",
+      "servers": [
+        {
+          "enabled": true,
+          "url": "http://localhost:11435",
+          "model": "grounded-sam"
+        }
+      ]
+    }
+  },
+  {
+    "type": "vlms",
+    "name": "vlm",
+    "config": {
+      "agent_name": "vlm",
+      "servers": [
+        {
+          "provider": "ollama",
+          "url": "http://127.0.0.1:11434",
+          "model": "qwen3-vl:8b-instruct",
+          "enabled": true
+        }
+      ],
+      "aliases": [
+        "llm"
+      ]
+    }
+  },
+  {
+    "type": "voices",
+    "name": "stt",
+    "config": {
+      "agent_name": "stt",
+      "servers": [
+        {
+          "url": "http://127.0.0.1:8000",
+          "model": "deepdml/faster-whisper-large-v3-turbo-ct2",
+          "enabled": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "vlas",
+    "name": "vla_bin",
+    "config": {
+      "agent_name": "vla_bin",
+      "servers": [
+        {
+          "url": "http://127.0.0.1:11450",
+          "model": "sg2-bin",
+          "enabled": true
+        }
+      ]
+    }
+  }
+]

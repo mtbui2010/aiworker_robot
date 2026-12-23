@@ -13,7 +13,7 @@ from aiworker_robot.configs import real_pack
 from aiworker_robot.skills import base as base_skill
 from aiworker_robot.skills._motion_client import MotionClient
 
-CONFIGS = Path(__file__).resolve().parents[1] / 'aiworker_robot' / 'configs'
+CONFIGS = Path(__file__).resolve().parents[1] / 'aiworker_robot' / 'configs' / 'common'
 LIMITS = {'max_linear_m_s': 0.1, 'max_angular_rad_s': 0.2}
 
 

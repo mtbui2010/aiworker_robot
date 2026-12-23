@@ -35,7 +35,7 @@ height of the surface the object stands on), `source` (file:line) or `assumed: t
 | place | point (x, y, z) | where from | reach (offline check, below) |
 |---|---|---|---|
 | `green mat` (aliases mat, target mat) | 0.80, -0.25, 0.722 | `sim/scenes/workbench_pick_place.xml:19` (top face) | right hand only; the items start on the left, so pick takes them with the left hand |
-| `left bench spot` | 0.68, 0.32, 0.72 | x, y: `configs/buttons.json:48` (button `place_left`); z: bench top, scene :10-11 | left hand |
+| `left bench spot` | 0.68, 0.32, 0.72 | x, y: button `place_left` of `configs/scene_task_buttons.json`; z: bench top, scene :10-11 | left hand |
 | `centre bench spot` | 0.62, 0.05, 0.72 | assumed (near the middle, 0.13 m from the nearest item); z: bench top. y > 0 on purpose: `pick` chooses the hand by the sign of y, so an item put here is picked again with the left hand (at y = 0.00 a second pick took the right hand, which cannot reach the left spot) | both hands; the left is used |
 
 Offline reach check (a throwaway script in this process, no running scene touched: the two straight lines of `place`, above

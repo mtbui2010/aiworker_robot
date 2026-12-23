@@ -77,18 +77,28 @@ Colour, depth and camera model of **one** simulation instant (default `head_cam`
 
 ## Config layers (common and site)
 
-`configs/tasks.py` has `CONFIG_LAYERS` on (robot_agent `docs/common_config.md`). At the first start `site.write_site` writes
+`configs/tasks.py` has `CONFIG_LAYERS` on (robot_agent `docs/common_config.md`). The tracked files are (and `site.write_site` creates when absent)
 `configs/common/skill_configs.json` (the groups every site shares: `FIND_CONFIGS`, the values of `tasks.py`) and the site's own
 `configs/locations/aiworker_sim/skill_configs_override.json` (`ENV`, the scene's places: site-only, `required`). A site lists only
 the keys that differ; `null` removes a common key. Sim and real share the same common file. Files already there are never
 rewritten. `GET /skill-configs/layers` shows both layers. The effective config equals the old one (`tests/test_config_layers.py`).
 
+## The config folder (`aiworker_robot/configs/`)
+
+Everything the API reads and writes as configuration is here, tracked in git (robot_body rule R17): `common/` (buttons,
+button groups, skills, skill configs, poses, active location), shared by the real robot and every sim, and
+`locations/<site>/` (`sg2_yujin` real, `sg2_sim`, `aiworker_sim`: connections and AI cards, the site's own config, map).
+A start writes only what is absent and rewrites `connections.json` only when the site's entries change; what you edit on
+the dashboard shows in `git status`. Not tracked: world state, run records, heartbeats, logs (`data/`), `.env`, `*.bak`;
+a sim names its runtime files after `<host>-<site>`, never the real robot's. Put a key in `.env`, never in a connection.
+`--run-dir DIR` (tests, dry runs; in the run scripts `AIWORKER_RUN_DIR`) keeps a copy under `DIR/configs` instead; the
+scripts also do that when the checkout is read-only (a worktree inside the container).
+
 ## Dashboard buttons
 
-`configs/buttons.json` and `configs/button_groups.json` are the default shortcut buttons (groups Ready, Head, Lift, Arm L,
-Arm R, Grip, Task). The launcher copies them into the run folder (`configs/common/`) only when the file is not there, so buttons
-edited on the dashboard are kept; delete the file in the run folder to get the defaults back. Every button except
-`find cube` needs `MOTION=1`. The emergency stop reaches the scene server (`POST /estop`); a run's Stop button cancels the
+`configs/common/buttons.json` and `button_groups.json` are the ONE set (groups Ready, Base, Head, Lift, Arm L, Arm R,
+Arm, Grip) of the real robot and every sim; a sim adds no `Task` group to it (a `--run-dir` copy does). Every button
+except `find cube` needs `MOTION=1`. The emergency stop reaches the scene server (`POST /estop`); a run's Stop button cancels the
 running motion (`POST /cancel`). There is no collision check.
 The emergency stop stays latched when the scene server restarts, until it is cleared (robot_body docs/contract.md "The
 saved latch"). An API started over a latched scene server starts latched too (also when the server comes up later).
@@ -113,7 +123,7 @@ saved latch"). An API started over a latched scene server starts latched too (al
 
 ```
 SCENE=workbench_pick_place PORT=19011 API_HOST=127.0.0.1 python sim/scripts/scene_server.py      # python with mujoco
-python -m aiworker_robot.serve --port 18011 --scene-port 19011 --run-dir /tmp/aiworker_api      # python with robot_agent
+python -m aiworker_robot.serve --port 18011 --scene-port 19011 --run-dir /tmp/aiworker_api      # a copy; python with robot_agent
 curl 127.0.0.1:18011/skills ; curl 127.0.0.1:18011/connects
 curl -X POST -H 'Content-Type: application/json' -d '{"camera":"head_cam"}' 127.0.0.1:18011/skill/look
 ```

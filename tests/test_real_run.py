@@ -14,7 +14,7 @@ _sys.path.insert(0, str(Path(__file__).parent))  # the helper next to the tests,
 from body_needed import body_folder, needs_body  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIGS = ROOT / "aiworker_robot" / "configs"
+CONFIGS = ROOT / "aiworker_robot" / "configs" / "common"
 ROS_DIR = ROOT / "sim" / "docker" / "ros"
 ZENOH_ENDPOINT = "tcp/192.168.6.2:7447"  # the robot's Zenoh router (ROBOTIS docs: External ROS 2 Communication)
 

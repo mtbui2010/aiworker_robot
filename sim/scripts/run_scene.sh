@@ -160,11 +160,20 @@ start_api() {
     # the skills read the robot's facts (poses, finger angles, grasp data) from the profile AIWORKER_PROFILE names: the SG2 and the BG2
     # each get their own (the code's fallback is the SG2); another variant gets none and so reads the fallback
     local profile_env=(); case "$ROBOT" in ffw_sg2|ffw_bg2) profile_env=(AIWORKER_PROFILE=$ROBOT) ;; esac
+    # the site folder is the package's tracked configs/ (robot_body rule R17); a copy under $OUT only when asked
+    # (AIWORKER_RUN_DIR: tests, dry runs) or when the checkout is read-only (a worktree inside the container)
+    local SITE_ARGS=()
+    if [ -n "${AIWORKER_RUN_DIR:-}" ]; then
+        SITE_ARGS=(--run-dir "$AIWORKER_RUN_DIR")
+    elif [ -d "$AIWORKER_REPO/aiworker_robot/configs" ] && [ ! -w "$AIWORKER_REPO/aiworker_robot/configs" ]; then
+        echo "note: $AIWORKER_REPO/aiworker_robot/configs is read-only: this run uses a copy under $OUT/${PREFIX}api_$PORT"
+        SITE_ARGS=(--run-dir "$OUT/${PREFIX}api_$PORT")
+    fi
     PROBE=$PROBE_HOST start_one API "$PORT" "$API_PIDFILE" "$API_LOG" /skills \
         env PYTHONPATH="$code_path" PYTHONDONTWRITEBYTECODE=1 AIWORKER_SCENE_URL="http://$SCENE_PROBE:$SCENE_PORT" ROBOT="$ROBOT" \
         "${profile_env[@]}" \
         "$API_PY" -m aiworker_robot.serve --host "$HOST" --port "$PORT" --scene-port "$SCENE_PORT" \
-        --run-dir "$OUT/${PREFIX}api_$PORT" --camera-kind "$cameras"
+        "${SITE_ARGS[@]}" --camera-kind "$cameras"
 }
 
 start() {

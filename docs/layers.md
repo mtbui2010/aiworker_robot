@@ -30,8 +30,8 @@ only by the site: `site.site_name()` gives `aiworker_sim` (BG2 sim), `sg2_sim` (
 
 ## Dashboard buttons: why `*_real.json` stay whole
 
-`buttons.json` / `button_groups.json` (BG2 sim, with the `task` group) and `buttons.json` / `button_groups.json`
-(the SG2 set, used by the real robot and the SG2 sim) share about 35 buttons, but the SG2 set inserts groups and buttons
+Since `configs/common/` is the one set of every site, this is history: the former BG2 sim set and the SG2 set
+share about 35 buttons, but the SG2 set inserts groups and buttons
 in the MIDDLE of the lists (safety, base, work_ready, the `*_state` buttons) and drops the three task buttons. A
 key-by-key overlay of an ORDERED list cannot say "insert here", and the seeded file (the user's copy in
 `configs/common/`) is the whole list. Seven existing tests read the `*_real.json` files by name. So they stay whole;
