@@ -375,7 +375,7 @@ def _release(value):
 
 @card_model('vla')
 @skill
-def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=False, still=None, log=None, miss=False,
+def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None, miss=False,
             steps=None, smooth=None, release=None, any_start=False):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
@@ -383,7 +383,8 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     The run ends early when a gripper closed and opened again and the arms stood still (stop=False: only at `seconds`).
     miss=True also ends it when a gripper closes past 0.95 rad without a firm hold first (off: a bottle held by its neck reads
     the same as nothing).
-    require_done=True makes a run that only reached `seconds` a failure (for a plan step). still=N: seconds the arms must stand
+    A real run that only reaches `seconds` fails ("time limit reached, not confirmed done"); require_done=False reports it as a
+    success. still=N: seconds the arms must stand
     still for that early end (default 2). log=True writes steps.csv and the frames of the run under $VLA_BIN_LOG_DIR or the folder
     next to the repo; log=/some/folder writes there; default: off (unless the agent has VLA_BIN_LOG_DIR).
     steps=N runs only the first N actions of every chunk (1 to 100) so the policy looks at the cameras again sooner; default: the
@@ -462,7 +463,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
         return fail('software', 'vla_bin: missed grasp, %s; %d actions sent' % (run.missed, run.sent), sent=run.sent)
     seen = not stop_early or bool(run.done_reason)  # False: the limit came and the task was not seen done
     if require_done and execute and not seen:
-        return fail('software', 'vla_bin: %g s passed and the task was not seen done (no gripper close-and-open then stillness); %d actions sent'
+        return fail('software', 'vla_bin: time limit reached, not confirmed done: %g s passed and the task was not seen done (no gripper close-and-open then stillness); %d actions sent'
                     % (seconds, run.sent), sent=run.sent)
     note = '; ' + run.done_reason if run.done_reason else '' if seen else '; the limit came and the task was not seen done'
     return answer(True, 'vla_bin %s: %d actions in %.0f s%s; model %s' % ('dry run' if not execute else 'done', run.sent, time.monotonic() - started, note, model),

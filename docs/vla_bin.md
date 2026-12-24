@@ -53,7 +53,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   movement, so kcare's 5-7 s of stillness would not be seen. `stop=False` turns the early end off.
 - Missed grasp (off by default, `miss=True`): a gripper asked to close that goes past 0.95 rad without ever holding firmly (0.3-0.78 rad, steady for 2 s) ends the run
   as a failure ("missed grasp"). A bottle holds near 0.72 rad. Not reliable: a bottle held by its neck also reads past 0.95, so a good run was stopped.
-- A run that only reaches the cap says "not seen done" and is still a success; `require_done=True` (for a plan step) makes it a failure.
+- A real run that only reaches the cap fails ("time limit reached, not confirmed done"); `require_done=False` reports it as a success. A dry run and `stop=False` still succeed.
 
 ## The robot side (`_vla_io.py`, read from the running robot 2026-12-16)
 - From the agent it uses the node's connections: the joint state and the safety state from `safe_motion`; the wrist frames from the

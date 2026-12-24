@@ -170,7 +170,7 @@ class Skill(unittest.TestCase):
         self.assertTrue(result['dry_run'])
 
     def test_execute_is_the_default_and_sends_actions_in_order(self):
-        result, _, io = run()
+        result, _, io = run(require_done=False)
         self.assertTrue(result['isdone'], result['msg'])
         self.assertFalse(result['dry_run'])
         self.assertGreater(len(io.sent), 3)
@@ -217,7 +217,7 @@ class Skill(unittest.TestCase):
         self.assertLessEqual(len(io.sent), 1)
 
     def test_a_real_run_holds_the_arms_where_they_are_at_every_end(self):
-        result, _, io = run()
+        result, _, io = run(require_done=False)
         self.assertTrue(result['isdone'], result['msg'])
         self.assertEqual(io.holds, 1)
         result, _, io = run(client=FakeClient(jump=1.0))

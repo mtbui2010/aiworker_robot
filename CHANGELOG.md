@@ -1,5 +1,9 @@
 # Changelog
 
+## vla-timeout (2026-12-24): a run that hits the time limit is a failure
+- `vla_bin` `require_done` is True by default: a real run that reaches the time limit without being seen done fails with
+  "time limit reached, not confirmed done". `require_done=False` keeps the old success. Untested on the robot.
+
 ## ai-cards-common (2026-12-24): the AI cards come from robot_agent
 - `AI_CARDS` is `{}`: `vlm`, `stt`, `detector`, `vla` are robot_agent's common cards. A saved `vla_bin` card becomes `vla`
   (url and model kept, `vla_bin` still answers). Needs the robot_agent with the common cards: update it first, else this

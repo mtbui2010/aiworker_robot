@@ -65,7 +65,7 @@ class SmoothedTargets(unittest.TestCase):
         self.assertFalse(np.allclose(out[5][arm], actions[5][arm]))  # the arm part is averaged
 
     def test_a_run_with_smooth_still_sends_and_ends_normally(self):
-        result, _, io = run(seconds=1.0, smooth=0.3)
+        result, _, io = run(seconds=1.0, smooth=0.3, require_done=False)
         self.assertTrue(result['ok'] if isinstance(result, dict) and 'ok' in result else result)
         self.assertGreater(len(io.sent), 0)
 
