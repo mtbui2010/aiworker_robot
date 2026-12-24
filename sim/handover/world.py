@@ -9,7 +9,7 @@ import sys
 import mujoco
 import numpy as np
 
-from handover import looks
+from handover import looks, room
 from handover.config import HERE, SIM_DIR
 
 sys.path.insert(0, str(SIM_DIR / "scripts"))
@@ -32,7 +32,8 @@ def view_option(camera):
 
 
 def use_camera_pictures(model, camera):
-    """Point every picture material at what `camera` saw (the overview uses the head's)."""
+    """Point every picture material at what `camera` saw (the overview uses the head's); with a room, set its exposure."""
+    room.expose(model, camera)
     source = camera if camera in ROBOT_CAMERAS else ROBOT_CAMERAS[0]
     for i in range(model.nmat):
         name = model.mat(i).name
@@ -56,6 +57,7 @@ class _Builder:
 
     def __init__(self, spec, textures):
         self.spec, self.textures, self.count = spec, textures or {}, 0
+        self.unlit = set()  # pictures that already hold their true brightness: drawn without the lights
 
     def material(self, surface, emission, gloss=(0.02, 0.1)):
         """Material showing textures[surface] (one picture per camera, the head's first); None without a picture."""
@@ -72,23 +74,25 @@ class _Builder:
             material.textures = roles
         return name
 
-    def quads(self, body, surface, verts, uvs, faces, rgba, emission=0.55, gloss=(0.02, 0.1)):
+    def quads(self, body, surface, verts, uvs, faces, rgba, emission=0.55, gloss=(0.02, 0.1), name=None):
         """A visual-only surface (no contacts, no mass): textured when there is a picture, else `rgba`."""
         self.count += 1
-        name = f"mesh_{surface}_{self.count}"
-        material = self.material(surface, emission, gloss)
+        mesh = f"mesh_{surface}_{self.count}"
+        material = self.material(surface, 1.0 if surface in self.unlit else emission, gloss)
         kwargs = {"usertexcoord": np.ravel(uvs).tolist()} if material else {}
-        self.spec.add_mesh(name=name, uservert=np.ravel(verts).tolist(), userface=np.ravel(faces).tolist(),
+        self.spec.add_mesh(name=mesh, uservert=np.ravel(verts).tolist(), userface=np.ravel(faces).tolist(),
                            inertia=mujoco.mjtMeshInertia.mjMESH_INERTIA_SHELL, **kwargs)
-        geom = body.add_geom(type=mujoco.mjtGeom.mjGEOM_MESH, meshname=name, contype=0, conaffinity=0, mass=0, group=1)
+        geom = body.add_geom(type=mujoco.mjtGeom.mjGEOM_MESH, meshname=mesh, contype=0, conaffinity=0, mass=0, group=1)
+        if name:
+            geom.name = name
         if material:
             geom.material = material
         else:
             geom.rgba = rgba
 
-    def quad(self, body, surface, corners, rgba, emission=0.55):
+    def quad(self, body, surface, corners, rgba, emission=0.55, name=None):
         """corners: top-left, top-right, bottom-right, bottom-left as seen from the visible side."""
-        self.quads(body, surface, corners, [0, 0, 1, 0, 1, 1, 0, 1], [0, 2, 1, 0, 3, 2], rgba, emission)
+        self.quads(body, surface, corners, [0, 0, 1, 0, 1, 1, 0, 1], [0, 2, 1, 0, 3, 2], rgba, emission, name=name)
 
     def box(self, body, size, pos, rgba, quat=(1, 0, 0, 0), name=None, visual=False):
         geom = body.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, size=[s / 2 for s in size], pos=list(pos), quat=list(quat),
@@ -163,7 +167,7 @@ def _add_table(build, name, outline, height, thickness):
         faces = [f[::-1] for f in faces]
     grid_top, grid_uvs, grid_faces = subdivide(np.array(top), np.array(uvs), faces, TABLE_GRID)
     build.quads(spec.worldbody, f"table_{name}", grid_top, grid_uvs, grid_faces, rgba=[0.62, 0.55, 0.47, 1], emission=0.16,
-                gloss=TABLE_GLOSS)
+                gloss=TABLE_GLOSS, name=f"top_{name}")
     for side in (x0 + 0.04, x1 - 0.04):  # legs, visual only
         build.cylinder(spec.worldbody, 0.025, 0.0, height - thickness, [0.15, 0.13, 0.12, 1],
                        xy=(side, (y0 + y1) / 2), visual=True)
@@ -201,7 +205,7 @@ def _add_box(build, cfg, table_z, pose):
         build.quad(body, f"box_{face}", out, card, emission=0.52)
 
 
-def _add_bottle(build, cfg, table_z, xy):
+def _add_bottle(build, cfg, table_z, xy, shaped=False):
     """Green bottle with a cork cap: origin at the centre of its bottom. Returns the body spec."""
     body = build.spec.worldbody.add_body(name=BOTTLE, pos=[xy[0], xy[1], table_z + 0.001])
     body.add_freejoint()
@@ -213,6 +217,9 @@ def _add_bottle(build, cfg, table_z, xy):
                          name="bottle_cap")
     for geom in (main, top, lid):
         geom.friction, geom.condim, geom.priority = cfg["friction"], 4, 1
+    if shaped:  # the room look draws one pictured shape instead of the cylinders, ribs and ridges
+        room.bottle_look(build, body, cfg)
+        return body
     for k in range(24):  # the ribs round the cap
         angle = 2 * math.pi * k / 24
         build.cylinder(body, 0.0011, h + neck + 0.002, h + neck + cap - 0.002, [0.60, 0.40, 0.28, 1],
@@ -248,9 +255,9 @@ def _add_clutter(build, cfg, table_z, shift):
     build.spec.add_mesh(name="mesh_laptop", uservert=np.ravel(verts).tolist())
     world.add_geom(name="laptop", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="mesh_laptop", rgba=[0.09, 0.09, 0.10, 1])
     screen = laptop_screen_corners(cfg, shift.get("laptop", (0, 0, 0)))
-    build.quad(world, "laptop_screen", screen, [0.05, 0.05, 0.07, 1], emission=0.6)
+    build.quad(world, "laptop_screen", screen, [0.05, 0.05, 0.07, 1], emission=0.6, name="face_laptop_screen")
     top = [[*base[i], table_z + 0.0165] for i in (3, 2, 1, 0)]  # keyboard: TL, TR, BR, BL as the head camera sees it
-    build.quad(world, "laptop_top", top, [0.09, 0.09, 0.10, 1], emission=0.16)
+    build.quad(world, "laptop_top", top, [0.09, 0.09, 0.10, 1], emission=0.16, name="face_laptop_top")
     back = [p + np.array([0.0, 0.004, 0.0]) for p in screen]
     build.quad(world, "laptop_back", [back[1], back[0], back[3], back[2]], [0.07, 0.07, 0.08, 1])
 
@@ -279,6 +286,20 @@ def backdrop_corners(cfg):
     return [[x, 3.2, 3.4], [x, -3.2, 3.4], [x, -3.2, 0.0], [x, 3.2, 0.0]]
 
 
+def _add_photo_surfaces(build, config):
+    """The flat pictures of the "photo" look: the far wall with all that stood in front of it, the room's walls, chairs."""
+    spec = build.spec
+    build.quad(spec.worldbody, "backdrop", backdrop_corners(config), [0.80, 0.82, 0.85, 1], emission=0.58)
+    for name, corners in room_walls(config).items():
+        rgba, emission = ([0.80, 0.81, 0.82, 1], 0.66) if name == "ceiling" else ([0.80, 0.82, 0.86, 1], 0.6)
+        build.quad(spec.worldbody, name, corners, rgba, emission=emission)
+    for chair in config["clutter"]["chairs"]:
+        if build.textures.get("backdrop") is None:  # with the real backdrop the chairs are already in the picture
+            body = spec.worldbody.add_body(pos=[*chair["xy"], 0], quat=yaw_quat(chair["yaw"]))
+            build.box(body, (0.46, 0.46, 0.06), (0, 0, 0.45), [0.12, 0.13, 0.15, 1], visual=True)
+            build.box(body, (0.05, 0.46, 0.55), (-0.23, 0, 0.85), [0.12, 0.13, 0.15, 1], visual=True)
+
+
 def _add_cameras(spec, cameras):
     for name, cam in cameras.items():
         width, height = cam["size"]
@@ -303,24 +324,24 @@ def build_model(config, bottle_xy, box_pose, textures=None, table_height=None, s
     scene_loader._compensate_gravity(spec.body(scene_loader.ROBOT_ROOT_BODY))  # the real motors hold the arms' weight
     _add_cameras(spec, config["cameras"])
     build = _Builder(spec, textures)
+    in_room = config.get("scene_look") == "room"
+    if in_room:
+        build.unlit = {"laptop_screen", "laptop_top"}
     table = config["table"]
     table_z = table["height_m"] if table_height is None else table_height
     for name, outline in table["outlines"].items():
         _add_table(build, name, outline, table_z, table["thickness_m"])
     _add_box(build, config["box"], table_z, box_pose)
-    _add_bottle(build, config["bottle"], table_z, bottle_xy)
+    _add_bottle(build, config["bottle"], table_z, bottle_xy, shaped=in_room)
     _add_clutter(build, config["clutter"], table_z, shift or {})
-    build.quad(spec.worldbody, "backdrop", backdrop_corners(config), [0.80, 0.82, 0.85, 1], emission=0.58)
-    for name, corners in room_walls(config).items():
-        rgba, emission = ([0.80, 0.81, 0.82, 1], 0.66) if name == "ceiling" else ([0.80, 0.82, 0.86, 1], 0.6)
-        build.quad(spec.worldbody, name, corners, rgba, emission=emission)
-    for chair in config["clutter"]["chairs"]:
-        if build.textures.get("backdrop") is None:  # with the real backdrop the chairs are already in the picture
-            body = spec.worldbody.add_body(pos=[*chair["xy"], 0], quat=yaw_quat(chair["yaw"]))
-            build.box(body, (0.46, 0.46, 0.06), (0, 0, 0.45), [0.12, 0.13, 0.15, 1], visual=True)
-            build.box(body, (0.05, 0.46, 0.55), (-0.23, 0, 0.85), [0.12, 0.13, 0.15, 1], visual=True)
+    if in_room:
+        room.add(build, config, table_z)
+    else:
+        _add_photo_surfaces(build, config)
     _add_finger_pads(spec, config["gripper"])
     looks.dress(spec)
+    if in_room:
+        room.repaint(spec, config)
     model = spec.compile()
     for i in range(model.ngeom):  # the head camera sits inside its own housing: it must not render the head
         if model.body(model.geom_bodyid[i]).name.startswith("head_link") and model.geom_group[i] == 2:

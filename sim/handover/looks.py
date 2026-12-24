@@ -38,7 +38,8 @@ def dress(spec):
             elif geom.meshname.startswith("arm_") and geom.material == "black":
                 geom.material = "robot_paint"
     for geom in spec.body("pick_bottle").geoms:
-        geom.material = "bottle_gloss"
+        if not geom.material:  # a pictured bottle (room look) keeps its own material
+            geom.material = "bottle_gloss"
     for side in "lr":
         for finger, points in SCREWS.items():
             body = spec.body(f"gripper_{side}_{finger}")
