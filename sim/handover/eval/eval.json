@@ -1,0 +1,27 @@
+{
+  "_about": "Settings of the closed-loop evaluation. 'source' says where a value comes from; 'assumed' means not measured.",
+  "task": {"value": "bin the green bottle", "source": "prompt of the training sets (meta/tasks of sg2_1223_train)"},
+  "fps": {"value": 15, "source": "vla_bin CONFIG fps, the rate of the training data"},
+  "seeds": {"first": 90000, "count": 50, "source": "scene = handover.sampling.scene(seed); far from the sim training seeds (20000..)"},
+  "time_limit_s": {"value": 70, "source": "vla_bin CONFIG seconds"},
+  "settle_after_s": {"value": 3, "assumed": true, "source": "the arms hold (io.hold) while things come to rest, then the judge"},
+  "latency_ticks": {"value": 3, "assumed": true, "source": "observation to chunk in 15 Hz ticks (0.2 s); not measured on the real set-up"},
+
+  "conditions": {
+    "code_default": {
+      "source": "vla_bin defaults (whole chunk of 50, smooth 0.5, release 1 s) with the sim's joint lag (config.json control: fitted on teleoperation); the 1 rad/s speed cut is OFF: with this lag it would cap the arms at 0.1 rad/s",
+      "execute_steps": null, "smooth": 0.5, "release_s": 1.0, "speed_cut": false,
+      "arm_tau_s": 0.67, "gripper_tau_s": 0.60, "delay_s": 0.0
+    },
+    "as_run": {
+      "source": "steps 10, smooth 0.3, release 1 s: the usual arguments of the successful real runs (vla_runs, 12-21/22); speed cut on as in vla_bin; lag fitted on 30 of those runs (target sent -> measured joint: arm rmse 0.005 rad at tau 0.3, right gripper 0.025)",
+      "execute_steps": 10, "smooth": 0.3, "release_s": 1.0, "speed_cut": true,
+      "arm_tau_s": 0.3, "gripper_tau_s": 0.3, "delay_s": 0.0
+    },
+    "recorded": {
+      "source": "proof of the loop only: the recorded actions reach the sim joints exactly as when they were recorded",
+      "execute_steps": null, "smooth": 1.0, "release_s": 0.0, "speed_cut": false,
+      "arm_tau_s": 0.67, "gripper_tau_s": 0.60, "delay_s": 0.0
+    }
+  }
+}
