@@ -4,9 +4,11 @@
 """
 import ast
 import io
+import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
@@ -17,7 +19,7 @@ try:
 
     from handover.config import MODEL_XML, load_config
     from handover.episode import Episode
-    from handover.eval import executor, policy_server, protocol, report, stages
+    from handover.eval import executor, policy_server, protocol, report, scenes, stages
     from handover.eval.loop import rollout
     from handover.eval.run import PolicyProcess, load_settings
     from handover.eval.videos import pick
@@ -135,6 +137,17 @@ class StageTest(unittest.TestCase):
         rows = [{**base, "name": "a", "reach": True}, {**base, "name": "b"}, {**base, "name": "c"},
                 {**{n: True for n in report.STAGE_NAMES}, "name": "d"}]
         self.assertEqual([r["name"] for r in pick(rows, 2, 2)], ["d", "b", "c"])
+
+
+@unittest.skipUnless(READY, NEEDS)
+class SceneLookTest(unittest.TestCase):
+    def test_a_scene_keeps_its_look_and_the_places_are_the_same_in_both(self):
+        with mock.patch.dict(os.environ, {"HANDOVER_SCENE": "room"}):
+            room = scenes.eval_scene(90000)
+        with mock.patch.dict(os.environ, {"HANDOVER_SCENE": "photo"}):
+            photo = scenes.eval_scene(90000)
+        self.assertEqual((room["scene_look"], photo["scene_look"]), ("room", "photo"))
+        self.assertEqual((room["bottle_xy"], room["box_pose"]), (photo["bottle_xy"], photo["box_pose"]))
 
 
 @unittest.skipUnless(READY, NEEDS)
