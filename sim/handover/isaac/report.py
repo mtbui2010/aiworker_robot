@@ -18,6 +18,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from handover import gl  # noqa: E402
+from handover.isaac import lookfile  # noqa: E402
 
 LOOKS = Path(__file__).resolve().parent / "looks.json"  # its "exposure" replaces the bundle's gain for Isaac frames
 CAMERAS = ("head_cam", "wrist_l_cam", "wrist_r_cam")
@@ -110,7 +111,8 @@ def isaac_pipes(scene, randomised, looks=LOOKS):
     from handover.realism import ImagePipeline
 
     values = scene["randomisation"] if randomised else {}
-    exposure = {**scene["exposure"], **json.loads(Path(looks).read_text()).get("exposure", {}).get("gain", {})}
+    scene_looks = lookfile.load(looks, scene.get("scene_look", "photo"))
+    exposure = {**(scene["exposure"] or {}), **scene_looks.get("exposure", {}).get("gain", {})}
     return {c: ImagePipeline(scene["look"][c], exposure.get(c), values, c, scene["seed"]) for c in CAMERAS}
 
 
@@ -118,7 +120,7 @@ def read_frame(render, camera, i, pipe):
     """One Isaac frame as the recorded stream would hold it (BGR)."""
     import cv2
 
-    image = cv2.imread(str(Path(render) / camera / f"{i:06d}.png"))
+    image = cv2.imread(str(Path(render) / camera / f"{i:06d}.jpg"))
     return None if image is None else pipe(image[..., ::-1])[..., ::-1]
 
 
@@ -158,7 +160,9 @@ def pictures(args, scene):
     for camera in CAMERAS:
         turn = scene["cameras"][camera]["rotate_to_upright_deg"]
         height = CELL_W * 376 // 672 if turn == 0 else CELL_W  # a wrist stands upright: a square cell
-        rows = {"real": [], "MuJoCo": [], "Isaac": []}
+        room = " room" if scene.get("scene_look") == "room" else ""
+        sim_names = (f"MuJoCo{room}", f"Isaac{room}")
+        rows = {name: [] for name in ("real", *sim_names)}
         overlay = []
         for label, i in frames.items():
             title = f"{STREAM[camera]} {label}"
@@ -170,7 +174,7 @@ def pictures(args, scene):
             if real and label in real_moments:
                 index = nearest(real[3][STREAM[camera]], real_moments[label])
                 shown = cv2.imread(str(real[0] / STREAM[camera] / f"{index:06d}.jpg"))
-            for name, image in (("real", shown), ("MuJoCo", picture), ("Isaac", isaac)):
+            for name, image in zip(rows, (shown, picture, isaac)):
                 rows[name].append(cell(upright(image, turn), f"{name} {title}", CELL_W, height))
             drawn = isaac.copy()
             found = cv2.imread(str(Path(args.render) / "masks" / f"{camera}_{i:06d}.png"), cv2.IMREAD_GRAYSCALE)
@@ -198,7 +202,7 @@ def videos(args, scene):
     """The per-camera videos and the three-view video of the frames Isaac rendered."""
     from handover.record import VideoWriter
 
-    found = sorted(int(p.stem) for p in (Path(args.render) / "head_cam").glob("*.png"))
+    found = sorted(int(p.stem) for p in (Path(args.render) / "head_cam").glob("*.jpg"))
     out, pipes = Path(args.out), isaac_pipes(scene, args.randomised)
     writers = {c: VideoWriter(out / f"{STREAM[c]}.mp4", tuple(scene["cameras"][c]["size"]), scene["fps"], crf=18)
                for c in CAMERAS}

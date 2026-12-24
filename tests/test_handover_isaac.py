@@ -14,14 +14,14 @@ SIM = Path(__file__).resolve().parents[1] / "sim"
 FOLDER = SIM / "handover" / "isaac"
 sys.path.insert(0, str(SIM))
 
-from handover.isaac import guard  # noqa: E402
+from handover.isaac import guard, lookfile  # noqa: E402
 
 try:
     import numpy as np
 
-    from handover.isaac import render, report, shapes
+    from handover.isaac import aligned, render, report, shapes
 except ImportError:
-    np = render = report = shapes = None
+    np = aligned = render = report = shapes = None
 
 try:
     import mujoco
@@ -72,6 +72,33 @@ class IsolationTest(unittest.TestCase):
         self.assertIn("plain", [r.get("match") for r in looks["materials"]["rules"]])
 
 
+class SceneLookTest(unittest.TestCase):
+    LOOKS = {"materials": {"assumed": True, "rules": [{"match": "tex_", "a": 1}]}, "lights": {"n": 1},
+             "scenes": {"room": {"assumed": True, "rules_first": [{"match": "tex_room_", "a": 2}], "lights": {"n": 2}}}}
+
+    def test_a_scene_puts_its_rules_first_and_replaces_the_rest(self):
+        before = json.dumps(self.LOOKS)
+        room = lookfile.looks_for(self.LOOKS, "room")
+        self.assertEqual([r["a"] for r in room["materials"]["rules"]], [2, 1])
+        self.assertEqual(room["lights"], {"n": 2})
+        photo = lookfile.looks_for(self.LOOKS, "photo")
+        self.assertEqual((len(photo["materials"]["rules"]), photo["lights"]), (1, {"n": 1}))
+        self.assertEqual(json.dumps(self.LOOKS), before)
+
+    def test_a_camera_factor_is_one_unless_the_bundle_gives_one(self):
+        scene = {"camera_factor": {"exposure": {"wrist_l_cam": 0.5}}}
+        self.assertEqual(lookfile.camera_factor(scene, "exposure", "wrist_l_cam"), 0.5)
+        self.assertEqual(lookfile.camera_factor(scene, "exposure", "head_cam"), 1.0)
+        self.assertEqual(lookfile.camera_factor({}, "table_light", "head_cam"), 1.0)
+
+    def test_the_room_pictures_get_no_frame_gain_and_are_marked_assumed(self):
+        looks = json.loads((FOLDER / "looks.json").read_text())
+        self.assertTrue(looks["scenes"]["room"]["assumed"])
+        self.assertTrue(looks["scenes"]["room"]["lights"]["assumed"])
+        gains = lookfile.looks_for(looks, "room")["exposure"]["gain"]
+        self.assertEqual(set(gains.values()), {1.0})
+
+
 @unittest.skipUnless(render, "needs numpy")
 class FrameTest(unittest.TestCase):
     def test_frames_by_list_or_stride(self):
@@ -103,6 +130,13 @@ class FrameTest(unittest.TestCase):
         a, b = np.array([1, 1, 0, 0], bool), np.array([0, 1, 1, 0], bool)
         self.assertAlmostEqual(report.iou(a, b), 1 / 3)
         self.assertEqual(report.iou(a & False, a & False), 1.0)
+
+    def test_background_numbers_are_averaged_per_camera_and_renderer(self):
+        row = lambda renderer, camera, v: {"renderer": renderer, "camera": camera, **{m: v for m in aligned.MEASURES}}  # noqa: E731
+        out = aligned.summarise([row("mujoco", "head", 1.0), row("mujoco", "wrist_l", 3.0), row("isaac", "head", 5.0)])
+        self.assertEqual(out["all"]["mujoco"]["similarity"], 2.0)
+        self.assertEqual(out["head"]["isaac"]["matches"], 5.0)
+        self.assertNotIn("isaac", out["wrist_l"])
 
     def test_the_wrist_picture_is_turned_upright_clockwise_by_the_camera_angle(self):
         picture = np.zeros((240, 424))

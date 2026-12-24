@@ -16,6 +16,8 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))  # run as a script inside Isaac: its neighbours are plain modules
+import lookfile  # noqa: E402
 
 
 def frame_list(spec, stride, total):
@@ -50,6 +52,17 @@ class Stage:
         ops = lambda path: tuple(UsdGeom.Xformable(stage.GetPrimAtPath(path)).GetOrderedXformOps()[:2])  # noqa: E731
         self.moving = [(c, ops(f"/World/geoms/g{scene['geoms'][c]['index']}")) for c in moving(self.geom_pose)]
         self.cameras = {name: ops(f"/World/cams/{name}") for name in scene["cameras"]}
+        # what follows a camera's exposure, with the value it was built with
+        self.scaled, self.lights = [], []
+        for prim in stage.Traverse():
+            path = str(prim.GetPath())
+            kind = prim.GetCustomDataByKey("camera_scale")
+            if kind:
+                attr = prim.GetAttribute("inputs:scale")
+                self.scaled.append((attr, tuple(attr.Get()), kind))
+            elif path.startswith("/World/lights/"):
+                attr = prim.GetAttribute("inputs:intensity")
+                self.lights.append((attr, attr.Get()))
 
     def pose(self, frame, camera):
         with self.Sdf.ChangeBlock():
@@ -58,7 +71,14 @@ class Stage:
             self.usdscene.set_pose(self.cameras[camera], self.camera_pose[frame, self.scene["cameras"][camera]["column"]])
 
     def dress(self, camera):
-        """The pictures and the visible geoms of one camera."""
+        """The pictures, the visible geoms and the exposure of one camera."""
+        from pxr import Gf
+
+        for attr, base, kind in self.scaled:
+            factor = lookfile.camera_factor(self.scene, kind, camera)
+            attr.Set(Gf.Vec4f(*[v * factor for v in base[:3]], 1.0))
+        for attr, base in self.lights:
+            attr.Set(base * lookfile.camera_factor(self.scene, "exposure", camera))
         for name, material in self.scene["materials"].items():
             if "textures" not in material:
                 continue
@@ -80,6 +100,7 @@ def render(args, app, looks):
 
     bundle, out = Path(args.bundle).resolve(), Path(args.out).resolve()
     scene = json.loads((bundle / "scene.json").read_text())
+    looks = lookfile.looks_for(looks, scene.get("scene_look", "photo"))
     with np.load(bundle / "frames.npz") as z:
         data = {k: z[k] for k in z.files}
     frames = frame_list(args.frames, args.stride, len(data["t"]))
@@ -105,7 +126,9 @@ def render(args, app, looks):
         warm = time.time()
         stage.dress(camera)
         stage.pose(frames[0], camera)
-        product = rep.create.render_product(f"/World/cams/{camera}", tuple(scene["cameras"][camera]["size"]))
+        width, height = scene["cameras"][camera]["size"]
+        fine = looks["render"].get("supersample", 1)  # render larger, then average down: finer detail in the pictures
+        product = rep.create.render_product(f"/World/cams/{camera}", (width * fine, height * fine))
         rgb = rep.AnnotatorRegistry.get_annotator("rgb")
         rgb.attach([product])
         ids = None
@@ -121,11 +144,13 @@ def render(args, app, looks):
             stage.pose(i, camera)
             rep.orchestrator.step(rt_subframes=subframes, delta_time=0.0, pause_timeline=True)
             image = np.asarray(rgb.get_data())
-            cv2.imwrite(str(folder / f"{i:06d}.png"), image[..., 2::-1], [cv2.IMWRITE_PNG_COMPRESSION, 1])
+            if fine > 1:
+                image = cv2.resize(image, (width, height), interpolation=cv2.INTER_AREA)
+            cv2.imwrite(str(folder / f"{i:06d}.jpg"), image[..., 2::-1], [cv2.IMWRITE_JPEG_QUALITY, 97])
             seconds.append(time.time() - tick)
             if i in masks:
                 found = ids.get_data()
-                mask = robot_mask(np.asarray(found["data"]), found["info"]["idToLabels"], robot)
+                mask = robot_mask(np.asarray(found["data"]), found["info"]["idToLabels"], robot)[::fine, ::fine]
                 (out / "masks").mkdir(exist_ok=True)
                 cv2.imwrite(str(out / "masks" / f"{camera}_{i:06d}.png"), mask.astype(np.uint8) * 255)
         rgb.detach()
@@ -153,7 +178,6 @@ def main():
     parser.add_argument("--looks", default=str(HERE / "looks.json"))
     args = parser.parse_args()
     looks = json.loads(Path(args.looks).read_text())
-    sys.path.insert(0, str(HERE))
     booted = time.time()
     from isaacsim import SimulationApp  # must come before any other Isaac or pxr import
 

@@ -3,7 +3,7 @@
 The model is rebuilt from config.json, the values the episode drew (scene_state.npz) and its meta.json; every saved frame
 is replayed with forward kinematics and checked against the recorded body and camera poses.
 
-  python sim/handover/isaac/export.py EPISODE_DIR BUNDLE_DIR
+  [HANDOVER_SCENE=room] python sim/handover/isaac/export.py EPISODE_DIR BUNDLE_DIR     (the look it was saved in)
 
 Bundle: scene.json (geoms, materials, cameras), meshes.npz, frames.npz (geom and camera poses per frame), textures/.
 Needs mujoco and opencv; the real demo frames for the surface pictures (plain colours without them).
@@ -25,7 +25,7 @@ if __name__ == "__main__":
 
 import mujoco  # noqa: E402
 
-from handover import realism  # noqa: E402
+from handover import realism, room  # noqa: E402
 from handover.config import load_config  # noqa: E402
 from handover.world import BOTTLE, BOX, HEAD_GROUP, ROBOT_CAMERAS, build_model  # noqa: E402
 
@@ -178,6 +178,39 @@ def is_robot(model, geom):
     return body > 0 and model.body(model.body_rootid[body]).name == "base_link"
 
 
+def camera_factor(model, config):
+    """What a renderer must scale per camera in the room look (its pictures hold true colours; room.expose does the same).
+
+    Call on a freshly built model. Empty for the photo look, which dims the whole frame instead."""
+    if config.get("scene_look") != "room":
+        return {}
+    exposure = {c: config["room"]["exposure"][c] for c in ROBOT_CAMERAS}
+    return {"exposure": exposure, "table_light": {c: room.table_light(model, gain) for c, gain in exposure.items()}}
+
+
+def bundle_scene(model, config, gains, folder):
+    """(scene.json fields that do not change over the episode, mesh arrays) of one model."""
+    geoms, materials, meshes = scene_tables(model, folder)
+    for geom in geoms:
+        geom["robot"] = bool(is_robot(model, geom["index"]))
+    cameras = {name: {"column": i, "size": list(config["cameras"][name]["size"]),
+                      "fovy_deg": float(model.cam_fovy[model.camera(name).id]),
+                      "rotate_to_upright_deg": config["cameras"][name].get("rotate_to_upright_deg", 0)}
+               for i, name in enumerate(ROBOT_CAMERAS)}
+    scene = {"cameras": cameras, "geoms": geoms, "materials": materials, "exposure": gains, "look": config["look"],
+             "scene_look": config.get("scene_look", "photo"), "camera_factor": camera_factor(model, config)}
+    return scene, meshes
+
+
+def write_bundle(folder, scene, meshes, t, geom_pose, camera_pose):
+    """camera_pose: (T, 3, 7) in the order of ROBOT_CAMERAS."""
+    (folder / "scene.json").write_text(json.dumps(scene, indent=1))
+    np.savez_compressed(folder / "meshes.npz", **meshes)
+    np.savez_compressed(folder / "frames.npz", t=t, geom_pose=np.array(geom_pose, np.float32),
+                        camera_pose=np.array(camera_pose, np.float32))
+    shutil.rmtree(folder / "pictures", ignore_errors=True)
+
+
 def export(episode, folder):
     """Write the bundle of one episode; returns its summary."""
     episode, folder = Path(episode), Path(folder)
@@ -185,10 +218,8 @@ def export(episode, folder):
     meta, arrays, static = read_episode(episode)
     values = static["randomisation"]
     model, config, gains = episode_model(meta, values, folder)
-    geoms, materials, meshes = scene_tables(model, folder)
-    for geom in geoms:
-        geom["robot"] = bool(is_robot(model, geom["index"]))
-    indices = [g["index"] for g in geoms]
+    scene, meshes = bundle_scene(model, config, gains, folder)
+    indices = [g["index"] for g in scene["geoms"]]
     replay = Replay(model, arrays)
     poses, worst = [], 0.0
     for i in range(len(arrays["t"])):
@@ -196,22 +227,14 @@ def export(episode, folder):
         poses.append(np.c_[data.geom_xpos[indices], quats(data.geom_xmat[indices])])
         worst = max(worst, replay.error_m(i))
     if worst > TOLERANCE_M:
-        raise RuntimeError(f"replay differs from the recording by {worst * 1000:.1f} mm: not the model of this episode")
-    cameras = {}
-    for i, name in enumerate(str(n) for n in arrays["camera_names"]):
-        if name in ROBOT_CAMERAS:
-            cameras[name] = {"column": i, "size": [int(v) for v in arrays["camera_size"][i]],
-                             "fovy_deg": float(arrays["camera_fovy_deg"][i]),
-                             "rotate_to_upright_deg": config["cameras"][name].get("rotate_to_upright_deg", 0)}
-    scene = {"episode": episode.name, "fps": meta["fps"], "seed": meta["seed"], "stages": meta["stages"],
-             "cameras": cameras, "geoms": geoms, "materials": materials, "exposure": gains,
-             "look": config["look"], "randomisation": values, "replay_error_mm": round(worst * 1000, 4)}
-    (folder / "scene.json").write_text(json.dumps(scene, indent=1))
-    np.savez_compressed(folder / "meshes.npz", **meshes)
-    np.savez_compressed(folder / "frames.npz", t=arrays["t"], geom_pose=np.array(poses, np.float32),
-                        camera_pose=arrays["camera_pose"].astype(np.float32))
-    shutil.rmtree(folder / "pictures", ignore_errors=True)
-    return {"frames": len(arrays["t"]), "geoms": len(geoms), "materials": len(materials), "replay_error_mm": worst * 1000}
+        raise RuntimeError(f"replay differs from the recording by {worst * 1000:.1f} mm: not the model of this episode "
+                           "(was it saved in the other scene look? HANDOVER_SCENE)")
+    names = [str(n) for n in arrays["camera_names"]]
+    scene.update(episode=episode.name, fps=meta["fps"], seed=meta["seed"], stages=meta["stages"], randomisation=values,
+                 replay_error_mm=round(worst * 1000, 4))
+    write_bundle(folder, scene, meshes, arrays["t"], poses, arrays["camera_pose"][:, [names.index(c) for c in ROBOT_CAMERAS]])
+    return {"frames": len(arrays["t"]), "geoms": len(scene["geoms"]), "materials": len(scene["materials"]),
+            "scene_look": scene["scene_look"], "replay_error_mm": worst * 1000}
 
 
 def main():

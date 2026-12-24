@@ -4,7 +4,8 @@
 #   NAME         output folder under sim/out/handover/isaac/<episode>/ (default: full)
 #   render args  as render.py (--frames, --stride, --cameras); without any: every frame, masks at the key moments
 # Runs in the sim container (SIM_CONTAINER, default aiworker_jazzy), which mounts the folder holding this checkout at
-# /workdir. Isaac runs headless, one at a time, under guard.py (it refuses to start without 12 GB GPU / 25 GB RAM free).
+# /workdir. HANDOVER_SCENE=room for an episode saved in that look; REAL_DEMO picks the real demo shown beside.
+# Isaac runs headless, one at a time, under guard.py (it refuses to start without 12 GB GPU / 25 GB RAM free).
 set -euo pipefail
 
 EPISODE=${1:?usage: run.sh EPISODE_DIR [NAME] [render args]}
@@ -20,7 +21,10 @@ INPUT=sim/out/handover/isaac/input/$ID
 mkdir -p "$REPO/$INPUT" "$REPO/$OUT/$NAME"
 cp "$EPISODE/meta.json" "$EPISODE/scene_state.npz" "$EPISODE/streams.npz" "$REPO/$INPUT/"
 
-in_box() { docker exec -w "$INSIDE" -e OMNI_KIT_ACCEPT_EULA=YES -e PYTHONUNBUFFERED=1 "$CONTAINER" "$@"; }
+in_box() {
+  docker exec -w "$INSIDE" -e OMNI_KIT_ACCEPT_EULA=YES -e PYTHONUNBUFFERED=1 -e HANDOVER_SCENE="${HANDOVER_SCENE:-}" \
+    "$CONTAINER" "$@"
+}
 mujoco_py=/venv/mujoco_venv/bin/python
 isaac_py=/venv/issac_venv/bin/python
 
@@ -31,5 +35,5 @@ in_box python3 sim/handover/isaac/guard.py --report "$OUT/$NAME/memory.json" -- 
   "$isaac_py" sim/handover/isaac/render.py "$OUT/bundle" "$OUT/$NAME" --masks "$moments" "$@" \
   > "$REPO/$OUT/$NAME/render.log" 2>&1 || { grep -E "^(guard|render):|Traceback" "$REPO/$OUT/$NAME/render.log"; exit 1; }
 grep -E "^(guard|render):" "$REPO/$OUT/$NAME/render.log"
-in_box "$mujoco_py" sim/handover/isaac/report.py "$INPUT" "$OUT/bundle" "$OUT/$NAME" "$OUT/$NAME/report"
+in_box "$mujoco_py" sim/handover/isaac/report.py "$INPUT" "$OUT/bundle" "$OUT/$NAME" "$OUT/$NAME/report" --real "${REAL_DEMO:-ep_0003}"
 echo "report: $REPO/$OUT/$NAME/report"

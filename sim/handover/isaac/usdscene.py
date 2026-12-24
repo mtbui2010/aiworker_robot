@@ -19,6 +19,7 @@ from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdShade, Vt
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # also loaded by render.py inside Isaac, without a package
+import lookfile  # noqa: E402
 import shapes  # noqa: E402
 
 FOCAL_MM = 18.0  # any value: only its ratio to the apertures sets the view
@@ -99,6 +100,8 @@ def make_material(stage, key, geom, material, rule):
         tint = rule.get("tint", [1.0, 1.0, 1.0])
         for slot, name, scale in ((colour_in, "tex_diffuse", diffuse), (glow_in, "tex_emissive", emissive)):
             node = _texture(stage, path, name, picture, [scale * t for t in tint], reader)
+            if "camera_scale" in rule:  # render.py rescales it for the camera it renders
+                node.GetPrim().SetCustomDataByKey("camera_scale", rule["camera_scale"])
             slot.ConnectToSource(node.ConnectableAPI(), "rgb")
     else:
         linear = srgb_to_linear(rule.get("color", geom["rgba"][:3]))
@@ -202,6 +205,7 @@ def build(bundle, looks):
     """Write BUNDLE/scene.usdc (poses of frame 0) and return its path."""
     bundle = Path(bundle)
     scene = json.loads((bundle / "scene.json").read_text())
+    looks = lookfile.looks_for(looks, scene.get("scene_look", "photo"))
     with np.load(bundle / "meshes.npz") as z:
         meshes = {k: z[k] for k in z.files}
     with np.load(bundle / "frames.npz") as z:
