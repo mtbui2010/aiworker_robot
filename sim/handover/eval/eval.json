@@ -18,6 +18,11 @@
       "execute_steps": 10, "smooth": 0.3, "release_s": 1.0, "speed_cut": true,
       "arm_tau_s": 0.3, "gripper_tau_s": 0.3, "delay_s": 0.0
     },
+    "no_early_stop": {
+      "source": "diagnostic: code_default with vla_bin's stop=False (no end rule, the run lasts the whole time limit): the stillness rule can end a run while the right gripper is still opening, and the hold then keeps it shut",
+      "execute_steps": null, "smooth": 0.5, "release_s": 0.0, "speed_cut": false,
+      "arm_tau_s": 0.67, "gripper_tau_s": 0.60, "delay_s": 0.0
+    },
     "recorded": {
       "source": "proof of the loop only: the recorded actions reach the sim joints exactly as when they were recorded",
       "execute_steps": null, "smooth": 1.0, "release_s": 0.0, "speed_cut": false,

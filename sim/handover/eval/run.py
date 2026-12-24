@@ -22,7 +22,9 @@ sys.path.insert(0, str(HERE.parents[1]))
 from handover import gl  # noqa: E402
 
 POLICY_ENV = {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "TOKENIZERS_PARALLELISM": "false",
-              "PYTHONDONTWRITEBYTECODE": "1"}
+              "PYTHONDONTWRITEBYTECODE": "1", "OMP_NUM_THREADS": "2", "MKL_NUM_THREADS": "2"}
+# several processes each taking every core slow one another down
+PART_ENV = {"LP_NUM_THREADS": "2", "OMP_NUM_THREADS": "2"}
 
 
 def load_settings(path=HERE / "eval.json"):
@@ -164,7 +166,8 @@ def main():
         from handover.config import load_config
         textures.build(load_config())  # once, not by every process at the same time
         command = [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], "--jobs", "1", "--parts", str(args.jobs)]
-        parts = [subprocess.Popen([*command, "--part", str(i)], env=ORIGINAL_ENV) for i in range(args.jobs)]
+        env = {**PART_ENV, **ORIGINAL_ENV}
+        parts = [subprocess.Popen([*command, "--part", str(i)], env=env) for i in range(args.jobs)]
         raise SystemExit(max(p.wait() for p in parts))
     run_part(args, settings, folder)
 
