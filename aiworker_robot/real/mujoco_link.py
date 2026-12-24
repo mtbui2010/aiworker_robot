@@ -91,7 +91,7 @@ class MujocoLink(RosLink):
         self.profile = profile
         self._rate = validate_rate(rate)
         self._meter, self._meter_lock = RateMeter(), threading.Lock()  # the pace reached, read by /health
-        self.world = MujocoWorld(scene, profile.poses.get('ready', {}))
+        self.world = self._make_world(scene, profile.poses.get('ready', {}))
         self._indices = self._find_joints()  # {joint: (qpos address, actuator)}
         self._trim_friction()
         self._steps = max(1, round(TICK_S / self.world.model.opt.timestep))  # physics steps in one tick
@@ -106,6 +106,15 @@ class MujocoLink(RosLink):
         tick_s = self._steps * self.world.model.opt.timestep  # sim seconds one tick advances
         self._base = KinematicBase(self.world.model, self.world.data, profile.lidars, tick_s, odom_noise, seed, odom_bias) \
             if profile.lidars else None
+
+    def _make_world(self, scene, ready):
+        """The world this link steps; a sim with a scene built in code returns its own (sim/handover/ros_sim.py)."""
+        return MujocoWorld(scene, ready)
+
+    def _command_servos(self):
+        """Set every position servo to where its joint is told to be; the caller holds the world's lock."""
+        for name, target in self._hold.items():
+            self.world.data.ctrl[self._indices[name][1]] = target
 
     def _tolerance(self, name):
         """How near a joint must be to its target for a goal to have arrived: rad, or m for the lift."""
@@ -333,8 +342,7 @@ class MujocoLink(RosLink):
             data = self.world.data
             for goal in list(self._active):
                 self._follow(goal, data.time - goal.started_at)
-            for name, target in self._hold.items():
-                data.ctrl[self._indices[name][1]] = target
+            self._command_servos()
             if self._base is not None:
                 self._base.tick(self.now())  # the base moves before the physics step, so the step sees its new pose
             self.world.step(self._steps)

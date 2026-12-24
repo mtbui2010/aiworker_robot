@@ -1,0 +1,253 @@
+{
+  "_about": "Every number of the handover sim. 'source' says where a value comes from; 'assumed' means not measured on the real set-up.",
+
+  "data": {
+    "source": "real teleoperation demos of the SG2 (robot_teleop.raw/1), outside the repo; only read, for textures and calibration",
+    "dir": "aiworker_data/vla_train/bin_green_bottle_261223/raw/2026-12-23"
+  },
+
+  "robot": {
+    "source": "body stream of the 33 demos of 2026-12-23 (lift and head angles, constant during the episodes)",
+    "lift_joint": -0.25,
+    "head_joint1": 0.611,
+    "head_joint2": 0.0
+  },
+
+  "cameras": {
+    "head_cam": {
+      "source": "mount: zed_joint chain of profile/ffw_sg2/ffw_sg2_follower.urdf, corrected by calibrate.py (< 1 cm, < 3 deg); focal: calibrate.py on real frames",
+      "body": "head_link2", "size": [672, 376], "focal_px": 391.2,
+      "pos": [0.0193, 0.02278, -0.01338],
+      "rot_link": [[0.999446, 0.031767, 0.009944], [-0.03191, 0.999384, 0.014591], [-0.009474, -0.0149, 0.999844]]
+    },
+    "wrist_l_cam": {
+      "source": "mount: camera_left_joint of the URDF, corrected by calibrate.py; focal: calibrate.py (D405 spec: 58 deg vertical)",
+      "body": "arm_l_link7", "size": [424, 240], "focal_px": 215.03, "rotate_to_upright_deg": 270,
+      "pos": [0.10086, 0.00251, -0.06689],
+      "rot_link": [[-0.145114, -0.989391, -0.006925], [-0.011523, -0.005309, 0.99992], [-0.989348, 0.145182, -0.010631]]
+    },
+    "wrist_r_cam": {
+      "source": "mount: camera_right_joint of the URDF, corrected by calibrate.py; focal: calibrate.py",
+      "body": "arm_r_link7", "size": [424, 240], "focal_px": 224.37, "rotate_to_upright_deg": 270,
+      "pos": [0.09345, -0.00398, -0.0772],
+      "rot_link": [[-0.118216, -0.99298, 0.004047], [0.025673, 0.001018, 0.99967], [-0.992656, 0.118281, 0.025372]]
+    },
+    "overview": {
+      "source": "assumed: third-person view for videos only, not a camera of the robot",
+      "size": [640, 360], "pos": [1.55, -1.25, 1.75], "look_at": [0.6, 0.02, 0.85], "fovy": 45
+    }
+  },
+
+  "texture_views": {
+    "source": "extra instants of one demo for the parts of the room only a moved wrist sees (robot posed from its joints)",
+    "views": [["wrist_r_cam", "ep_0001", 19.0], ["wrist_r_cam", "ep_0001", 16.5], ["wrist_l_cam", "ep_0001", 12.0],
+      ["wrist_r_cam", "ep_0001", 27.0], ["wrist_l_cam", "ep_0001", 24.0]]
+  },
+
+  "table": {
+    "source": "height: calibrate.py (box corners + bottle of 12-23: 0.733; bottle bottoms: 0.738 on 12-23, 0.732 on 12-18 with another lift height); outlines: head frame back-projected on that plane",
+    "height_m": 0.733,
+    "thickness_m": 0.025,
+    "outlines": {
+      "near_left": [[0.36, 0.055], [0.975, 0.052], [0.985, 2.40], [0.36, 2.40]],
+      "right": [[0.36, -0.48], [0.36, 0.048], [0.985, 0.040], [1.255, -0.064], [1.497, -0.146], [1.49, -0.34], [0.86, -0.54]],
+      "far": [[1.035, 0.030], [1.245, -0.058], [1.53, -0.142], [1.72, 0.66], [2.05, 2.40], [1.55, 2.40], [1.31, 1.07]]
+    }
+  },
+
+  "box": {
+    "assumed": true,
+    "source": "size estimated by calibrate.py from hand-picked corners in 4 demos; wall thickness and mass guessed; pose range: the same 4 demos",
+    "size_m": [0.310, 0.167, 0.120],
+    "wall_m": 0.004,
+    "mass_kg": 0.25,
+    "nominal_pose": [0.635, -0.160, -1.05],
+    "calibration_poses": {"ep_0001": [0.635, -0.152, -1.044], "ep_0003": [0.631, -0.134, -0.081], "ep_0009": [0.625, -0.200, 1.930],
+      "ep_0016": [0.688, -0.223, 0.752]},
+    "pose_range": {"x": [0.62, 0.69], "y": [-0.22, -0.13], "yaw": [-1.2, 0.8]}
+  },
+
+  "bottle": {
+    "assumed": true,
+    "source": "estimated from the real frames: fingers stop at 4.4 cm; height 15.6 (head) to 18 cm (left wrist), 17 taken; cap and shown width from the left wrist; neck, mass, friction guessed",
+    "body_radius_m": 0.022,
+    "body_height_m": 0.140,
+    "shown_radius_m": 0.0234,
+    "neck_radius_m": 0.0155,
+    "neck_height_m": 0.008,
+    "cap_radius_m": 0.020,
+    "cap_height_m": 0.022,
+    "mass_kg": 0.20,
+    "friction": [1.0, 0.02, 0.001]
+  },
+
+  "gripper": {
+    "assumed": true,
+    "source": "pad box = flat inner face of the finger mesh (link7 frame); friction guessed; 1.1 rad is the commanded close of the demos",
+    "pad_friction": [1.5, 0.05, 0.001],
+    "close_rad": 1.1,
+    "open_rad": 0.0
+  },
+
+  "control": {
+    "source": "first-order lag plus dead time fitted to measured joints against the leader command, 25 demos of each day (tau 0.65-0.70, dead time 0.06, rmse 0.004 rad), set so the sim joints, servo included, show that lag; gripper: the free right gripper",
+    "arm_tau_s": 0.67,
+    "gripper_tau_s": 0.60,
+    "delay_s": 0.0
+  },
+
+  "task": {
+    "source": "medians over the 33 demos of 2026-12-23 (forward kinematics of the recorded joints on this model); clearances assumed",
+    "grasp_point_link7": [0.0, 0.0, -0.19],
+    "left_grasp_height_m": 0.105,
+    "right_grasp_height_m": 0.035,
+    "left_grasp_yaw_fit": [-1.419, 0.864, 2.828],
+    "handover_point": [0.541, 0.134, 1.117],
+    "left_handover_yaw": -0.912,
+    "right_handover_yaw": 1.259,
+    "right_handover_pitch": -0.225,
+    "drop_yaw": 0.156,
+    "drop_pitch": -0.246,
+    "drop_roll": -0.247,
+    "drop_height_m": 0.979,
+    "pregrasp_back_m": 0.10,
+    "lift_m": 0.20,
+    "lift_turn": 0.45,
+    "left_grasp_pitch": -0.08,
+    "left_handover_pitch": 0.074,
+    "bottle_positions": [[0.626, 0.484], [0.528, 0.510], [0.621, 0.285], [0.504, 0.077], [0.632, 0.157], [0.475, 0.207], [0.567, 0.432],
+      [0.510, 0.294], [0.617, 0.140], [0.678, 0.293], [0.649, 0.491], [0.706, 0.371], [0.687, 0.164], [0.545, 0.175], [0.539, 0.235],
+      [0.611, 0.321], [0.517, 0.383], [0.647, 0.402], [0.609, 0.507], [0.735, 0.289], [0.721, 0.095], [0.584, 0.140], [0.526, 0.357],
+      [0.513, 0.507], [0.629, 0.491], [0.713, 0.411], [0.716, 0.279], [0.682, 0.229], [0.681, 0.151], [0.687, 0.074], [0.535, 0.110],
+      [0.530, 0.181], [0.521, 0.400]],
+    "seconds": {"reach": 6.2, "advance": 2.0, "settle_grasp": 0.6, "close": 1.6, "lift": 1.6, "carry_to_handover": 3.0,
+      "settle_carry": 0.5, "approach_right": 1.6, "settle_right": 0.6, "close_right": 1.4, "open_left": 0.8,
+      "carry_to_box": 2.8, "settle_drop": 0.5, "open_right": 0.9, "retreat_right": 1.1},
+    "start_source": "ready_back of aiworker_robot/configs/common/skill_configs.json (the start of the 12-23 demos), grippers open",
+    "arm_seeds": {
+      "left": {
+        "start": [0.70302, 0.03403, 0.2803, -2.20959, 0.30002, -0.01693, -0.35657],
+        "grasp": [-0.301, 0.044, 0.141, -1.275, 0.029, 0.046, -0.187],
+        "handover": [-0.452, 0.227, 0.066, -1.929, 0.403, 0.882, -0.722],
+        "clear": [-0.201, 0.123, 0.383, -2.006, 0.544, 0.866, -0.673]
+      },
+      "right": {
+        "start": [0.70302, -0.03403, -0.2803, -2.20959, -0.30002, -0.01693, 0.35657],
+        "handover": [-0.788, -0.003, 0.526, -1.378, -0.218, 0.594, 0.797],
+        "drop": [-0.377, -0.063, 0.12, -1.825, 0.319, 0.803, 0.317],
+        "wait": [0.025, -0.123, 0.363, -1.973, 0.199, 0.229, -0.297]
+      }
+    }
+  },
+
+  "clutter": {
+    "assumed": true,
+    "source": "places back-projected from the head frame on the table plane; sizes and colours estimated by eye",
+    "laptop_base": [[1.015, -0.314], [0.889, -0.554], [1.244, -0.780], [1.365, -0.541]],
+    "laptop_screen": [[1.005, -0.123, 0.969], [1.292, -0.313, 0.965], [1.287, -0.488, 0.751], [1.015, -0.293, 0.773]],
+    "water_bottle": {"xy": [1.403, 0.009], "radius_m": 0.031, "height_m": 0.200},
+    "battery": {"xy": [1.281, -0.052], "size_m": [0.075, 0.150, 0.045], "yaw": 0.17},
+    "white_box": {"xy": [0.910, -0.405], "size_m": [0.270, 0.080, 0.042], "yaw": 0.93},
+    "cable_black": [[0.938, -0.005], [0.897, -0.038], [0.940, -0.100], [1.052, -0.139], [1.113, -0.216], [1.065, -0.271],
+      [0.982, -0.149], [1.041, -0.072], [1.061, -0.002], [0.968, 0.074]],
+    "cable_white": [[0.740, -0.393], [0.725, -0.461], [0.683, -0.499], [0.618, -0.495]],
+    "chairs": [{"xy": [2.25, 0.95], "yaw": 3.14}, {"xy": [2.20, 0.25], "yaw": 3.14}, {"xy": [1.95, -0.95], "yaw": 2.3}],
+    "wall_x_m": 2.9
+  },
+
+  "scene_look": "photo",
+
+  "room": {
+    "source": "used by the \"room\" look only (room_look.py). Positions in the room frame: a = along yaw_deg from the robot's x axis (towards the far wall), b = a + 90 deg (the robot's left), z up from the floor",
+    "cameras": {
+      "source": "room_measure.py: wrist mounts refined on 38000 feature matches between demos ep_0001-0016 and the landmarks of calibrate.py (head camera unchanged). Held-out epipolar error 2.30 -> 1.58 px; landmark error wrist_l 4.75 -> 5.40 px, wrist_r 1.90 -> 2.53 px",
+      "wrist_l_cam": {"focal_px": 209.83, "pos": [0.09089, 0.00331, -0.0718],
+        "rot_link": [[-0.122599, -0.992433, 0.006782], [-0.001241, 0.006987, 0.999975], [-0.992456, 0.122588, -0.002089]]},
+      "wrist_r_cam": {"focal_px": 216.91, "pos": [0.0852, 0.00026, -0.07038],
+        "rot_link": [[-0.093482, -0.995621, -0.000581], [0.016316, -0.002115, 0.999865], [-0.995487, 0.09346, 0.016442]]}
+    },
+    "build": {
+      "source": "demos the room pictures are cut from (the rest are held out for the comparison); ep_0020 frames after 560 show a person",
+      "episodes": ["ep_0001", "ep_0002", "ep_0003", "ep_0004", "ep_0005", "ep_0006", "ep_0007", "ep_0008", "ep_0009", "ep_0010",
+        "ep_0011", "ep_0012", "ep_0013", "ep_0014", "ep_0015", "ep_0016", "ep_0017", "ep_0018", "ep_0019", "ep_0020",
+        "ep_0021", "ep_0022", "ep_0023", "ep_0024"],
+      "skip": [["ep_0020", "wrist_l_cam", 560]]
+    },
+    "exposure": {
+      "source": "textures._exposure: brightness of each camera against the head camera on table points both see",
+      "head_cam": 1.0, "wrist_l_cam": 0.664, "wrist_r_cam": 0.686
+    },
+    "walls": {
+      "source": "yaw, ceiling height and wall planes from plane sweeps and top views of the ceiling; 2.72 m follows from ceiling tiles of 0.60 m (tile size assumed; the sweep peaks at 2.77)",
+      "yaw_deg": -13.5, "height_m": 2.72, "far_a": 2.83, "back_a": -1.45, "right_b": -2.13, "left_b": 6.2,
+      "tile_m": 0.6,
+      "lamps": [[0.4, 2.33], [0.4, 4.45]],
+      "lamps_source": "bright squares of the ceiling top view (the first also gives the table glare the right wrist saw)"
+    },
+    "chairs": {
+      "source": "back panels: (a, b) and top from triangulated corners (ray miss about 1 cm) and vertical-plane mosaics; yaw_deg is where the chair faces in the room frame; seats and feet are assumed; the two chairs beside the tables have their picture down to back_bottom_m instead of a seat; the two white chairs at the far end have an assumed b",
+      "seat_height_m": 0.47,
+      "back_bottom_m": 0.64,
+      "items": [
+        {"a": 1.72, "b": 0.605, "yaw_deg": 180, "width": 0.47, "top": 1.035, "colour": [0.15, 0.16, 0.17]},
+        {"a": 1.75, "b": 1.42, "yaw_deg": 180, "width": 0.52, "top": 1.055, "colour": [0.15, 0.16, 0.17]},
+        {"a": 1.77, "b": 2.45, "yaw_deg": 180, "width": 0.60, "top": 0.995, "colour": [0.15, 0.16, 0.17]},
+        {"a": 1.83, "b": -0.50, "yaw_deg": 180, "width": 0.56, "top": 1.035, "headrest": 1.175, "colour": [0.70, 0.73, 0.76],
+          "seat": false, "back_bottom_m": 0.40},
+        {"a": 1.67, "b": -0.92, "yaw_deg": 135, "width": 0.46, "top": 1.04, "colour": [0.08, 0.12, 0.20],
+          "seat": false, "back_bottom_m": 0.40},
+        {"a": -0.05, "b": 4.6, "yaw_deg": -90, "width": 0.44, "top": 1.02, "headrest": 1.15, "colour": [0.62, 0.63, 0.64]},
+        {"a": 0.78, "b": 4.6, "yaw_deg": -90, "width": 0.44, "top": 1.02, "headrest": 1.15, "colour": [0.62, 0.63, 0.64]}
+      ]
+    },
+    "tables": {
+      "source": "the long table goes on past the near tables: edges picked in a right-wrist view and intersected with the table plane (room frame a, b)",
+      "outlines": {
+        "long_near": [[0.30, 2.45], [0.82, 2.45], [0.80, 4.15], [0.30, 4.15]],
+        "long_far": [[1.13, 2.75], [1.65, 2.75], [1.65, 4.20], [1.15, 4.20]]
+      }
+    },
+    "floor_rgb": [0.36, 0.36, 0.37],
+    "paint_gain": {
+      "source": "median grey, real against plain paint: gripper base in the wrist frames 28 / 11; arm tube in a head frame 16 / 26",
+      "gripper_plate": 2.4, "robot_paint": 0.65
+    },
+    "measured": {
+      "source": "estimated from the demos, nothing measured by hand. table: plane sweep 0.732 / 0.737 (two table halves), head fit 0.7315. box: room_objects.py, image edges, 4 episodes, std 3/2/1 mm. bottle sleeve: room_objects.py, outlines in 25 episodes, quartiles radius 2.29-2.43 cm, top 12.4-12.6 cm; total 15.6 cm: cap outline fits with rms < 2.5 px (6 episodes, 15.5-16.1) and the head fit of calibrate.py (15.6); cap diameter 0.81 of the sleeve and cap height read from 4 frames by eye (assumed). collision radius kept: finger gap of the forward kinematics 4.46 cm (29 episodes)",
+      "table_height_m": 0.733,
+      "box_size_m": [0.312, 0.172, 0.122],
+      "bottle": {"shown_radius_m": 0.0236, "body_height_m": 0.124, "neck_height_m": 0.012, "cap_radius_m": 0.019,
+        "cap_height_m": 0.020},
+      "task": {
+        "source": "where the held bottle shows in the wrist frames (33 demos, lift and carry) against the same detector on sim episodes, limited by the fidelity pose targets: left pick 12.7 cm up (static bottle fit of 23 demos 12.2 cm), grasp point 1.2 cm towards the wrist, right pick 4.0 cm (assumed); handover_point and drop_height_m moved with the grasp point by the same real medians. Left wrist top row 285 px (real 296, before 247), width 66 px (real 80, before 63); the right wrist view stays off (the real hands at the hand-over do not allow it)",
+        "grasp_point_link7": [0.0, 0.0, -0.178],
+        "left_grasp_height_m": 0.127,
+        "right_grasp_height_m": 0.04,
+        "handover_point": [0.5338, 0.1436, 1.1162],
+        "drop_height_m": 0.982
+      }
+    }
+  },
+
+  "look": {
+    "assumed": true,
+    "source": "per-camera colour gain and blur matched by eye and mean colour to the real frames (compare.py)",
+    "head_cam": {"gain": [1.0, 1.0, 1.0], "blur_sigma_px": 0.5, "jpeg_quality": 85},
+    "wrist_l_cam": {"gain": [1.0, 1.0, 1.0], "blur_sigma_px": 0.4, "jpeg_quality": 85},
+    "wrist_r_cam": {"gain": [1.0, 1.0, 1.0], "blur_sigma_px": 0.4, "jpeg_quality": 85}
+  },
+
+  "randomize": {
+    "assumed": true,
+    "source": "ranges from the literature checklist of the vla-sim-data skill (camera +-1 cm / 2 deg, table +-1 cm); none measured here",
+    "photometric": {"brightness": 0.12, "contrast": 0.2, "saturation": 0.25, "gamma": 0.15, "channel_gain": 0.05},
+    "noise": {"gaussian_sigma": [0.0, 4.0], "shot_scale": [0.0, 0.15]},
+    "motion_blur": {"previous_frame_weight": [0.0, 0.45]},
+    "jpeg": {"quality": [60, 95]},
+    "camera_pose": {"head_m": 0.01, "head_deg": 2.0, "wrist_m": 0.005, "wrist_deg": 2.0, "focal_frac": 0.02},
+    "light": {"scale": [0.8, 1.15], "direction": 0.3},
+    "distractors": {"shift_m": 0.04, "yaw_rad": 0.3},
+    "table_texture": {"gain": [0.85, 1.15], "hue_shift": 6},
+    "table_height": {"m": 0.01}
+  }
+}

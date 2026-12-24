@@ -33,8 +33,8 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
    robot_agent passes the text after `::` as `inputs`: the bare form works only when it is the whole step. With `execute=` or
    `seconds=` write `inputs="..."` (a bare `bin the bottle, execute=False` would be read as one prompt and refused).
 
-   The server address and model come from the AI card `vla_bin` (Connections -> AI; declared in `configs/tasks.py`
-   `AI_CARDS_ALL`, default `http://127.0.0.1:11450`, model `sg2-bin`) when an agent runs the skill; a missing or switched-off
+   The server address and model come from the AI card `vla` (old name `vla_bin`, still its alias; Connections -> AI; a common
+   card of robot_agent, default `http://127.0.0.1:11450`, model `sg2-bin`) when an agent runs the skill; a missing or switched-off
    card stops the skill before any server is asked. A bare script or test uses `AIWORKER_VLASERVE_URL` or `CONFIG['url']`.
 
 ## What it checks before and while it moves
@@ -53,7 +53,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   movement, so kcare's 5-7 s of stillness would not be seen. `stop=False` turns the early end off.
 - Missed grasp (off by default, `miss=True`): a gripper asked to close that goes past 0.95 rad without ever holding firmly (0.3-0.78 rad, steady for 2 s) ends the run
   as a failure ("missed grasp"). A bottle holds near 0.72 rad. Not reliable: a bottle held by its neck also reads past 0.95, so a good run was stopped.
-- A run that only reaches the cap says "not seen done" and is still a success; `require_done=True` (for a plan step) makes it a failure.
+- A real run that only reaches the cap fails ("time limit reached, not confirmed done"); `require_done=False` reports it as a success. A dry run and `stop=False` still succeed.
 
 ## The robot side (`_vla_io.py`, read from the running robot 2026-12-16)
 - From the agent it uses the node's connections: the joint state and the safety state from `safe_motion`; the wrist frames from the

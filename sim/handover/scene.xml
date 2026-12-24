@@ -1,0 +1,37 @@
+<!-- Handover task: the SG2 with its base, the floor and the lights. Table, box, bottle, clutter and cameras are added from
+     config.json by world.py (all of them are estimated from real frames, so they are data). -->
+<mujoco model="sg2_handover">
+  <include file="../third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_sg2.xml"/>
+  <compiler meshdir="../third_party/robotis_mujoco_menagerie/robotis_ffw/assets"/>
+
+  <visual>
+    <global offwidth="1280" offheight="960"/>
+    <quality shadowsize="2048"/>
+    <headlight ambient="0.34 0.34 0.34" diffuse="0 0 0" specular="0 0 0"/>
+    <map znear="0.01"/>
+  </visual>
+  <statistic center="0.6 0 0.9" extent="1.6"/>
+
+  <asset>
+    <texture type="skybox" builtin="flat" rgb1="0.72 0.74 0.77" rgb2="0.72 0.74 0.77" width="32" height="192"/>
+  </asset>
+
+  <worldbody>
+    <!-- no shadows: the room's many lamps cast none that the real frames show -->
+    <light name="ceiling" pos="0.3 0.2 2.6" dir="0.1 -0.05 -1" directional="true" diffuse="0.36 0.36 0.36" specular="0 0 0"
+           castshadow="false"/>
+    <light name="window" pos="1.5 1.8 2.3" dir="-0.3 -0.7 -0.6" directional="true" diffuse="0.16 0.16 0.16" specular="0 0 0"
+           castshadow="false"/>
+    <light name="fill" pos="-1 -1.5 2.4" dir="0.4 0.6 -0.6" directional="true" diffuse="0.10 0.10 0.10" specular="0 0 0"
+           castshadow="false"/>
+    <!-- highlights only (no diffuse): the pictured surfaces keep their brightness. The first lamp stands where its mirror
+         image gives the glare on the table that the right wrist saw; the others are assumed. -->
+    <light name="lamp_a" pos="1.0 2.1 2.9" dir="0 0 -1" cutoff="90" exponent="0" diffuse="0 0 0" specular="0.75 0.75 0.75"
+           castshadow="false"/>
+    <light name="lamp_b" pos="3.6 0.6 2.9" dir="0 0 -1" cutoff="90" exponent="0" diffuse="0 0 0" specular="0.6 0.6 0.6"
+           castshadow="false"/>
+    <light name="lamp_c" pos="0.6 -1.3 2.9" dir="0 0 -1" cutoff="90" exponent="0" diffuse="0 0 0" specular="0.4 0.4 0.4"
+           castshadow="false"/>
+    <geom name="floor" type="plane" size="5 5 0.05" rgba="0.36 0.36 0.37 1"/>
+  </worldbody>
+</mujoco>

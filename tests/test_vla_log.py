@@ -65,7 +65,7 @@ class InTheSkill(unittest.TestCase):
     def test_a_run_writes_one_row_per_action_and_closes_the_log(self):
         from test_vla_bin import run  # the skill with a fake server and a fake robot
         with tempfile.TemporaryDirectory() as folder, mock.patch.dict('os.environ', {'VLA_BIN_LOG_DIR': folder}):
-            result, _, _ = run()
+            result, _, _ = run(require_done=False)
             runs = list(Path(folder).iterdir())
             self.assertEqual(len(runs), 1)
             rows = list(csv.DictReader(open(runs[0] / 'steps.csv')))
@@ -139,7 +139,7 @@ class Arguments(unittest.TestCase):
     def test_log_with_a_folder_writes_that_folder(self):
         from test_vla_bin import run
         with tempfile.TemporaryDirectory() as folder:
-            result, _, _ = run(log=folder)
+            result, _, _ = run(log=folder, require_done=False)
             runs = list(Path(folder).iterdir())
         self.assertTrue(result['isdone'], result['msg'])
         self.assertEqual(len(runs), 1)

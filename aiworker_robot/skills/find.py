@@ -16,7 +16,7 @@ sage_namemap.OBJECTS are aliases with declared facts), '@place' a place of the s
 from robot_body.skill.find import asked_names
 
 from aiworker_robot.skills import _log_image, _places, _vision
-from aiworker_robot.skills._common import skill
+from aiworker_robot.skills._common import card_model, skill
 from aiworker_robot.skills.goto import move_to
 from aiworker_robot.skills.scene import scene_info
 
@@ -164,6 +164,7 @@ def held_by_text(name):
         return False  # find itself reports what is wrong
 
 
+@card_model('detector')
 @skill
 def find(node=None, inputs=None, camera='head_cam', look_down=True, views=None, once=True, **params):
     """Locate the named objects; never raises. `inputs` is kcare_robot's 'cup,bottle@table|3': free-text names (a name
