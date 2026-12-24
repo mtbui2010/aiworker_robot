@@ -17,11 +17,13 @@ except ImportError:  # system python without numpy: those tests skip
 
 
 class GenerateTest(unittest.TestCase):
-    def test_only_other_programs_memory_counts(self):
-        listing = "10, 264\n11, 18000\n12, 500\n"
-        self.assertEqual(generate.others_mib(listing, set()), 18764)
-        self.assertEqual(generate.others_mib(listing, {11, 12}), 264)
-        self.assertEqual(generate.others_mib("", set()), 0)
+    def test_the_gpu_is_busy_with_a_training_run_or_too_little_room_and_own_programs_do_not_count(self):
+        programs = generate.computing("10, 264\n11, 7700\n12, 500\n", {12})
+        self.assertEqual(programs, [(10, 264), (11, 7700)])
+        self.assertFalse(generate.busy(programs, lambda pid: "llama-server"))
+        self.assertTrue(generate.busy(programs, {10: "speaches", 11: "python lerobot_train.py"}.get))
+        self.assertTrue(generate.busy([(11, 13000)], lambda pid: "llama-server"))
+        self.assertFalse(generate.busy(generate.computing("", set()), lambda pid: ""))
 
     def test_parts_keep_the_order_and_differ_by_one_at_most(self):
         groups = generate.split(list(range(10)), 4)

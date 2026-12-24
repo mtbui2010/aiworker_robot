@@ -16,18 +16,30 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CHUNK = 100
-BUSY_MIB = 1500  # another program computing with more than this on the GPU: leave the GPU to it (speaches holds ~260)
+BUSY_MIB = 12000  # others holding more than this leave no safe room: a training guard stops near 23 GB in total
 GPU_JOBS, CPU_JOBS = 10, 16  # CPU: not all 24 cores, a training run feeds its GPU from them
 
 
-def others_mib(listing, mine):
-    """GPU memory of compute programs that are not in `mine`, from nvidia-smi "pid, used_memory" lines."""
-    total = 0
+def computing(listing, mine):
+    """[(pid, MiB)] of the compute programs not in `mine`, from nvidia-smi "pid, used_memory" lines."""
+    out = []
     for line in listing.strip().splitlines():
         pid, used = [part.strip() for part in line.split(",")[:2]]
         if int(pid) not in mine and used.isdigit():
-            total += int(used)
-    return total
+            out.append((int(pid), int(used)))
+    return out
+
+
+def busy(programs, command_of):
+    """True when a training run computes on the GPU, or the others hold too much of it."""
+    return any("train" in command_of(pid) for pid, _ in programs) or sum(used for _, used in programs) > BUSY_MIB
+
+
+def command_line(pid):
+    try:
+        return Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")
+    except OSError:
+        return ""
 
 
 def family(root):
@@ -50,7 +62,7 @@ def family(root):
 def gpu_busy(mine=frozenset()):
     listing = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"],
                              capture_output=True, text=True, check=False).stdout
-    return others_mib(listing, mine) > BUSY_MIB
+    return busy(computing(listing, mine), command_line)
 
 
 def successes(episodes):
