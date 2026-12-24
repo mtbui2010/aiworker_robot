@@ -172,11 +172,11 @@ def _lamps(spec, config):
 
 
 def repaint(spec, config):
-    """Lighten the robot's black paint to what the cameras record (call after looks.dress, which declares it)."""
-    gain = config["room"]["robot_black_gain"]["value"]
-    for name in ("robot_paint", "gripper_metal", "gripper_plate"):
-        material = spec.material(name)
-        material.rgba = [*(min(c * gain, 1.0) for c in material.rgba[:3]), material.rgba[3]]
+    """Bring the robot's black parts to what the cameras record (call after looks.dress, which declares the paints)."""
+    for name, gain in config["room"]["paint_gain"].items():
+        if name != "source":
+            material = spec.material(name)
+            material.rgba = [*(min(c * gain, 1.0) for c in material.rgba[:3]), material.rgba[3]]
 
 
 def add(build, config, table_z):

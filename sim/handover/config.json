@@ -208,9 +208,9 @@
       }
     },
     "floor_rgb": [0.36, 0.36, 0.37],
-    "robot_black_gain": {
-      "source": "the gripper base in the wrist frames: median grey 28 in the real ones, 11 in renders with the plain paint",
-      "value": 2.4
+    "paint_gain": {
+      "source": "median grey, real against plain paint: gripper base in the wrist frames 28 / 11; arm tube in a head frame 16 / 26",
+      "gripper_plate": 2.4, "robot_paint": 0.65
     },
     "measured": {
       "source": "estimated from the demos, nothing measured by hand. table: plane sweep 0.732 / 0.737 (two table halves), head fit 0.7315. box: room_objects.py, image edges, 4 episodes, std 3/2/1 mm. bottle sleeve: room_objects.py, outlines in 25 episodes, quartiles radius 2.29-2.43 cm, top 12.4-12.6 cm; total 15.6 cm: cap outline fits with rms < 2.5 px (6 episodes, 15.5-16.1) and the head fit of calibrate.py (15.6); cap diameter 0.81 of the sleeve and cap height read from 4 frames by eye (assumed). collision radius kept: finger gap of the forward kinematics 4.46 cm (29 episodes)",
