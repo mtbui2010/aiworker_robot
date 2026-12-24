@@ -43,11 +43,17 @@ def sample_view(view, image, allowed, points, normal, min_incidence=MIN_INCIDENC
     return colours.astype(np.float32), valid, np.where(valid, quality, 0).astype(np.float32)
 
 
-def combine(samples, top=5, reject=28.0):
+def combine(samples, top=5, reject=28.0, balance=True):
     """One picture of many (colours, valid, quality): (picture, seen). Keeps per texel the `top` best views,
-    drops those more than `reject` grey levels from their median and blends the rest by quality squared."""
+    drops those more than `reject` grey levels from their median and blends the rest by quality squared.
+
+    With `balance`, each view is first brought to the exposure of the others (the cameras' own auto exposure differs
+    from demo to demo, which would show as blocks where the chosen views change)."""
     if not samples:
         raise ValueError("no view to combine")
+    if balance and len(samples) > 1:
+        first, seen = combine(samples, top, reject, False)
+        samples = [_matched(sample, first, seen) for sample in samples]
     shape = samples[0][1].shape
     best_q = np.zeros((top, *shape), np.float32)
     best_c = np.zeros((top, *shape, 3), np.float32)
@@ -70,6 +76,16 @@ def combine(samples, top=5, reject=28.0):
     picture = (best_c * weight[..., None]).sum(0) / np.maximum(total, 1e-9)[..., None]
     seen = used.any(0)
     return np.where(total[..., None] > 0, picture, median), seen
+
+
+def _matched(sample, reference, seen):
+    """A view's colours scaled, per channel, to agree with the reference where both show the same texels."""
+    colours, valid, quality = sample
+    both = valid & seen
+    if both.sum() < 100:
+        return sample
+    ratio = np.median(reference[both] / np.maximum(colours[both], 8.0), axis=0)
+    return colours * np.clip(ratio, 0.7, 1.4).astype(np.float32), valid, quality
 
 
 def fill_unseen(picture, seen, tone=None):

@@ -12,11 +12,13 @@ from handover import room_look  # noqa: E402
 from handover.config import HERE, load_config  # noqa: E402
 
 try:
+    import mujoco
     import numpy as np
 
-    from handover import room_project
+    from handover import room, room_project, room_textures, world
+    from handover.config import MODEL_XML
     READY = True
-except ImportError:  # system python without numpy / opencv: the tests skip
+except ImportError:  # system python without numpy / opencv / mujoco: the tests skip
     READY = False
 
 RAW = json.loads((HERE / "config.json").read_text())
@@ -43,6 +45,103 @@ class RoomSwitchTest(unittest.TestCase):
     def test_an_unknown_look_is_an_error(self):
         with self.assertRaises(ValueError):
             room_look.apply(RAW, "photoreal")
+
+
+def normal_of_mesh(surface):
+    verts, _, faces = room.mesh_of(surface)
+    a, b, c = (verts[k] for k in faces[0])
+    normal = np.cross(b - a, c - a)
+    return normal / np.linalg.norm(normal)
+
+
+@unittest.skipUnless(READY, "needs numpy, opencv and mujoco")
+class RoomGeometryTest(unittest.TestCase):
+    def setUp(self):
+        self.config = room_look.apply(RAW, "room")
+
+    def test_every_wall_and_the_ceiling_face_into_the_room(self):
+        walls = self.config["room"]["walls"]
+        inside = room.point(self.config, (walls["back_a"] + walls["far_a"]) / 2, (walls["right_b"] + walls["left_b"]) / 2, 1.2)
+        for surface in room.wall_surfaces(self.config):
+            normal = normal_of_mesh(surface)
+            np.testing.assert_allclose(normal, room_project.normal_of(surface.corners), atol=1e-9, err_msg=surface.name)
+            self.assertGreater(normal @ (inside - np.mean(surface.corners, axis=0)), 0, surface.name)
+
+    def test_a_chair_back_faces_where_the_chair_faces(self):
+        u, _ = room.frame(self.config)
+        chair = room.chair_surfaces(self.config)[0]  # the first chair stands behind the far table, facing back (180 deg)
+        np.testing.assert_allclose(normal_of_mesh(chair), -u, atol=1e-9)
+
+    def test_texture_coordinates_stay_inside_the_picture_s_border(self):
+        for surface in room.surfaces(self.config, 0.733):
+            uvs = np.array(room.mesh_of(surface)[1])
+            self.assertTrue((uvs > 0).all() and (uvs < 1).all(), surface.name)
+
+    def test_the_bottle_shape_points_outwards_and_has_the_measured_height(self):
+        profile = room.bottle_profile(self.config["bottle"])
+        self.assertAlmostEqual(profile[-1][0], 0.156, places=3)
+        verts, _, faces = room.revolve(profile)
+        verts = np.array(verts)
+        for face in faces:
+            a, b, c = verts[face]
+            normal = np.cross(b - a, c - a)
+            if np.linalg.norm(normal) < 1e-12:
+                continue
+            middle = (a + b + c) / 3
+            outward = np.array([middle[0], middle[1], 0.0])
+            self.assertGreaterEqual(normal @ outward if abs(normal[2]) < np.linalg.norm(normal[:2]) else 0.0, 0.0)
+
+    def test_the_bottle_colour_of_one_camera_leaves_the_cap_brown(self):
+        cap, sleeve = np.array([40.0, 60.0, 130.0]), np.array([30.0, 60.0, 8.0])
+        half = np.tile(sleeve, (100, 20, 1)).astype(np.float32)
+        half[:15] = cap
+        out = room_textures.recolour(half, np.float32([60, 90, 30]), self.config["bottle"])
+        np.testing.assert_allclose(out[0, 0] / out[0, 0, 0], cap / cap[0], rtol=1e-3)  # brighter, same hue
+        self.assertGreater(out[60, 0, 2] / sleeve[2], out[60, 0, 1] / sleeve[1])  # the sleeve takes the camera's balance
+
+
+@unittest.skipUnless(READY and MODEL_XML.is_file(), "needs mujoco and sim/scripts/fetch_models.sh to have run")
+class RoomModelTest(unittest.TestCase):
+    def build(self, config):
+        return world.build_model(config, config["task"]["bottle_positions"][0], config["box"]["nominal_pose"])
+
+    def contacts(self, model):
+        """Every geom that can touch something, as (size, position, friction)."""
+        rows = [[*model.geom_size[g], *model.geom_pos[g], *model.geom_friction[g]] for g in range(model.ngeom)
+                if model.geom_contype[g] or model.geom_conaffinity[g]]
+        return np.array(rows)
+
+    def test_the_room_adds_nothing_to_touch(self):
+        same_sizes = json.loads(json.dumps(RAW))
+        measured = same_sizes["room"]["measured"]
+        measured["table_height_m"], measured["box_size_m"] = RAW["table"]["height_m"], RAW["box"]["size_m"]
+        measured["bottle"] = {k: RAW["bottle"][k] for k in measured["bottle"]}
+        photo, in_room = self.build(RAW), self.build(room_look.apply(same_sizes, "room"))
+        np.testing.assert_allclose(self.contacts(in_room), self.contacts(photo))
+        self.assertAlmostEqual(float(in_room.body_mass.sum()), float(photo.body_mass.sum()), places=9)
+
+    def test_exposure_follows_the_camera_and_comes_back(self):
+        model = self.build(room_look.apply(RAW, "room"))
+        lights = model.light_diffuse.copy()
+        world.use_camera_pictures(model, "wrist_l_cam")
+        np.testing.assert_allclose(model.light_diffuse, lights * RAW["room"]["exposure"]["wrist_l_cam"], rtol=1e-5)
+        world.use_camera_pictures(model, "wrist_l_cam")  # twice is not twice as dim
+        np.testing.assert_allclose(model.light_diffuse, lights * RAW["room"]["exposure"]["wrist_l_cam"], rtol=1e-5)
+        world.use_camera_pictures(model, "head_cam")
+        np.testing.assert_allclose(model.light_diffuse, lights, rtol=1e-5)
+
+    def test_without_a_room_the_lights_are_left_alone(self):
+        model = self.build(RAW)
+        lights = model.light_diffuse.copy()
+        world.use_camera_pictures(model, "wrist_l_cam")
+        np.testing.assert_array_equal(model.light_diffuse, lights)
+
+    def test_the_drawn_bottle_keeps_its_collision_shape_out_of_the_picture(self):
+        model = self.build(room_look.apply(RAW, "room"))
+        for name in ("bottle_body", "bottle_neck", "bottle_cap"):
+            self.assertEqual(int(model.geom(name).group[0]), room.HIDDEN_GROUP, name)
+            self.assertNotEqual(int(model.geom(name).contype[0]), 0, name)
+        self.assertGreaterEqual(mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "bottle_skin"), 0)
 
 
 @unittest.skipUnless(READY, "needs numpy and opencv")

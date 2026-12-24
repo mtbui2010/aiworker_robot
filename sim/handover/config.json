@@ -166,6 +166,52 @@
       "wrist_r_cam": {"focal_px": 216.91, "pos": [0.0852, 0.00026, -0.07038],
         "rot_link": [[-0.093482, -0.995621, -0.000581], [0.016316, -0.002115, 0.999865], [-0.995487, 0.09346, 0.016442]]}
     },
+    "build": {
+      "source": "demos the room pictures are cut from (the rest are held out for the comparison); ep_0020 frames after 560 show a person",
+      "episodes": ["ep_0001", "ep_0002", "ep_0003", "ep_0004", "ep_0005", "ep_0006", "ep_0007", "ep_0008", "ep_0009", "ep_0010",
+        "ep_0011", "ep_0012", "ep_0013", "ep_0014", "ep_0015", "ep_0016", "ep_0017", "ep_0018", "ep_0019", "ep_0020",
+        "ep_0021", "ep_0022", "ep_0023", "ep_0024"],
+      "skip": [["ep_0020", "wrist_l_cam", 560]]
+    },
+    "exposure": {
+      "source": "textures._exposure: brightness of each camera against the head camera on table points both see",
+      "head_cam": 1.0, "wrist_l_cam": 0.664, "wrist_r_cam": 0.686
+    },
+    "walls": {
+      "source": "yaw, ceiling height and wall planes from plane sweeps and top views of the ceiling; 2.72 m follows from ceiling tiles of 0.60 m (tile size assumed; the sweep peaks at 2.77)",
+      "yaw_deg": -13.5, "height_m": 2.72, "far_a": 2.83, "back_a": -1.45, "right_b": -2.13, "left_b": 6.2,
+      "tile_m": 0.6,
+      "lamps": [[0.4, 2.33], [0.4, 4.45]],
+      "lamps_source": "bright squares of the ceiling top view (the first also gives the table glare the right wrist saw)"
+    },
+    "chairs": {
+      "source": "back panels: (a, b) and top from triangulated corners (ray miss about 1 cm) and vertical-plane mosaics; yaw_deg is where the chair faces in the room frame; seats and feet are assumed; the two chairs beside the tables have their picture down to back_bottom_m instead of a seat; the two white chairs at the far end have an assumed b",
+      "seat_height_m": 0.47,
+      "back_bottom_m": 0.64,
+      "items": [
+        {"a": 1.72, "b": 0.605, "yaw_deg": 180, "width": 0.47, "top": 1.035, "colour": [0.15, 0.16, 0.17]},
+        {"a": 1.75, "b": 1.42, "yaw_deg": 180, "width": 0.52, "top": 1.055, "colour": [0.15, 0.16, 0.17]},
+        {"a": 1.77, "b": 2.45, "yaw_deg": 180, "width": 0.60, "top": 0.995, "colour": [0.15, 0.16, 0.17]},
+        {"a": 1.83, "b": -0.50, "yaw_deg": 180, "width": 0.56, "top": 1.035, "headrest": 1.175, "colour": [0.70, 0.73, 0.76],
+          "seat": false, "back_bottom_m": 0.40},
+        {"a": 1.67, "b": -0.92, "yaw_deg": 135, "width": 0.46, "top": 1.04, "colour": [0.08, 0.12, 0.20],
+          "seat": false, "back_bottom_m": 0.40},
+        {"a": -0.05, "b": 4.6, "yaw_deg": -90, "width": 0.44, "top": 1.02, "headrest": 1.15, "colour": [0.62, 0.63, 0.64]},
+        {"a": 0.78, "b": 4.6, "yaw_deg": -90, "width": 0.44, "top": 1.02, "headrest": 1.15, "colour": [0.62, 0.63, 0.64]}
+      ]
+    },
+    "tables": {
+      "source": "the long table goes on past the near tables: edges picked in a right-wrist view and intersected with the table plane (room frame a, b)",
+      "outlines": {
+        "long_near": [[0.30, 2.45], [0.82, 2.45], [0.80, 4.15], [0.30, 4.15]],
+        "long_far": [[1.13, 2.75], [1.65, 2.75], [1.65, 4.20], [1.15, 4.20]]
+      }
+    },
+    "floor_rgb": [0.36, 0.36, 0.37],
+    "robot_black_gain": {
+      "source": "the gripper base in the wrist frames: median grey 28 in the real ones, 11 in renders with the plain paint",
+      "value": 2.4
+    },
     "measured": {
       "source": "estimated from the demos, nothing measured by hand. table: plane sweep 0.732 / 0.737 (two table halves), head fit 0.7315. box: room_objects.py, image edges, 4 episodes, std 3/2/1 mm. bottle sleeve: room_objects.py, outlines in 25 episodes, quartiles radius 2.29-2.43 cm, top 12.4-12.6 cm; total 15.6 cm: cap outline fits with rms < 2.5 px (6 episodes, 15.5-16.1) and the head fit of calibrate.py (15.6); cap diameter 0.81 of the sleeve and cap height read from 4 frames by eye (assumed). collision radius kept: finger gap of the forward kinematics 4.46 cm (29 episodes)",
       "table_height_m": 0.733,

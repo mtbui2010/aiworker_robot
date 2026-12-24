@@ -55,6 +55,7 @@ class Rig:
 
     def __init__(self, model, config):
         self.model, self.config = model, config
+        model.vis.quality.offsamples = 0  # smoothed edges would blend two geom ids into a third
         self.data = mujoco.MjData(model)
         self.renderers = {}
         names = [(model.geom(g).name, model.body(model.geom_bodyid[g]).name) for g in range(model.ngeom)]
@@ -68,11 +69,12 @@ class Rig:
         cam = self.model.camera(camera).id
         return self.data.cam_xpos[cam].copy(), self.data.cam_xmat[cam].reshape(3, 3) @ np.diag([1.0, -1.0, -1.0])
 
-    def robot_mask(self, demo, t, camera, held=None):
-        """True where the robot (and, with `held`, the bottle at that (position, quaternion)) covers the picture."""
+    def segment(self, demo, t, camera, held=None, box=None):
+        """Which geom each pixel shows at t (-1: none); box and bottle are out of the way unless `box` (position,
+        quaternion) or `held` puts them somewhere."""
         replay.set_robot(self.model, self.data, *demo.at(t))
-        self._park(BOX, [3.0, 3.0, 0.2])
-        self._park(BOTTLE, *(held or ([3.0, -3.0, 0.2],)))
+        self._park(BOX, *(box or ([8.0, 8.0, 0.2],)))
+        self._park(BOTTLE, *(held or ([8.0, -8.0, 0.2],)))
         mujoco.mj_forward(self.model, self.data)
         width, height = self.config["cameras"][camera]["size"]
         if (width, height) not in self.renderers:
@@ -82,8 +84,12 @@ class Rig:
         renderer = self.renderers[width, height]
         renderer.update_scene(self.data, camera=camera, scene_option=view_option(camera))
         seg = renderer.render()
+        return np.where(seg[..., 1] == int(mujoco.mjtObj.mjOBJ_GEOM), seg[..., 0], -1)
+
+    def robot_mask(self, demo, t, camera, held=None):
+        """True where the robot (and, with `held`, the bottle at that (position, quaternion)) covers the picture."""
         hidden = self.robot + (self.held if held else [])
-        mask = np.isin(seg[..., 0], hidden) & (seg[..., 1] == int(mujoco.mjtObj.mjOBJ_GEOM))
+        mask = np.isin(self.segment(demo, t, camera, held), hidden)
         return cv2.dilate(mask.astype(np.uint8), np.ones((MASK_GROW_PX, MASK_GROW_PX), np.uint8)) > 0
 
     def _park(self, body, pos, quat=(1, 0, 0, 0)):
