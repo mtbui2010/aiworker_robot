@@ -25,4 +25,5 @@ def apply(config, look=None):
     out["table"]["height_m"] = measured["table_height_m"]
     out["box"]["size_m"] = measured["box_size_m"]
     out["bottle"].update(measured["bottle"])
+    out["task"].update({k: v for k, v in measured.get("task", {}).items() if k != "source"})
     return out

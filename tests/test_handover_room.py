@@ -39,6 +39,13 @@ class RoomSwitchTest(unittest.TestCase):
         self.assertEqual(config["cameras"]["wrist_l_cam"]["focal_px"], RAW["room"]["cameras"]["wrist_l_cam"]["focal_px"])
         self.assertEqual(RAW["scene_look"], "photo")
 
+    def test_the_room_look_takes_the_grip_the_pictures_show_and_leaves_the_rest_of_the_task(self):
+        task, measured = room_look.apply(RAW, "room")["task"], RAW["room"]["measured"]["task"]
+        self.assertEqual(task["left_grasp_height_m"], measured["left_grasp_height_m"])
+        self.assertEqual(task["grasp_point_link7"], measured["grasp_point_link7"])
+        self.assertNotIn("grip", task.get("source", ""))  # the note of the override is not copied over the task's own
+        self.assertEqual(task["seconds"], RAW["task"]["seconds"])
+
     def test_the_collision_radius_of_the_bottle_is_the_same_in_both_looks(self):
         self.assertEqual(room_look.apply(RAW, "room")["bottle"]["body_radius_m"], RAW["bottle"]["body_radius_m"])
 

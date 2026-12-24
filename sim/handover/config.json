@@ -217,7 +217,15 @@
       "table_height_m": 0.733,
       "box_size_m": [0.312, 0.172, 0.122],
       "bottle": {"shown_radius_m": 0.0236, "body_height_m": 0.124, "neck_height_m": 0.012, "cap_radius_m": 0.019,
-        "cap_height_m": 0.020}
+        "cap_height_m": 0.020},
+      "task": {
+        "source": "where the held bottle shows in the wrist frames (33 demos, lift and carry) against the same detector on sim episodes, limited by the fidelity pose targets: left pick 12.7 cm up (static bottle fit of 23 demos 12.2 cm), grasp point 1.2 cm towards the wrist, right pick 4.0 cm (assumed); handover_point and drop_height_m moved with the grasp point by the same real medians. Left wrist top row 285 px (real 296, before 247), width 66 px (real 80, before 63); the right wrist view stays off (the real hands at the hand-over do not allow it)",
+        "grasp_point_link7": [0.0, 0.0, -0.178],
+        "left_grasp_height_m": 0.127,
+        "right_grasp_height_m": 0.04,
+        "handover_point": [0.5338, 0.1436, 1.1162],
+        "drop_height_m": 0.982
+      }
     }
   },
 
