@@ -33,8 +33,8 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
    robot_agent passes the text after `::` as `inputs`: the bare form works only when it is the whole step. With `execute=` or
    `seconds=` write `inputs="..."` (a bare `bin the bottle, execute=False` would be read as one prompt and refused).
 
-   The server address and model come from the AI card `vla_bin` (Connections -> AI; declared in `configs/tasks.py`
-   `AI_CARDS_ALL`, default `http://127.0.0.1:11450`, model `sg2-bin`) when an agent runs the skill; a missing or switched-off
+   The server address and model come from the AI card `vla` (old name `vla_bin`, still its alias; Connections -> AI; a common
+   card of robot_agent, default `http://127.0.0.1:11450`, model `sg2-bin`) when an agent runs the skill; a missing or switched-off
    card stops the skill before any server is asked. A bare script or test uses `AIWORKER_VLASERVE_URL` or `CONFIG['url']`.
 
 ## What it checks before and while it moves

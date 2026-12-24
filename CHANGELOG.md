@@ -1,5 +1,12 @@
 # Changelog
 
+## ai-cards-common (2026-12-24): the AI cards come from robot_agent
+- `AI_CARDS` is `{}`: `vlm`, `stt`, `detector`, `vla` are robot_agent's common cards. A saved `vla_bin` card becomes `vla`
+  (url and model kept, `vla_bin` still answers). Needs the robot_agent with the common cards: update it first, else this
+  robot has no card at all.
+- `find`, `pick`, `place` (card `detector`) and `vla_bin` (card `vla`) take `model='default'` or a name added on the
+  dashboard. `vla_bin` tries a named model's lines in order before the run and keeps that server.
+
 ## configs-home (2026-12-23): `aiworker_robot/configs/` is the only config home
 - The real robot and every sim read and write `configs/common/` and `configs/locations/<site>/` (tracked), no longer
   `sim/out/*/configs`; old run folders are not read. Needs robot_body with `config_dir(package_dir=)`.

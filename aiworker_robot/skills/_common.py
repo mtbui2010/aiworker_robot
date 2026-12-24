@@ -7,10 +7,20 @@ from robot_body.skill.wrapper import SkillError, number, skill, speed_scale
 
 from ._motion_client import JointState
 
-__all__ = ['ARM_SIDES', 'SkillError', 'answer', 'arm_name', 'fail', 'joint_positions', 'move_result', 'number',
+__all__ = ['ARM_SIDES', 'SkillError', 'answer', 'arm_name', 'card_model', 'fail', 'joint_positions', 'move_result', 'number',
            'numbers', 'skill', 'speed_scale']
 
 ARM_SIDES = {'left': 'l', 'right': 'r'}  # arm name -> the letter in its joint names
+
+
+def card_model(card):
+    """robot_agent's `card_model`: the skill takes model='default' or a name the user added to the AI card `card`; a wrong
+    one ends it before it moves. Without a robot_agent that has it (bare script, tests) the skill is as it is."""
+    try:
+        from robot_agent.core.ai_cards import card_model as core  # noqa: PLC0415  (optional here)
+    except ImportError:
+        return lambda fn: fn
+    return core(card)
 
 
 def numbers(params, allowed):

@@ -14,31 +14,10 @@ from robot_body import data_dirs  # where recordings live
 # be listed by GET /skill-configs (aiworker_robot/site.py writes it there), else only GET /skill-configs/MAP finds it.
 CONFIG_LAYERS = {'merge': True, 'required': ['ENV', 'MAP'], 'common_file': 'skill_configs.json'}
 
-# The AI server cards of this robot (robot_agent docs/ai_cards.md): created at a location that does not have them; the
-# user then edits the lines in the dashboard. All on this machine. `find` looks with the camera and the `detector`
-# card; delete the card and find, pick and place answer "not configured".
-# assumed: the owner's choice of models for this robot; the ports are the servers' usual ones
-AI_CARDS_ALL = {
-    # the mandatory card of every robot (once `llm`); the old id still resolves through the alias
-    'vlm': {'kind': 'vlms', 'aliases': ['llm'],
-            'servers': [{'provider': 'ollama', 'url': 'http://127.0.0.1:11434', 'model': 'qwen3-vl:8b-instruct'}]},
-    'stt': {'kind': 'voices', 'servers': [{'url': 'http://127.0.0.1:8000',
-                                           'model': 'deepdml/faster-whisper-large-v3-turbo-ct2'}]},
-    # open vocabulary words
-    'detector': {'kind': 'visions', 'skills': ['find', 'pick'],
-                 'servers': [{'url': 'http://127.0.0.1:11435', 'model': 'grounded-sam'}]},
-    # the vlaserve that serves the fine-tuned pi0.5 policy of the vla_bin skill (docs/vla_bin.md); on the real robot too
-    'vla_bin': {'kind': 'vlas', 'servers': [{'url': 'http://127.0.0.1:11450', 'model': 'sg2-bin'}]},
-}
-
-
-def ai_cards_for(env):
-    """The AI cards of this start: every card of AI_CARDS_ALL, the same for the real robot and every sim (`env` is kept so that
-    callers need no change). A card whose server is not running shows as not reachable; it does not hide the skill."""
-    return dict(AI_CARDS_ALL)
-
-
-AI_CARDS = ai_cards_for(os.environ)  # what robot_agent reads: it imports this module in the API process, where the switch is set
+# The AI server cards (robot_agent docs/ai_cards.md): only what differs from the common cards vlm, stt, detector and vla of
+# robot_agent (core/ai_cards/defaults.py). Nothing differs here, the real robot and every sim alike. `vla` is the vlaserve of
+# the `vla_bin` skill (docs/vla_bin.md), which asks it by its old name `vla_bin`.
+AI_CARDS = {}
 
 # The named places of the workbench scene (workbench_pick_place), the destinations of "put the cube on the green mat"
 # (robot_agent docs/env.md). The robot has no base: `loc` is where it stands, always the origin (docs/scenes.md), and

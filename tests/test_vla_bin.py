@@ -261,13 +261,15 @@ class Skill(unittest.TestCase):
 class ServerFromCard(unittest.TestCase):
     """Where the skill finds the server: the AI card `vla_bin` on a running robot, CONFIG and the environment otherwise."""
 
-    def test_the_robot_declares_the_card_on_the_sim_and_on_the_real_robot(self):
-        from aiworker_robot.configs import tasks
-        for env in ({}, {'AIWORKER_REAL_ROBOT': '1'}):
-            card = tasks.ai_cards_for(env)['vla_bin']
-            self.assertEqual(card['kind'], 'vlas')
-            self.assertEqual(card['servers'][0]['model'], vla_bin.CONFIG['model'])
-            self.assertEqual(card['servers'][0]['url'], vla_bin.CONFIG['url'])
+    def test_the_robot_has_the_card_on_the_sim_and_on_the_real_robot(self):
+        try:
+            from robot_agent.core.ai_cards import declared
+        except ImportError:
+            self.skipTest('needs robot_agent with AI cards')
+        card = declared.declared_cards('aiworker_robot')['vla']
+        self.assertEqual((card['kind'], card['aliases']), ('vlas', [vla_bin.CARD]))
+        self.assertEqual(card['servers'][0]['model'], vla_bin.CONFIG['model'])
+        self.assertEqual(card['servers'][0]['url'], vla_bin.CONFIG['url'])
 
     def test_a_bare_script_uses_config_when_the_environment_names_no_server(self):
         with mock.patch.object(vla_bin, 'runs_a_robot', return_value=False), mock.patch.dict('os.environ', clear=True):
