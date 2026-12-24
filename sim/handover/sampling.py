@@ -67,6 +67,13 @@ def day(config, seed):
     return out
 
 
+def from_cells(cells, size, seed):
+    """A bottle place drawn uniformly inside one of the given square cells (centres), from its own stream."""
+    rng = np.random.default_rng([seed, 13])
+    centre = np.array(cells[int(rng.integers(len(cells)))], float)
+    return [round(float(v), 4) for v in centre + rng.uniform(-size / 2, size / 2, 2)]
+
+
 def scene(config, seed):
     """(bottle xy, box pose) of the episode with this seed."""
     rng = np.random.default_rng(seed)
