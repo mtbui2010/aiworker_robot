@@ -1,4 +1,6 @@
 """Where the bottle and the box stand in an episode: inside what the real demos showed."""
+import copy
+
 import numpy as np
 
 
@@ -24,8 +26,14 @@ def inside(point, polygon):
 
 
 def bottle_xy(config, rng):
-    """Uniform over the convex hull of the bottle positions of the demos."""
+    """Uniform over the convex hull of the bottle positions of the demos; with task "bottle_jitter_m", near one of those
+    positions instead, so the places keep the demos' own mean and spread."""
     positions = config["task"]["bottle_positions"]
+    jitter = config["task"].get("bottle_jitter_m")
+    if jitter:
+        point = np.array(positions[int(rng.integers(len(positions)))]) + rng.uniform(-jitter, jitter, 2)
+        point += config["task"].get("bottle_shift_m", [0.0, 0.0])
+        return [round(float(v), 4) for v in point]
     polygon = hull(positions)
     low, high = np.min(positions, axis=0), np.max(positions, axis=0)
     while True:
@@ -37,6 +45,26 @@ def bottle_xy(config, rng):
 def box_pose(config, rng):
     ranges = config["box"]["pose_range"]
     return [round(float(rng.uniform(*ranges[key])), 4) for key in ("x", "y", "yaw")]
+
+
+def day(config, seed):
+    """The config of the recording day of the episode with this seed (config "days", by their shares): another lift,
+    start pose, bottle places, task points and approach pace. Without days the config comes back as it is."""
+    days = config.get("days")
+    if not days:
+        return config
+    rng = np.random.default_rng([seed, 11])  # its own stream: the scene of a seed stays where it was
+    shares = np.array([d["share"] for d in days], float)
+    chosen = days[int(rng.choice(len(days), p=shares / shares.sum()))]
+    out = copy.deepcopy(config)
+    out["day"] = chosen["name"]
+    out["robot"].update(chosen.get("robot", {}))
+    out["task"].update(copy.deepcopy(chosen.get("task", {})))
+    height_jitter = out["task"].get("grasp_height_jitter_m", 0.0)
+    out["task"]["left_grasp_height_m"] += float(rng.uniform(-height_jitter, height_jitter))
+    if "approach" in out["task"]:  # this episode's pace: the grasp frame of one of the day's demos
+        out["task"]["approach"]["grasp_frame"] = int(rng.choice(out["task"]["approach"]["grasp_frames"]))
+    return out
 
 
 def scene(config, seed):

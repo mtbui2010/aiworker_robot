@@ -212,6 +212,23 @@
       "source": "median grey, real against plain paint: gripper base in the wrist frames 28 / 11; arm tube in a head frame 16 / 26",
       "gripper_plate": 2.4, "robot_paint": 0.65
     },
+    "days": {
+      "source": "the real training set of 2026-12-23 mixes two recording days with another lift height, start pose, bottle places and approach (27 and 51 of its 78 demos; its held-out demos are not used). Each episode is drawn as one of them, by these shares; a day replaces only what is listed. The grasp height above the table is the same on both (grasp point z 0.852 m)",
+      "list": [
+        {"name": "2026-12-23", "share": 27,
+          "task": {"bottle_shift_m": [0.022, -0.014], "bottle_positions": [[0.624, 0.483], [0.526, 0.509], [0.502, 0.079], [0.63, 0.158], [0.473, 0.208], [0.565, 0.431], [0.508, 0.294], [0.676, 0.293], [0.647, 0.491], [0.704, 0.371], [0.686, 0.165], [0.537, 0.235], [0.609, 0.321], [0.515, 0.382], [0.645, 0.402], [0.607, 0.506], [0.719, 0.095], [0.582, 0.141], [0.524, 0.357], [0.511, 0.506], [0.711, 0.41], [0.714, 0.279], [0.681, 0.229], [0.679, 0.151], [0.685, 0.075], [0.528, 0.182], [0.519, 0.4]]}},
+        {"name": "2026-12-18", "share": 51,
+          "robot": {"lift_joint": -0.2},
+          "task": {
+            "bottle_shift_m": [0.001, -0.018],
+            "handover_point": [0.548, 0.096, 1.102],
+            "drop_height_m": 0.962,
+            "approach": {"profile": [[0.0, 0.0], [0.039, 0.017], [0.136, 0.099], [0.233, 0.164], [0.32, 0.223], [0.427, 0.34], [0.524, 0.461], [0.621, 0.565], [0.718, 0.691], [0.816, 0.817], [0.913, 0.896], [1.0, 1.0]], "close_lead_frames": 16, "grasp_frames": [167, 120, 179, 174, 225, 157, 119, 131, 149, 147, 123, 134, 156, 123, 110, 95, 211, 113, 130, 88, 113, 130, 81, 117, 126, 88, 158, 113, 135, 116, 112, 144, 113, 119, 128, 104, 81, 111, 108, 88, 114, 89, 106, 118, 79, 106, 103, 152, 107, 163, 142]},
+            "arm_seeds": {"left": {"start": [0.3122, 0.0471, 0.1757, -1.6413, 0.1972, -0.2963, -0.3481], "grasp": [-0.2397, 0.04, 0.1909, -1.1602, 0.0229, -0.1143, -0.328], "handover": [-0.4213, 0.1826, -0.0466, -1.7328, 0.4947, 0.6389, -0.849], "clear": [-0.142, 0.0867, 0.3598, -1.8307, 0.5099, 0.6141, -0.7444]}, "right": {"start": [0.3122, -0.0471, -0.1757, -1.6413, -0.1972, -0.2964, 0.3482], "handover": [-0.7811, -0.0654, 0.5887, -1.317, -0.1541, 0.634, 0.9208], "drop": [-0.2854, -0.0726, 0.2157, -1.73, 0.1388, 0.6207, 0.2369], "wait": [0.0057, -0.0788, 0.2186, -1.8929, 0.182, 0.0928, -0.2386]}},
+            "bottle_positions": [[0.644, 0.271], [0.589, 0.148], [0.618, 0.296], [0.595, 0.416], [0.576, 0.065], [0.63, 0.423], [0.551, 0.195], [0.518, 0.099], [0.623, 0.411], [0.57, 0.468], [0.557, 0.282], [0.609, 0.109], [0.612, 0.473], [0.59, 0.106], [0.614, 0.298], [0.597, 0.368], [0.612, 0.207], [0.57, 0.105], [0.572, 0.485], [0.557, 0.356], [0.567, 0.448], [0.623, 0.211], [0.541, 0.122], [0.535, 0.463], [0.63, 0.392], [0.562, 0.265], [0.643, 0.282], [0.621, 0.131], [0.531, 0.419], [0.621, 0.405], [0.583, 0.284], [0.666, 0.233], [0.63, 0.129], [0.508, 0.125], [0.628, 0.423], [0.558, 0.324], [0.529, 0.201], [0.639, 0.327], [0.598, 0.182], [0.504, 0.145], [0.536, 0.438], [0.535, 0.358], [0.553, 0.281], [0.561, 0.213], [0.504, 0.152], [0.601, 0.154], [0.62, 0.212], [0.619, 0.372], [0.583, 0.427], [0.554, 0.364], [0.575, 0.208]]
+          }}
+      ]
+    },
     "measured": {
       "source": "estimated from the demos, nothing measured by hand. table: plane sweep 0.732 / 0.737 (two table halves), head fit 0.7315. box: room_objects.py, image edges, 4 episodes, std 3/2/1 mm. bottle sleeve: room_objects.py, outlines in 25 episodes, quartiles radius 2.29-2.43 cm, top 12.4-12.6 cm; total 15.6 cm: cap outline fits with rms < 2.5 px (6 episodes, 15.5-16.1) and the head fit of calibrate.py (15.6); cap diameter 0.81 of the sleeve and cap height read from 4 frames by eye (assumed). collision radius kept: finger gap of the forward kinematics 4.46 cm (29 episodes)",
       "table_height_m": 0.733,
@@ -219,12 +236,11 @@
       "bottle": {"shown_radius_m": 0.0236, "body_height_m": 0.124, "neck_height_m": 0.012, "cap_radius_m": 0.019,
         "cap_height_m": 0.020},
       "task": {
-        "source": "where the held bottle shows in the wrist frames (33 demos, lift and carry) against the same detector on sim episodes, limited by the fidelity pose targets: left pick 12.7 cm up (static bottle fit of 23 demos 12.2 cm), grasp point 1.2 cm towards the wrist, right pick 4.0 cm (assumed); handover_point and drop_height_m moved with the grasp point by the same real medians. Left wrist top row 285 px (real 296, before 247), width 66 px (real 80, before 63); the right wrist view stays off (the real hands at the hand-over do not allow it)",
-        "grasp_point_link7": [0.0, 0.0, -0.178],
-        "left_grasp_height_m": 0.127,
-        "right_grasp_height_m": 0.04,
-        "handover_point": [0.5338, 0.1436, 1.1162],
-        "drop_height_m": 0.982
+        "source": "the hand as the real training set has it: grasp point 11.9 cm above the table (0.852 m on both days), and the approach of the commanded hand, distance left against time left (median of the day's demos; shares of the start distance and of the time to the gripper command), with the day's grasp frames to draw the pace from. the grasp height varies by the jitter, as within one real day (std 0.7 cm); each day's bottle_shift_m moves the bottle places so the hand lands where the real one did (the expert turns its hand a little differently). The held bottle in the wrist view matches less than with a deeper, higher grip: the real poses come first",
+        "left_grasp_height_m": 0.119,
+        "bottle_jitter_m": 0.015,
+        "grasp_height_jitter_m": 0.012,
+        "approach": {"profile": [[0.0, 0.0], [0.029, 0.012], [0.102, 0.077], [0.175, 0.115], [0.241, 0.175], [0.321, 0.245], [0.394, 0.325], [0.467, 0.356], [0.54, 0.452], [0.613, 0.52], [0.686, 0.561], [0.759, 0.679], [0.832, 0.731], [0.905, 0.846], [0.978, 0.995], [1.0, 1.0]], "close_lead_frames": 16, "grasp_frames": [194, 249, 167, 124, 79, 249, 104, 153, 232, 186, 155, 97, 140, 180, 151, 170, 188, 119, 95, 262, 164, 128, 148, 132, 168, 105, 109]}
       }
     }
   },

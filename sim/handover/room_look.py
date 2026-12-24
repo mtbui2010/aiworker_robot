@@ -26,4 +26,5 @@ def apply(config, look=None):
     out["box"]["size_m"] = measured["box_size_m"]
     out["bottle"].update(measured["bottle"])
     out["task"].update({k: v for k, v in measured.get("task", {}).items() if k != "source"})
+    out["days"] = room.get("days", {}).get("list", [])  # sampling.day() draws one of them per episode
     return out

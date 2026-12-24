@@ -28,13 +28,14 @@ def one(job):
 
     base = load_config()
     seed = job["seed"]
-    xy, box = sampling.scene(base, seed)
+    today = sampling.day(base, seed)  # the recording day this episode copies (the room look has two)
+    xy, box = sampling.scene(today, seed)
     xy = job["bottle"] or xy
     if job["fixed_box"]:
         box = base["box"]["nominal_pose"]
     switches = realism.parse(job["randomize"])
-    values = realism.draw(base, switches, seed)
-    config = realism.scene_config(base, values)
+    values = realism.draw(today, switches, seed)
+    config = realism.scene_config(today, values)
     textures, gains, folder = {}, None, job["folder"] and Path(job["folder"])
     if folder:
         from handover import textures as pictures
@@ -55,7 +56,8 @@ def one(job):
         recorder.close()
         for extra in (folder / "pictures").glob("*.png"):
             extra.unlink()
-        save(folder, episode, verdict, seed=seed, randomize=sorted(switches), textures=bool(textures))
+        day = {"day": config["day"]} if "day" in config else {}
+        save(folder, episode, verdict, seed=seed, randomize=sorted(switches), textures=bool(textures), **day)
     return result
 
 

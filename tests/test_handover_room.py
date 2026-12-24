@@ -15,7 +15,7 @@ try:
     import mujoco
     import numpy as np
 
-    from handover import room, room_project, room_textures, world
+    from handover import expert, room, room_project, room_textures, sampling, world
     from handover.config import MODEL_XML
     READY = True
 except ImportError:  # system python without numpy / opencv / mujoco: the tests skip
@@ -39,11 +39,11 @@ class RoomSwitchTest(unittest.TestCase):
         self.assertEqual(config["cameras"]["wrist_l_cam"]["focal_px"], RAW["room"]["cameras"]["wrist_l_cam"]["focal_px"])
         self.assertEqual(RAW["scene_look"], "photo")
 
-    def test_the_room_look_takes_the_grip_the_pictures_show_and_leaves_the_rest_of_the_task(self):
+    def test_the_room_look_takes_the_measured_grasp_and_leaves_the_rest_of_the_task(self):
         task, measured = room_look.apply(RAW, "room")["task"], RAW["room"]["measured"]["task"]
         self.assertEqual(task["left_grasp_height_m"], measured["left_grasp_height_m"])
-        self.assertEqual(task["grasp_point_link7"], measured["grasp_point_link7"])
-        self.assertNotIn("grip", task.get("source", ""))  # the note of the override is not copied over the task's own
+        self.assertEqual(task["approach"], measured["approach"])
+        self.assertEqual(task["source"], RAW["task"]["source"])  # the override's note is not copied over the task's own
         self.assertEqual(task["seconds"], RAW["task"]["seconds"])
 
     def test_the_collision_radius_of_the_bottle_is_the_same_in_both_looks(self):
@@ -52,6 +52,59 @@ class RoomSwitchTest(unittest.TestCase):
     def test_an_unknown_look_is_an_error(self):
         with self.assertRaises(ValueError):
             room_look.apply(RAW, "photoreal")
+
+
+@unittest.skipUnless(READY, "needs numpy, opencv and mujoco")
+class DaysAndApproachTest(unittest.TestCase):
+    def test_the_days_follow_their_shares_and_change_only_what_they_list(self):
+        config = room_look.apply(RAW, "room")
+        days = [sampling.day(config, seed) for seed in range(600)]
+        names = [d["day"] for d in days]
+        shares = {d["name"]: d["share"] for d in config["days"]}
+        for name, share in shares.items():
+            self.assertAlmostEqual(names.count(name) / len(names), share / sum(shares.values()), delta=0.07)
+        lifts = {d["day"]: d["robot"]["lift_joint"] for d in days}
+        self.assertEqual(lifts, {"2026-12-23": -0.25, "2026-12-18": -0.2})
+        heights = [d["task"]["left_grasp_height_m"] - config["task"]["left_grasp_height_m"] for d in days]
+        self.assertLessEqual(max(map(abs, heights)), config["task"]["grasp_height_jitter_m"])
+        self.assertEqual(sampling.day(config, 7), sampling.day(config, 7))
+        self.assertEqual(config, room_look.apply(RAW, "room"))
+
+    def test_the_default_look_has_no_days(self):
+        config = room_look.apply(RAW, "photo")
+        self.assertIs(sampling.day(config, 3), config)
+
+    def test_bottle_places_stay_near_the_demos_when_asked(self):
+        config = sampling.day(room_look.apply(RAW, "room"), 1)
+        task = config["task"]
+        for seed in range(50):
+            point = sampling.bottle_xy(config, np.random.default_rng(seed))
+            moved = [[x + task["bottle_shift_m"][0], y + task["bottle_shift_m"][1]] for x, y in task["bottle_positions"]]
+            near = min(max(abs(point[0] - x), abs(point[1] - y)) for x, y in moved)
+            self.assertLessEqual(near, task["bottle_jitter_m"] + 1e-4)
+
+    def test_the_approach_path_ends_from_behind_and_the_share_is_the_distance_left(self):
+        where = expert.approach_path([0, 0, 0], [0.9, 0, 0], [1, 0, 0])
+        np.testing.assert_allclose(where(1.0), [0, 0, 0], atol=1e-6)
+        np.testing.assert_allclose(where(0.0), [1, 0, 0], atol=1e-6)
+        curved = expert.approach_path([0, 0, 0], [1, -0.1, 0], [1, 0, 0])
+        for share in (0.8, 0.5, 0.2):
+            self.assertAlmostEqual(float(np.linalg.norm(curved(share) - [1, 0, 0])), share, delta=0.01)
+        self.assertLess(curved(0.05)[1], 0)  # the last stretch comes in from the via point's side
+
+    def test_the_approach_lasts_until_the_gripper_command_of_the_drawn_grasp_frame(self):
+        approach = {"grasp_frames": [100, 120, 200], "close_lead_frames": 16}
+        self.assertAlmostEqual(expert.approach_seconds(approach), (120 - 16) / 15)
+        self.assertAlmostEqual(expert.approach_seconds({**approach, "grasp_frame": 200}), (200 - 16) / 15)
+
+    def test_every_measured_approach_runs_from_the_start_to_the_bottle_without_going_back(self):
+        config = room_look.apply(RAW, "room")
+        tasks = [config["task"]] + [d["task"] for d in config["days"] if "approach" in d.get("task", {})]
+        for task in tasks:
+            profile = np.array(task["approach"]["profile"])
+            self.assertEqual(profile[0].tolist(), [0.0, 0.0])
+            self.assertEqual(profile[-1].tolist(), [1.0, 1.0])
+            self.assertTrue((np.diff(profile[:, 0]) > 0).all() and (np.diff(profile[:, 1]) >= 0).all())
 
 
 def normal_of_mesh(surface):

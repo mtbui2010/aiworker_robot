@@ -8,11 +8,28 @@ import numpy as np
 from handover.ik import ArmIK, gripper_rotation, slerp
 from handover.world import BOTTLE
 
+TURNED_AT = 0.75  # the hand has its grasp orientation after this share of the way (assumed)
+
 
 def smooth(s):
     """Minimum-jerk time law on [0, 1]."""
     s = min(max(s, 0.0), 1.0)
     return s * s * s * (10 - 15 * s + 6 * s * s)
+
+
+def approach_seconds(approach, rate=15):
+    """How long the approach takes: up to the gripper command of a demo that grasped at `grasp_frame`."""
+    frame = approach.get("grasp_frame", np.median(approach["grasp_frames"]))
+    return float(frame - approach["close_lead_frames"]) / rate
+
+
+def approach_path(start, via, end, n=400):
+    """share of the start-end distance still to go -> point, along the curve that leaves towards `via` and arrives from it."""
+    start, via, end = (np.asarray(p, float) for p in (start, via, end))
+    u = np.linspace(0.0, 1.0, n)[:, None]
+    points = (1 - u) ** 2 * start + 2 * u * (1 - u) * via + u**2 * end
+    left = np.minimum.accumulate(np.linalg.norm(points - end, axis=1) / np.linalg.norm(start - end))
+    return lambda share: np.array([np.interp(share, left[::-1], points[::-1, k]) for k in range(3)])
 
 
 class Hand:
@@ -30,12 +47,23 @@ class Hand:
                      self.rot if rot is None else rot, self.q.copy(), self.q.copy() if seed is None else np.array(seed, float),
                      self.grip, self.grip if grip is None else grip)
 
+    def follow(self, path):
+        """path(s) -> (position, rotation, joint posture) over the coming stage: a way that is not a straight move."""
+        self.plan = ("path", path, self.grip)
+
     def joints(self, seed):
         """Joint-space move to the joint values `seed` (the way home)."""
         self.plan = ("joints", self.q.copy(), np.array(seed, float), self.grip)
 
     def tick(self, s):
         if self.plan is None:
+            return
+        if isinstance(self.plan[0], str) and self.plan[0] == "path":
+            _, path, grip = self.plan
+            self.pos, self.rot, posture = path(s)
+            self.q, error, _ = self.ik.solve(self.pos, self.rot, self.q, posture=posture)
+            self.max_error = max(self.max_error, error)
+            self.grip = grip
             return
         if isinstance(self.plan[0], str):
             _, q0, q1, grip = self.plan
@@ -71,7 +99,10 @@ class Expert:
                  ("approach_right", self.approach_right), ("settle_right", rest), ("close_right", self.close_right),
                  ("open_left", self.open_left), ("carry_to_box", self.to_box),
                  ("settle_drop", rest), ("open_right", self.open_right), ("retreat_right", self.retreat_right)]
-        return [(name, sec[name], self._fresh(setup)) for name, setup in order]
+        out = [(name, sec[name], self._fresh(setup)) for name, setup in order]
+        if "approach" in self.task:  # one measured approach instead of reach, advance and the wait after them
+            out[:3] = [("approach", approach_seconds(self.task["approach"]), self._fresh(self.approach))]
+        return out
 
     def _fresh(self, setup):
         """A stage starts with both hands at rest: only what its set-up aims at moves (an old aim is never replayed)."""
@@ -103,6 +134,22 @@ class Expert:
     def advance(self):
         point, rot, _ = self.grasp_pose()
         self.left.move(point, rot, self.seeds["left"]["grasp"])
+
+    def approach(self):
+        """To the bottle in one go, ending from behind it, at the pace of the demos' commands."""
+        point, rot, forward = self.grasp_pose()
+        start, turned = self.left.pos.copy(), self.left.rot.copy()
+        where = approach_path(start, point - forward * self.task["pregrasp_back_m"], point)
+        left_q, seed = self.left.q.copy(), np.array(self.seeds["left"]["grasp"], float)
+        profile = np.array(self.task["approach"]["profile"], float)  # (time left, distance left), both as shares
+
+        def path(s):
+            left = float(np.interp(1.0 - s, profile[:, 0], profile[:, 1]))
+            done = 1.0 - left
+            return where(left), slerp(turned, rot, min(done / TURNED_AT, 1.0)), left_q + (seed - left_q) * done
+
+        self.left.follow(path)
+        self.right.joints(self.seeds["right"]["wait"])
 
     def close(self):
         self.left.move(grip=self.grip_cfg["close_rad"])
