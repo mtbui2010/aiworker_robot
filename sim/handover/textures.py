@@ -13,7 +13,7 @@ import cv2
 import mujoco
 import numpy as np
 
-from handover import replay
+from handover import replay, room_textures
 from handover.config import OUT_DIR, data_dir
 from handover.world import (
     BOX,
@@ -31,6 +31,7 @@ from handover.world import (
 STREAM = {"head_cam": "head", "wrist_l_cam": "wrist_l", "wrist_r_cam": "wrist_r"}
 CACHE = OUT_DIR / "assets"
 VERSION = 12  # raise when the way the pictures are cut changes: the cache is keyed on it
+ROOM_VERSION = 8  # the same for the room look (room_textures.py)
 CLUTTER_GEOMS = ("laptop", "water_bottle", "battery", "white_box")
 GRAZING = 0.28  # sine of the smallest angle to a table at which a camera's pixels are taken
 GHOSTS_X, GHOSTS_Y = 0.935, 0.02  # table texels nearer than this and right of this are plain wood (assumed, by eye)
@@ -183,10 +184,11 @@ def _extra_views(model, data, config, root, table_z, sizes, gains):
     return out
 
 
-def _medians(root):
+def _medians(root, episodes=None):
     images = {}
+    folders = [root / e for e in episodes] if episodes else sorted(root.glob("ep_*"))
     for name in ROBOT_CAMERAS:
-        frames = [cv2.imread(str(ep / STREAM[name] / "000000.jpg")) for ep in sorted(root.glob("ep_*"))]
+        frames = [cv2.imread(str(ep / STREAM[name] / "000000.jpg")) for ep in folders]
         images[name] = np.median(np.stack([f for f in frames if f is not None]), axis=0).astype(np.float32)
     return images
 
@@ -243,13 +245,18 @@ def _box_faces(config, root, views, table_z):
 
 
 def build(config, table_height=None):
-    """({surface: {camera: PNG path}}, {camera: exposure}); ({}, None) without the real data."""
+    """({surface: {camera: PNG path}}, {camera: exposure}); ({}, None) without the real data.
+
+    The "room" look dims the scene's lit parts per camera itself (room.expose), so it returns no exposure (None)."""
     root = data_dir(config)
     if root is None:
         return {}, None
     table_z = config["table"]["height_m"] if table_height is None else table_height
-    key = hashlib.sha1(json.dumps([config["cameras"], config["table"], config["box"], config["clutter"], config["texture_views"], table_z, VERSION],
-                                  sort_keys=True).encode()).hexdigest()[:10]
+    in_room = config.get("scene_look") == "room"
+    parts = [config["cameras"], config["table"], config["box"], config["clutter"], config["texture_views"], table_z, VERSION]
+    if in_room:
+        parts += [config["room"], config["bottle"], ROOM_VERSION]
+    key = hashlib.sha1(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:10]
     folder = CACHE / key
     meta = folder / "meta.json"
     paths = lambda names: {s: {c: folder / f"{s}__{c}.png" for c in ROBOT_CAMERAS} for s in names}  # noqa: E731
@@ -267,7 +274,7 @@ def build(config, table_height=None):
     mujoco.mj_forward(model, data)
     sizes = {n: tuple(c["size"]) for n, c in config["cameras"].items()}
     views = camera_views(model, data, sizes)
-    images = _medians(root)
+    images = _medians(root, config["room"]["build"]["episodes"] if in_room else None)
     gains = _exposure(images, views, config, table_z)
     exclude = _exclude(model, views, config, table_z)
     clutter = _clutter_masks(model, data, sizes, config, views)
@@ -303,7 +310,7 @@ def build(config, table_height=None):
         wood[camera] = sample(wood_points, ["head_cam", "wrist_l_cam"], views, seen_as,
                               {n: ~exclude[n] for n in ROBOT_CAMERAS})[0]
 
-    for name, outline in config["table"]["outlines"].items():
+    for name, outline in ({} if in_room else config["table"]["outlines"]).items():  # the room look cuts its own
         x0, x1, y0, y1 = table_bounds(outline)
         points = plane_points([[x1, y1, table_z], [x1, y0, table_z], [x0, y0, table_z], [x0, y1, table_z]],
                               int((y1 - y0) * 600), int((x1 - x0) * 600))
@@ -326,10 +333,15 @@ def build(config, table_height=None):
         weight = cv2.GaussianBlur(seen.astype(np.float32), (0, 0), 14)[..., None] * seen[..., None]
         return picture * weight + soft * (1 - weight)
 
-    cut("backdrop", plane_points(backdrop_corners(config), 1600, 850), _geoms(model, "mesh_backdrop"), far_wall)
-    for name, corners in room_walls(config).items():
-        width, height = (600, 400) if name in ("wall_right", "wall_rear") else (1200, 1500 if name == "ceiling" else 900)
-        cut(name, plane_points(corners, width, height), _geoms(model, f"mesh_{name}"), far_wall)
+    if not in_room:  # the room look has real surfaces instead of these flat pictures
+        cut("backdrop", plane_points(backdrop_corners(config), 1600, 850), _geoms(model, "mesh_backdrop"), far_wall)
+        for name, corners in room_walls(config).items():
+            width, height = (600, 400) if name in ("wall_right", "wall_rear") else (1200, 1500 if name == "ceiling" else 900)
+            cut(name, plane_points(corners, width, height), _geoms(model, f"mesh_{name}"), far_wall)
+
+    if in_room:  # already in each camera's own colours
+        cut_room = room_textures.cut(config, root, model, table_z, wood)
+        return _write(folder, meta, {**_faces(config, root, views, table_z, gains), **cut_room}, None, paths)
 
     screen, _ = views["head_cam"].project(np.array(laptop_screen_corners(config["clutter"])))
     surfaces["laptop_screen"] = {c: warp_quad(images["head_cam"], screen, (320, 200)) for c in ROBOT_CAMERAS}
@@ -337,9 +349,17 @@ def build(config, table_height=None):
     top = np.array([[*base[i], table_z + 0.016] for i in (3, 2, 1, 0)])
     pixels, _ = views["head_cam"].project(top)
     surfaces["laptop_top"] = {c: warp_quad(images["head_cam"], pixels, (300, 220)) for c in ROBOT_CAMERAS}
-    for face, per_camera in _box_faces(config, root, views, table_z).items():
-        surfaces[face] = {c: picture / gains[source] for c, (picture, source) in per_camera.items()}
+    surfaces.update(_faces(config, root, views, table_z, gains))
+    return _write(folder, meta, surfaces, gains, paths)
 
+
+def _faces(config, root, views, table_z, gains):
+    """The box faces, brought to the head camera's brightness."""
+    return {face: {c: picture / gains[source] for c, (picture, source) in per_camera.items()}
+            for face, per_camera in _box_faces(config, root, views, table_z).items()}
+
+
+def _write(folder, meta, surfaces, gains, paths):
     for surface, per_camera in surfaces.items():
         for camera, picture in per_camera.items():
             cv2.imwrite(str(folder / f"{surface}__{camera}.png"), np.clip(picture, 0, 255).astype(np.uint8))

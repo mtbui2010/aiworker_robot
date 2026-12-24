@@ -3,6 +3,8 @@ import json
 import os
 from pathlib import Path
 
+from handover import room_look
+
 HERE = Path(__file__).resolve().parent
 SIM_DIR = HERE.parent
 REPO = SIM_DIR.parent
@@ -10,8 +12,9 @@ MODEL_XML = SIM_DIR / "third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_sg2.
 OUT_DIR = SIM_DIR / "out/handover"                                                    # gitignored
 
 
-def load_config(path=HERE / "config.json"):
-    return json.loads(Path(path).read_text())
+def load_config(path=HERE / "config.json", look=None):
+    """The config of one scene look (room_look.py): `look`, else env HANDOVER_SCENE, else config "scene_look"."""
+    return room_look.apply(json.loads(Path(path).read_text()), look or os.environ.get("HANDOVER_SCENE"))
 
 
 def data_dir(config):
