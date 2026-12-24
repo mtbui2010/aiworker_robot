@@ -127,10 +127,10 @@ class InTheSkill(unittest.TestCase):
         self.assertIn('closed and opened again', result['msg'])
         self.assertLess(len(io.sent), 40)  # it did not run the 30 s
 
-    def test_a_run_that_reaches_the_limit_is_ok_by_default_and_says_it_was_not_seen_done(self):
+    def test_a_run_that_reaches_the_limit_fails_by_default_and_says_it_was_not_confirmed_done(self):
         result, _, _ = run(seconds=1.0)
-        self.assertTrue(result['isdone'], result['msg'])
-        self.assertIn('not seen done', result['msg'])
+        self.assertFalse(result['isdone'], result['msg'])
+        self.assertIn('time limit reached, not confirmed done', result['msg'])
 
     def test_require_done_makes_the_limit_a_failure(self):
         result, _, _ = run(seconds=1.0, require_done=True)

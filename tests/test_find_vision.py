@@ -297,16 +297,7 @@ class DeclaredCodesTest(VisionCase):
 
 class RobotDataTest(unittest.TestCase):
     def test_the_robot_declares_its_ai_cards_and_the_find_thresholds(self):
-        self.assertEqual(tasks.AI_CARDS, {
-            'vlm': {'kind': 'vlms', 'aliases': ['llm'],
-                    'servers': [{'provider': 'ollama', 'url': 'http://127.0.0.1:11434',
-                                 'model': 'qwen3-vl:8b-instruct'}]},
-            'stt': {'kind': 'voices', 'servers': [{'url': 'http://127.0.0.1:8000',
-                                                   'model': 'deepdml/faster-whisper-large-v3-turbo-ct2'}]},
-            'detector': {'kind': 'visions', 'skills': ['find', 'pick'],
-                         'servers': [{'url': 'http://127.0.0.1:11435', 'model': 'grounded-sam'}]},
-            'vla_bin': {'kind': 'vlas', 'servers': [{'url': 'http://127.0.0.1:11450', 'model': 'sg2-bin'}]},
-        })
+        self.assertEqual(tasks.AI_CARDS, {})  # the common cards of robot_agent, nothing differs
         self.assertFalse(hasattr(tasks, 'SERVER_CONFIGS'))
         # 'free_text' and 'select' were added on the owner's request (2026-12-07, find-kcare-like): free-text names
         self.assertEqual(sorted(tasks.FIND_CONFIGS), ['box_threshold', 'colour_hues_deg', 'free_text', 'look_head_ry',
@@ -351,13 +342,12 @@ class RealCoreTest(unittest.TestCase):
         self.assertEqual(out['code'], 'perception_unavailable')
         self.assertIn('no enabled line', out['msg'])
 
-    def test_the_core_takes_the_declared_cards_as_they_are(self):
+    def test_the_core_gives_the_robot_the_common_cards(self):
         from robot_agent.core.ai_cards import declared
 
         cards = declared.declared_cards('aiworker_robot')
-        self.assertEqual(sorted(cards), sorted(tasks.AI_CARDS))
-        for name, card in cards.items():
-            self.assertEqual(card['kind'], tasks.AI_CARDS[name]['kind'])
+        self.assertEqual(sorted(cards), ['detector', 'stt', 'vla', 'vlm'])
+        self.assertEqual((cards['detector']['kind'], cards['detector']['skills']), ('visions', ['find', 'pick']))
 
 
 if __name__ == '__main__':

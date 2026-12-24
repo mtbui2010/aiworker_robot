@@ -1,4 +1,5 @@
 """When is a `vla_bin` run done? From the actions sent: every gripper that closed has opened again, then both arms stood still.
+The stillness is counted only while the right gripper (the one that drops the bottle) is open.
 
 All 40 training episodes of sg2_bin_v3 have that gripper cycle, and they end within 2.5 s of the last arm movement (median 0.4 s),
 so the stillness asked for is short (kcare's 5-7 s would never be seen at the end of a demonstration).
@@ -41,6 +42,9 @@ class DoneTracker:
         if released:
             return released
         self.recent = (self.recent + [np.delete(action, GRIPPERS)])[-self.still_ticks:]
+        # stillness counts only while the right hand is open: ending mid-opening would let hold() freeze it on the bottle
+        if action[GRIPPERS[1]] >= self.open_below:
+            self.recent = []
         # after a handover one hand has let go while the other still holds: not done yet
         if self.cycled is None or self.holding or self.ticks < self.min_ticks or len(self.recent) < self.still_ticks:
             return ''

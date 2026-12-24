@@ -55,9 +55,14 @@ class Declaration(unittest.TestCase):
                      'RUN_DOMAIN_ID="52"'):
             self.assertIn(word, out)
 
-    def test_the_mounts_are_the_workdir_and_the_main_checkout(self):
+    def test_the_default_mode_rw_mounts_only_the_writable_workdir(self):
         main = main_checkout()
-        self.assertIn(f'SIM_MOUNTS="/workdir:{main.parent} /workdir/{main.name}:{main}"', dry("install"))
+        self.assertIn(f'SIM_MOUNTS="/workdir:{main.parent}"', dry("install"))  # mk/container.mk: BOX_WORKDIR_MODE ?= rw
+
+    def test_the_mode_ro_mounts_the_workdir_and_the_main_checkout(self):
+        main = main_checkout()
+        out = dry("install", "BOX_WORKDIR_MODE=ro")
+        self.assertIn(f'SIM_MOUNTS="/workdir:{main.parent} /workdir/{main.name}:{main}"', out)
 
     def test_the_sim_runs_the_code_of_this_checkout_and_writes_into_sim_out(self):
         line = next(l for l in dry("run", "SIM=mujoco").splitlines() if l.endswith("run_scene.sh start"))

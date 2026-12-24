@@ -53,7 +53,7 @@ item when the understand step had left another item as `found`).
 ## find: the camera and the `detector` card
 
 A running robot (an agent runs, or `ROBOT_SKILLS_PKG` names the robot) finds only with the AI card `detector`
-(robot_agent `docs/ai_cards.md`; declared in `AI_CARDS`, `configs/tasks.py`, edited in the dashboard):
+(robot_agent `docs/ai_cards.md`; a common card of robot_agent, edited in the dashboard):
 
 | `detector` card | `find` answers | entry |
 |---|---|---|
@@ -80,7 +80,7 @@ truth find (bare script) never moves.
 2. The `visionserve` client in the API's python (`make install`; also for a venv made before).
 3. A server for the `detector` card: by default visionserve on this machine, `http://127.0.0.1:11435`, with
    `grounded-sam` (nothing is downloaded for you). The API creates the card at start; change its lines in the dashboard,
-   they are kept across starts. The robot also declares `vlm` (the mandatory card, once `llm`, which still resolves as its alias; Ollama `127.0.0.1:11434`, `qwen3-vl:8b-instruct`) and
+   they are kept across starts. The robot also has the common cards `vlm` (once `llm`, which still resolves as its alias; Ollama `127.0.0.1:11434`, `qwen3-vl:8b-instruct`) and
    `stt` (speaches `127.0.0.1:8000`, `deepdml/faster-whisper-large-v3-turbo-ct2`).
 4. `FIND_CONFIGS` (`configs/tasks.py`): `box_threshold` 0.25 and `text_threshold` 0.2 (required), `look_head_ry` 35,
    `trials` 2 (pictures for names not yet found), `colour_hues_deg`, `free_text` {`max_size_m`, `min_height_m`},

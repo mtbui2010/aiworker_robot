@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from robot_body.skill.stop import MAY_MOVE_ON_CODES, STOP_CODES
 
 from aiworker_robot.skills import _grasp, _places, _robot_data, _stance, _vision
-from aiworker_robot.skills._common import fail, skill
+from aiworker_robot.skills._common import card_model, fail, skill
 from aiworker_robot.skills._motion_client import MotionError
 from aiworker_robot.skills.find import body_of_held, find, held_by_text
 
@@ -315,6 +315,7 @@ def _attempt(node, found, arm, approach, lift_height, pitches, data):
             'pitch_deg': used, 'gripper_rad': reading}
 
 
+@card_model('detector')
 @skill
 def pick(node=None, inputs=None, arm='auto', approach=0.10, lift_height=0.10, pitch='auto', trials=None):
     """Pick one object: find, ready (a robot with a lift: its stance), open, above, down, close, lift, check.
@@ -438,6 +439,7 @@ def _place(node, inputs, arm, approach):
     return {'isdone': True, 'msg': 'placed with the %s arm' % side, 'arm': side, 'target': list(wanted)}
 
 
+@card_model('detector')
 @skill
 def place(node=None, inputs=None, arm='auto', approach=0.10):
     """Put the held object down: inputs = 'target' or 'object>>target'; target = an object name, a place of ENV or 'x,y,z'.

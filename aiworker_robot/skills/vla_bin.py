@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ._common import SkillError, answer, fail, number, skill
+from ._common import SkillError, answer, card_model, fail, number, skill
 from ._motion_client import cancel_requested
 from ._vla_done import DoneTracker, GraspCheck
 
@@ -136,7 +136,7 @@ def vlaserve_client():
     return module
 
 
-CARD = 'vla_bin'  # the AI card (Connections -> AI) that names the server and the model (configs/tasks.py AI_CARDS_ALL)
+CARD = 'vla_bin'  # the AI card (Connections -> AI) that names the server and the model: the common card `vla`, by its old name
 
 
 def runs_a_robot():
@@ -145,35 +145,81 @@ def runs_a_robot():
     return _runs_a_robot()
 
 
-def card_line():
-    """The first enabled line {url, model, ...} of the card `vla_bin`; SkillError when the card is missing or unusable."""
+def card_lines():
+    """The enabled lines {url, model, ...} of the card `vla_bin` that may serve this run: the first one for the card's own
+    model (another line may hold another checkpoint), every line for a named model (the same model on each). SkillError
+    when the card is missing or unusable."""
     try:
         from robot_agent.core.ai_cards import CardError, CardNotConfigured, ai  # noqa: PLC0415
     except ImportError as exc:  # an agent too old to read cards must not be answered from a hidden default
         raise SkillError('needs a robot_agent with AI cards (%s)' % exc, 'unsupported') from exc
     try:
         card = ai(CARD, kind='vlas')
-        return card.pool.servers[card.pool.enabled()[0]]
+        lines = [card.pool.servers[i] for i in card.pool.enabled()]
+        return lines if chosen_model() else lines[:1]
     except CardNotConfigured as exc:
         raise SkillError("the AI card '%s' is not configured: add it in Connections -> AI (url of vlaserve, model)" % CARD) from exc
-    except (CardError, IndexError) as exc:  # switched off, no model, or no enabled line
+    except CardError as exc:  # switched off, no model, or no enabled line
         raise SkillError("the AI card '%s' cannot be used: %s" % (CARD, exc or 'no enabled line')) from exc
+
+
+def chosen_model():
+    """The model name this run was called with, None for the card's default (or an agent without named models)."""
+    try:
+        from robot_agent.core.ai_cards import choose  # noqa: PLC0415
+    except ImportError:
+        return None
+    return choose.chosen('vla')
+
+
+def card_line():
+    """The first of `card_lines()`."""
+    lines = card_lines()
+    if not lines:
+        raise SkillError("the AI card '%s' cannot be used: no enabled line" % CARD)
+    return lines[0]
+
+
+def _address(line):
+    if not line.get('url') or not line.get('model'):
+        raise SkillError("the AI card '%s' needs a url and a model" % CARD)
+    return str(line['url']), str(line['model'])
 
 
 def server():
     """(url, model) of the policy server: the card on a running robot; else AIWORKER_VLASERVE_URL or CONFIG (scripts, tests)."""
     if runs_a_robot():
-        line = card_line()
-        if not line.get('url') or not line.get('model'):
-            raise SkillError("the AI card '%s' needs a url and a model" % CARD)
-        return str(line['url']), str(line['model'])
+        return _address(card_line())
     return os.environ.get('AIWORKER_VLASERVE_URL', CONFIG['url']), CONFIG['model']
 
 
-def make_client():
+def servers():
+    """Every (url, model) to try before the run, in order; one run keeps the one that loaded."""
+    if runs_a_robot() and chosen_model():
+        return [_address(line) for line in card_lines()]
+    return [server()]
+
+
+def make_client(address=None):
     """The PolicyClient of the served model (a hook: tests replace it)."""
-    url, model = server()
+    url, model = address or server()
     return vlaserve_client().PolicyClient(url, model=model)
+
+
+def load_policy():
+    """(client, model) of the first server that loads the policy and serves the right shape, before anything moves."""
+    candidates, errors = servers(), []
+    for url, model in candidates:
+        client = make_client((url, model)) if len(candidates) > 1 else make_client()
+        try:
+            client.load()  # no-op when the model is already loaded
+            _check_policy(client.spec())
+            return client, model
+        except SkillError:
+            raise
+        except Exception as exc:  # noqa: BLE001  (a connection or a server error: the next server, the same model)
+            errors.append('%s: %s' % (url, exc) if len(candidates) > 1 else str(exc))
+    raise ConnectionError('; '.join(errors))
 
 
 def robot_io(node=None):
@@ -327,8 +373,9 @@ def _release(value):
     return float(seconds) if seconds > 0 else None
 
 
+@card_model('vla')
 @skill
-def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=False, still=None, log=None, miss=False,
+def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None, miss=False,
             steps=None, smooth=None, release=None, any_start=False):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
@@ -336,7 +383,8 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     The run ends early when a gripper closed and opened again and the arms stood still (stop=False: only at `seconds`).
     miss=True also ends it when a gripper closes past 0.95 rad without a firm hold first (off: a bottle held by its neck reads
     the same as nothing).
-    require_done=True makes a run that only reached `seconds` a failure (for a plan step). still=N: seconds the arms must stand
+    A real run that only reaches `seconds` fails ("time limit reached, not confirmed done"); require_done=False reports it as a
+    success. still=N: seconds the arms must stand
     still for that early end (default 2). log=True writes steps.csv and the frames of the run under $VLA_BIN_LOG_DIR or the folder
     next to the repo; log=/some/folder writes there; default: off (unless the agent has VLA_BIN_LOG_DIR).
     steps=N runs only the first N actions of every chunk (1 to 100) so the policy looks at the cameras again sooner; default: the
@@ -346,6 +394,8 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     on recorded SmolVLA runs the jitter was 0.085 without it, 0.035 with 0.5, 0.019 with 0.3 (demos 0.010).
     release=S (seconds, 0 to 30; default 1, 0 = off): the run ends S seconds after the right gripper dropped the bottle (it closed for
     half a second after the left one let go, then opened), also while the arms still move; stop=False turns every early end off.
+    model='default' (the card's default model) or a name added to the AI card `vla` on the dashboard; an unknown name, or a
+    model no line of the card loads, ends the skill before anything moves.
     any_start=True runs from a pose that is not a start pose of the training data (default off: such a run is refused). The policy has
     not seen such a start and may move unexpectedly; the speed limit, the jump stop and Arm still apply. end.txt names it.
     Untested on the real robot. """
@@ -359,11 +409,8 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     smooth = _smooth(smooth)
     release = _release(release)
     any_start = _truth(any_start, 'any_start')
-    model = server()[1]  # named in the answer and in end.txt, so a run is never mistaken for another model
-    client = make_client()
     try:
-        client.load()  # no-op when the model is already loaded
-        _check_policy(client.spec())
+        client, model = load_policy()  # the model is named in the answer and in end.txt, never changed during the run
     except SkillError:
         raise
     except Exception as exc:  # noqa: BLE001  (a connection or a server error: the message goes to the user)
@@ -416,7 +463,7 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
         return fail('software', 'vla_bin: missed grasp, %s; %d actions sent' % (run.missed, run.sent), sent=run.sent)
     seen = not stop_early or bool(run.done_reason)  # False: the limit came and the task was not seen done
     if require_done and execute and not seen:
-        return fail('software', 'vla_bin: %g s passed and the task was not seen done (no gripper close-and-open then stillness); %d actions sent'
+        return fail('software', 'vla_bin: time limit reached, not confirmed done: %g s passed and the task was not seen done (no gripper close-and-open then stillness); %d actions sent'
                     % (seconds, run.sent), sent=run.sent)
     note = '; ' + run.done_reason if run.done_reason else '' if seen else '; the limit came and the task was not seen done'
     return answer(True, 'vla_bin %s: %d actions in %.0f s%s; model %s' % ('dry run' if not execute else 'done', run.sent, time.monotonic() - started, note, model),
