@@ -12,6 +12,7 @@ positions per 15 Hz tick, for videos) per episode in DIR/<name>/<condition>/; ep
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -108,8 +109,13 @@ def run_part(args, settings, folder):
     from handover.eval.loop import Observation, rollout
 
     condition = settings["conditions"][args.condition]
-    todo = [s for i, s in enumerate(scenes_of(args, settings)) if i % args.parts == args.part and
-            not (folder / f"{s[2]}.json").exists()]
+    todo = []
+    for i, (scene, actions, name) in enumerate(scenes_of(args, settings)):
+        done = folder / f"{name}.json"
+        if done.exists() and json.loads(done.read_text()).get("scene_look", "photo") != scene["scene_look"]:
+            raise SystemExit(f"{done} is from another scene look: use another --out")
+        if i % args.parts == args.part and not done.exists():
+            todo.append((scene, actions, name))
     if not todo:
         return
     policy = None
@@ -129,6 +135,7 @@ def run_part(args, settings, folder):
             observation.close()
             np.savez_compressed(folder / f"{name}.npz", **log)
             result["inference_ms_median"] = round(float(np.median(policy.ms)), 1)
+        shutil.rmtree(folder / "pictures" / name, ignore_errors=True)  # recoloured tables of a randomised replay
         result = {**scene, "name": name, **result, "wall_s": round(time.time() - started, 1)}
         (folder / f"{name}.json").write_text(json.dumps(result, indent=1))
         print(f"{args.name}/{args.condition} {name}: " + " ".join(k for k in ("reach", "grasp", "lift", "handover",
