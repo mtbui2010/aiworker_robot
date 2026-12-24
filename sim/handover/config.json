@@ -155,6 +155,26 @@
     "wall_x_m": 2.9
   },
 
+  "scene_look": "photo",
+
+  "room": {
+    "source": "used by the \"room\" look only (room_look.py). Positions in the room frame: a = along yaw_deg from the robot's x axis (towards the far wall), b = a + 90 deg (the robot's left), z up from the floor",
+    "cameras": {
+      "source": "room_measure.py: wrist mounts refined on 38000 feature matches between demos ep_0001-0016 and the landmarks of calibrate.py (head camera unchanged). Held-out epipolar error 2.30 -> 1.58 px; landmark error wrist_l 4.75 -> 5.40 px, wrist_r 1.90 -> 2.53 px",
+      "wrist_l_cam": {"focal_px": 209.83, "pos": [0.09089, 0.00331, -0.0718],
+        "rot_link": [[-0.122599, -0.992433, 0.006782], [-0.001241, 0.006987, 0.999975], [-0.992456, 0.122588, -0.002089]]},
+      "wrist_r_cam": {"focal_px": 216.91, "pos": [0.0852, 0.00026, -0.07038],
+        "rot_link": [[-0.093482, -0.995621, -0.000581], [0.016316, -0.002115, 0.999865], [-0.995487, 0.09346, 0.016442]]}
+    },
+    "measured": {
+      "source": "estimated from the demos, nothing measured by hand. table: plane sweep 0.732 / 0.737 (two table halves), head fit 0.7315. box: room_objects.py, image edges, 4 episodes, std 3/2/1 mm. bottle sleeve: room_objects.py, outlines in 25 episodes, quartiles radius 2.29-2.43 cm, top 12.4-12.6 cm; total 15.6 cm: cap outline fits with rms < 2.5 px (6 episodes, 15.5-16.1) and the head fit of calibrate.py (15.6); cap diameter 0.81 of the sleeve and cap height read from 4 frames by eye (assumed). collision radius kept: finger gap of the forward kinematics 4.46 cm (29 episodes)",
+      "table_height_m": 0.733,
+      "box_size_m": [0.312, 0.172, 0.122],
+      "bottle": {"shown_radius_m": 0.0236, "body_height_m": 0.124, "neck_height_m": 0.012, "cap_radius_m": 0.019,
+        "cap_height_m": 0.020}
+    }
+  },
+
   "look": {
     "assumed": true,
     "source": "per-camera colour gain and blur matched by eye and mean colour to the real frames (compare.py)",
