@@ -20,6 +20,24 @@ lesson survives.
   no test can say it works; only a real-robot trial can.
 - What is next: a real-robot trial; more demos per bottle position; making the last approach more precise (see 5).
 
+## Ledger: read this before proposing an experiment
+
+| idea | result | where |
+|---|---|---|
+| Show the policy only the table (head image outside the table painted grey) | tried, **no consistent gain**: do not propose again | section 2, 3.5 |
+| Bottle coordinates in the state; auxiliary "guess the bottle" task | tried, no gain | section 3 |
+| Unfreeze or LoRA the vision part | tried (pi0.5), no gain; full unfreeze does not fit 24 GB | section 2 |
+| Hide the joint state in 50% of training samples | tried, **works** (SmolVLA); the standard recipe | section 3.4 |
+| Merge older data of another style (v4 + v5) | tried, about the same | section 2 |
+| MuJoCo co-training, flat look and 3D room | tried, no clear gain over real only | section 6 |
+| Real share 29% / 50% / 80% / 100% | tried, no share clearly beats real only | section 6 |
+| Sim bottle places outside the demos; sim/real task label; MMD feature alignment | tried offline, no gain (places outside the demos not measurable offline) | section 6 |
+| 90% sim with 1000 episodes (and a 29% control) | E5, E6: training on 2026-12-25 | `ft/sg2_1223/results.md` |
+| Heavier sampling around grasp (x3) and handover (x2) | E9: queued on 2026-12-25; literature: small or unproven gain | section 7 |
+| Only the newest day's demos, with and without sim | E8, E7: queued on 2026-12-25 | `ft/sg2_1223/results.md` |
+| Auxiliary phase / next-gripper-event loss (StaKe); slow and recovery demos (STAIR) | not tried | section 7 |
+| Any checkpoint on the real robot, scored per stage | **not done**: the one measure that decides | section 5 |
+
 ## 1. What the data is
 
 - 59 episodes of "bin the green bottle", 15 fps, cameras head (848x480) and wrist_l, wrist_r, 16-D state and action.
@@ -170,3 +188,48 @@ The centimetre ruler (`ft/analysis/probe_cm.py`; gripper position from the URDF 
 - The bottle position comes from green-blob detection on the first head frame, and the head camera pose between episodes is unknown;
   edited images (bottle painted out or moved) look unnatural and only the head camera is edited.
 - Reasons given for pi0.5 not benefiting (small LoRA change of the vision part, schedule cut short) are guesses.
+
+## 6. Rounds of 2026-12-23 to 2026-12-25 (merged days and MuJoCo co-training)
+
+Data: 78 real training episodes (51 of 12-18, 27 of 12-23), 14 held out (8 old day, 6 new day), prompt "bin the green bottle".
+SmolVLA, frozen VLM, state hidden 50%, 8000 steps, 2 seeds. Scripts and all rows: `ft/sg2_1223` (`plan/`, `results.md`).
+Measure: left-hand error in cm, asked 3.3 s (49 frames) before the grasp; offline only, gaps under about 0.5 cm are noise.
+
+| run | old day | new day |
+|---|---|---|
+| real only | 3.6 | 4.7 |
+| + 200 sim, flat look | 3.9 | 4.6 |
+| + 200 sim, 3D room with the grasp 3.8 cm too high | 4.7 | 6.9 |
+| E0: + 200 sim, 3D room fixed (29% real) | 4.5 | 5.0 |
+| E1: 50% real / 80% real | 4.3 / 3.4 | 5.1 / 5.8 |
+| E2: + sim bottle places outside the demos | 4.7 | 5.6 |
+| E3: sim samples labelled in the task text | 4.4 | 5.5 |
+| E4: MMD alignment of real and sim features | 4.5 | 5.1 |
+
+ACT, real only, one seed: 4.0 / 4.0.
+
+Lessons:
+- **Measure the sim against the real poses before training on it.** The room look first lifted the hand to make the wrist picture
+  match, and the policy learned that height. `dissect/pose_stats.py`: keep the grasp shift within 1 cm and the spread within 1 cm.
+- **Copy every recording day of the real set** (lift, start pose, bottle places, approach pace), by its share (`config.json` "days").
+- **Why the grasp is off** (`dissect/grasp_error`, real-only and 80%-real): training episodes 1.8 cm, held-out 3.6 / 4.7 cm, a
+  quadratic fit on the bottle pixel 1.9 / 1.3 cm. Not sampling noise (1 draw against 8 draws: 3.79 / 3.63) and not underfitting.
+  The reach is short, a little high and to the right. One far bottle is 15 cm off at 49 frames and 2-3 cm at the grasp.
+  Inferred: the image has the position, the policy does not turn it into an accurate hand position at new places with 78 demos.
+
+## 7. What the literature supports (read 2026-12-24/25; numbers are the papers', not reproduced)
+
+Sim-to-real co-training (deep research, 5 main papers, none with two arms plus a frozen VLA):
+- Co-training real + sim and sweeping the sampling share have the best evidence; good shares often lean to sim (50-99%), but too
+  little real fails. More sim helps and then saturates. It helps less when real-only is already good.
+  <https://arxiv.org/html/2503.22634v2> <https://arxiv.org/html/2503.24361v2> <https://arxiv.org/html/2602.12628v4>
+- Camera alignment and a domain label: weak evidence. MMD / adversarial alignment alone: no reliable gain. 3DGS scenes and RL in
+  sim: weak or costly. Controller lag, action alignment, residual policies: not checked.
+
+Heavier weight on critical moments:
+- STAIR (real, pi0.5, 90 trials): upweighting near gripper events 52 to 59% (p = 0.45); slow approach and recovery demos 68%.
+  <https://arxiv.org/abs/2606.15587>
+- SCRIM (learned criticality, real, 25 trials) 56 to 76-88%; distance-based weights in sim collapsed success. <https://arxiv.org/abs/2610.17709>
+- StaKe (auxiliary phase and next-event losses, real, 4 tasks x 10 trials) 40 to 62%. <https://arxiv.org/abs/2606.26801>
+- One seed proves nothing (<https://arxiv.org/abs/2612.03212>); weight at most about 3; do not weight in the sampler and the loss.
+- A robot gain of 50 to 70% needs about 93 trials per policy to see.
