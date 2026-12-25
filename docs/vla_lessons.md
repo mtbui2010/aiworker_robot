@@ -32,9 +32,9 @@ lesson survives.
 | MuJoCo co-training, flat look and 3D room | tried, no clear gain over real only | section 6 |
 | Real share 29% / 50% / 80% / 100% | tried, no share clearly beats real only | section 6 |
 | Sim bottle places outside the demos; sim/real task label; MMD feature alignment | tried offline, no gain (places outside the demos not measurable offline) | section 6 |
-| 90% sim with 1000 episodes (and a 29% control) | E5, E6: training on 2026-12-25 | `ft/sg2_1223/results.md` |
-| Heavier sampling around grasp (x3) and handover (x2) | E9: queued on 2026-12-25; literature: small or unproven gain | section 7 |
-| Only the newest day's demos, with and without sim | E8, E7: queued on 2026-12-25 | `ft/sg2_1223/results.md` |
+| 90% sim with 1000 episodes (and a 29% control) | tried, **no gain** offline (E5 4.7 / 5.2 cm, E6 4.5 / 5.2) | section 6 |
+| Heavier sampling around grasp (x3) and handover (x2) | tried, 3 seeds, **no gain**: do not propose again | section 6 |
+| Only the newest day's demos, with and without sim | tried, **much worse** (7.1 cm on the newest day): keep both days | section 6 |
 | Auxiliary phase / next-gripper-event loss (StaKe); slow and recovery demos (STAIR) | not tried | section 7 |
 | Any checkpoint on the real robot, scored per stage | **not done**: the one measure that decides | section 5 |
 
@@ -207,6 +207,16 @@ Measure: left-hand error in cm, asked 3.3 s (49 frames) before the grasp; offlin
 | E4: MMD alignment of real and sim features | 4.5 | 5.1 |
 
 ACT, real only, one seed: 4.0 / 4.0.
+
+Later rounds (same measure, old / new day): E5 (1000 sim, 10% real) 4.7 / 5.2; E6 (1000 sim, 29% real) 4.5 / 5.2;
+E7 (27 newest demos + sim) 18.5 / 7.1; E8 (27 newest demos only) 17.7 / 7.1; E9a (real only, grasp x3 and handover x2,
+3 seeds) 4.1 / 4.9; E9b (E5 data, same weights, 3 seeds) 4.5 / 5.7.
+
+Closed loop in the MuJoCo room scene (2026-12-26, seed 2, 50 episodes per cell; **favours sim-trained models and says
+nothing about the real robot**; files in `ft/sg2_1223/sim_eval_1226`). Successes of 50, inside / outside the demos' bottle
+places: real only 10 / 4, E9a 12 / 1, E0 24 / 9, E1-80 24 / 12, E2 19 / 25, E6 35 / 20. Among sim-trained models more sim
+data (E6) is best inside, and sim places outside the demos (E2) is best outside. Many handover failures are the client
+stopping the run on a right-arm "jump".
 
 Lessons:
 - **Measure the sim against the real poses before training on it.** The room look first lifted the hand to make the wrist picture
