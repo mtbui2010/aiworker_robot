@@ -47,10 +47,15 @@ def box_pose(config, rng):
     return [round(float(rng.uniform(*ranges[key])), 4) for key in ("x", "y", "yaw")]
 
 
-def day(config, seed):
+def day(config, seed, only=None):
     """The config of the recording day of the episode with this seed (config "days", by their shares): another lift,
-    start pose, bottle places, task points and approach pace. Without days the config comes back as it is."""
+    start pose, bottle places, task points and approach pace. Without days the config comes back as it is.
+    `only` names one day, so that every episode is that day's; an unknown name is an error."""
     days = config.get("days")
+    if only:
+        days = [d for d in days or [] if d["name"] == only]
+        if not days:
+            raise ValueError(f"no recording day {only!r}; have {[d['name'] for d in config.get('days') or []]}")
     if not days:
         return config
     rng = np.random.default_rng([seed, 11])  # its own stream: the scene of a seed stays where it was

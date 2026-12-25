@@ -25,6 +25,12 @@ class GenerateTest(unittest.TestCase):
         self.assertTrue(generate.busy([(11, 13000)], lambda pid: "llama-server"))
         self.assertFalse(generate.busy(generate.computing("", set()), lambda pid: ""))
 
+    def test_beside_training_the_gpu_is_busy_only_when_it_is_full(self):
+        command = {11: "python lerobot_train.py"}.get
+        self.assertTrue(generate.busy([(11, 7000)], command))
+        self.assertFalse(generate.busy([(11, 7000)], command, beside_training=True))
+        self.assertTrue(generate.busy([(11, 13000)], command, beside_training=True))
+
     def test_parts_keep_the_order_and_differ_by_one_at_most(self):
         groups = generate.split(list(range(10)), 4)
         self.assertEqual(sum(groups, []), list(range(10)))

@@ -4,7 +4,8 @@
       --lerobot <lerobot python> --teleop ROBOT_TELEOP --manifest MANIFEST.json --real REAL_DATASET [--parts 4]
 
 DIR gets episodes/, lerobot/NAME, status.txt (one line per step) and DONE when all of it worked. Each chunk renders on
-the GPU only while nobody else computes there; a chunk whose GPU gets a second user is stopped and redone on the CPU.
+the GPU while there is room and no training run (--beside-training: room is enough); a chunk whose GPU fills up is
+stopped and redone on the CPU.
 """
 import argparse
 import json
@@ -30,9 +31,10 @@ def computing(listing, mine):
     return out
 
 
-def busy(programs, command_of):
-    """True when a training run computes on the GPU, or the others hold too much of it."""
-    return any("train" in command_of(pid) for pid, _ in programs) or sum(used for _, used in programs) > BUSY_MIB
+def busy(programs, command_of, beside_training=False):
+    """True when the others hold too much of the GPU, or (unless `beside_training`) a training run computes on it."""
+    training = not beside_training and any("train" in command_of(pid) for pid, _ in programs)
+    return training or sum(used for _, used in programs) > BUSY_MIB
 
 
 def command_line(pid):
@@ -59,10 +61,10 @@ def family(root):
     return out
 
 
-def gpu_busy(mine=frozenset()):
+def gpu_busy(mine=frozenset(), beside_training=False):
     listing = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"],
                              capture_output=True, text=True, check=False).stdout
-    return busy(computing(listing, mine), command_line)
+    return busy(computing(listing, mine), command_line, beside_training)
 
 
 def successes(episodes):
@@ -93,17 +95,18 @@ def status(out, line):
     print(stamp, line, flush=True)
 
 
-def chunk(out, seed, count, places, gpu):
+def chunk(out, seed, count, args, gpu):
     """Record `count` episodes from `seed`; False when the GPU was taken mid-way and the chunk was stopped."""
     command = [sys.executable, str(HERE / "run.py"), "--seed", str(seed), "--episodes", str(count), "--save", "--no-overview",
-               "--randomize", "all", "--jobs", str(GPU_JOBS if gpu else CPU_JOBS), "--out", str(out / "episodes")]
-    command += (["--gpu"] if gpu else []) + (["--places", places] if places else [])
+               "--randomize", "all", "--jobs", str(args.gpu_jobs if gpu else CPU_JOBS), "--out", str(out / "episodes")]
+    command += (["--gpu"] if gpu else []) + (["--places", args.places] if args.places else [])
+    command += ["--day", args.day] if args.day else []
     env = {**os.environ, "HANDOVER_SCENE": "room", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "LP_NUM_THREADS": "1"}
     with (out / "generate.log").open("a") as log:
         process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=env, start_new_session=True)
         while process.poll() is None:
             time.sleep(10)
-            if gpu and gpu_busy(family(process.pid)):
+            if gpu and gpu_busy(family(process.pid), args.beside_training):
                 os.killpg(process.pid, 15)  # our own session only
                 process.wait()
                 return False
@@ -112,14 +115,14 @@ def chunk(out, seed, count, places, gpu):
     return True
 
 
-def record(out, target, seed, places):
-    attempts, next_seed = 0, seed
+def record(out, args):
+    attempts, next_seed, target = 0, args.seed, args.count
     while len(successes(out / "episodes")) < target:
         missing = target - len(successes(out / "episodes"))
         count = min(CHUNK, max(int(missing * 1.06) + 2, 12))
-        gpu = not gpu_busy()
+        gpu = not gpu_busy(beside_training=args.beside_training)
         status(out, f"chunk seed {next_seed} n {count} on {'GPU' if gpu else 'CPU'}; {target - missing}/{target} done")
-        if not chunk(out, next_seed, count, places, gpu):
+        if not chunk(out, next_seed, count, args, gpu):
             status(out, "the GPU got another user: chunk stopped, redone on the CPU")
             continue
         attempts += count
@@ -158,12 +161,15 @@ def main():
     parser.add_argument("--count", type=int, required=True)
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--places")
+    parser.add_argument("--day", help="only this recording day of the look")
+    parser.add_argument("--beside-training", action="store_true", help="use the GPU next to a training run if it has room")
+    parser.add_argument("--gpu-jobs", type=int, default=GPU_JOBS, help="render workers on the GPU (about 0.4 GB each)")
     parser.add_argument("--parts", type=int, default=4)
     args = parser.parse_args()
     out = Path(args.out)
     (out / "episodes").mkdir(parents=True, exist_ok=True)
     started = time.time()
-    record(out, args.count, args.seed, args.places)
+    record(out, args)
     export(out, args.name, args.count, args)
     check = subprocess.run([args.lerobot, str(HERE / "check_dataset.py"), str(out / "lerobot" / args.name), args.real,
                             str(out / "dataset_frames.jpg")], capture_output=True, text=True, check=False)

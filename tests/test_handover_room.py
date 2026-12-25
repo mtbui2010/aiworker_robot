@@ -70,6 +70,16 @@ class DaysAndApproachTest(unittest.TestCase):
         self.assertEqual(sampling.day(config, 7), sampling.day(config, 7))
         self.assertEqual(config, room_look.apply(RAW, "room"))
 
+    def test_one_day_alone_gives_every_episode_that_day_and_leaves_the_shares_as_they_are(self):
+        config = room_look.apply(RAW, "room")
+        for seed in range(100):
+            today = sampling.day(config, seed, "2026-12-23")
+            self.assertEqual((today["day"], today["robot"]["lift_joint"]), ("2026-12-23", -0.25))
+            self.assertEqual(today["task"]["arm_seeds"], RAW["task"]["arm_seeds"])
+        self.assertEqual(len(config["days"]), 2)
+        with self.assertRaises(ValueError):
+            sampling.day(config, 0, "2026-12-01")
+
     def test_the_default_look_has_no_days(self):
         config = room_look.apply(RAW, "photo")
         self.assertIs(sampling.day(config, 3), config)

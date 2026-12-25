@@ -28,7 +28,7 @@ def one(job):
 
     base = load_config()
     seed = job["seed"]
-    today = sampling.day(base, seed)  # the recording day this episode copies (the room look has two)
+    today = sampling.day(base, seed, job.get("day"))  # the recording day this episode copies (the room look has two)
     xy, box = sampling.scene(today, seed)
     xy = job["bottle"] or xy
     if job.get("places"):  # bottle places of a region (outside.py) instead of the demos' ones
@@ -71,6 +71,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=1, help="parallel processes")
     parser.add_argument("--bottle", type=float, nargs=2, metavar=("X", "Y"), help="bottle position instead of a random one")
     parser.add_argument("--fixed-box", action="store_true", help="box at the nominal pose instead of a random one")
+    parser.add_argument("--day", help="only this recording day of the look (config days), e.g. 2026-12-23")
     parser.add_argument("--places", help="JSON of bottle cells (outside.py): each episode's bottle stands inside one of them")
     parser.add_argument("--randomize", default="", help="'all' or a comma list of switches (realism.py)")
     parser.add_argument("--save", action="store_true", help="joints at 15 Hz and camera videos of every episode")
@@ -81,7 +82,7 @@ def main():
     from handover.config import OUT_DIR
     out = Path(args.out) if args.out else OUT_DIR / "episodes"
     jobs = [{"seed": seed, "bottle": args.bottle, "fixed_box": args.fixed_box, "randomize": args.randomize, "gpu": args.gpu,
-             "overview": not args.no_overview, "places": args.places,
+             "overview": not args.no_overview, "places": args.places, "day": args.day,
              "folder": str(out / f"ep_{seed:04d}") if args.save else None}
             for seed in range(args.seed, args.seed + args.episodes)]
     if args.save:  # the pictures are built once, not by every worker at the same time
