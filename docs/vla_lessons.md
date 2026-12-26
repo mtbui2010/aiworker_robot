@@ -40,6 +40,10 @@ lesson survives.
 | Heavier sampling of the early approach (first 5 s) | **not trained: do not propose**: training error there (2.2-2.8 cm) is already below the demonstrator spread (3.5-5.7 cm), so it is not underfit; the first 2 s do not depend on the bottle | `ft/sg2_1223/dissect/causal` |
 | Re-fit the sim camera mounts to close the real/sim gap | tried offline, **no camera fault found**: the re-fit did not shrink the real/sim hand difference (9-15 cm); suspected appearance (bottle, light, scene); next cheap test: swap appearance parts one at a time | `ft/sg2_1223/dissect/causal` |
 | Demos that start off-course and correct towards the bottle (so the arm's own pose stops giving the goal away) | not tried; inferred next step from the probes | `ft/sg2_1223/dissect/causal` |
+| Replace one part of the sim image with the real one (bottle, arm, background, colour) | tried: no single part removes more than a third of the real/sim hand difference; colour matching under 1 cm; next: all three together | `ft/sg2_1223/dissect/causal` |
+| Old-data models scored on the 33 newest-day demos | 7.6-8.3 cm (3.6-4 on their own day); lift 5 cm lower explains part (ACT), the rest grows with distance to old bottle places | `ft/sg2_1223/old_on_new` |
+| Where the grasp error comes from (occlusion, nearest demo, arm against bottle, table map; 14 held-out) | the policy does use the bottle (removing it moves the hand 8-12 cm, control 0.5); not better than looking up the nearest demo (4.0-5.8 cm against 2.9, pixel fit 1.6); worst cases reach short and high; own arm in real images no more than control; in sim the co-trained models follow the arm's heading near the grasp | `ft/sg2_1223/dissect/bottleneck` |
+| Running many CPU probes beside training | **stops training** (RAM guard, 5 GB): one model process at a time, keep 15 GB free | `ft/sg2_1223/plan/logs/status.log` |
 | Any checkpoint on the real robot, scored per stage | **not done**: the one measure that decides | section 5 |
 
 ## 1. What the data is
