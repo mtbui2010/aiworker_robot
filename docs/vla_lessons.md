@@ -36,6 +36,8 @@ lesson survives.
 | Heavier sampling around grasp (x3) and handover (x2) | tried, 3 seeds, **no gain**: do not propose again | section 6 |
 | Only the newest day's demos, with and without sim | tried, **much worse** (7.1 cm on the newest day): keep both days | section 6 |
 | Auxiliary phase / next-gripper-event loss (StaKe); slow and recovery demos (STAIR) | not tried | section 7 |
+| Why sim does not help (causal probes, 2 seeds, 14 held-out, offline, 2026-12-26) | sim images are not read like real ones (hand moves 8.5-13 cm on swap, mostly height); frozen vision does **not** lose the bottle (probes 3-3.7 cm at every stage); co-trained experts do not use what they have; a moved bottle is followed about half inside the demo places and a fifth outside, co-training no better | `ft/sg2_1223/dissect/causal` |
+| Demos that start off-course and correct towards the bottle (so the arm's own pose stops giving the goal away) | not tried; inferred next step from the probes | `ft/sg2_1223/dissect/causal` |
 | Any checkpoint on the real robot, scored per stage | **not done**: the one measure that decides | section 5 |
 
 ## 1. What the data is
