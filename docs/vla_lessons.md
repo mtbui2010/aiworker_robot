@@ -44,6 +44,9 @@ lesson survives.
 | Old-data models scored on the 33 newest-day demos | 7.6-8.3 cm (3.6-4 on their own day); lift 5 cm lower explains part (ACT), the rest grows with distance to old bottle places | `ft/sg2_1223/old_on_new` |
 | Where the grasp error comes from (occlusion, nearest demo, arm against bottle, table map; 14 held-out) | the policy does use the bottle (removing it moves the hand 8-12 cm, control 0.5); not better than looking up the nearest demo (4.0-5.8 cm against 2.9, pixel fit 1.6); worst cases reach short and high; own arm in real images no more than control; in sim the co-trained models follow the arm's heading near the grasp | `ft/sg2_1223/dissect/bottleneck` |
 | Running many CPU probes beside training | **stops training** (RAM guard, 5 GB): one model process at a time, keep 15 GB free | `ft/sg2_1223/plan/logs/status.log` |
+| Train the vision-to-language connector (rest of the VLM frozen) | tried, 2 seeds, **worse** (grasp 4.0 / 7.0 cm against 3.6 / 4.7 frozen, old / new day): do not propose again at this learning rate; a lower one is untried | `ft/sg2_1223/results.md` |
+| LoRA on the vision tower, rank 16, real only | tried, 2 seeds, small gain (3.1 / 4.2 cm against 3.6 / 4.7), near the noise; rank 64 and expert LoRA running | `ft/sg2_1223/results.md` |
+| Where position precision is lost (linear probe per vision layer) | best from block 5 to 11 (3.4 cm); the connector reads 0.7 cm worse on training episodes, inside noise on held-out | `ft/sg2_1223/dissect/layers` |
 | Any checkpoint on the real robot, scored per stage | **not done**: the one measure that decides | section 5 |
 
 ## 1. What the data is
