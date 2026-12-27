@@ -48,6 +48,9 @@ lesson survives.
 | LoRA on the vision tower, rank 16, real only | tried, 2 seeds, small gain (3.1 / 4.2 cm against 3.6 / 4.7), near the noise; expert LoRA running | `ft/sg2_1223/results.md` |
 | Vision LoRA rank 64 | tried, 2 seeds, **no gain** (4.0 / 5.1 cm): do not go larger on 78 demos | `ft/sg2_1223/results.md` |
 | Vision LoRA rank 16 with sim co-training | tried, 2 seeds: 3.6 / 3.8 cm against 4.5 / 5.0 frozen; against real only with LoRA 3.1 / 4.2 (mixed): sim stops hurting, a gain is not shown | `ft/sg2_1223/results.md` |
+| Train the SmolVLA action expert in fp32 | **not tried**: in our checkpoints 129 of 145 expert tensors are bf16 (checked 2026-12-27); a preprint reports bf16 losing small updates (<https://arxiv.org/abs/2610.31859>) | |
+| Relative (delta) actions instead of absolute joints | not tried; the literature's best fit for new places (<https://arxiv.org/abs/2509.18644>) | |
+| Corrections where the policy fails, against plain demos at the same places | not tried (<https://arxiv.org/abs/2605.10821>) | |
 | Paste real parts into the sim image (bottle, arm, background) | one at a time: none removes more than a third; all together: running | `ft/sg2_1223/dissect/causal` |
 | Where position precision is lost (linear probe per vision layer) | best from block 5 to 11 (3.4 cm); the connector reads 0.7 cm worse on training episodes, inside noise on held-out | `ft/sg2_1223/dissect/layers` |
 | Any checkpoint on the real robot, scored per stage | **not done**: the one measure that decides | section 5 |
