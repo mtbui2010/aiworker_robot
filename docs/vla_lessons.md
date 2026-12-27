@@ -45,13 +45,15 @@ lesson survives.
 | Where the grasp error comes from (occlusion, nearest demo, arm against bottle, table map; 14 held-out) | the policy does use the bottle (removing it moves the hand 8-12 cm, control 0.5); not better than looking up the nearest demo (4.0-5.8 cm against 2.9, pixel fit 1.6); worst cases reach short and high; own arm in real images no more than control; in sim the co-trained models follow the arm's heading near the grasp | `ft/sg2_1223/dissect/bottleneck` |
 | Running many CPU probes beside training | **stops training** (RAM guard, 5 GB): one model process at a time, keep 15 GB free | `ft/sg2_1223/plan/logs/status.log` |
 | Train the vision-to-language connector (rest of the VLM frozen) | tried, 2 seeds, **worse** (grasp 4.0 / 7.0 cm against 3.6 / 4.7 frozen, old / new day): do not propose again at this learning rate; a lower one is untried | `ft/sg2_1223/results.md` |
-| LoRA on the vision tower, rank 16, real only | tried, 2 seeds, small gain (3.1 / 4.2 cm against 3.6 / 4.7), near the noise; expert LoRA running | `ft/sg2_1223/results.md` |
+| LoRA on the vision tower, rank 16, real only | tried, 2 seeds, small gain (3.1 / 4.2 cm against 3.6 / 4.7), near the noise | `ft/sg2_1223/results.md` |
+| LoRA on vision AND action expert (rank 64, base expert frozen) | tried, 2 seeds, **worse** (3.7 / 5.8 cm against 4.0 / 5.1 with the full expert): the expert needs full training | `ft/sg2_1223/results.md` |
 | Vision LoRA rank 64 | tried, 2 seeds, **no gain** (4.0 / 5.1 cm): do not go larger on 78 demos | `ft/sg2_1223/results.md` |
 | Vision LoRA rank 16 with sim co-training | tried, 2 seeds: 3.6 / 3.8 cm against 4.5 / 5.0 frozen; against real only with LoRA 3.1 / 4.2 (mixed): sim stops hurting, a gain is not shown | `ft/sg2_1223/results.md` |
 | Train the SmolVLA action expert in fp32 | **not tried**: in our checkpoints 129 of 145 expert tensors are bf16 (checked 2026-12-27); a preprint reports bf16 losing small updates (<https://arxiv.org/abs/2610.31859>) | |
 | Relative (delta) actions instead of absolute joints | not tried; the literature's best fit for new places (<https://arxiv.org/abs/2509.18644>) | |
 | Corrections where the policy fails, against plain demos at the same places | not tried (<https://arxiv.org/abs/2605.10821>) | |
-| Paste real parts into the sim image (bottle, arm, background) | one at a time: none removes more than a third; all together: running | `ft/sg2_1223/dissect/causal` |
+| Paste real parts into the sim image (bottle, arm, background) | one at a time: none removes more than a third; all together: stopped before a result, not measured | `ft/sg2_1223/dissect/causal` |
+| fp32 expert, relative joint actions, a table strip held out (11 runs) | started 2026-12-27 19:00, no result yet | `ft/sg2_1223/plan/chain_fp32rel.sh` |
 | Where position precision is lost (linear probe per vision layer) | best from block 5 to 11 (3.4 cm); the connector reads 0.7 cm worse on training episodes, inside noise on held-out | `ft/sg2_1223/dissect/layers` |
 | Any checkpoint on the real robot, scored per stage | **not done**: the one measure that decides | section 5 |
 
@@ -276,3 +278,13 @@ Heavier weight on critical moments:
 
 See the skill `vla-sim-data` (motion, image, trainable vision, coverage, share and steps, real robot). On 2026-12-27 the image
 gate is not passed: swapping real for sim images moves the hand 8-14 cm.
+
+## 10. pi0.5 against SmolVLA (counted from our checkpoints, 2026-12-27)
+
+Parameters, millions: total 4143 / 450; action expert 691 / 98; vision 412 / 86; language and connector 3038 / 264.
+- State hiding helped SmolVLA and hurt pi0.5 (one seed). Guess: pi0.5 writes the state into the prompt as numbers, so a mean state
+  reads as a real but wrong pose instead of "no information"; hiding there would have to drop the numbers. Not tried.
+- With a larger GPU: keep the whole expert trainable and add a low-rank (16) vision LoRA; do it only if the pi0.5 baseline on the
+  merged data beats SmolVLA. Gradient checkpointing may already fit it in 24 GB (it took SmolVLA's vision LoRA from 23.8 to 9 GB);
+  not measured.
+
