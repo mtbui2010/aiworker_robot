@@ -45,7 +45,10 @@ lesson survives.
 | Where the grasp error comes from (occlusion, nearest demo, arm against bottle, table map; 14 held-out) | the policy does use the bottle (removing it moves the hand 8-12 cm, control 0.5); not better than looking up the nearest demo (4.0-5.8 cm against 2.9, pixel fit 1.6); worst cases reach short and high; own arm in real images no more than control; in sim the co-trained models follow the arm's heading near the grasp | `ft/sg2_1223/dissect/bottleneck` |
 | Running many CPU probes beside training | **stops training** (RAM guard, 5 GB): one model process at a time, keep 15 GB free | `ft/sg2_1223/plan/logs/status.log` |
 | Train the vision-to-language connector (rest of the VLM frozen) | tried, 2 seeds, **worse** (grasp 4.0 / 7.0 cm against 3.6 / 4.7 frozen, old / new day): do not propose again at this learning rate; a lower one is untried | `ft/sg2_1223/results.md` |
-| LoRA on the vision tower, rank 16, real only | tried, 2 seeds, small gain (3.1 / 4.2 cm against 3.6 / 4.7), near the noise; rank 64 and expert LoRA running | `ft/sg2_1223/results.md` |
+| LoRA on the vision tower, rank 16, real only | tried, 2 seeds, small gain (3.1 / 4.2 cm against 3.6 / 4.7), near the noise; expert LoRA running | `ft/sg2_1223/results.md` |
+| Vision LoRA rank 64 | tried, 2 seeds, **no gain** (4.0 / 5.1 cm): do not go larger on 78 demos | `ft/sg2_1223/results.md` |
+| Vision LoRA rank 16 with sim co-training | tried, 2 seeds: 3.6 / 3.8 cm against 4.5 / 5.0 frozen; against real only with LoRA 3.1 / 4.2 (mixed): sim stops hurting, a gain is not shown | `ft/sg2_1223/results.md` |
+| Paste real parts into the sim image (bottle, arm, background) | one at a time: none removes more than a third; all together: running | `ft/sg2_1223/dissect/causal` |
 | Where position precision is lost (linear probe per vision layer) | best from block 5 to 11 (3.4 cm); the connector reads 0.7 cm worse on training episodes, inside noise on held-out | `ft/sg2_1223/dissect/layers` |
 | Any checkpoint on the real robot, scored per stage | **not done**: the one measure that decides | section 5 |
 
@@ -254,3 +257,19 @@ Heavier weight on critical moments:
 - StaKe (auxiliary phase and next-event losses, real, 4 tasks x 10 trials) 40 to 62%. <https://arxiv.org/abs/2606.26801>
 - One seed proves nothing (<https://arxiv.org/abs/2612.03212>); weight at most about 3; do not weight in the sampler and the loss.
 - A robot gain of 50 to 70% needs about 93 trials per policy to see.
+
+## 8. What teams report in practice (deep research, 2026-12-27; mostly unreviewed preprints, sources not re-opened)
+
+- Still frames at the start of demos can make a policy refuse to move (3/110 successes, 49/150 after cutting them). We already cut.
+  <https://arxiv.org/html/2610.37170v1>
+- Few demos favour pi0.5 (expert only trained), about 100 or more favour ACT (same source, one SO-101 task).
+- A low-rank LoRA on the action expert failed there (4/110 against 130/200 for the full expert).
+- 10 robot trials do not separate two policies (the same checkpoint differs by 2/10 between runs); use 25-30 per cell or more.
+- LeRobot advice, not measured: fixed cameras, one grasp style, about 10 episodes per object place. <https://huggingface.co/docs/lerobot/il_robots>
+- Two arms, three cameras: sim co-training helped some models and hurt others. <https://arxiv.org/html/2605.29710>
+- No source on compositing real pixels into sim, or on choosing camera resolution.
+
+## 9. Gates before training with sim
+
+See the skill `vla-sim-data` (motion, image, trainable vision, coverage, share and steps, real robot). On 2026-12-27 the image
+gate is not passed: swapping real for sim images moves the hand 8-14 cm.
