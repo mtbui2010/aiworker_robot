@@ -1,7 +1,6 @@
 # Changelog
 
 ## 2026-12-28: `vla_bin` / `vla_bin_mix` `hold_right=True` (untested on the robot)
-- `to_train`: a successful run is accepted without a review; "No" still drops it, a failed run still needs "Yes".
 - Default off: the right arm waits at a high pose until the left gripper has grasped. See docs/vla_bin.md.
 
 ## 2026-12-28: `make bin-data-clean`

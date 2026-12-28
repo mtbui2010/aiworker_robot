@@ -52,15 +52,14 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   does not: the frames stay in the local stage folder).
 - Needs the robot_teleop checkout next to this repo (or `AIWORKER_ROBOT_TELEOP_DIR`), with `EpisodeWriter.finish(done=False)`.
   Without it, with a silent camera or a folder that cannot be written, the run is refused before the robot moves.
-- meta.json adds `source=policy`, `models`, `steps`, `smooth`, `end_reason`, `actions_sent`, `review` (`auto` or `pending`). `label` is `success`
+- meta.json adds `source=policy`, `models`, `steps`, `smooth`, `end_reason`, `actions_sent`, `review=pending`. `label` is `success`
   when the skill answered success, else `failure`. `leader_offsets` are 0: the commands are follower values, and the converter adds
   no offset (`action_leader_*` is the demos' filtered stream, also follower values). Each command is stored again just before the next
   one, so the converter's linear interpolation gives exactly a sent command.
-- **A successful run is accepted as it is saved** (`DONE`, `review=auto`); a failed or stopped run has no `DONE` until the
-  answer is "Yes". Dashboard popup and button group "Use last run for training?" (skill `vla_review`): "Yes"
+- **No `DONE` file until the episode is reviewed** (dashboard popup and button group "Use last run for training?", skill `vla_review`): "Yes"
   (`use="good"`) writes `DONE` and sets `review` and `label=success`; "No" (`use="drop"`)
   moves the episode to `trash/` next to `raw/`. Typed `use="correction"` accepts it as a correction episode. The buttons act on the last recorded episode only.
-  The Data tab lists only episodes with `DONE`: a failed run shows there only after "Yes".
+  The Data tab lists only episodes with `DONE`, so an episode shows there only after it is accepted.
 - Cameras the run reads through the agent's connections are subscribed a second time for the recording (node `vla_bin_record`).
 
 ## Keeping the right arm out of the way: `hold_right=True` (2026-12-28, untested on the robot)
