@@ -39,6 +39,7 @@ ACTION_STREAMS = {'action_leader_l': ('left', ''), 'action_leader_r': ('right', 
 COMMAND_TOPIC = '/leader/joint_trajectory_command_broadcaster_%s/%sjoint_trajectory'
 CAMERA_SIZE = {'head': '1280x720', 'wrist_l': '640x480', 'wrist_r': '640x480'}  # the export hints of the demos' meta.json
 CAMERA_ROTATE = {'wrist_l': '270', 'wrist_r': '270'}
+SAVING_MARK = 'vla_episode_saving_'  # <mark><pid>_* in the temporary folder while a save runs: run_real.sh stop waits for it
 STAGE_DIR = 'vla_episode_stage'  # under the local temporary folder: the frames of the running episode
 LAST_FILE = '.last_policy_episode'  # in the data folder: the episode `review` acts on
 USES = ('good', 'correction', 'drop')
@@ -253,7 +254,16 @@ def _start_save(writer, root, label, extra):
     last.unlink(missing_ok=True)  # from now on an older episode must not be reviewed by mistake
     _failed.pop(root, None)
     # not a daemon: a process that ends waits until the episode is written
-    thread = threading.Thread(target=save, name='vla-episode-save', daemon=False)
+    mark = Path(tempfile.gettempdir()) / ('%s%d_%d' % (SAVING_MARK, os.getpid(), time.time_ns()))
+    mark.touch()
+
+    def save_marked():
+        try:
+            save()
+        finally:
+            mark.unlink(missing_ok=True)
+
+    thread = threading.Thread(target=save_marked, name='vla-episode-save', daemon=False)
     thread.start()
     _saving[root] = (thread, box)
 

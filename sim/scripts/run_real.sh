@@ -188,10 +188,20 @@ start() {
 # this run has a service of its own: it left its pid file, or http is asked for
 own_service() { [ -f "$SERVICE_PIDFILE" ] || [ "${AIWORKER_MOTION:-}" = http ]; }
 
+# the API may still be writing a recorded episode (vla_bin to_train): give it up to 90 s before it is killed
+stop_api() {
+    local STOP_TRIES=${STOP_TRIES:-20}
+    if alive "$API_PIDFILE" && ls "${TMPDIR:-/tmp}/vla_episode_saving_$(cat "$API_PIDFILE")"_* >/dev/null 2>&1; then
+        echo "waiting for the recorded episode to be saved"
+        STOP_TRIES=180
+    fi
+    stop_one "$API_PIDFILE" API
+}
+
 stop() {
     alive "$SERVICE_PIDFILE" || alive "$API_PIDFILE" || echo "not running"
-    stop_one "$API_PIDFILE" API                          # the API first: it talks to the service
-    stop_one "$SERVICE_PIDFILE" "real motion service"
+    timed "stop API" stop_api                            # the API first: it talks to the service
+    timed "stop motion service" stop_one "$SERVICE_PIDFILE" "real motion service"
     return 0
 }
 

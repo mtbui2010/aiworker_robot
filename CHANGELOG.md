@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-28: `vla_bin` / `vla_bin_mix` `hold_right=True` (untested on the robot)
+- `make run` on the real robot: the old API closes open connections after 2 s, stop times are printed, and a running episode save is waited for.
 - `to_train`: "No" deletes the episode instead of moving it to `trash/`.
 - Default off: the right arm waits at a high pose until the left gripper has grasped. See docs/vla_bin.md.
 

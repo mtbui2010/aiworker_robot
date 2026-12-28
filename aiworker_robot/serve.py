@@ -79,6 +79,20 @@ def disarm_on_exit(motion):
     uvicorn.Server.handle_exit = handle_exit
 
 
+EXIT_WAIT_S = 2  # how long a stopping server waits for open connections (the dashboard keeps its camera sockets open)
+
+
+def close_connections_on_exit():
+    """On SIGTERM / Ctrl-C uvicorn waits for open connections without a limit; give them EXIT_WAIT_S."""
+    import uvicorn
+    original = uvicorn.Server.handle_exit
+
+    def handle_exit(server, sig, frame):
+        server.config.timeout_graceful_shutdown = EXIT_WAIT_S
+        original(server, sig, frame)
+    uvicorn.Server.handle_exit = handle_exit
+
+
 def add_safety_route(app, motion):
     """GET /motion/safety (read only): what `run_real.sh status` shows when there is no service port."""
     from fastapi.routing import APIRoute
@@ -145,6 +159,7 @@ def main(argv=None):
         if motion:
             add_safety_route(app, motion)
             disarm_on_exit(motion)
+        close_connections_on_exit()
         where = 'motion in process' if motion else 'scene server expected on port %s' % urlsplit(url).port
         print('aiworker_robot API on %s:%d, %s, configs %s, cameras %s (ROS_DOMAIN_ID=%s)'
               % (args.host, args.port, where, config_dir, kind, os.environ.get('ROS_DOMAIN_ID', 'default')), flush=True)
