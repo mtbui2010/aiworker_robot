@@ -21,7 +21,8 @@
 #   RMW_IMPLEMENTATION=rmw_zenoh_cpp, ROS_DOMAIN_ID=30 and ZENOH_CONFIG_OVERRIDE = Zenoh client of the router on the robot
 #   (REAL_ZENOH_ENDPOINT, tcp/192.168.6.2:7447). The caller's values win; else the REAL_* keys of sim/docker/ros/$ROS_DISTRO.env.
 # It needs aiworker_venv under $VENV_ROOT (default /venv) and rmw_zenoh_cpp in the image (ros-jazzy-rmw-zenoh-cpp, sim/docker/ros/jazzy.apt:
-# a rebuilt image); it installs nothing. The life of the servers (pid files, wait, stop, status, logs) is robot_body's mk/sh/sim_proc.sh.
+# a rebuilt image); it installs nothing. The life of the servers (pid files, wait, stop, status, logs) is robot_body's mk/sh/sim_proc.sh,
+# their order as a pair its mk/sh/real_pair.sh.
 # Pid files and logs: $OUT/real_service_<port>.* and $OUT/real_api_<port>.*, never the files of a simulator.
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # the sim/ folder of the checkout that runs
 PORT=${PORT:?PORT is not set: the API port comes from the Makefile (robot_body ports: real 8210)}
@@ -69,6 +70,16 @@ SIM_PROC=$(find_sim_proc) || exit 1
 # shellcheck disable=SC1090
 . "$SIM_PROC"
 
+# start|stop|status|logs of the two servers together is robot_body's mk/sh/real_pair.sh, beside sim_proc.sh; an older
+# robot_body has none: our copy of those functions then. Its words for this robot:
+REAL_PAIR=$(dirname "$SIM_PROC")/real_pair.sh
+[ -f "$REAL_PAIR" ] || REAL_PAIR=$(dirname "$0")/real_pair_old_body.sh
+# shellcheck disable=SC1090
+. "$REAL_PAIR"
+SERVICE_NAME="real motion service"
+SERVICE_SHORT="motion service"                         # in the timing lines
+SERVICE_SAFETY_PATH=/safety                            # status prints it
+
 # the robot's network settings for both servers (they inherit them): the caller's value, else the REAL_* key of the release file
 ROS_DISTRO=${ROS_DISTRO:-jazzy}
 RELEASE_ENV=$SIM/docker/ros/$ROS_DISTRO.env
@@ -112,16 +123,6 @@ start_service() {
 explain_service_import() {
     PYTHONPATH="$AIWORKER_REPO:$ROBOT_BODY_DIR:$ROBOT_AGENT_DIR${PYTHONPATH:+:$PYTHONPATH}" "$SERVICE_PY" -c 'import aiworker_robot.real' 2>/dev/null \
         || echo "aiworker_robot.real cannot be imported with $SERVICE_PY (code $AIWORKER_REPO): the real motion service is not in this checkout, or its python lacks a module" >&2
-}
-
-# run a step of the start and print how long it took
-timed() {
-    local label=$1 began rc=0
-    shift
-    began=$(date +%s.%N)
-    "$@" || rc=$?
-    awk -v a="$began" -v b="$(date +%s.%N)" -v l="$label" 'BEGIN { printf "[time] %s: %.1f s\n", l, b - a }'
-    return $rc
 }
 
 # the python that can be the API and the motion service at once: the modules of both (mujoco only if the service has it)
@@ -181,8 +182,7 @@ start() {
         fi
         echo "note: no python here has both the API's and the motion service's modules: two servers (AIWORKER_MOTION=http)" >&2
     fi
-    timed "motion service" start_service || return 1
-    or_stop "$SERVICE_PIDFILE" "real motion service" timed API start_api   # no half-started pair: the service stops too
+    pair_start
 }
 
 # this run has a service of its own: it left its pid file, or http is asked for
@@ -199,30 +199,23 @@ stop_api() {
 }
 
 stop() {
-    alive "$SERVICE_PIDFILE" || alive "$API_PIDFILE" || echo "not running"
-    timed "stop API" stop_api                            # the API first: it talks to the service
-    timed "stop motion service" stop_one "$SERVICE_PIDFILE" "real motion service"
+    pair_stop
     grep -a '^\[close\]' "$SERVICE_LOG" 2>/dev/null  # which closing step it reached
     return 0
 }
 
 status() {
-    local rc=0
     if ! own_service; then
         status_one API "$PORT" "$API_PIDFILE" "http://$PROBE_HOST:$PORT/skills" || return 1
         # the motion service is in the API: its safety state is a read-only route of it
         printf 'motion: in the API process; safety: '; curl -s -m 3 "http://$PROBE_HOST:$PORT/motion/safety" || printf 'no answer'; echo
         return 0
     fi
-    SHOW_BODY=1 status_one "real motion service" "$SERVICE_PORT" "$SERVICE_PIDFILE" "$SERVICE_URL/health" || rc=1
-    # the safety state (armed, e-stop, stale, link) is a read-only answer of the service
-    ! alive "$SERVICE_PIDFILE" || { printf 'safety: '; curl -s -m 3 "$SERVICE_URL/safety" || printf 'no answer'; echo; }
-    status_one API "$PORT" "$API_PIDFILE" "http://$PROBE_HOST:$PORT/skills" || rc=1
-    return $rc
+    pair_status
 }
 
 logs() {
-    if own_service; then show_logs "$SERVICE_LOG" "$API_LOG"; else show_logs "$API_LOG"; fi
+    if own_service; then pair_logs; else show_logs "$API_LOG"; fi
 }
 
 run_verb "${1:-}"

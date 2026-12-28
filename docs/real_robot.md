@@ -150,6 +150,9 @@ not changed. After a reboot `make run` starts the container again; remove it wit
 3. else a `docker` command exists: **container**, which answers "container ... is not running" as it always did.
 4. else `make` stops: no container and no ROS 2 here.
 
+The order of the two servers (start, status, stop, logs) is robot_body's `mk/sh/real_pair.sh`
+(`sim/scripts/real_pair_old_body.sh` stands in when that file is missing).
+
 In host mode the same `run_real.sh` runs directly: same ports (8210 API, 9010 service), same settings (`rmw_zenoh_cpp`, domain 30, profile), still
 the service DISARMED. Differences: no `/venv`, the server(s) use `python3` (or `PY=`; it needs the modules of `sim/docker/ros/jazzy.apt`
 and pip lines, and `mujoco` for straight lines); ROS 2 is sourced from `$ROS_SETUP`; pid files and logs are `sim/out/real_*_<port>.{pid,log}`
