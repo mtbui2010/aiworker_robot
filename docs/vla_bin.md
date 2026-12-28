@@ -43,7 +43,13 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 
 - While the run goes a thread samples at 15 Hz the three cameras (the compressed bytes as received), the joints (16 state columns,
   lift and head as `body`); every command sent is kept with its time. robot_teleop's `recorder_core.EpisodeWriter` writes it in the
-  demos' raw format: `aiworker_data/vla_train/<task>_<yymmdd>_policy_<model>/raw/<day>/ep_NNNN` (mix: `_policy_mix-<abs>+<rel>`).
+  demos' raw format: `aiworker_data/vla_train/<task>_<yymmdd>_policy_<model>/raw/<day>/ep_NNNN` (mix: `_policy_mix_<abs>_<rel>`). The folder name is a
+  dataset name of the Data tab (`A-Z a-z 0-9 _ -`, at most 60): a model's `sg2-` prefix is left out, other characters become `-`,
+  a long task is cut. meta.json keeps the full model names.
+- **The save runs in the background** (about half a minute over sshfs): the run answers at once and the dashboard then offers the
+  review buttons. `vla_review` pressed during the save waits up to 20 s, then answers "still saving, press again". A failed save
+  is printed in the agent log and answered by the next `vla_review`. The process waits for the save before it exits (a kill -9
+  does not: the frames stay in the local stage folder).
 - Needs the robot_teleop checkout next to this repo (or `AIWORKER_ROBOT_TELEOP_DIR`), with `EpisodeWriter.finish(done=False)`.
   Without it, with a silent camera or a folder that cannot be written, the run is refused before the robot moves.
 - meta.json adds `source=policy`, `models`, `steps`, `smooth`, `end_reason`, `actions_sent`, `review=pending`. `label` is `success`
@@ -53,6 +59,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 - **No `DONE` file until the episode is reviewed** (dashboard group "VLA episode", skill `vla_review`): "Dùng (tốt)"
   (`use="good"`) and "Dùng (lượt sửa)" (`use="correction"`) write `DONE` and set `review` and `label=success`; "Bỏ" (`use="drop"`)
   moves the episode to `trash/` next to `raw/`. The buttons act on the last recorded episode only.
+  The Data tab lists only episodes with `DONE`, so an episode shows there only after it is accepted.
 - Cameras the run reads through the agent's connections are subscribed a second time for the recording (node `vla_bin_record`).
 
 ## What it checks before and while it moves

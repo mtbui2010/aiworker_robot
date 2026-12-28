@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+from robot_body.skill.client import ServiceError
 
 from ._common import SkillError, answer, card_model, fail, number, skill
 from ._motion_client import cancel_requested
@@ -427,7 +428,7 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
         run.recorder = _recorder(io, prompt, *(policy() if policy else (model, [model])))  # refuses before anything moves
         run.recorder.start()
     settings = {'model': model, 'steps': steps or 'all', 'smooth': smooth or 'off'}
-    ended, result = 'unknown', None
+    ended, result, saved = 'unknown', None, None
     try:
         try:
             stats = executor.run(task=prompt, seconds=seconds, stop=cancel)
@@ -442,9 +443,13 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
         result = fail('software', '%s stopped: %s; %d actions sent' % (name, exc, run.sent), sent=run.sent)
     except BaseException as exc:  # E-STOP, a silent camera, Ctrl-C: keep the reason, then let it go on
         ended = '%s: %s' % (type(exc).__name__, exc)
-        if run.recorder:
-            print('%s: %s' % (name, run.recorder.finish('failure', end_reason=ended, **settings)), flush=True)
-        raise
+        if not run.recorder:
+            raise
+        saved = run.recorder.finish('failure', end_reason=ended, **settings)
+        print('%s: %s' % (name, saved), flush=True)
+        if not (run.recorder.saving and isinstance(exc, Exception)):
+            raise
+        result = _error_result(name, exc, run.sent)  # answered here, so that the answer can offer the review
     else:
         ended = run.missed and 'missed grasp: ' + run.missed or run.done_reason or 'time limit (%g s)' % seconds
     finally:
@@ -458,9 +463,22 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
     if result is None:
         result = _result(name, run, stats, ended, execute, stop_early, require_done, seconds, started, model, run_log_)
     if run.recorder:
-        saved = run.recorder.finish('success' if result['isdone'] else 'failure', end_reason=ended, **settings)
+        if saved is None:
+            saved = run.recorder.finish('success' if result['isdone'] else 'failure', end_reason=ended, **settings)
         result['msg'] += '; ' + saved
+        if run.recorder.saving:
+            from ._vla_episode import review_choices  # noqa: PLC0415
+            result['choices'] = review_choices()  # the dashboard asks what to do with the episode
     return result
+
+
+def _error_result(name, exc, sent):
+    """The failed result of a run ended by an error, coded as the @skill wrapper codes it."""
+    if isinstance(exc, SkillError):
+        return fail(exc.code, '%s: %s' % (name, exc), sent=sent)
+    if isinstance(exc, ServiceError):
+        return fail('hw_fault', '%s: %s' % (name, exc), sent=sent)
+    return fail('software', '%s: software error: %r' % (name, exc), sent=sent)
 
 
 def _recorder(io, prompt, tag, models):
@@ -513,7 +531,8 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     any_start=True runs from a pose that is not a start pose of the training data (default off: such a run is refused). The policy has
     not seen such a start and may move unexpectedly; the speed limit, the jump stop and Arm still apply. end.txt names it.
     to_train=True (default off) records the run as a training episode in the demos' raw format under
-    aiworker_data/vla_train/<task>_<yymmdd>_policy_<model>/, written after the run; `vla_review` accepts or drops it. A folder
+    aiworker_data/vla_train/<task>_<yymmdd>_policy_<model>/, written in the background after the run has answered; the dashboard
+    then offers `vla_review`, which accepts or drops it. A folder
     that cannot be written, or a silent camera, refuses the run before the robot moves.
     Untested on the real robot. """
     prompt = check_prompt(inputs)

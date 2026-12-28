@@ -4,8 +4,8 @@
     vla_review::use="correction"    use it, marked as a correction episode
     vla_review::use="drop"          move it to trash/ next to raw/ (nothing is deleted)
 """
-from ._common import SkillError, answer, skill
-from ._vla_episode import EpisodeError, review
+from ._common import SkillError, answer, fail, skill
+from ._vla_episode import EpisodeError, EpisodeSaving, review, review_choices
 
 
 @skill
@@ -14,6 +14,8 @@ def vla_review(node=None, inputs=None, use=None):
     choice = str(use if use is not None else inputs or '').strip().lower()
     try:
         folder = review(choice)
+    except EpisodeSaving as exc:  # offer the same choices again: the person only has to press once more
+        return fail('software', 'vla_review: %s' % exc, choices=review_choices())
     except EpisodeError as exc:
         raise SkillError(str(exc)) from exc
     done = 'moved to %s' % folder if choice == 'drop' else 'accepted (%s): %s' % (choice, folder)

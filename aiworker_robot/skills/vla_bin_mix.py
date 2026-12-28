@@ -124,5 +124,5 @@ def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, st
         return client, name
 
     return vla_bin.drive('vla_bin_mix', load, vla_bin.PROMPT, node, log, attach=lambda run_log: setattr(client, 'log', run_log),
-                         policy=lambda: ('mix-' + '+'.join(client.models) if phases else absolute, client.models),
+                         policy=lambda: ('+'.join(['mix', *client.models]) if phases else absolute, client.models),
                          end_note=lambda: client.summary(), wrap_io=lambda io: _WatchedIO(io, client), **options)

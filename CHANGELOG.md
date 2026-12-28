@@ -7,6 +7,8 @@
 - `ready_back` is now an accepted start pose of `vla_bin` / `vla_bin_mix` (same 0.15 rad margin).
 - Needs robot_teleop with `EpisodeWriter.finish(done=False)` (its branch `no-done`) next to this repo.
 - `docs/vla_lessons.md` section 11: the first real-robot runs.
+- The episode is saved in the background (the run answers at once), the run's result offers the review `choices`, and the folder
+  name passes the Data tab's dataset-name rule.
 
 ## vla-mix (2026-12-28): skill `vla_bin_mix`, untested on the robot
 - `vla_bin_mix` is `vla_bin` with two served SmolVLA policies switched by phase (absolute `sg2-smolvla-1223`, relative

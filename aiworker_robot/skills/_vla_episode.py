@@ -7,6 +7,9 @@ every command it sends. After the run the writer makes streams.npz and meta.json
 A command is stored as it was in force: at its send time and again just before the next one. The converter interpolates the action stream
 linearly, so with this every converted action is exactly one sent command. The values are follower targets, so the leader offsets are 0.
 
+Writing and copying the episode takes about half a minute (sshfs), so `finish` does it in a thread and the run answers at once.
+Until it is written the data folder names no last episode, so `review` cannot act on an older one.
+
 No DONE file is written here: `review` (skill `vla_review`) adds it when the user accepts the episode, or moves the episode to trash/.
 """
 import importlib
@@ -38,10 +41,26 @@ CAMERA_ROTATE = {'wrist_l': '270', 'wrist_r': '270'}
 STAGE_DIR = 'vla_episode_stage'  # under the local temporary folder: the frames of the running episode
 LAST_FILE = '.last_policy_episode'  # in the data folder: the episode `review` acts on
 USES = ('good', 'correction', 'drop')
+SAVE_WAIT_S = 20.0  # how long `review` waits for a running save; below the 30 s a skill call may take
+# what the dashboard offers when a run has recorded an episode: the same plans as the `vla_review` panel buttons
+REVIEW_CHOICES = tuple({'label': label, 'plan': 'vla_review::use="%s"' % use}
+                       for use, label in zip(USES, ('D\u00f9ng (t\u1ed1t)', 'D\u00f9ng (l\u01b0\u1ee3t s\u1eeda)', 'B\u1ecf')))
+NAME_MAX = 60  # a dataset name of the Data tab: A-Z a-z 0-9 _ - only, at most this long
+_saving = {}  # data folder -> the thread of its newest save in this process
+_failed = {}  # data folder -> why its newest save failed
 
 
 class EpisodeError(RuntimeError):
     """The episode cannot be recorded or reviewed."""
+
+
+class EpisodeSaving(EpisodeError):
+    """The episode is still being written; ask again."""
+
+
+def review_choices():
+    """REVIEW_CHOICES as the plain list a skill result carries."""
+    return [dict(choice) for choice in REVIEW_CHOICES]
 
 
 def root_dir():
@@ -66,14 +85,19 @@ def teleop_module(name):
 
 
 def _safe(text):
-    """`text` as one part of a folder name."""
-    return re.sub(r'[^A-Za-z0-9+._-]+', '-', str(text)).strip('-.') or 'unnamed'
+    """`text` as one part of a dataset name."""
+    return re.sub(r'[^A-Za-z0-9_-]+', '-', str(text)).strip('-_') or 'unnamed'
 
 
 def task_folder(prompt, policy, when):
-    """<task>_<yymmdd>_policy_<model>, e.g. bin_green_bottle_261223_policy_sg2-bin."""
+    """<task>_<yymmdd>_policy_<model>, e.g. bin_green_bottle_261223_policy_mix_smolvla-1223_smolvla-rel.
+
+    `policy` is a model name, or several names joined by '+'. The name always passes the Data tab's rule (NAME_MAX): the robot prefix
+    of a model is left out and a long task is cut. meta.json keeps the full model names."""
     words = [word for word in prompt.lower().split() if word != 'the']
-    return '%s_%s_policy_%s' % (_safe('_'.join(words)), time.strftime('%y%m%d', time.localtime(when)), _safe(policy))
+    models = '_'.join(_safe(part.removeprefix('sg2-')) for part in str(policy).split('+'))
+    tail = ('_%s_policy_%s' % (time.strftime('%y%m%d', time.localtime(when)), models))[:NAME_MAX - 10]  # room for the task
+    return (_safe('_'.join(words))[:NAME_MAX - len(tail)].rstrip('-_') + tail).rstrip('-_')
 
 
 def _meta(prompt, models, cameras):
@@ -114,6 +138,7 @@ class EpisodeRecorder:
                 writer.discard()
             raise EpisodeError('cannot record the episode: %s' % exc) from exc
         self.writer = writer
+        self.saving = False  # True once `finish` has started to write the episode
         self._commands = []  # [(t, 16 values)]
         self._received = {}  # camera -> receipt time of the last frame written
         self._states = 0
@@ -180,7 +205,7 @@ class EpisodeRecorder:
             held = (t, command)
 
     def finish(self, label, **extra):
-        """Stop sampling and write the episode (no DONE); returns the line for the skill's answer. Never raises."""
+        """Stop sampling and start writing the episode (no DONE); returns the line for the skill's answer. Never raises."""
         self._stop.set()
         if self._thread.ident is not None:
             self._thread.join(timeout=5.0)
@@ -189,12 +214,51 @@ class EpisodeRecorder:
                 self.writer.discard()
                 return 'no episode saved (%d commands, %d states)' % (len(self._commands), self._states)
             self._add_commands()
-            final = self.writer.finish(label, extra={'actions_sent': len(self._commands), 'missed_samples': self._missed, **extra},
-                                       done=False)
-            (self.root / LAST_FILE).write_text(str(final.relative_to(self.root)) + '\n')
+            extra = {'actions_sent': len(self._commands), 'missed_samples': self._missed, **extra}
+            _start_save(self.writer, self.root, label, extra)
         except Exception as exc:  # noqa: BLE001  (the run's own result must still be answered)
             return 'EPISODE NOT SAVED: %s (kept in %s)' % (exc, self.writer.stage)
-        return 'episode saved, waiting for review: %s' % final
+        self.saving = True
+        return 'episode is being saved (about half a minute), then review it: %s' % (self.writer.final_dir / self.writer.name)
+
+
+def _start_save(writer, root, label, extra):
+    """Write the episode in a thread, then name it as the last one. A failure is printed and kept for `review`."""
+    previous = _saving.get(root)
+    last = root / LAST_FILE
+
+    def save():
+        if previous:
+            previous.join()  # saves end in the order of their runs
+        try:
+            last.unlink(missing_ok=True)  # the save before may just have named its own
+            final = writer.finish(label, extra=extra, done=False)
+            last.write_text(str(final.relative_to(root)) + '\n')
+        except Exception as exc:  # noqa: BLE001  (nobody waits for this thread: keep the reason)
+            _failed[root] = 'the last episode was NOT saved: %s (frames kept in %s)' % (exc, writer.stage)
+            print('vla episode: ' + _failed[root], flush=True)
+        else:
+            _failed.pop(root, None)
+            print('vla episode saved, waiting for review: %s' % final, flush=True)
+
+    last.unlink(missing_ok=True)  # from now on an older episode must not be reviewed by mistake
+    _failed.pop(root, None)
+    # not a daemon: a process that ends waits until the episode is written
+    thread = threading.Thread(target=save, name='vla-episode-save', daemon=False)
+    thread.start()
+    _saving[root] = thread
+
+
+def wait_saved(root=None, timeout=SAVE_WAIT_S):
+    """Wait for a running save: EpisodeSaving when it takes longer than `timeout`, EpisodeError when it failed."""
+    root = Path(root or root_dir())
+    thread = _saving.get(root)
+    if thread:
+        thread.join(timeout)
+        if thread.is_alive():
+            raise EpisodeSaving('the episode is still saving, press again in a moment')
+    if root in _failed:
+        raise EpisodeError(_failed[root])
 
 
 def last_episode(root=None):
@@ -214,6 +278,7 @@ def review(use, root=None):
     """good | correction: write meta review and DONE. drop: move the episode to trash/ next to raw/ (never deleted). Returns the folder."""
     if use not in USES:
         raise EpisodeError('use must be %s, got %r' % (', '.join(USES), use))
+    wait_saved(root)
     folder = last_episode(root)
     meta = json.loads((folder / 'meta.json').read_text())
     if meta.get('source') != 'policy':
