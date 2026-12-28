@@ -173,15 +173,18 @@
   },
   {
     "type": "vlas",
-    "name": "vla_bin",
+    "name": "vla",
     "config": {
-      "agent_name": "vla_bin",
+      "agent_name": "vla",
       "servers": [
         {
           "url": "http://127.0.0.1:11450",
           "model": "sg2-bin",
           "enabled": true
         }
+      ],
+      "aliases": [
+        "vla_bin"
       ]
     }
   }
