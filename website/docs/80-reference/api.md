@@ -129,6 +129,10 @@ One long-lived renderer per frame size (`CachedRenderer`, `sim/scripts/scene_loa
 
 Besides ROS, the scene server answers HTTP through `robot_body`'s `HttpDoor` (`docs/http_door.md`, `docs/motion_sim.md`, `docs/api.md`).
 
+!!! note "This table is the BG2 sim (`SIM=issac` or `ROBOT=ffw_bg2`)"
+    For the default SG2 the server on that port is the motion service: read with `GET /state`, move with `POST /command`
+    (from the code, not run).
+
 | Request | Reply |
 |---|---|
 | `GET /health` | `{"ok": true, "scene", "sim_time"}` |

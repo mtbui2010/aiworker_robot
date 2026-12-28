@@ -1,2 +1,2 @@
 # Zensical reads mkdocs.yml and docs/. Beta (0.x): pin the version once you publish.
-zensical>=0.0.67
+zensical==0.0.67
