@@ -351,6 +351,19 @@
     "aliases": []
   },
   {
+    "name": "vla_review",
+    "type": "internal",
+    "description": "from aiworker_robot.skills.vla_review:vla_review",
+    "module_path": "aiworker_robot.skills.vla_review",
+    "func_name": "vla_review",
+    "url": "",
+    "timeout": 30.0,
+    "method": "POST",
+    "headers": {},
+    "plan": "",
+    "aliases": []
+  },
+  {
     "name": "navigate_to",
     "type": "internal",
     "description": "from aiworker_robot.skills.navigate:navigate_to",

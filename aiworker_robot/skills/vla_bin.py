@@ -51,7 +51,10 @@ CONFIG = {
     'start_max': [0.953, 0.705, 0.448, -2.153, 0.522, 0.424, -0.498, 0.953, -0.473, -0.233, -2.146, -0.290, 0.233, 0.498],
     # more start poses: the 59 episodes of 2026-12-18 (sg2_bin_v5_green) all start from one pose; state at their first sample, left then right arm
     'start_extra': [{'min': [0.312, 0.047, 0.176, -1.641, 0.197, -0.296, -0.348, 0.312, -0.047, -0.176, -1.641, -0.197, -0.296, 0.348],
-                     'max': [0.312, 0.047, 0.176, -1.641, 0.197, -0.296, -0.348, 0.312, -0.047, -0.176, -1.641, -0.197, -0.296, 0.348]}],
+                     'max': [0.312, 0.047, 0.176, -1.641, 0.197, -0.296, -0.348, 0.312, -0.047, -0.176, -1.641, -0.197, -0.296, 0.348]},
+                    # the ready_back pose of configs/common/skill_configs.json (the start of the 12-23 demos), in rad
+                    {'min': [0.703, 0.034, 0.280, -2.210, 0.300, -0.017, -0.357, 0.703, -0.034, -0.280, -2.210, -0.300, -0.017, 0.357],
+                     'max': [0.703, 0.034, 0.280, -2.210, 0.300, -0.017, -0.357, 0.703, -0.034, -0.280, -2.210, -0.300, -0.017, 0.357]}],
     'start_margin': 0.15,  # rad, assumed (about 9 deg)
     # the robot side (read from the running robot 2026-12-16): the topics the training data was recorded from; the head is the ZED's
     # left image (meta.json of the episodes), the wrists are the RealSense colour images
@@ -274,6 +277,7 @@ class _Run:
         self.smooth, self._last = smooth, None  # smooth: weight of the new arm target (None = off); _last: the target sent before
         self.done, self.stop, self.done_reason = done, stop, ''  # `done` judges the actions sent; `stop` ends the loop
         self.grasp, self.missed = grasp, ''  # the missed-grasp check, only with miss=True
+        self.recorder = None  # the EpisodeRecorder of a to_train run
         self.sent = 0
         self.max_gap = 0.0
         self.would_stop = None  # a dry run notes a target that a real run would have stopped on
@@ -318,6 +322,8 @@ class _Run:
             return
         if self.execute:
             self.io.send(safe)
+            if self.recorder:
+                self.recorder.sent(safe)
         if self.log:
             self.log.acted(action, current, safe if self.execute else None)
         self.sent += 1
@@ -373,20 +379,23 @@ def _release(value):
     return float(seconds) if seconds > 0 else None
 
 
-def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start):
+def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train=False):
     """The checked arguments of one run, as the keyword arguments of drive() (shared with vla_bin_mix)."""
-    return {'execute': _truth(execute, 'execute'), 'stop_early': _truth(stop, 'stop'),
+    if _truth(to_train, 'to_train') and not _truth(execute, 'execute'):
+        raise SkillError('to_train=True records the commands sent: it needs execute=True')
+    return {'to_train': _truth(to_train, 'to_train'), 'execute': _truth(execute, 'execute'), 'stop_early': _truth(stop, 'stop'),
             'require_done': _truth(require_done, 'require_done'), 'miss': _truth(miss, 'miss'), 'seconds': _seconds(seconds),
             'still': _still(still), 'steps': _steps(steps), 'smooth': _smooth(smooth), 'release': _release(release),
             'any_start': _truth(any_start, 'any_start')}
 
 
 def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss, seconds, still, steps, smooth, release,
-          any_start, attach=None, end_note=None, wrap_io=None):
+          any_start, to_train=False, attach=None, end_note=None, wrap_io=None, policy=None):
     """One run of the served policy with every safety check; `name` is the skill in the messages.
 
     load() returns (client, model) before anything moves. For vla_bin_mix: attach(run_log) gets the log of the run (None without
-    one), end_note() returns text added to end.txt, wrap_io(io) returns the io the run uses."""
+    one), end_note() returns text added to end.txt, wrap_io(io) returns the io the run uses, policy() returns (folder tag,
+    model names) of a recorded episode (default: the one model)."""
     try:
         client, model = load()  # the model is named in the answer and in end.txt, never changed during the run
     except SkillError:
@@ -414,7 +423,11 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
                GraspCheck(CONFIG['fps']) if miss else None, smooth)
     started = time.monotonic()
     executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'], execute_steps=steps)
-    ended = 'unknown'
+    if to_train:
+        run.recorder = _recorder(io, prompt, *(policy() if policy else (model, [model])))  # refuses before anything moves
+        run.recorder.start()
+    settings = {'model': model, 'steps': steps or 'all', 'smooth': smooth or 'off'}
+    ended, result = 'unknown', None
     try:
         try:
             stats = executor.run(task=prompt, seconds=seconds, stop=cancel)
@@ -423,12 +436,14 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
                 io.hold()  # whatever ended the run (done, stop, jump, error): the arms stay where they are
     except Cancelled as exc:
         ended = 'cancelled: %s' % exc
-        return fail('cancelled', '%s stopped: %s; %d actions sent; model %s' % (name, exc, run.sent, model), sent=run.sent)
+        result = fail('cancelled', '%s stopped: %s; %d actions sent; model %s' % (name, exc, run.sent, model), sent=run.sent)
     except JumpTooBig as exc:
         ended = 'jump too big: %s' % exc
-        return fail('software', '%s stopped: %s; %d actions sent' % (name, exc, run.sent), sent=run.sent)
+        result = fail('software', '%s stopped: %s; %d actions sent' % (name, exc, run.sent), sent=run.sent)
     except BaseException as exc:  # E-STOP, a silent camera, Ctrl-C: keep the reason, then let it go on
         ended = '%s: %s' % (type(exc).__name__, exc)
+        if run.recorder:
+            print('%s: %s' % (name, run.recorder.finish('failure', end_reason=ended, **settings)), flush=True)
         raise
     else:
         ended = run.missed and 'missed grasp: ' + run.missed or run.done_reason or 'time limit (%g s)' % seconds
@@ -440,6 +455,25 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
                 ended, run.sent, model, steps or 'all', smooth or 'off', release or 'off',
                 '; any_start: ' + '; '.join(off_start) if off_start else '', end_note() if end_note else ''))
             run_log_.close()
+    if result is None:
+        result = _result(name, run, stats, ended, execute, stop_early, require_done, seconds, started, model, run_log_)
+    if run.recorder:
+        saved = run.recorder.finish('success' if result['isdone'] else 'failure', end_reason=ended, **settings)
+        result['msg'] += '; ' + saved
+    return result
+
+
+def _recorder(io, prompt, tag, models):
+    """The EpisodeRecorder of a to_train run; SkillError when it cannot record."""
+    from ._vla_episode import EpisodeError, EpisodeRecorder  # noqa: PLC0415
+    try:
+        return EpisodeRecorder(io, prompt, tag, models, CONFIG['cameras'])
+    except EpisodeError as exc:
+        raise SkillError(str(exc)) from exc
+
+
+def _result(name, run, stats, ended, execute, stop_early, require_done, seconds, started, model, run_log_):
+    """The answer of a run the executor ended by itself."""
     summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
     if run.missed:
         return fail('software', '%s: missed grasp, %s; %d actions sent' % (name, run.missed, run.sent), sent=run.sent)
@@ -456,7 +490,7 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
 @card_model('vla')
 @skill
 def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None, miss=False,
-            steps=None, smooth=None, release=None, any_start=False):
+            steps=None, smooth=None, release=None, any_start=False, to_train=False):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
@@ -478,7 +512,10 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     model no line of the card loads, ends the skill before anything moves.
     any_start=True runs from a pose that is not a start pose of the training data (default off: such a run is refused). The policy has
     not seen such a start and may move unexpectedly; the speed limit, the jump stop and Arm still apply. end.txt names it.
+    to_train=True (default off) records the run as a training episode in the demos' raw format under
+    aiworker_data/vla_train/<task>_<yymmdd>_policy_<model>/, written after the run; `vla_review` accepts or drops it. A folder
+    that cannot be written, or a silent camera, refuses the run before the robot moves.
     Untested on the real robot. """
     prompt = check_prompt(inputs)
-    options = run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start)
+    options = run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train)
     return drive('vla_bin', load_policy, prompt, node, log, **options)

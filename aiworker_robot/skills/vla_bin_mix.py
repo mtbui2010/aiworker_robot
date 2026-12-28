@@ -98,7 +98,7 @@ class _WatchedIO:
 @skill
 def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None,
                 miss=False, steps=None, smooth=None, release=None, any_start=False, absolute_model=ABSOLUTE_MODEL,
-                relative_model=RELATIVE_MODEL, relative=RELATIVE):
+                relative_model=RELATIVE_MODEL, relative=RELATIVE, to_train=False):
     """Bin the green bottle with two served policies, one with absolute and one with relative joint actions, switched by phase.
 
     Everything but the three arguments below is as in `vla_bin` (same checks, limits, stops, log and end of run).
@@ -112,7 +112,7 @@ def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, st
         raise SkillError('the two policies were trained on the prompt %r only, not %r' % (vla_bin.PROMPT, inputs))
     phases = relative_phases(relative)
     absolute, relative_name = str(absolute_model).strip(), str(relative_model).strip()
-    options = vla_bin.run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start)
+    options = vla_bin.run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train)
     name = '%s + %s' % (absolute, relative_name) if phases else absolute
     client = None
 
@@ -124,4 +124,5 @@ def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, st
         return client, name
 
     return vla_bin.drive('vla_bin_mix', load, vla_bin.PROMPT, node, log, attach=lambda run_log: setattr(client, 'log', run_log),
+                         policy=lambda: ('mix-' + '+'.join(client.models) if phases else absolute, client.models),
                          end_note=lambda: client.summary(), wrap_io=lambda io: _WatchedIO(io, client), **options)

@@ -25,6 +25,8 @@ OPERATOR_SKILL_CONFIGS = {'robot_arm': ('aiworker_robot.skills.robot_safety', 'r
 VLA_SKILL_CONFIGS = {'vla_bin': ('aiworker_robot.skills.vla_bin', 'vla_bin')}
 # the same run with an absolute and a relative policy switched by phase (docs/vla_bin.md)
 VLA_MIX_SKILL_CONFIGS = {'vla_bin_mix': ('aiworker_robot.skills.vla_bin_mix', 'vla_bin_mix')}
+# accept or drop the episode a to_train run recorded (the dashboard's "VLA episode" buttons); moves nothing
+VLA_REVIEW_SKILL_CONFIGS = {'vla_review': ('aiworker_robot.skills.vla_review', 'vla_review')}
 CONFIGS = Path(__file__).resolve().parent
 
 

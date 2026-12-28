@@ -37,11 +37,30 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
    card of robot_agent, default `http://127.0.0.1:11450`, model `sg2-bin`) when an agent runs the skill; a missing or switched-off
    card stops the skill before any server is asked. A bare script or test uses `AIWORKER_VLASERVE_URL` or `CONFIG['url']`.
 
+## Recording a run as a training episode: `to_train=True` (2026-12-28, untested on the robot)
+
+    vla_bin::inputs="bin the green bottle", to_train=True          (also vla_bin_mix)
+
+- While the run goes a thread samples at 15 Hz the three cameras (the compressed bytes as received), the joints (16 state columns,
+  lift and head as `body`); every command sent is kept with its time. robot_teleop's `recorder_core.EpisodeWriter` writes it in the
+  demos' raw format: `aiworker_data/vla_train/<task>_<yymmdd>_policy_<model>/raw/<day>/ep_NNNN` (mix: `_policy_mix-<abs>+<rel>`).
+- Needs the robot_teleop checkout next to this repo (or `AIWORKER_ROBOT_TELEOP_DIR`), with `EpisodeWriter.finish(done=False)`.
+  Without it, with a silent camera or a folder that cannot be written, the run is refused before the robot moves.
+- meta.json adds `source=policy`, `models`, `steps`, `smooth`, `end_reason`, `actions_sent`, `review=pending`. `label` is `success`
+  when the skill answered success, else `failure`. `leader_offsets` are 0: the commands are follower values, and the converter adds
+  no offset (`action_leader_*` is the demos' filtered stream, also follower values). Each command is stored again just before the next
+  one, so the converter's linear interpolation gives exactly a sent command.
+- **No `DONE` file until the episode is reviewed** (dashboard group "VLA episode", skill `vla_review`): "Dùng (tốt)"
+  (`use="good"`) and "Dùng (lượt sửa)" (`use="correction"`) write `DONE` and set `review` and `label=success`; "Bỏ" (`use="drop"`)
+  moves the episode to `trash/` next to `raw/`. The buttons act on the last recorded episode only.
+- Cameras the run reads through the agent's connections are subscribed a second time for the recording (node `vla_bin_record`).
+
 ## What it checks before and while it moves
 - The default prompt is `bin the green bottle` (sg2_bin_v5_green); `bin the bottle` (the v3 / v4 models) is also accepted when typed; anything else is refused. The skill does not check that the model matches the prompt: pass the prompt the served alias was trained on.
-- The start pose must be near the pre_ready start of the v3 / v4 data or the single start pose of the 12-18 data (`CONFIG['start_extra']`).
+- The start pose must be near the pre_ready start of the v3 / v4 data, the single start pose of the 12-18 data or `ready_back`
+  (the start of the 12-23 demos; both in `CONFIG['start_extra']`), each with the same 0.15 rad margin.
 - The served policy must have `state_dim` and `action_dim` 16.
-- A real run needs both arms within 0.15 rad of the range of the 40 start poses (`CONFIG['start_min'/'start_max']`).
+- A real run needs both arms within 0.15 rad of one of those start ranges.
 - Every action is cut to 1.0 rad/s (arms) or 3.0 rad/s (grippers); a target more than 0.6 rad from an arm joint stops the run.
 - The agent's Stop ends the run with code `cancelled`. Every end of a real run (done, stop, jump, error) commands both arms to
   the position measured at that moment (`RosIO.hold`).
@@ -122,8 +141,7 @@ detection, hold, log) with each chunk asked from one of two SmolVLA policies on 
   new chunk is asked when half of the old one is left, so a switch acts up to about 25 actions (1.7 s) after the phase begins.
   `steps=N` shortens that.
 - With log on, `chunks.csv` and `end.txt` name the phase and model of every chunk.
-- The start-pose check is `vla_bin`'s: it does not know the start pose of the 2026-12-23 demos (`ready_back`), so from there the
-  run is refused unless `any_start=True`, which switches the whole check off.
+- The start-pose check is `vla_bin`'s: `ready_back` (the start of the 2026-12-23 demos) is accepted.
 - A dry run stays in phase start (the arms do not move), so it asks only the absolute policy; both models are still loaded.
 - vlaserve loads the relative checkpoint's float32 expert as bfloat16 (it was trained and scored in float32). On the moments below,
   keeping float32 (`policies --fp32`) gave the same numbers to the printed digit.

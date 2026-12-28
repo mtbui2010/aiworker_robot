@@ -76,6 +76,8 @@ def decode_compressed(data):
 class CameraFeed:
     """Keeps the newest CompressedImage of each topic (rclpy in a background thread)."""
 
+    NODE_NAME = 'vla_bin_cameras'
+
     def __init__(self, topics):
         import rclpy  # noqa: PLC0415  (only the real robot's container has it)
         from rclpy.qos import qos_profile_sensor_data  # noqa: PLC0415
@@ -83,8 +85,10 @@ class CameraFeed:
         self._rclpy = rclpy
         if not rclpy.ok():
             rclpy.init()
-        self._node = rclpy.create_node('vla_bin_cameras')
+        self._node = rclpy.create_node(self.NODE_NAME)
+        self.topics = dict(topics)
         self._latest = {}
+        self._raw = {}  # name -> (wall time of receipt, header stamp, payload), for a recorded episode
         self._warm = set()  # the cameras that gave a frame already: their later reads do not wait
         self._lock = threading.Lock()
         for name, topic in topics.items():
@@ -94,8 +98,12 @@ class CameraFeed:
 
     def _remember(self, name):
         def callback(message):
+            data = bytes(message.data)
+            header = getattr(message, 'header', None)
+            stamp = header.stamp.sec + header.stamp.nanosec * 1e-9 if header else 0.0
             with self._lock:
-                self._latest[name] = (time.monotonic(), bytes(message.data))
+                self._latest[name] = (time.monotonic(), data)
+                self._raw[name] = (time.time(), stamp, data)
         return callback
 
     def _spin(self):
@@ -117,8 +125,29 @@ class CameraFeed:
             raise LookupError('no recent frame from camera %s (topic silent for more than %g s)' % (name, FRAME_MAX_AGE_S))
         return seen[1]
 
+    def raw_frames(self):
+        """{camera: (received, stamp, payload)} of the frames that are not older than FRAME_MAX_AGE_S."""
+        with self._lock:
+            seen = dict(self._raw)
+        return {name: frame for name, frame in seen.items() if time.time() - frame[0] <= FRAME_MAX_AGE_S}
+
     def close(self):
         self._node.destroy_node()
+
+
+class RecordFeed(CameraFeed):
+    """A CameraFeed for the recorded episode, for cameras the run reads through the agent (decoded there, the payload is gone).
+
+    It spins on its own executor: a second user of rclpy's global one would break the first."""
+
+    NODE_NAME = 'vla_bin_record'
+
+    def _spin(self):
+        from rclpy.executors import SingleThreadedExecutor  # noqa: PLC0415
+        executor = SingleThreadedExecutor()
+        executor.add_node(self._node)
+        while self._rclpy.ok():
+            executor.spin_once(timeout_sec=0.1)
 
 
 class RclpyPublisher:
@@ -234,6 +263,8 @@ class RosIO:
 
     def __init__(self, topics, names, client=None, feed=None, publisher=None, command_topics=None, node=None):
         self.names = list(names)
+        self.topics = dict(topics)
+        self._raw_feeds = None  # the feeds that hold the payloads of the cameras, made for the first recorded episode
         self.client = client or motion(node)
         if node is not None and os.environ.get(IO_VARIABLE, '').strip().lower() != 'rosio':
             feed = feed or agent_feed(node, topics)
@@ -250,6 +281,29 @@ class RosIO:
         if missing:
             raise LookupError('joint state has no %s' % ', '.join(missing))
         return np.array([state[name] for name in self.names], dtype=np.float32)
+
+    def start_raw(self):
+        """Have the camera payloads at hand and wait for one of each camera; LookupError when a camera stays silent."""
+        if self._raw_feeds is None:
+            own = next((f for f in (self.feed, getattr(self.feed, 'rest', None)) if isinstance(f, CameraFeed)), None)
+            missing = {name: topic for name, topic in self.topics.items() if own is None or name not in own.topics}
+            self._raw_feeds = [f for f in (own, RecordFeed(missing) if missing else None) if f]
+        deadline = time.monotonic() + STARTUP_WAIT_S
+        while set(self.topics) - set(self.raw_frames()):
+            if time.monotonic() >= deadline:
+                raise LookupError('no recent frame from camera %s' % ', '.join(sorted(set(self.topics) - set(self.raw_frames()))))
+            time.sleep(0.1)
+
+    def raw_frames(self):
+        """{camera: (received, stamp, compressed payload as received)}."""
+        frames = {}
+        for feed in self._raw_feeds or []:
+            frames.update(feed.raw_frames())
+        return frames
+
+    def read_joints(self):
+        """{joint: rad} of every joint, lift and head included."""
+        return self.client.joint_state()
 
     def read(self):
         frame = getattr(self.feed, 'frame', None) or (lambda name: decode_compressed(self.feed.newest(name)))

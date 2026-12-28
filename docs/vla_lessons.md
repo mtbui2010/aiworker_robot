@@ -55,7 +55,7 @@ lesson survives.
 | Paste real parts into the sim image (bottle, arm, background) | one at a time: none removes more than a third; all together: stopped before a result, not measured | `ft/sg2_1223/dissect/causal` |
 | fp32 expert, relative joint actions, a table strip held out (11 runs) | started 2026-12-27 19:00, no result yet | `ft/sg2_1223/plan/chain_fp32rel.sh` |
 | Where position precision is lost (linear probe per vision layer) | best from block 5 to 11 (3.4 cm); the connector reads 0.7 cm worse on training episodes, inside noise on held-out | `ft/sg2_1223/dissect/layers` |
-| Any checkpoint on the real robot, scored per stage | **not done**: the one measure that decides | section 5 |
+| Any checkpoint on the real robot, scored per stage | first runs 2026-12-28: 3 to 13 runs per model, **too few to rank the models** | section 11 |
 
 ## 1. What the data is
 
@@ -288,3 +288,22 @@ Parameters, millions: total 4143 / 450; action expert 691 / 98; vision 412 / 86;
   merged data beats SmolVLA. Gradient checkpointing may already fit it in 24 GB (it took SmolVLA's vision LoRA from 23.8 to 9 GB);
   not measured.
 
+## 11. First real-robot runs (2026-12-28)
+
+Files: `ft/real_1228` (`labels.csv`). **The labels were assigned by an agent looking at the recorded images**, not by the owner
+at the robot. "Full" = grasp, hand-over and bottle in the bin. Unclear runs (the operator took the bottle) are not counted.
+
+| model (vlaserve alias `sg2-...`) | full / counted | unclear |
+|---|---|---|
+| top01-base (absolute, real only) | 2 / 2 | 1 |
+| top02-rel (relative) | 10 / 13 | 0 |
+| mix (`vla_bin_mix`) | 8 / 10 | 1 |
+| act-1223 | 2 / 5 | 0 |
+| top04-lora (vision LoRA) | 6 / 7 | 0 |
+| top05-lora-sim | 3 / 4 | 0 |
+| top08-sim1000 | 3 / 4 | 0 |
+| top09-strip-rel | 5 / 5 | 0 |
+
+- **n is small** (4 to 13 runs): no ranking follows, except that ACT's misses (3 of 5, all at the grasp) are worth a repeat.
+- **The models were not run at matched bottle places**, and `steps` (20 to 40) and `smooth` (0.3 / 0.5) differ between runs.
+- No model with both vision LoRA and relative actions existed, so that combination was not tried.

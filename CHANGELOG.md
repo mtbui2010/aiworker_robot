@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28: `vla_bin` / `vla_bin_mix` `to_train=True`, `vla_review`, start from `ready_back` (untested on the robot)
+- `to_train=True` (default off) records the run as a raw training episode (the demos' format, written by robot_teleop's
+  `EpisodeWriter`) under `aiworker_data/vla_train/<task>_<yymmdd>_policy_<model>/`. No `DONE` until reviewed.
+- New skill `vla_review` and three buttons: "Dùng (tốt)", "Dùng (lượt sửa)", "Bỏ" (moves to `trash/`).
+- `ready_back` is now an accepted start pose of `vla_bin` / `vla_bin_mix` (same 0.15 rad margin).
+- Needs robot_teleop with `EpisodeWriter.finish(done=False)` (its branch `no-done`) next to this repo.
+- `docs/vla_lessons.md` section 11: the first real-robot runs.
+
 ## vla-mix (2026-12-28): skill `vla_bin_mix`, untested on the robot
 - `vla_bin_mix` is `vla_bin` with two served SmolVLA policies switched by phase (absolute `sg2-smolvla-1223`, relative
   `sg2-smolvla-rel` for the grasp and the handover; `relative=` chooses). See docs/vla_bin.md. **Not tried on the real robot.**
