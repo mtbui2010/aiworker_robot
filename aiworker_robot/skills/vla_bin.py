@@ -258,12 +258,12 @@ def _truth(value, name):
     raise SkillError('%s must be true or false, got %r' % (name, value))
 
 
-def _check_policy(info):
+def _check_policy(info, model=None):
     spec = info.get('spec') or {}
     for key in ('action_dim', 'state_dim'):
         if spec.get(key) != len(NAMES):
             raise SkillError('the served policy has %s %r, this robot needs %d (is the server serving %r?)'
-                             % (key, spec.get(key), len(NAMES), CONFIG['model']))
+                             % (key, spec.get(key), len(NAMES), model or CONFIG['model']))
 
 
 class _Run:
@@ -373,6 +373,86 @@ def _release(value):
     return float(seconds) if seconds > 0 else None
 
 
+def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start):
+    """The checked arguments of one run, as the keyword arguments of drive() (shared with vla_bin_mix)."""
+    return {'execute': _truth(execute, 'execute'), 'stop_early': _truth(stop, 'stop'),
+            'require_done': _truth(require_done, 'require_done'), 'miss': _truth(miss, 'miss'), 'seconds': _seconds(seconds),
+            'still': _still(still), 'steps': _steps(steps), 'smooth': _smooth(smooth), 'release': _release(release),
+            'any_start': _truth(any_start, 'any_start')}
+
+
+def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss, seconds, still, steps, smooth, release,
+          any_start, attach=None, end_note=None, wrap_io=None):
+    """One run of the served policy with every safety check; `name` is the skill in the messages.
+
+    load() returns (client, model) before anything moves. For vla_bin_mix: attach(run_log) gets the log of the run (None without
+    one), end_note() returns text added to end.txt, wrap_io(io) returns the io the run uses."""
+    try:
+        client, model = load()  # the model is named in the answer and in end.txt, never changed during the run
+    except SkillError:
+        raise
+    except Exception as exc:  # noqa: BLE001  (a connection or a server error: the message goes to the user)
+        return fail('software', '%s: the policy server did not answer: %s' % (name, exc))
+    io = robot_io() if node is None else robot_io(node)
+    if wrap_io:
+        io = wrap_io(io)
+    off_start = []
+    if execute:
+        off_start = start_pose_problems(io.read_state())
+        if off_start and not any_start:
+            raise SkillError('the arms are not at a start pose of the training data: ' + '; '.join(off_start)
+                             + ' (any_start=True runs anyway)')
+        if off_start:  # allowed, but never silently
+            print('%s: any_start, not at a training start pose: ' % name + '; '.join(off_start), flush=True)
+    client.reset()
+    run_log_ = run_log('real' if execute else 'dry', log)
+    if attach:
+        attach(run_log_)
+    import threading  # noqa: PLC0415
+    cancel = threading.Event()
+    run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still, release_seconds=release) if stop_early else None, cancel,
+               GraspCheck(CONFIG['fps']) if miss else None, smooth)
+    started = time.monotonic()
+    executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'], execute_steps=steps)
+    ended = 'unknown'
+    try:
+        try:
+            stats = executor.run(task=prompt, seconds=seconds, stop=cancel)
+        finally:
+            if execute:
+                io.hold()  # whatever ended the run (done, stop, jump, error): the arms stay where they are
+    except Cancelled as exc:
+        ended = 'cancelled: %s' % exc
+        return fail('cancelled', '%s stopped: %s; %d actions sent; model %s' % (name, exc, run.sent, model), sent=run.sent)
+    except JumpTooBig as exc:
+        ended = 'jump too big: %s' % exc
+        return fail('software', '%s stopped: %s; %d actions sent' % (name, exc, run.sent), sent=run.sent)
+    except BaseException as exc:  # E-STOP, a silent camera, Ctrl-C: keep the reason, then let it go on
+        ended = '%s: %s' % (type(exc).__name__, exc)
+        raise
+    else:
+        ended = run.missed and 'missed grasp: ' + run.missed or run.done_reason or 'time limit (%g s)' % seconds
+    finally:
+        cancel.set()
+        client.close()
+        if run_log_:
+            run_log_.end('%s; %d actions sent; model %s; steps %s; smooth %s; release %s%s%s' % (
+                ended, run.sent, model, steps or 'all', smooth or 'off', release or 'off',
+                '; any_start: ' + '; '.join(off_start) if off_start else '', end_note() if end_note else ''))
+            run_log_.close()
+    summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
+    if run.missed:
+        return fail('software', '%s: missed grasp, %s; %d actions sent' % (name, run.missed, run.sent), sent=run.sent)
+    seen = not stop_early or bool(run.done_reason)  # False: the limit came and the task was not seen done
+    if require_done and execute and not seen:
+        return fail('software', '%s: time limit reached, not confirmed done: %g s passed and the task was not seen done (no gripper close-and-open then stillness); %d actions sent'
+                    % (name, seconds, run.sent), sent=run.sent)
+    note = '; ' + run.done_reason if run.done_reason else '' if seen else '; the limit came and the task was not seen done'
+    return answer(True, '%s %s: %d actions in %.0f s%s; model %s' % (name, 'dry run' if not execute else 'done', run.sent, time.monotonic() - started, note, model),
+                  dry_run=not execute, model=model, sent=run.sent, max_gap=round(run.max_gap, 3), would_stop=run.would_stop, stats=summary,
+                  log=str(run_log_.folder) if run_log_ else None)
+
+
 @card_model('vla')
 @skill
 def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None, miss=False,
@@ -400,72 +480,5 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     not seen such a start and may move unexpectedly; the speed limit, the jump stop and Arm still apply. end.txt names it.
     Untested on the real robot. """
     prompt = check_prompt(inputs)
-    execute = _truth(execute, 'execute')
-    stop_early, require_done = _truth(stop, 'stop'), _truth(require_done, 'require_done')
-    miss = _truth(miss, 'miss')
-    seconds = _seconds(seconds)
-    still = _still(still)
-    steps = _steps(steps)
-    smooth = _smooth(smooth)
-    release = _release(release)
-    any_start = _truth(any_start, 'any_start')
-    try:
-        client, model = load_policy()  # the model is named in the answer and in end.txt, never changed during the run
-    except SkillError:
-        raise
-    except Exception as exc:  # noqa: BLE001  (a connection or a server error: the message goes to the user)
-        return fail('software', 'vla_bin: the policy server did not answer: %s' % (exc,))
-    io = robot_io() if node is None else robot_io(node)
-    off_start = []
-    if execute:
-        off_start = start_pose_problems(io.read_state())
-        if off_start and not any_start:
-            raise SkillError('the arms are not at a start pose of the training data: ' + '; '.join(off_start)
-                             + ' (any_start=True runs anyway)')
-        if off_start:  # allowed, but never silently
-            print('vla_bin: any_start, not at a training start pose: ' + '; '.join(off_start), flush=True)
-    client.reset()
-    run_log_ = run_log('real' if execute else 'dry', log)
-    import threading  # noqa: PLC0415
-    cancel = threading.Event()
-    run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still, release_seconds=release) if stop_early else None, cancel,
-               GraspCheck(CONFIG['fps']) if miss else None, smooth)
-    started = time.monotonic()
-    executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'], execute_steps=steps)
-    ended = 'unknown'
-    try:
-        try:
-            stats = executor.run(task=prompt, seconds=seconds, stop=cancel)
-        finally:
-            if execute:
-                io.hold()  # whatever ended the run (done, stop, jump, error): the arms stay where they are
-    except Cancelled as exc:
-        ended = 'cancelled: %s' % exc
-        return fail('cancelled', 'vla_bin stopped: %s; %d actions sent; model %s' % (exc, run.sent, model), sent=run.sent)
-    except JumpTooBig as exc:
-        ended = 'jump too big: %s' % exc
-        return fail('software', 'vla_bin stopped: %s; %d actions sent' % (exc, run.sent), sent=run.sent)
-    except BaseException as exc:  # E-STOP, a silent camera, Ctrl-C: keep the reason, then let it go on
-        ended = '%s: %s' % (type(exc).__name__, exc)
-        raise
-    else:
-        ended = run.missed and 'missed grasp: ' + run.missed or run.done_reason or 'time limit (%g s)' % seconds
-    finally:
-        cancel.set()
-        client.close()
-        if run_log_:
-            run_log_.end('%s; %d actions sent; model %s; steps %s; smooth %s; release %s%s' % (
-                ended, run.sent, model, steps or 'all', smooth or 'off', release or 'off',
-                '; any_start: ' + '; '.join(off_start) if off_start else ''))
-            run_log_.close()
-    summary = {key: round(float(value), 1) for key, value in stats.summary().items()}
-    if run.missed:
-        return fail('software', 'vla_bin: missed grasp, %s; %d actions sent' % (run.missed, run.sent), sent=run.sent)
-    seen = not stop_early or bool(run.done_reason)  # False: the limit came and the task was not seen done
-    if require_done and execute and not seen:
-        return fail('software', 'vla_bin: time limit reached, not confirmed done: %g s passed and the task was not seen done (no gripper close-and-open then stillness); %d actions sent'
-                    % (seconds, run.sent), sent=run.sent)
-    note = '; ' + run.done_reason if run.done_reason else '' if seen else '; the limit came and the task was not seen done'
-    return answer(True, 'vla_bin %s: %d actions in %.0f s%s; model %s' % ('dry run' if not execute else 'done', run.sent, time.monotonic() - started, note, model),
-                  dry_run=not execute, model=model, sent=run.sent, max_gap=round(run.max_gap, 3), would_stop=run.would_stop, stats=summary,
-                  log=str(run_log_.folder) if run_log_ else None)
+    options = run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start)
+    return drive('vla_bin', load_policy, prompt, node, log, **options)

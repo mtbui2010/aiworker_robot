@@ -23,6 +23,8 @@ OPERATOR_SKILL_CONFIGS = {'robot_arm': ('aiworker_robot.skills.robot_safety', 'r
 # the served pi0.5 policy on both arms (docs/vla_bin.md): typed as `vla_bin::bin the bottle`; real robot only, because it reads the
 # cameras through rclpy (the agent of the real robot runs in the container that has it), and in no manifest: not a planner step
 VLA_SKILL_CONFIGS = {'vla_bin': ('aiworker_robot.skills.vla_bin', 'vla_bin')}
+# the same run with an absolute and a relative policy switched by phase (docs/vla_bin.md)
+VLA_MIX_SKILL_CONFIGS = {'vla_bin_mix': ('aiworker_robot.skills.vla_bin_mix', 'vla_bin_mix')}
 CONFIGS = Path(__file__).resolve().parent
 
 

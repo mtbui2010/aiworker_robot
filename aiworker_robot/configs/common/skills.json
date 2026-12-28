@@ -338,6 +338,19 @@
     "aliases": []
   },
   {
+    "name": "vla_bin_mix",
+    "type": "internal",
+    "description": "from aiworker_robot.skills.vla_bin_mix:vla_bin_mix",
+    "module_path": "aiworker_robot.skills.vla_bin_mix",
+    "func_name": "vla_bin_mix",
+    "url": "",
+    "timeout": 30.0,
+    "method": "POST",
+    "headers": {},
+    "plan": "",
+    "aliases": []
+  },
+  {
     "name": "navigate_to",
     "type": "internal",
     "description": "from aiworker_robot.skills.navigate:navigate_to",

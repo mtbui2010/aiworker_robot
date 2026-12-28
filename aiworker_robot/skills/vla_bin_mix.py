@@ -1,0 +1,127 @@
+"""The `vla_bin_mix` skill: `vla_bin` with two served SmolVLA policies, the one asked chosen by the phase of the task.
+
+The absolute policy was trained on absolute joint targets; the relative one on targets relative to the state at the chunk start,
+and its server turns them back into absolute joints. So both answer with absolute joints and the whole run, with every safety
+check, is `vla_bin.drive`. Both models are on one vlaserve server; the phase comes from the states seen so far (`_vla_phase`).
+
+    vla_bin_mix::bin the green bottle                            relative for the grasp and the handover
+    vla_bin_mix::inputs="bin the green bottle", relative=handover     also grasp, none
+    vla_bin_mix::inputs="bin the green bottle", execute=False         dry run: reads, asks, sends nothing
+"""
+import threading
+import time
+
+from . import vla_bin
+from ._common import SkillError, fail, skill
+from ._vla_phase import PhaseTracker
+
+ABSOLUTE_MODEL = 'sg2-smolvla-1223'  # vlaserve aliases, ~/.config/vlaserve/models.yaml
+RELATIVE_MODEL = 'sg2-smolvla-rel'
+RELATIVE = 'grasp,handover'
+RELATIVE_PHASES = ('grasp', 'handover')  # the phases that can be asked from the relative policy
+
+
+def relative_phases(value):
+    """The phases asked from the relative policy: 'grasp,handover', 'handover', 'grasp' or 'none'."""
+    words = [word.strip() for word in str(value or '').strip().lower().split(',')]
+    if words == ['none']:
+        return ()
+    if not set(words) <= set(RELATIVE_PHASES):
+        raise SkillError("relative must be 'grasp,handover', 'handover', 'grasp' or 'none', got %r" % (value,))
+    return tuple(phase for phase in RELATIVE_PHASES if phase in words)
+
+
+class PhaseClient:
+    """The client vlaserve's ChunkExecutor uses: one server, each chunk asked from the model of the phase of its state."""
+
+    def __init__(self, client, absolute, relative, phases):
+        self.client, self.phases = client, phases
+        self.absolute, self.relative = absolute, relative
+        self.models = [absolute, relative] if phases else [absolute]  # only the models this run can ask
+        self.tracker = PhaseTracker()
+        self.chunks = []  # (phase, model) of every chunk asked
+        self.log = None  # the RunLog of the run, when there is one
+        self._started = time.monotonic()
+
+    def load(self):
+        """Load every model of the run and check its shape, before anything moves."""
+        for model in self.models:
+            try:
+                self.client.load(model=model)
+                vla_bin._check_policy(self.client.spec(model), model)
+            except SkillError:
+                raise
+            except Exception as exc:  # noqa: BLE001  (say which of the two models failed)
+                raise ConnectionError('cannot load model %s: %s' % (model, exc)) from exc
+
+    def reset(self):
+        for model in self.models:
+            self.client.reset(model)
+
+    def watch(self, state):
+        """A measured state: the tracker sees every tick, not only the states of the requests."""
+        return self.tracker.update(state)
+
+    def act(self, images, state=None, task=None):
+        phase = self.watch(state)
+        model = self.relative if phase in self.phases else self.absolute
+        if not self.chunks or self.chunks[-1] != (phase, model):
+            print('vla_bin_mix: chunk %d, phase %s, model %s' % (len(self.chunks) + 1, phase, model), flush=True)
+        self.chunks.append((phase, model))
+        if self.log:
+            self.log.chunk(time.monotonic() - self._started, len(self.chunks), phase, model)
+        return self.client.act(images=images, state=state, task=task, model=model)
+
+    def close(self):
+        self.client.close()
+
+    def summary(self):
+        """One line per chunk, for end.txt."""
+        return ''.join('\nchunk %d: %s %s' % (number, phase, model) for number, (phase, model) in enumerate(list(self.chunks), 1))
+
+
+class _WatchedIO:
+    """The robot's io, telling the phase tracker every state read (the run reads it at each tick)."""
+
+    def __init__(self, io, client):
+        self._io, self._client = io, client
+
+    def read_state(self):
+        state = self._io.read_state()
+        self._client.watch(state)
+        return state
+
+    def __getattr__(self, name):
+        return getattr(self._io, name)
+
+
+@skill
+def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None,
+                miss=False, steps=None, smooth=None, release=None, any_start=False, absolute_model=ABSOLUTE_MODEL,
+                relative_model=RELATIVE_MODEL, relative=RELATIVE):
+    """Bin the green bottle with two served policies, one with absolute and one with relative joint actions, switched by phase.
+
+    Everything but the three arguments below is as in `vla_bin` (same checks, limits, stops, log and end of run).
+    relative='grasp,handover' (default), 'handover', 'grasp' or 'none': the phases asked from relative_model; every other chunk
+    comes from absolute_model. The phases are start, grasp (left hand 10 cm from its start) until the left gripper closes, carry,
+    handover (right hand 10 cm from where it waited) until the right gripper closes, after; never backwards.
+    The server address is the one of the AI card `vla`; its model is not used, absolute_model and relative_model name the models.
+    A run is refused before anything moves when a model it needs cannot be loaded. With log on, chunks.csv and end.txt name the
+    phase and model of every chunk. Untested on the real robot. """
+    if str(inputs).strip().lower() != vla_bin.PROMPT:  # both policies were trained on this prompt only
+        raise SkillError('the two policies were trained on the prompt %r only, not %r' % (vla_bin.PROMPT, inputs))
+    phases = relative_phases(relative)
+    absolute, relative_name = str(absolute_model).strip(), str(relative_model).strip()
+    options = vla_bin.run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start)
+    name = '%s + %s' % (absolute, relative_name) if phases else absolute
+    client = None
+
+    def load():
+        nonlocal client
+        url, _ = vla_bin.server()
+        client = PhaseClient(vla_bin.make_client((url, absolute)), absolute, relative_name, phases)
+        client.load()
+        return client, name
+
+    return vla_bin.drive('vla_bin_mix', load, vla_bin.PROMPT, node, log, attach=lambda run_log: setattr(client, 'log', run_log),
+                         end_note=lambda: client.summary(), wrap_io=lambda io: _WatchedIO(io, client), **options)

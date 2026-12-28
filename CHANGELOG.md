@@ -1,5 +1,10 @@
 # Changelog
 
+## vla-mix (2026-12-28): skill `vla_bin_mix`, untested on the robot
+- `vla_bin_mix` is `vla_bin` with two served SmolVLA policies switched by phase (absolute `sg2-smolvla-1223`, relative
+  `sg2-smolvla-rel` for the grasp and the handover; `relative=` chooses). See docs/vla_bin.md. **Not tried on the real robot.**
+- `vla_bin` is unchanged in behaviour: its run moved into `drive()`, which both skills call.
+
 ## vla-timeout (2026-12-24): a run that hits the time limit is a failure
 - `vla_bin` `require_done` is True by default: a real run that reaches the time limit without being seen done fails with
   "time limit reached, not confirmed done". `require_done=False` keeps the old success. Untested on the robot.

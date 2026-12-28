@@ -95,3 +95,40 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   0.086 for "hold still"; over the first second 0.039 against 0.042. These episodes were trained on and there is no
   validation set, so this shows the serving path works, not that the policy can bin a bottle.
 - The skill against the live server with a fake robot (blank frames): 4 chunks in 6 s, no stalls, round trip 201 ms.
+
+## `vla_bin_mix`: two policies, switched by phase (2026-12-28, untested on the robot)
+
+`aiworker_robot/skills/vla_bin_mix.py` is `vla_bin`'s run (same checks, speed limit, jump stop, smoothing, cancel, done
+detection, hold, log) with each chunk asked from one of two SmolVLA policies on one vlaserve server:
+
+- absolute, alias `sg2-smolvla-1223`;
+- relative, alias `sg2-smolvla-rel` (actions relative to the state at the chunk start; the server returns absolute joints).
+
+| Phase | Ends when | Policy (default) |
+|---|---|---|
+| start | the left hand is 10 cm from its start | absolute |
+| grasp | the left gripper closes (> 0.534 rad) | relative |
+| carry | the right hand is 10 cm from where it was as the left gripper closed | absolute |
+| handover | the right gripper closes (> 0.551 rad) | relative |
+| after | end of the run | absolute |
+
+    vla_bin_mix::bin the green bottle
+    vla_bin_mix::inputs="bin the green bottle", execute=False, log=/another/folder      dry run first
+    vla_bin_mix::inputs="bin the green bottle", relative=handover                       also grasp, none
+    vla_bin_mix::inputs="bin the green bottle", absolute_model=..., relative_model=...
+
+- Server: as for `vla_bin`, serving `sg2-smolvla-1223` (the skill loads both models). The address is the AI card `vla`'s; its model is ignored.
+- The phase uses only the states seen so far and never goes back. A chunk takes the phase of the state it was asked with, and a
+  new chunk is asked when half of the old one is left, so a switch acts up to about 25 actions (1.7 s) after the phase begins.
+  `steps=N` shortens that.
+- With log on, `chunks.csv` and `end.txt` name the phase and model of every chunk.
+- The start-pose check is `vla_bin`'s: it does not know the start pose of the 2026-12-23 demos (`ready_back`), so from there the
+  run is refused unless `any_start=True`, which switches the whole check off.
+- A dry run stays in phase start (the arms do not move), so it asks only the absolute policy; both models are still loaded.
+- vlaserve loads the relative checkpoint's float32 expert as bfloat16 (it was trained and scored in float32). On the moments below,
+  keeping float32 (`policies --fp32`) gave the same numbers to the printed digit.
+
+Offline checks (`tools/check_vla_mix.py`, lab PC, CPU, no server):
+- `phases`: 92 recorded episodes (34974 frames), 0 frames differ from the training code's phases.
+- `policies`: 12 held-out moments in the grasp and 12 in the handover, aiming arm, mean over the chunk: absolute 0.046 / 0.062 rad
+  (hand 2.9 / 3.3 cm), relative 0.042 / 0.052 rad (hand 3.1 / 2.8 cm). Largest first-step gap 0.51 rad (absolute, handover); the run stops at 0.6.

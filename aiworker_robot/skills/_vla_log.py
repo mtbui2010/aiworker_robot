@@ -50,6 +50,16 @@ class RunLog:
         self._writer.writerow(row)
         self._file.flush()  # a run that is cut short still leaves its rows
 
+    def chunk(self, t_s, number, phase, model):
+        """One row of chunks.csv (vla_bin_mix): which model chunk `number` was asked from, in which phase."""
+        path = self.folder / 'chunks.csv'
+        new = not path.exists()
+        with open(path, 'a', newline='') as handle:  # opened per row: a late request after close() still writes
+            writer = csv.writer(handle)
+            if new:
+                writer.writerow(['t_s', 'chunk', 'phase', 'model'])
+            writer.writerow([round(t_s, 3), number, phase, model])
+
     def end(self, reason):
         """Why the run ended (done, time limit, stop, error), in end.txt."""
         try:
