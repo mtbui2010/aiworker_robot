@@ -77,6 +77,7 @@ help: ## show this list
 	@echo "make check [SIM=mujoco|issac] = the one-shot test of that sim (no SIM = mujoco); SIM=issac picks ROS_DISTRO=jazzy by itself"
 	@echo "make <target> [SIM=mujoco|issac] [ROS_DISTRO=humble|jazzy] [ROBOT=...] [SCENE=...] [PORT=...] [ROS_ID=...]"
 	@echo "defaults: SIM=mujoco only with make sim*/SIM=; ROS_DISTRO=humble (the real robot: jazzy); ROBOT=ffw_sg2 (the SG2; ROBOT=ffw_bg2 selects the BG2; SIM=issac keeps the BG2); SG2 and BG2 share ports 8210/9010/8211/9012 and two ROS domains (the sim's rclpy nodes 40+slot = 41 for slot 1; the container/scene domain comes from the ports reader, 51 humble / 52 jazzy for slot 1), never run both"
+	@echo "ROS domain: real robot REAL_DOMAIN_ID=30; sim ROS_ID=<n> (default RUN_DOMAIN_ID in sim/docker/ros/<distro>.env); ROS_DOMAIN_ID is not an argument"
 	@echo "API port (PORT): real 8210, SIM=mujoco 8211, SIM=issac 8212 (same for humble and jazzy); scene port 9011 humble / 9012 jazzy"
 	@echo "quickest sim: make sim (MuJoCo; stop: make terminate-mujoco). No SIM = the REAL robot (starts DISARMED)."
 	@echo ""
