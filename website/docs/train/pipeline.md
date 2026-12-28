@@ -695,6 +695,10 @@ models:
     source: <ft>/sg2_1223/runs/smolvla_1223_s2/checkpoints/008000/pretrained_model
     description: SmolVLA, real demos, state hidden 50%, step 8000. Prompt "bin the green bottle".
     profile: /home/<user>/.config/vlaserve/sg2-bin.yaml
+  sg2-smolvla-rel:    # only for vla_bin_mix: your relative-action model
+    source: <ft>/sg2_1223/plan/runs/<relative run>/checkpoints/008000/pretrained_model
+    description: SmolVLA, relative actions. Prompt "bin the green bottle".
+    profile: /home/<user>/.config/vlaserve/sg2-bin.yaml
 ```
 
 SmolVLA uses the same profile: the rename to `camera1..3` happens inside its own preprocessor.
@@ -750,7 +754,7 @@ Type in the dashboard command box:
 | Order | Command | What happens |
 |---|---|---|
 | 1 | `vla_bin::inputs="bin the green bottle", execute=False, log=<folder>` | reads and asks, sends nothing |
-| 2 | press **Arm**, then `vla_bin::inputs="bin the green bottle", seconds=20, log=<folder>` | a short real run |
+| 2 | press **Arm**, then `vla_bin::inputs="bin the green bottle", seconds=20, require_done=False, log=<folder>` | a short real run |
 | 3 | `vla_bin::inputs="bin the green bottle", log=<folder>` | a full run, at most 70 s |
 
 The prompt must be the one the model was trained on. `end.txt` in the log folder says why a run ended.

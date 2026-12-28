@@ -123,9 +123,14 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
 |---|---|---|---|
 | 1 | PC | cable to the robot, `ping -c 1 <robot-ip>` | a reply |
 | 2 | robot | `ros2 launch ffw_bringup ffw_sg2_follower_ai.launch.py` in the `ai_worker` container, with the Zenoh router running | keep that terminal open |
-| 3 | PC | `cd <workdir>/aiworker_robot && make container-up` | `aiworker_jazzy` runs |
+| 3 | PC | `cd <workdir>/aiworker_robot && make container-up ROS_DISTRO=jazzy` (first time: `make install ROS_DISTRO=jazzy`) | `aiworker_jazzy` runs |
 | 4 | PC | `make run` | last line `RUNNING aiworker real: API ...` |
 | 5 | PC | `make status` | `armed: false` |
+
+!!! warning "The API listens on the whole network by default"
+    `make run` binds `0.0.0.0`. Before the first run, put `API_HOST = 127.0.0.1` in `env.local.mk`, unless another
+    machine must reach the dashboard, and keep the robot network private.
+
 
 ```make linenums="110" title="aiworker_robot/mk/real.mk, lines 110-116 (the real start)"
 --8<-- "mk/real.mk:110:116"
@@ -214,6 +219,8 @@ In a dry run the arms do not move, so `vla_bin_mix` stays in phase `start`.
 1. Press **Arm** in the dashboard (`Ready` group), only with a way to cut power in reach.
 2. Press **Ready Back**. It turns the head down, moves each hand 10 cm back along its fingers, sets the lift to -0.25, goes
    through `pre_ready` to `ready_back` and opens both grippers. Check the space around both arms first.
+   This is a long path of both arms with **no collision check**. Do not use it as a first motion: do the small joint
+   move of [First power-on](../hardware/first-power-on.md) before.
 3. Put the bottle where demos had it.
 4. Check: `arm_joints` in the dashboard reads close to `ready_back`.
 

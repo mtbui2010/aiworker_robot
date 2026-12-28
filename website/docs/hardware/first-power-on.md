@@ -45,7 +45,7 @@
 
 ```bash
 sudo apt update
-sudo apt install -y git make curl python3 python3-yaml openssh-client iputils-ping
+sudo apt install -y git make curl python3 python3-yaml python3-numpy python3-pil openssh-client iputils-ping
 ```
 
 Install Docker Engine and the Compose plugin with Docker's own guide: <https://docs.docker.com/engine/install/ubuntu/>. Then:
@@ -375,7 +375,8 @@ Expected: the left arm bends a little and returns. The result says `movej left` 
 Check: `Arm L` -> **joints** shows joint 4 back near its start value (within about 1 degree).
 
 !!! warning
-    Do not press `init`, `pick ready`, `home`, `pre_ready` or `Ready Back` yet. They move both arms, the lift and the head over long paths that have not
+    As a first motion, do not press `init`, `pick ready`, `home`, `pre_ready` or `Ready Back`. A policy run later needs `Ready Back`
+    ([Run on the robot](../train/real-robot.md)): only after the small moves work, with the space around both arms clear. They move both arms, the lift and the head over long paths that have not
     been run on the robot. No collision check exists.
 
 | If it fails | Cause | Fix |

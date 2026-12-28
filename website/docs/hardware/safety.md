@@ -115,8 +115,9 @@ make pedal-disable   # stop following
 make pedal-status    # what runs and the follow state
 ```
 
-The pedal follow sends commands to the arm controllers directly. A Disarm or STOP at our service does switch it off: the dashboard
-reads the service's safety state and disables the follow.
+The pedal follow sends commands to the arm controllers directly. A Disarm or STOP at our service switches it off **only if the dashboard is watching**:
+the dashboard starts to read the safety state after its first `/teleop` request (open the Teleop group once before you
+enable the pedal). Read from the code, not tried. To stop for sure: release the pedal, `make pedal-disable`, or the E-stop.
 
 ```python linenums="32" title="aiworker_robot/configs/adapter.py, lines 32-40 (what the teleop bridge reads)"
 --8<-- "aiworker_robot/configs/adapter.py:32:40"
@@ -267,7 +268,7 @@ A **skill** is one named action (`movej`, `moveh`, `pick` ...).
 |---|---|
 | Dashboard motion buttons and skills | yes |
 | `vla_bin` | yes (it reads the safety state every 0.25 s) |
-| Pedal follow (`robot_teleop`) | yes, through the dashboard |
+| Pedal follow (`robot_teleop`) | only after the dashboard served a `/teleop` request (code, not tried) |
 | Your own `JointTrajectory` connection with `guard: joint_trajectory` | refuses new points when disarmed; a sent point is not cancelled |
 | ROBOTIS leader follow | **no** |
 | ROBOTIS Cyclo Manager `Jog`, Physical AI Manager, Mobile Teleop, Nav2 | **no** |

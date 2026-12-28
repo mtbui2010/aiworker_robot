@@ -449,6 +449,11 @@ make install SIM=mujoco ROS_DISTRO=jazzy   # mujoco_venv: straight-line moves ne
 
 ### 12.4 Start
 
+!!! warning "The API listens on the whole network by default"
+    `make run` binds `0.0.0.0`. Before the first run, put `API_HOST = 127.0.0.1` in `env.local.mk`, unless another
+    machine must reach the dashboard, and keep the robot network private.
+
+
 ```bash
 make run
 make status
