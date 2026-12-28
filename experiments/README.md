@@ -25,3 +25,8 @@ export WORK_ROOT=/path/to/workdir   # this repository and its neighbours
 
 These are records, not a package: most were run once, on one GPU of 24 GB, and were **not re-run after the copy**
 (only the paths were changed, and the syntax checked).
+
+## Training configs
+
+The `*.json` files are the LeRobot training configs as run. JSON does not expand variables: replace `$FT_ROOT` and
+`$WORK_ROOT` with your folders before use.
