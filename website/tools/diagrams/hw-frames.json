@@ -1,0 +1,20 @@
+{
+  "cols": ["ROOT", "ON THE LIFT", "END OF CHAIN", "SENSOR FRAME"],
+  "nodes": {
+    "base": [0, 1, "base_link", "floor frame,\nlidars, IMU", "new"],
+    "lift": [1, 1, "arm_base_link", "moves with\nlift_joint", ""],
+    "head": [2, 0, "head_link2", "after 2 head\njoints", ""],
+    "wrist": [2, 1, "arm_*_link7", "after 7 arm\njoints", ""],
+    "tool": [2, 2, "end_effector_*", "tool point", ""],
+    "zed": [3, 0, "zed_camera_link", "head camera", ""],
+    "cam": [3, 1, "camera_*_link", "wrist camera", ""]
+  },
+  "edges": [
+    ["base", "lift", "lift_joint", ""],
+    ["lift", "head", "head_joint1,2", ""],
+    ["lift", "wrist", "arm joints", ""],
+    ["lift", "tool", "then fixed", ""],
+    ["head", "zed", "fixed", ""],
+    ["wrist", "cam", "fixed", ""]
+  ]
+}

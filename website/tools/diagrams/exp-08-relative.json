@@ -1,0 +1,16 @@
+{
+  "cols": ["DATA", "TRAIN", "MODEL", "SERVE", "ROBOT"],
+  "nodes": {
+    "abs": [0, 0, "Joint targets", "absolute", ""],
+    "sub": [1, 0, "Subtract state", "at chunk start", "new"],
+    "model": [2, 0, "Policy", "learns offsets", ""],
+    "add": [3, 0, "Add state", "current joints", "new"],
+    "arm": [4, 0, "Arms", "absolute targets", ""]
+  },
+  "edges": [
+    ["abs", "sub", "action", ""],
+    ["sub", "model", "offset", ""],
+    ["model", "add", "offset", ""],
+    ["add", "arm", "absolute", ""]
+  ]
+}

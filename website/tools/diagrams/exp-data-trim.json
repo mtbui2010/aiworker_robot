@@ -1,0 +1,58 @@
+{
+  "cols": [
+    "1 FIND",
+    "2 CUT",
+    "3 PROTECT",
+    "4 KEEP"
+  ],
+  "nodes": {
+    "n0": [
+      0,
+      0,
+      "Find stills",
+      "5-frame window",
+      ""
+    ],
+    "n1": [
+      1,
+      0,
+      "Shorten pauses",
+      "over 1.5 s",
+      ""
+    ],
+    "n2": [
+      2,
+      0,
+      "Protect grips",
+      "1 s each side",
+      "new"
+    ],
+    "n3": [
+      3,
+      0,
+      "Write frames",
+      "moving + margin",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "n0",
+      "n1",
+      "mask",
+      ""
+    ],
+    [
+      "n1",
+      "n2",
+      "cut plan",
+      ""
+    ],
+    [
+      "n2",
+      "n3",
+      "keep mask",
+      ""
+    ]
+  ]
+}

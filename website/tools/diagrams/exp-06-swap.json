@@ -1,0 +1,16 @@
+{
+  "cols": ["1 TAKE", "2 REPLACE", "3 ASK", "4 COMPARE"],
+  "nodes": {
+    "a":    [0, 0, "Episode A", "images + state at\nthe same phase", ""],
+    "b":    [0, 1, "Episode B", "one input only", ""],
+    "mix":  [1, 0, "Replace one input", "head, wrists,\nstate or all", "new"],
+    "ask":  [2, 0, "Ask the policy", "same noise for\nboth answers", ""],
+    "diff": [3, 0, "Measure change", "rad or cm: how\nfar it moved", ""]
+  },
+  "edges": [
+    ["a", "mix", "base", ""],
+    ["b", "mix", "donor", ""],
+    ["mix", "ask", "edited input", ""],
+    ["ask", "diff", "chunk", ""]
+  ]
+}

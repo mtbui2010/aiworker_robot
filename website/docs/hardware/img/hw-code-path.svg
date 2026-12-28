@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/hw-code-path.json" width="638" height="110" viewBox="0 0 638 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">SOURCE</text><text class="hd" x="192" y="20">LAB PC</text><text class="hd" x="341" y="20">ROBOT PC</text><text class="hd" x="509" y="20">RUNS IN</text><path class="edge" d="M124,68.0 C158.0,68.0 158.0,68.0 192,68.0" marker-end="url(#arr)"/><rect class="lbg" x="130.2" y="59.0" width="55.6" height="16" rx="3"/><text class="lab" x="158.0" y="71.0" text-anchor="middle">git pull</text><path class="edge" d="M292,68.0 C316.5,68.0 316.5,68.0 341,68.0" marker-end="url(#arr)"/><rect class="lbg" x="298.0" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="316.5" y="71.0" text-anchor="middle">sshfs</text><path class="edge" d="M441,68.0 C475.0,68.0 475.0,68.0 509,68.0" marker-end="url(#arr)"/><rect class="lbg" x="447.2" y="59.0" width="55.6" height="16" rx="3"/><text class="lab" x="475.0" y="71.0" text-anchor="middle">make run</text><rect class="nb " x="10" y="46.0" width="114" height="44" rx="6"/><text class="t" x="67.0" y="65.0" text-anchor="middle">GitHub</text><text class="s" x="67.0" y="80.0" text-anchor="middle">the repositories</text><rect class="nb new" x="192" y="46.0" width="100" height="44" rx="6"/><text class="t" x="242.0" y="65.0" text-anchor="middle">&lt;workdir&gt;</text><text class="s" x="242.0" y="80.0" text-anchor="middle">main checkout</text><rect class="nb " x="341" y="46.0" width="100" height="44" rx="6"/><text class="t" x="391.0" y="65.0" text-anchor="middle">~/workdir</text><text class="s" x="391.0" y="80.0" text-anchor="middle">same files</text><rect class="nb stop" x="509" y="46.0" width="119" height="44" rx="6"/><text class="t" x="568.5" y="65.0" text-anchor="middle">aiworker_jazzy</text><text class="s" x="568.5" y="80.0" text-anchor="middle">on the robot</text></svg>

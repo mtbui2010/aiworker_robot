@@ -1,0 +1,16 @@
+{
+  "cols": ["1", "2", "3", "4", "5"],
+  "nodes": {
+    "data": [0, 0, "Check the data", "does it hold\nthe rule?", "new"],
+    "base": [1, 0, "Run baselines", "same test", ""],
+    "seeds": [2, 0, "Repeat seeds", "fixed step", ""],
+    "cm": [3, 0, "Measure in cm", "at the hand", ""],
+    "robot": [4, 0, "Try the robot", "E-STOP, logs", "stop"]
+  },
+  "edges": [
+    ["data", "base", "then", ""],
+    ["base", "seeds", "then", ""],
+    ["seeds", "cm", "then", ""],
+    ["cm", "robot", "then", ""]
+  ]
+}

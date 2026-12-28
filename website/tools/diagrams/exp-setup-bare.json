@@ -1,0 +1,18 @@
+{
+  "cols": ["HOST", "CODE", "BUILD", "RUN"],
+  "nodes": {
+    "apt": [0, 0, "Ubuntu tools", "git, make,\npython3", ""],
+    "gpu": [0, 1, "GPU and Docker", "driver, toolkit", ""],
+    "repo": [1, 0, "Sibling repos", "one folder\n<workdir>", "new"],
+    "inst": [2, 1, "make install", "image, container,\nvenvs", ""],
+    "sim": [3, 0, "Simulator", "SIM=mujoco", ""],
+    "real": [3, 1, "Real robot", "starts DISARMED", "stop"]
+  },
+  "edges": [
+    ["apt", "repo", "clone", ""],
+    ["gpu", "inst", "runs", ""],
+    ["repo", "inst", "mounted", ""],
+    ["inst", "sim", "first", ""],
+    ["sim", "real", "then", ""]
+  ]
+}

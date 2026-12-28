@@ -1,0 +1,19 @@
+{
+  "cols": ["RUN", "RULE", "ANSWER"],
+  "nodes": {
+    "run": [0, 1, "Run the policy", "send actions", ""],
+    "release": [1, 0, "Bottle released", "right gripper", ""],
+    "still": [1, 1, "Arms stand still", "after gripper use", ""],
+    "limit": [1, 2, "Time limit", "70 s", ""],
+    "done": [2, 0.5, "Report done", "not proof of success", "new"],
+    "fail": [2, 2, "Report failure", "not seen done", "stop"]
+  },
+  "edges": [
+    ["run", "release", "1 s after", ""],
+    ["run", "still", "2 s still", ""],
+    ["run", "limit", "too long", ""],
+    ["release", "done", "end", ""],
+    ["still", "done", "end", ""],
+    ["limit", "fail", "end", ""]
+  ]
+}

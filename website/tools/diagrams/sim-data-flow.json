@@ -1,0 +1,14 @@
+{
+  "cols": ["MATCH", "RECORD", "EXPORT", "CHECK"],
+  "nodes": {
+    "fit": [0, 0, "Fit the sim", "cameras, poses", ""],
+    "gen": [1, 0, "Script demos", "keep successes", "new"],
+    "exp": [2, 0, "LeRobot set", "same format", ""],
+    "chk": [3, 0, "Gates", "format, pose, image", "stop"]
+  },
+  "edges": [
+    ["fit", "gen", "config.json", ""],
+    ["gen", "exp", "episodes", ""],
+    ["exp", "chk", "dataset", ""]
+  ]
+}

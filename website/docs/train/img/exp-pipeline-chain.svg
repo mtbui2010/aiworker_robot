@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/exp-pipeline-chain.json" width="810" height="198" viewBox="0 0 810 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 DATA</text><text class="hd" x="178" y="20">2 EXPORT</text><text class="hd" x="340" y="20">3 TRAIN</text><text class="hd" x="520" y="20">4 SCORE</text><text class="hd" x="688" y="20">5 ROBOT</text><path class="edge" d="M110,68.0 C144.0,68.0 144.0,68.0 178,68.0" marker-end="url(#arr)"/><rect class="lbg" x="116.2" y="59.0" width="55.6" height="16" rx="3"/><text class="lab" x="144.0" y="71.0" text-anchor="middle">episodes</text><path class="edge" d="M278,68.0 C309.0,68.0 309.0,68.0 340,68.0" marker-end="url(#arr)"/><rect class="lbg" x="284.3" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="309.0" y="71.0" text-anchor="middle">dataset</text><path class="edge" d="M440,68.0 C480.0,68.0 480.0,68.0 520,68.0" marker-end="url(#arr)"/><rect class="lbg" x="446.0" y="59.0" width="68.0" height="16" rx="3"/><text class="lab" x="480.0" y="71.0" text-anchor="middle">checkpoint</text><path class="edge" d="M620,68.0 C654.0,68.0 654.0,68.0 688,68.0" marker-end="url(#arr)"/><rect class="lbg" x="626.2" y="59.0" width="55.6" height="16" rx="3"/><text class="lab" x="654.0" y="71.0" text-anchor="middle">pick one</text><path class="edge" d="M744.0,90.0 L744.0,134.0" marker-end="url(#arr)"/><rect class="lbg" x="726.4" y="103.0" width="43.2" height="16" rx="3"/><text class="lab" x="748.0" y="115.0" text-anchor="middle">chunks</text><rect class="nb " x="10" y="46.0" width="100" height="44" rx="6"/><text class="t" x="60.0" y="65.0" text-anchor="middle">Record</text><text class="s" x="60.0" y="80.0" text-anchor="middle">raw episodes</text><rect class="nb " x="178" y="46.0" width="100" height="44" rx="6"/><text class="t" x="228.0" y="65.0" text-anchor="middle">Export</text><text class="s" x="228.0" y="80.0" text-anchor="middle">LeRobot sets</text><rect class="nb " x="340" y="46.0" width="100" height="44" rx="6"/><text class="t" x="390.0" y="65.0" text-anchor="middle">Train</text><text class="s" x="390.0" y="80.0" text-anchor="middle">guarded queue</text><rect class="nb " x="520" y="46.0" width="100" height="44" rx="6"/><text class="t" x="570.0" y="65.0" text-anchor="middle">Score</text><text class="s" x="570.0" y="80.0" text-anchor="middle">held-out, cm</text><rect class="nb " x="688" y="46.0" width="112" height="44" rx="6"/><text class="t" x="744.0" y="65.0" text-anchor="middle">Serve</text><text class="s" x="744.0" y="80.0" text-anchor="middle">vlaserve :11450</text><rect class="nb stop" x="688" y="134.0" width="112" height="44" rx="6"/><text class="t" x="744.0" y="153.0" text-anchor="middle">Run the skill</text><text class="s" x="744.0" y="168.0" text-anchor="middle">vla_bin</text></svg>

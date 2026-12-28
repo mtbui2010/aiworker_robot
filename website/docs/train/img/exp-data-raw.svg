@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/exp-data-raw.json" width="781" height="110" viewBox="0 0 781 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 RECORD</text><text class="hd" x="184" y="20">2 CLEAN</text><text class="hd" x="328" y="20">3 MANIFEST</text><text class="hd" x="484" y="20">4 EXPORT</text><text class="hd" x="671" y="20">5 BUILD</text><path class="edge" d="M110,68.0 C147.0,68.0 147.0,68.0 184,68.0" marker-end="url(#arr)"/><rect class="lbg" x="116.1" y="59.0" width="61.800000000000004" height="16" rx="3"/><text class="lab" x="147.0" y="71.0" text-anchor="middle">read only</text><path class="edge" d="M284,68.0 C306.0,68.0 306.0,68.0 328,68.0" marker-end="url(#arr)"/><rect class="lbg" x="290.6" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="306.0" y="71.0" text-anchor="middle">pick</text><path class="edge" d="M428,68.0 C456.0,68.0 456.0,68.0 484,68.0" marker-end="url(#arr)"/><rect class="lbg" x="434.4" y="59.0" width="43.2" height="16" rx="3"/><text class="lab" x="456.0" y="71.0" text-anchor="middle">15 fps</text><path class="edge" d="M584,68.0 C627.5,68.0 627.5,68.0 671,68.0" marker-end="url(#arr)"/><rect class="lbg" x="590.4" y="59.0" width="74.2" height="16" rx="3"/><text class="lab" x="627.5" y="71.0" text-anchor="middle">trim, split</text><rect class="nb new" x="10" y="46.0" width="100" height="44" rx="6"/><text class="t" x="60.0" y="65.0" text-anchor="middle">raw/</text><text class="s" x="60.0" y="80.0" text-anchor="middle">episodes</text><rect class="nb " x="184" y="46.0" width="100" height="44" rx="6"/><text class="t" x="234.0" y="65.0" text-anchor="middle">_clean copy</text><text class="s" x="234.0" y="80.0" text-anchor="middle">optional</text><rect class="nb " x="328" y="46.0" width="100" height="44" rx="6"/><text class="t" x="378.0" y="65.0" text-anchor="middle">exports/</text><text class="s" x="378.0" y="80.0" text-anchor="middle">episode list</text><rect class="nb " x="484" y="46.0" width="100" height="44" rx="6"/><text class="t" x="534.0" y="65.0" text-anchor="middle">lerobot/</text><text class="s" x="534.0" y="80.0" text-anchor="middle">dataset</text><rect class="nb " x="671" y="46.0" width="100" height="44" rx="6"/><text class="t" x="721.0" y="65.0" text-anchor="middle">train set</text><text class="s" x="721.0" y="80.0" text-anchor="middle">held-out set</text></svg>

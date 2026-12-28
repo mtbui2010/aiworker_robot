@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/exp-09-phase.json" width="874" height="110" viewBox="0 0 874 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1</text><text class="hd" x="197" y="20">2</text><text class="hd" x="384" y="20">3</text><text class="hd" x="571" y="20">4</text><text class="hd" x="764" y="20">5</text><path class="edge" d="M110,68.0 C153.5,68.0 153.5,68.0 197,68.0" marker-end="url(#arr)"/><rect class="lbg" x="116.4" y="59.0" width="74.2" height="16" rx="3"/><text class="lab" x="153.5" y="71.0" text-anchor="middle">moved 10 cm</text><path class="edge" d="M297,68.0 C340.5,68.0 340.5,68.0 384,68.0" marker-end="url(#arr)"/><rect class="lbg" x="303.4" y="59.0" width="74.2" height="16" rx="3"/><text class="lab" x="340.5" y="71.0" text-anchor="middle">left closed</text><path class="edge" d="M484,68.0 C527.5,68.0 527.5,68.0 571,68.0" marker-end="url(#arr)"/><rect class="lbg" x="490.4" y="59.0" width="74.2" height="16" rx="3"/><text class="lab" x="527.5" y="71.0" text-anchor="middle">moved 10 cm</text><path class="edge" d="M671,68.0 C717.5,68.0 717.5,68.0 764,68.0" marker-end="url(#arr)"/><rect class="lbg" x="677.3" y="59.0" width="80.4" height="16" rx="3"/><text class="lab" x="717.5" y="71.0" text-anchor="middle">right closed</text><rect class="nb " x="10" y="46.0" width="100" height="44" rx="6"/><text class="t" x="60.0" y="65.0" text-anchor="middle">Start</text><text class="s" x="60.0" y="80.0" text-anchor="middle">absolute</text><rect class="nb new" x="197" y="46.0" width="100" height="44" rx="6"/><text class="t" x="247.0" y="65.0" text-anchor="middle">Grasp</text><text class="s" x="247.0" y="80.0" text-anchor="middle">relative</text><rect class="nb " x="384" y="46.0" width="100" height="44" rx="6"/><text class="t" x="434.0" y="65.0" text-anchor="middle">Carry</text><text class="s" x="434.0" y="80.0" text-anchor="middle">absolute</text><rect class="nb new" x="571" y="46.0" width="100" height="44" rx="6"/><text class="t" x="621.0" y="65.0" text-anchor="middle">Hand over</text><text class="s" x="621.0" y="80.0" text-anchor="middle">relative</text><rect class="nb " x="764" y="46.0" width="100" height="44" rx="6"/><text class="t" x="814.0" y="65.0" text-anchor="middle">Drop in bin</text><text class="s" x="814.0" y="80.0" text-anchor="middle">absolute</text></svg>

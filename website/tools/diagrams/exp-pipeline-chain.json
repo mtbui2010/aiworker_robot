@@ -1,0 +1,85 @@
+{
+  "cols": [
+    "1 DATA",
+    "2 EXPORT",
+    "3 TRAIN",
+    "4 SCORE",
+    "5 ROBOT"
+  ],
+  "nodes": {
+    "n0": [
+      0,
+      0,
+      "Record",
+      "raw episodes",
+      ""
+    ],
+    "n1": [
+      1,
+      0,
+      "Export",
+      "LeRobot sets",
+      ""
+    ],
+    "n2": [
+      2,
+      0,
+      "Train",
+      "guarded queue",
+      ""
+    ],
+    "n3": [
+      3,
+      0,
+      "Score",
+      "held-out, cm",
+      ""
+    ],
+    "n4": [
+      4,
+      0,
+      "Serve",
+      "vlaserve :11450",
+      ""
+    ],
+    "run": [
+      4,
+      1,
+      "Run the skill",
+      "vla_bin",
+      "stop"
+    ]
+  },
+  "edges": [
+    [
+      "n0",
+      "n1",
+      "episodes",
+      ""
+    ],
+    [
+      "n1",
+      "n2",
+      "dataset",
+      ""
+    ],
+    [
+      "n2",
+      "n3",
+      "checkpoint",
+      ""
+    ],
+    [
+      "n3",
+      "n4",
+      "pick one",
+      ""
+    ],
+    [
+      "n4",
+      "run",
+      "chunks",
+      ""
+    ]
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "cols": ["MEASURE", "ACT", "SAVE", "TRAIN"],
+  "nodes": {
+    "scene": [0, 0, "Measure the room", "config.json", ""],
+    "expert": [1, 0, "Script the task", "expert.py + IK", ""],
+    "export": [2, 0, "Keep successes", "generate.py", ""],
+    "mix": [3, 0, "Mix with real", "build_plan.py", "new"]
+  },
+  "edges": [
+    ["scene", "expert", "places", ""],
+    ["expert", "export", "episodes", ""],
+    ["export", "mix", "dataset", ""]
+  ]
+}

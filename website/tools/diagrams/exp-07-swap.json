@@ -1,0 +1,12 @@
+{
+  "cols": ["INPUT", "CHANGE", "RESULT"],
+  "nodes": {
+    "real": [0, 0, "Ask on real", "same state, noise", ""],
+    "swap": [1, 0, "Swap the images", "sim render", "new"],
+    "move": [2, 0, "Hand moves", "8.5-13 cm", "stop"]
+  },
+  "edges": [
+    ["real", "swap", "14 held out", ""],
+    ["swap", "move", "predict", ""]
+  ]
+}

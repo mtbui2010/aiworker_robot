@@ -1,0 +1,58 @@
+{
+  "cols": [
+    "1 ALIAS",
+    "2 SERVER",
+    "3 SKILL",
+    "4 ROBOT"
+  ],
+  "nodes": {
+    "n0": [
+      0,
+      0,
+      "Name the model",
+      "models.yaml",
+      ""
+    ],
+    "n1": [
+      1,
+      0,
+      "Serve",
+      "vlaserve",
+      ""
+    ],
+    "n2": [
+      2,
+      0,
+      "Ask and check",
+      "vla_bin",
+      ""
+    ],
+    "n3": [
+      3,
+      0,
+      "Move arms",
+      "E-STOP held",
+      "stop"
+    ]
+  },
+  "edges": [
+    [
+      "n0",
+      "n1",
+      "load",
+      ""
+    ],
+    [
+      "n1",
+      "n2",
+      "chunks",
+      ""
+    ],
+    [
+      "n2",
+      "n3",
+      "15 Hz",
+      ""
+    ]
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "cols": ["STATE", "RULE", "MODEL", "OUTPUT"],
+  "nodes": {
+    "state": [0, 0.5, "Read the joints", "every tick", ""],
+    "phase": [1, 0.5, "Find the phase", "_vla_phase.py", "new"],
+    "abs": [2, 0, "Ask absolute", "other phases", ""],
+    "rel": [2, 1, "Ask relative", "grasp, handover", ""],
+    "send": [3, 0.5, "Send joints", "vla_bin drive", ""]
+  },
+  "edges": [
+    ["state", "phase", "16 values", ""],
+    ["phase", "abs", "else", ""],
+    ["phase", "rel", "aim", ""],
+    ["abs", "send", "chunk", ""],
+    ["rel", "send", "chunk", ""]
+  ]
+}

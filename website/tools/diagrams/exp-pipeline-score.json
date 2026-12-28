@@ -1,0 +1,58 @@
+{
+  "cols": [
+    "1 MOMENT",
+    "2 ASK",
+    "3 HAND",
+    "4 COMPARE"
+  ],
+  "nodes": {
+    "n0": [
+      0,
+      0,
+      "Take a moment",
+      "held-out episode",
+      ""
+    ],
+    "n1": [
+      1,
+      0,
+      "Ask the policy",
+      "8 draws",
+      ""
+    ],
+    "n2": [
+      2,
+      0,
+      "Find the hand",
+      "URDF kinematics",
+      ""
+    ],
+    "n3": [
+      3,
+      0,
+      "Measure",
+      "distance in cm",
+      "new"
+    ]
+  },
+  "edges": [
+    [
+      "n0",
+      "n1",
+      "images",
+      ""
+    ],
+    [
+      "n1",
+      "n2",
+      "joints",
+      ""
+    ],
+    [
+      "n2",
+      "n3",
+      "position",
+      ""
+    ]
+  ]
+}

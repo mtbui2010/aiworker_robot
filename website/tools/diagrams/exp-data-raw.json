@@ -1,0 +1,16 @@
+{
+  "cols": ["1 RECORD", "2 CLEAN", "3 MANIFEST", "4 EXPORT", "5 BUILD"],
+  "nodes": {
+    "raw": [0, 0, "raw/", "episodes", "new"],
+    "clean": [1, 0, "_clean copy", "optional", ""],
+    "man": [2, 0, "exports/", "episode list", ""],
+    "set": [3, 0, "lerobot/", "dataset", ""],
+    "train": [4, 0, "train set", "held-out set", ""]
+  },
+  "edges": [
+    ["raw", "clean", "read only", ""],
+    ["clean", "man", "pick", ""],
+    ["man", "set", "15 fps", ""],
+    ["set", "train", "trim, split", ""]
+  ]
+}

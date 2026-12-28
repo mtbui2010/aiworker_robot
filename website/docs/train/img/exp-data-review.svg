@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/exp-data-review.json" width="608" height="198" viewBox="0 0 608 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 RUN</text><text class="hd" x="197" y="20">2 SAVE</text><text class="hd" x="350" y="20">3 ASK</text><text class="hd" x="498" y="20">4 KEEP</text><path class="edge" d="M129,68.0 C163.0,68.0 163.0,68.0 197,68.0" marker-end="url(#arr)"/><rect class="lbg" x="135.2" y="59.0" width="55.6" height="16" rx="3"/><text class="lab" x="163.0" y="71.0" text-anchor="middle">commands</text><path class="edge" d="M301,68.0 C325.5,68.0 325.5,68.0 350,68.0" marker-end="url(#arr)"/><rect class="lbg" x="307.0" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="325.5" y="71.0" text-anchor="middle">saved</text><path class="edge" d="M454,68.0 C476.0,68.0 476.0,68.0 498,68.0" marker-end="url(#arr)"/><rect class="lbg" x="463.7" y="59.0" width="24.6" height="16" rx="3"/><text class="lab" x="476.0" y="71.0" text-anchor="middle">Yes</text><path class="edge" d="M402.0,90.0 L402.0,134.0" marker-end="url(#arr)"/><rect class="lbg" x="396.8" y="103.0" width="18.4" height="16" rx="3"/><text class="lab" x="406.0" y="115.0" text-anchor="middle">No</text><rect class="nb " x="10" y="46.0" width="119" height="44" rx="6"/><text class="t" x="69.5" y="65.0" text-anchor="middle">Run the policy</text><text class="s" x="69.5" y="80.0" text-anchor="middle">to_train=True</text><rect class="nb " x="197" y="46.0" width="104" height="44" rx="6"/><text class="t" x="249.0" y="65.0" text-anchor="middle">Save episode</text><text class="s" x="249.0" y="80.0" text-anchor="middle">no DONE yet</text><rect class="nb new" x="350" y="46.0" width="104" height="44" rx="6"/><text class="t" x="402.0" y="65.0" text-anchor="middle">Ask a person</text><text class="s" x="402.0" y="80.0" text-anchor="middle">Yes or No</text><rect class="nb " x="498" y="46.0" width="100" height="44" rx="6"/><text class="t" x="548.0" y="65.0" text-anchor="middle">Mark DONE</text><text class="s" x="548.0" y="80.0" text-anchor="middle">trainable</text><rect class="nb stop" x="350" y="134.0" width="104" height="44" rx="6"/><text class="t" x="402.0" y="153.0" text-anchor="middle">Delete it</text><text class="s" x="402.0" y="168.0" text-anchor="middle">no undo</text></svg>

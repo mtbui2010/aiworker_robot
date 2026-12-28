@@ -1,0 +1,12 @@
+{
+  "cols": ["WRITE", "CHECK", "RUN"],
+  "nodes": {
+    "xml": [0, 0, "Scene XML", "scenes/sg2/", "new"],
+    "load": [1, 0, "Load it", "scene_loader.py", ""],
+    "run": [2, 0, "Start it", "SCENE=name", ""]
+  },
+  "edges": [
+    ["xml", "load", "compile", ""],
+    ["load", "run", "pick_* ok", ""]
+  ]
+}

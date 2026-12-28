@@ -1,0 +1,22 @@
+{
+  "cols": ["YOUR PC", "ROBOT COMPUTER", "CONTROLLER", "PART"],
+  "nodes": {
+    "pc": [0, 1, "API + dashboard", "make run, port\n8210", "new"],
+    "rob": [1, 1, "ROS 2 Jazzy", "container\nai_worker", ""],
+    "arm": [2, 0, "arm_l, arm_r", "_controller", ""],
+    "headlift": [2, 1, "head, lift", "_controller", ""],
+    "swerve": [2, 2, "swerve drive", "controller", ""],
+    "p_arm": [3, 0, "Arms, grippers", "2 x (7 + 1)\njoints", ""],
+    "p_head": [3, 1, "Head, lift", "2 + 1 joints", ""],
+    "p_base": [3, 2, "Mobile base", "3 wheels", ""]
+  },
+  "edges": [
+    ["pc", "rob", "Zenoh", ""],
+    ["rob", "arm", "goals", ""],
+    ["rob", "headlift", "goals", ""],
+    ["rob", "swerve", "/cmd_vel", ""],
+    ["arm", "p_arm", "drives", ""],
+    ["headlift", "p_head", "drives", ""],
+    ["swerve", "p_base", "drives", ""]
+  ]
+}

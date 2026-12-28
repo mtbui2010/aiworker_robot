@@ -1,0 +1,57 @@
+{
+  "cols": [
+    "1 READ",
+    "2 PLAN",
+    "3 WRITE"
+  ],
+  "nodes": {
+    "n0": [
+      0,
+      0,
+      "Read accepted",
+      "DONE episodes",
+      ""
+    ],
+    "n1": [
+      1,
+      0,
+      "Plan cuts",
+      "data_clean.py",
+      ""
+    ],
+    "n2": [
+      2,
+      0,
+      "Write copy",
+      "name_clean",
+      ""
+    ],
+    "drop": [
+      1,
+      1,
+      "Drop episode",
+      "low hand or dip",
+      "stop"
+    ]
+  },
+  "edges": [
+    [
+      "n0",
+      "n1",
+      "streams",
+      ""
+    ],
+    [
+      "n1",
+      "n2",
+      "cuts",
+      ""
+    ],
+    [
+      "n1",
+      "drop",
+      "unsafe",
+      ""
+    ]
+  ]
+}

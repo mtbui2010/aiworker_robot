@@ -1,0 +1,16 @@
+{
+  "cols": ["OBSERVE", "ASK", "LIMIT", "SEND"],
+  "nodes": {
+    "obs": [0, 0, "Read robot", "3 cameras,\n16 joints", ""],
+    "pol": [1, 0, "vlaserve", "AI card vla,\naction chunk", ""],
+    "lim": [2, 0, "vla_bin", "speed limit,\njump stop", "new"],
+    "cmd": [3, 0, "Arm topics", "15 Hz", ""],
+    "no": [2, 1, "Run stops", "jump, E-STOP,\nsilent camera", "stop"]
+  },
+  "edges": [
+    ["obs", "pol", "observation", ""],
+    ["pol", "lim", "chunk", ""],
+    ["lim", "cmd", "one action", ""],
+    ["lim", "no", "unsafe", ""]
+  ]
+}
