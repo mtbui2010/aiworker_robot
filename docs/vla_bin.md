@@ -62,6 +62,19 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   The Data tab lists only episodes with `DONE`, so an episode shows there only after it is accepted.
 - Cameras the run reads through the agent's connections are subscribed a second time for the recording (node `vla_bin_record`).
 
+## Keeping the right arm out of the way: `hold_right=True` (2026-12-28, untested on the robot)
+
+    vla_bin::inputs="bin the green bottle", hold_right=True         (also vla_bin_mix; default off)
+
+- Until the left gripper has been closed for 0.5 s the right arm goes to, and stays at, one high pose (`_vla_hold.py`: the median
+  right pose of the accepted episodes at the grasp, hand about 13 cm above the grasp height), on a straight joint way at the
+  speed limit; its gripper stays as it started. The left arm is the policy's.
+- After the grasp the right arm follows the policy. A target farther than the jump stop is approached at the speed limit for at
+  most 3 s and only up to 1.2 rad; beyond that the run stops as usual.
+- Refused from a pose that is not a training start (also with `any_start=True`).
+- Checked only with a fake robot replaying the commands of 46 recorded episodes: no jump stop, hand never below its start. Not
+  checked: how the policy behaves when it sees the right arm waiting (it was not trained on that), and collisions.
+
 ## Cleaning recorded episodes: `make bin-data-clean` (2026-12-28)
 
     make bin-data-clean DATA=<dataset name or folder> REPORT=1      # only the report, writes nothing

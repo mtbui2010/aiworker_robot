@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-28: `vla_bin` / `vla_bin_mix` `hold_right=True` (untested on the robot)
+- Default off: the right arm waits at a high pose until the left gripper has grasped. See docs/vla_bin.md.
+
 ## 2026-12-28: `make bin-data-clean`
 - A cleaned copy `<name>_clean` of raw bin episodes: pauses, dithering, dips and low right hand, light smoothing, optional
   speed-up, cameras at 15 Hz; the source is only read. See docs/vla_bin.md. No unit tests yet.

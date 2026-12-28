@@ -26,6 +26,7 @@ from robot_body.skill.client import ServiceError
 from ._common import SkillError, answer, card_model, fail, number, skill
 from ._motion_client import cancel_requested
 from ._vla_done import DoneTracker, GraspCheck
+from ._vla_hold import RightHold
 
 PROMPT = 'bin the green bottle'  # the default: the task of sg2_bin_v5_green (the 12-18 data); the model must be trained on it
 OLD_PROMPT = 'bin the bottle'  # the task of sg2_bin_v3 / v4 (aliases sg2-bin, sg2-bin-v4): still accepted when typed
@@ -273,8 +274,9 @@ def _check_policy(info, model=None):
 class _Run:
     """The two callbacks of ChunkExecutor, with the safety checks between the policy and the robot."""
 
-    def __init__(self, io, execute, log=None, done=None, stop=None, grasp=None, smooth=None):
+    def __init__(self, io, execute, log=None, done=None, stop=None, grasp=None, smooth=None, hold=None):
         self.io, self.execute, self.log = io, execute, log
+        self.hold = hold  # the RightHold of hold_right=True
         self.smooth, self._last = smooth, None  # smooth: weight of the new arm target (None = off); _last: the target sent before
         self.done, self.stop, self.done_reason = done, stop, ''  # `done` judges the actions sent; `stop` ends the loop
         self.grasp, self.missed = grasp, ''  # the missed-grasp check, only with miss=True
@@ -311,6 +313,8 @@ class _Run:
             raise Cancelled('the agent was stopped')
         action = self._smoothed(action)
         current = self.io.read_state()
+        if self.hold:
+            action = self.hold.apply(action, current)
         self.max_gap = max(self.max_gap, float(np.max(np.abs(np.asarray(action) - current))))
         try:
             safe = limit_action(action, current, CONFIG['fps'])
@@ -380,18 +384,18 @@ def _release(value):
     return float(seconds) if seconds > 0 else None
 
 
-def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train=False):
+def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train=False, hold_right=False):
     """The checked arguments of one run, as the keyword arguments of drive() (shared with vla_bin_mix)."""
     if _truth(to_train, 'to_train') and not _truth(execute, 'execute'):
         raise SkillError('to_train=True records the commands sent: it needs execute=True')
     return {'to_train': _truth(to_train, 'to_train'), 'execute': _truth(execute, 'execute'), 'stop_early': _truth(stop, 'stop'),
             'require_done': _truth(require_done, 'require_done'), 'miss': _truth(miss, 'miss'), 'seconds': _seconds(seconds),
             'still': _still(still), 'steps': _steps(steps), 'smooth': _smooth(smooth), 'release': _release(release),
-            'any_start': _truth(any_start, 'any_start')}
+            'any_start': _truth(any_start, 'any_start'), 'hold_right': _truth(hold_right, 'hold_right')}
 
 
 def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss, seconds, still, steps, smooth, release,
-          any_start, to_train=False, attach=None, end_note=None, wrap_io=None, policy=None):
+          any_start, to_train=False, attach=None, end_note=None, wrap_io=None, policy=None, hold_right=False):
     """One run of the served policy with every safety check; `name` is the skill in the messages.
 
     load() returns (client, model) before anything moves. For vla_bin_mix: attach(run_log) gets the log of the run (None without
@@ -412,6 +416,8 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
         if off_start and not any_start:
             raise SkillError('the arms are not at a start pose of the training data: ' + '; '.join(off_start)
                              + ' (any_start=True runs anyway)')
+        if off_start and hold_right:  # the way to the waiting pose was only looked at from the training starts
+            raise SkillError('hold_right needs a start pose of the training data: ' + '; '.join(off_start))
         if off_start:  # allowed, but never silently
             print('%s: any_start, not at a training start pose: ' % name + '; '.join(off_start), flush=True)
     client.reset()
@@ -421,7 +427,8 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
     import threading  # noqa: PLC0415
     cancel = threading.Event()
     run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still, release_seconds=release) if stop_early else None, cancel,
-               GraspCheck(CONFIG['fps']) if miss else None, smooth)
+               GraspCheck(CONFIG['fps']) if miss else None, smooth,
+               RightHold(CONFIG['fps'], CONFIG['arm_speed_limit'], CONFIG['max_jump']) if hold_right else None)
     started = time.monotonic()
     executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'], execute_steps=steps)
     if to_train:
@@ -509,7 +516,7 @@ def _result(name, run, stats, ended, execute, stop_early, require_done, seconds,
 @card_model('vla')
 @skill
 def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None, miss=False,
-            steps=None, smooth=None, release=None, any_start=False, to_train=False):
+            steps=None, smooth=None, release=None, any_start=False, to_train=False, hold_right=False):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
@@ -535,7 +542,9 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     aiworker_data/vla_train/<task>_<yymmdd>_policy_<model>/, written in the background after the run has answered; the dashboard
     then offers `vla_review`, which accepts or drops it. A folder
     that cannot be written, or a silent camera, refuses the run before the robot moves.
+    hold_right=True (default off) keeps the RIGHT arm at a high waiting pose until the left gripper has grasped (closed 0.5 s),
+    then leads it back to the policy at the speed limit; for recordings without a low right hand. Needs a training start pose.
     Untested on the real robot. """
     prompt = check_prompt(inputs)
-    options = run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train)
+    options = run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train, hold_right)
     return drive('vla_bin', load_policy, prompt, node, log, **options)
