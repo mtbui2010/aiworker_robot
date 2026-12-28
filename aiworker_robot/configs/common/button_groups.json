@@ -33,6 +33,6 @@
   },
   {
     "id": "vla_review",
-    "name": "VLA episode (to_train)"
+    "name": "Use last run for training?"
   }
 ]

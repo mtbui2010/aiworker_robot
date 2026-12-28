@@ -452,19 +452,13 @@
   {
     "id": "vla_review_good",
     "group": "vla_review",
-    "label": "D\u00f9ng (t\u1ed1t)",
+    "label": "Yes",
     "plan": "vla_review::use=\"good\""
-  },
-  {
-    "id": "vla_review_correction",
-    "group": "vla_review",
-    "label": "D\u00f9ng (l\u01b0\u1ee3t s\u1eeda)",
-    "plan": "vla_review::use=\"correction\""
   },
   {
     "id": "vla_review_drop",
     "group": "vla_review",
-    "label": "B\u1ecf",
+    "label": "No",
     "plan": "vla_review::use=\"drop\""
   }
 ]

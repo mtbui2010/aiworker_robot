@@ -467,8 +467,9 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
             saved = run.recorder.finish('success' if result['isdone'] else 'failure', end_reason=ended, **settings)
         result['msg'] += '; ' + saved
         if run.recorder.saving:
-            from ._vla_episode import review_choices  # noqa: PLC0415
+            from ._vla_episode import REVIEW_QUESTION, review_choices  # noqa: PLC0415
             result['choices'] = review_choices()  # the dashboard asks what to do with the episode
+            result['question'] = REVIEW_QUESTION
     return result
 
 

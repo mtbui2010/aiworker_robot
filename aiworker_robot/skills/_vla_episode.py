@@ -43,8 +43,8 @@ LAST_FILE = '.last_policy_episode'  # in the data folder: the episode `review` a
 USES = ('good', 'correction', 'drop')
 SAVE_WAIT_S = 20.0  # how long `review` waits for a running save; below the 30 s a skill call may take
 # what the dashboard offers when a run has recorded an episode: the same plans as the `vla_review` panel buttons
-REVIEW_CHOICES = tuple({'label': label, 'plan': 'vla_review::use="%s"' % use}
-                       for use, label in zip(USES, ('D\u00f9ng (t\u1ed1t)', 'D\u00f9ng (l\u01b0\u1ee3t s\u1eeda)', 'B\u1ecf')))
+REVIEW_CHOICES = tuple({'label': label, 'plan': 'vla_review::use="%s"' % use} for label, use in (('Yes', 'good'), ('No', 'drop')))
+REVIEW_QUESTION = 'Use this run as training data?'
 NAME_MAX = 60  # a dataset name of the Data tab: A-Z a-z 0-9 _ - only, at most this long
 _saving = {}  # data folder -> the thread of its newest save in this process
 _failed = {}  # data folder -> why its newest save failed

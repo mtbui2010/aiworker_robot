@@ -56,9 +56,9 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   when the skill answered success, else `failure`. `leader_offsets` are 0: the commands are follower values, and the converter adds
   no offset (`action_leader_*` is the demos' filtered stream, also follower values). Each command is stored again just before the next
   one, so the converter's linear interpolation gives exactly a sent command.
-- **No `DONE` file until the episode is reviewed** (dashboard group "VLA episode", skill `vla_review`): "Dùng (tốt)"
-  (`use="good"`) and "Dùng (lượt sửa)" (`use="correction"`) write `DONE` and set `review` and `label=success`; "Bỏ" (`use="drop"`)
-  moves the episode to `trash/` next to `raw/`. The buttons act on the last recorded episode only.
+- **No `DONE` file until the episode is reviewed** (dashboard popup and button group "Use last run for training?", skill `vla_review`): "Yes"
+  (`use="good"`) writes `DONE` and sets `review` and `label=success`; "No" (`use="drop"`)
+  moves the episode to `trash/` next to `raw/`. Typed `use="correction"` accepts it as a correction episode. The buttons act on the last recorded episode only.
   The Data tab lists only episodes with `DONE`, so an episode shows there only after it is accepted.
 - Cameras the run reads through the agent's connections are subscribed a second time for the recording (node `vla_bin_record`).
 
