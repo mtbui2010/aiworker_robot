@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/sim-drive.json" width="586" height="110" viewBox="0 0 586 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">REQUEST</text><text class="hd" x="158" y="20">SERVICE</text><text class="hd" x="326" y="20">PHYSICS</text><text class="hd" x="475" y="20">RESULT</text><path class="edge" d="M114,68.0 C136.0,68.0 136.0,68.0 158,68.0" marker-end="url(#arr)"/><rect class="lbg" x="120.6" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="136.0" y="71.0" text-anchor="middle">HTTP</text><path class="edge" d="M258,68.0 C292.0,68.0 292.0,68.0 326,68.0" marker-end="url(#arr)"/><rect class="lbg" x="264.2" y="59.0" width="55.6" height="16" rx="3"/><text class="lab" x="292.0" y="71.0" text-anchor="middle">accepted</text><path class="edge" d="M426,68.0 C450.5,68.0 450.5,68.0 475,68.0" marker-end="url(#arr)"/><rect class="lbg" x="432.0" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="450.5" y="71.0" text-anchor="middle">state</text><rect class="nb " x="10" y="46.0" width="104" height="44" rx="6"/><text class="t" x="62.0" y="65.0" text-anchor="middle">Send command</text><text class="s" x="62.0" y="80.0" text-anchor="middle">POST /command</text><rect class="nb stop" x="158" y="46.0" width="100" height="44" rx="6"/><text class="t" x="208.0" y="65.0" text-anchor="middle">Check it</text><text class="s" x="208.0" y="80.0" text-anchor="middle">armed, limits</text><rect class="nb " x="326" y="46.0" width="100" height="44" rx="6"/><text class="t" x="376.0" y="65.0" text-anchor="middle">Move robot</text><text class="s" x="376.0" y="80.0" text-anchor="middle">MuJoCo</text><rect class="nb " x="475" y="46.0" width="101" height="44" rx="6"/><text class="t" x="525.5" y="65.0" text-anchor="middle">Read result</text><text class="s" x="525.5" y="80.0" text-anchor="middle">measured value</text></svg>

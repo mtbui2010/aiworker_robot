@@ -1,7 +1,14 @@
 # Train a policy on the AI Worker, from scratch
 
-One task, "bin the green bottle": from an empty setup to a policy that drives the real FFW-SG2, with every round, its result
-and its mistakes.
+**Level: Use.** For a new reader of the training work: follow the table from step 1.
+
+**In one sentence:** one task, "bin the green bottle", from an empty setup to a policy that drives the real FFW-SG2, with every round, its result and its mistakes.
+
+| You want | Start at |
+|---|---|
+| to train from scratch | [Pipeline](pipeline.md), with [Data](data.md) |
+| to know what worked | [Lessons](lessons.md) |
+| to run a policy on the robot | [Real robot](real-robot.md) |
 
 ## The path
 
@@ -31,3 +38,12 @@ and its mistakes.
 | Photos | people are blurred |
 
 <!-- no-code: reading notes -->
+
+## Sources and status
+
+| Item | State |
+|---|---|
+| Summarises | the pages listed in the path table |
+| Not run | the scripts in `experiments/`, after they were copied into the repository |
+
+<!-- no-code: sources list -->

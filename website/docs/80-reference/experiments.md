@@ -1,6 +1,8 @@
 # Experiment scripts
 
-Every script folder and script in `aiworker_robot/experiments/`, one line each.
+**Level: Internals.** For someone re-running or checking a training result; read [Train a policy](../50-train/index.md) first.
+
+**In one sentence:** every script folder and script in `aiworker_robot/experiments/`, one line each.
 
 They are **records**: copied from the training PC, most run once on one 24 GB GPU, and **not re-run after the copy**.
 To run one, set `FT_ROOT` and `WORK_ROOT` and copy the folder's content into `$FT_ROOT`
@@ -263,8 +265,12 @@ Queues (each resumes, waits for the one before, and honours `sg2_1223/STOP`):
 
 ## Config files
 
-`*.json` beside the scripts are the training configs as run (`sg2_aug`, `sg2_v4`, `sg2_v5`, `sg2_v6`, `sg2_all`,
-`sg2_1223`). The file name is the run name. Write your folders over `$FT_ROOT` and `$WORK_ROOT` before use.
+| Fact | Value |
+|---|---|
+| What | `*.json` beside the scripts: the training configs as run |
+| Folders | `sg2_aug`, `sg2_v4`, `sg2_v5`, `sg2_v6`, `sg2_all`, `sg2_1223` |
+| Name | the file name is the run name |
+| Before use | write your folders over `$FT_ROOT` and `$WORK_ROOT` |
 
 ## real_1228
 
@@ -283,3 +289,11 @@ Queues (each resumes, waits for the one before, and honours `sg2_1223/STOP`):
 | `labels.py` | writes `labels.csv` and the report numbers |
 | `replay.py` | where each model would have closed the hand, on logged observations (CPU) |
 | `replay_report.py` | compares those points with the bottle |
+
+## Sources and status
+
+<!-- no-code: sources list -->
+
+| Read | Not run |
+|---|---|
+| `experiments/` (the folder this page lists) | every script: not re-run after the copy |

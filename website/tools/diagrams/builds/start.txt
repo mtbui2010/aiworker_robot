@@ -1,0 +1,2 @@
+start-home assets/img/start-home.svg
+start-run assets/img/start-run.svg

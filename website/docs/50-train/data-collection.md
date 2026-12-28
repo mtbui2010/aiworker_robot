@@ -1,5 +1,15 @@
 # Collecting data: problems, choices, and how failures became ideas
 
+**Level: Understand.** For anyone asking why the data is collected this way; read it before [The data](data.md).
+
+**In one sentence:** the vendor's teleoperation and recording were replaced, and bad results were turned into experiments.
+
+| Question | Section |
+|---|---|
+| what went wrong with the vendor tools | Why not the vendor's way |
+| what is used now, and its cost | What replaced them, What the replacement costs |
+| how a failure became an experiment | From bad results to ideas |
+
 ## Why not the vendor's way
 
 Two problems met by the owner of this robot:
@@ -12,6 +22,8 @@ Two problems met by the owner of this robot:
 The trigger rule was read in the vendor's source (`robot_teleop/docs/vendor_behaviour.md`). The two problems are the owner's
 report, not a measured test.
 
+<!-- no-code: a report about the vendor's tools -->
+
 ## What replaced them
 
 | Need | Choice | Where |
@@ -21,6 +33,8 @@ report, not a measured test.
 | record from one screen | the Record button of the dashboard writes raw episodes | [Dashboard and demos](../30-software/dashboard-and-demos.md) |
 | data without teleoperation | a policy run with `to_train=True`, kept by one Yes/No answer | [The data](data.md) |
 
+<!-- no-code: a table of choices; the code is in robot_teleop and the linked pages -->
+
 ## What the replacement costs
 
 | Cost | Detail |
@@ -28,6 +42,8 @@ report, not a measured test.
 | the offset stays | relative following keeps the difference between leader and robot arm of the start (3.04 rad on two joints in one audit) |
 | delay | the robot reaches a command about 0.75 to 1.15 s late (audit log, 2026-12-10) |
 | the leader joystick fights the dashboard | after a leader bring-up it drives head and lift; switch it off, or the UI move does nothing |
+
+<!-- no-code: observed costs -->
 
 ## From bad results to ideas
 
@@ -43,3 +59,15 @@ report, not a measured test.
 
 Real-robot counts are small (4 to 13 runs per model) and their labels were assigned by an AI agent from recorded images.
 Sources: `docs/vla_lessons.md` (the ledger, sections 7, 8 and 11). Read the ledger before proposing an experiment.
+
+<!-- no-code: a table of experiments; the code is on the linked pages -->
+
+## Sources and status
+
+| Item | State |
+|---|---|
+| Cited | `docs/vla_lessons.md` (sections 7, 8 and 11); `robot_teleop/docs/vendor_behaviour.md` (the trigger rule) |
+| Not measured | the two problems with the vendor's way are the owner's report |
+| Weak evidence | real-robot counts are small; labels assigned by an AI agent |
+
+<!-- no-code: sources list -->

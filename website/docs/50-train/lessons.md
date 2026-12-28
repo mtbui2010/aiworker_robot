@@ -1,10 +1,14 @@
 # Lessons
 
-What helped, what did not, what we got wrong, and a start-to-end checklist for a new task.
+**Level: Understand.** For anyone who plans the next experiment or a new task. Read this before [model changes](model-changes.md).
+
+**In one sentence:** what helped, what did not, what we got wrong, and a start-to-end checklist for a new task.
 
 ![The working order: check the data, run baselines, repeat seeds, measure in cm, try the robot](img/exp-10-method.svg)
 
 ## Words used here
+
+<!-- no-code: glossary table -->
 
 | Word | Meaning |
 |---|---|
@@ -16,28 +20,38 @@ What helped, what did not, what we got wrong, and a start-to-end checklist for a
 
 ## 1. What helped
 
-| Change | Evidence | Caveat |
-|---|---|---|
-| Hide the joint state in 50% of SmolVLA training samples | grasp error 0.057-0.062 rad (4 seeds) against 0.087-0.095 (3 seeds); 8 held-out demos | did not help pi0.5 (1 seed) |
-| More demos | 13 episodes: about 0.13 rad; 51 episodes: about 0.060 rad | 1-2 seeds at the small sizes |
-| Keep both recording days | newest day only: 17.7 / 7.1 cm; both days: 3.8 / 4.9 cm | offline |
-| Vision LoRA rank 16 | 3.1 / 4.2 cm against 3.8 / 4.9 cm (2 and 3 seeds) | small gain, near the noise |
-| Relative actions, on an unseen table strip | 6.8 cm against 10.9 cm absolute (2 seeds each) | 5.3 / 5.1 cm on the usual held-out sets, so worse there |
+=== "Idea"
 
-Sources: `<ft>/sg2_1223/results.md`, `docs/vla_lessons.md`.
+    **In one line:** five changes with evidence, each with its limit.
 
-The one change that clearly worked is a small wrapper, not a patch of the training library.
+    <!-- no-diagram: an evidence table -->
 
-```python linenums="19" title="aiworker_robot/experiments/sg2_1223/train_statedrop.py, lines 19-27 (hide the state)"
---8<-- "experiments/sg2_1223/train_statedrop.py:19:27"
-```
+    | Change | Evidence | Caveat |
+    |---|---|---|
+    | Hide the joint state in 50% of SmolVLA training samples | grasp error 0.057-0.062 rad (4 seeds) against 0.087-0.095 (3 seeds); 8 held-out demos | did not help pi0.5 (1 seed) |
+    | More demos | 13 episodes: about 0.13 rad; 51 episodes: about 0.060 rad | 1-2 seeds at the small sizes |
+    | Keep both recording days | newest day only: 17.7 / 7.1 cm; both days: 3.8 / 4.9 cm | offline |
+    | Vision LoRA rank 16 | 3.1 / 4.2 cm against 3.8 / 4.9 cm (2 and 3 seeds) | small gain, near the noise |
+    | Relative actions, on an unseen table strip | 6.8 cm against 10.9 cm absolute (2 seeds each) | 5.3 / 5.1 cm on the usual held-out sets, so worse there |
 
-??? note "Details: why hiding the state helps"
-    The next joint target is close to the current joint values. So a model can copy "where my arm is now" and ignore the
-    cameras. Its loss still looks fine. Hiding the state half of the time forces it to use the images. Measure it with the
-    [swap probe](diagnosis.md#swap-probe-what-does-the-policy-listen-to).
+    Sources: `<ft>/sg2_1223/results.md`, `docs/vla_lessons.md`.
+
+    The one change that clearly worked is a small wrapper, not a patch of the training library.
+
+    ??? note "Details: why hiding the state helps"
+        The next joint target is close to the current joint values. So a model can copy "where my arm is now" and ignore the
+        cameras. Its loss still looks fine. Hiding the state half of the time forces it to use the images. Measure it with the
+        [swap probe](diagnosis.md#swap-probe-what-does-the-policy-listen-to).
+
+=== "Real code"
+
+    ```python linenums="19" title="aiworker_robot/experiments/sg2_1223/train_statedrop.py, lines 19-27 (hide the state)"
+    --8<-- "experiments/sg2_1223/train_statedrop.py:19:27"
+    ```
 
 ## 2. What did not help
+
+<!-- no-code: a result table; the scripts are linked from the model changes page -->
 
 | Idea | Evidence (cm: old / new day) | Seeds |
 |---|---|---|
@@ -62,28 +76,38 @@ The one change that clearly worked is a small wrapper, not a patch of the traini
 
 ## 3. Mistakes and how each was caught
 
-| What we believed or did | The truth | Caught by |
-|---|---|---|
-| The data has no information on the bottle position | a straight line on the bottle explains R2 0.77 of the grasp pose; we asked at the wrong frame | checking the rule on the data, then asking at grasp time |
-| Record more bottle places, further right and far | the whole reachable area was recorded; demos per place were missing | asking the person who recorded |
-| The arm grasps the same way wherever the bottle is | the script picked the right arm in 53 episodes; the left arm grasps | reading which arm grasps |
-| pi0.5 hardly looks at the scene | only the head image had been swapped | swapping all three cameras, moving only the bottle |
-| Robot logs do not show the hand following the bottle | they do, once the bottle place is measured per run | finding the bottle in each run's first image |
-| One checkpoint at 0.050 rad shows the level | 4 seeds give 0.057-0.062 rad | more seeds |
-| Lowest eval loss means best policy | grasp error and loss moved in opposite directions | probing every checkpoint |
-| MolmoAct2 does not fit in 24 GB | stored as fp32; about 11 GB in bf16 (estimate) | reading the weight type |
-| The sim room look was fine | it lifted the hand 3.8 cm and the policy learned it | comparing sim and real poses |
-| Wrist images rotated 270 degrees, as the recorder said | 90 degrees; 270 gives upside-down images | looking at the images |
-| Motion service is fine for policy commands | 1.6 commands per second | the arms barely moving; measuring the command rate |
-| Run probes beside training | the guard stopped training; about 1 h lost | the guard log |
+=== "Idea"
 
-Check a sim set against real poses before training on it.
+    **In one line:** each wrong belief was caught by looking at data, images or poses.
 
-```python linenums="30" title="aiworker_robot/experiments/sg2_1223/dissect/pose_stats.py, lines 30-39 (approach distance)"
---8<-- "experiments/sg2_1223/dissect/pose_stats.py:30:39"
-```
+    <!-- no-diagram: a mistake table -->
+
+    | What we believed or did | The truth | Caught by |
+    |---|---|---|
+    | The data has no information on the bottle position | a straight line on the bottle explains R2 0.77 of the grasp pose; we asked at the wrong frame | checking the rule on the data, then asking at grasp time |
+    | Record more bottle places, further right and far | the whole reachable area was recorded; demos per place were missing | asking the person who recorded |
+    | The arm grasps the same way wherever the bottle is | the script picked the right arm in 53 episodes; the left arm grasps | reading which arm grasps |
+    | pi0.5 hardly looks at the scene | only the head image had been swapped | swapping all three cameras, moving only the bottle |
+    | Robot logs do not show the hand following the bottle | they do, once the bottle place is measured per run | finding the bottle in each run's first image |
+    | One checkpoint at 0.050 rad shows the level | 4 seeds give 0.057-0.062 rad | more seeds |
+    | Lowest eval loss means best policy | grasp error and loss moved in opposite directions | probing every checkpoint |
+    | MolmoAct2 does not fit in 24 GB | stored as fp32; about 11 GB in bf16 (estimate) | reading the weight type |
+    | The sim room look was fine | it lifted the hand 3.8 cm and the policy learned it | comparing sim and real poses |
+    | Wrist images rotated 270 degrees, as the recorder said | 90 degrees; 270 gives upside-down images | looking at the images |
+    | Motion service is fine for policy commands | 1.6 commands per second | the arms barely moving; measuring the command rate |
+    | Run probes beside training | the guard stopped training; about 1 h lost | the guard log |
+
+    Check a sim set against real poses before training on it.
+
+=== "Real code"
+
+    ```python linenums="30" title="aiworker_robot/experiments/sg2_1223/dissect/pose_stats.py, lines 30-39 (approach distance)"
+    --8<-- "experiments/sg2_1223/dissect/pose_stats.py:30:39"
+    ```
 
 ## 4. Checklist for a new task, start to end
+
+<!-- no-code: a checklist; each step links to its page -->
 
 ![A new task: define, record, train, score offline, try the robot](img/exp-10-newtask.svg)
 
@@ -164,6 +188,8 @@ The trial count in E7 comes from reports of other teams. We did not measure it.
 
 ## 5. Open questions
 
+<!-- no-code: a list of questions without an answer -->
+
 | Question | Where it stands |
 |---|---|
 | Which model is best on the real robot? | unknown: 2 to 13 labelled runs per model, places not matched |
@@ -181,3 +207,14 @@ The trial count in E7 comes from reports of other teams. We did not measure it.
     - Offline tests cannot show a really new bottle place: the nearest training bottle is close.
     - The kinematics come from the URDF and were not checked against the real robot.
     - Scripts in `experiments/` were not re-run after the copy.
+
+## Sources and status
+
+<!-- no-code: sources list -->
+
+Files read: `experiments/sg2_1223/train_statedrop.py`, `experiments/sg2_1223/dissect/pose_stats.py`,
+`docs/vla_lessons.md`, `<ft>/sg2_1223/results.md`.
+
+- **Not run:** no training, scoring or robot run was made while writing this page.
+- **Not measured:** the advice on demos per place (B3) and the trial count (E7).
+- **No result yet:** the runs on 119 episodes.

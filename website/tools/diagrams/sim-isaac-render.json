@@ -1,0 +1,14 @@
+{
+  "cols": ["EPISODE", "EXPORT", "RENDER", "REPORT"],
+  "nodes": {
+    "ep": [0, 0, "Saved poses", "scene_state.npz", ""],
+    "ex": [1, 0, "Build USD", "usdscene.py", ""],
+    "re": [2, 0, "Render", "under guard.py", "stop"],
+    "rp": [3, 0, "Compare", "report.py", ""]
+  },
+  "edges": [
+    ["ep", "ex", "bundle", ""],
+    ["ex", "re", "stage", ""],
+    ["re", "rp", "frames", ""]
+  ]
+}

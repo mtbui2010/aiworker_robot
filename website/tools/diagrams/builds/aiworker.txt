@@ -10,7 +10,6 @@ exp-08-strip 50-train/img/exp-08-strip.svg
 exp-08-two-models 50-train/img/exp-08-two-models.svg
 exp-09-ends 50-train/img/exp-09-ends.svg
 exp-09-phase 50-train/img/exp-09-phase.svg
-exp-09-serve train/img/exp-09-serve.svg
 exp-10-method 50-train/img/exp-10-method.svg
 exp-data-clean 50-train/img/exp-data-clean.svg
 exp-data-days 50-train/img/exp-data-days.svg

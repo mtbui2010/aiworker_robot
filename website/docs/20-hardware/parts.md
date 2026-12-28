@@ -1,7 +1,9 @@
 # Parts of the robot
 
-This page lists every part of the FFW-SG2 (the ROBOTIS AI Worker with a swerve base). For each part it says what it is
-for, what drives it, and how to check that it is alive.
+**Level: Use.** For whoever checks the hardware. Read [Controls and safety](safety.md) before powering anything.
+
+**In one sentence:** every part of the FFW-SG2 (the ROBOTIS AI Worker with a swerve base), what it is for, what drives
+it, and how to check that it is alive.
 
 !!! note "What was checked"
     None of the commands on this page were run while it was written. Each check says "Expected:" when the text comes from
@@ -9,14 +11,18 @@ for, what drives it, and how to check that it is alive.
     [ROBOTIS AI Worker hardware page](https://ai.robotis.com/ai_worker/hardware_ai_worker.html) and were not checked on this
     robot. Photos are not shown; use the vendor page for them.
 
-Words used here:
-
-- **joint**: one motor axis. **topic**: a named ROS 2 data stream. **controller**: the ROS 2 program that takes a target and
-  moves motors.
-- **follower**: the robot's own two arms. **leader**: the arms a person wears to move the follower.
-- **Zenoh**: the network layer ROS 2 uses between the robot and your PC.
+| Word | Meaning |
+|---|---|
+| joint | one motor axis |
+| topic | a named ROS 2 data stream |
+| controller | the ROS 2 program that takes a target and moves motors |
+| follower | the robot's own two arms |
+| leader | the arms a person wears to move the follower |
+| Zenoh | the network layer ROS 2 uses between the robot and your PC |
 
 ## The whole robot
+
+<!-- no-code: an overview; each part's code is in its own section -->
 
 ![Your PC talks to the robot computer, which drives controllers, which move the parts](img/hw-drive-map.svg)
 
@@ -40,189 +46,283 @@ The "URDF" is the robot description file (links, joints, limits). This repositor
 
 ## Before you check anything
 
-**Why:** every check below needs the robot powered, its software up, and a ROS 2 shell that reaches it.
+=== "Idea"
 
-| Step | Where | Read |
-|---|---|---|
-| Power on safely, have a way to cut power | robot | [First power-on](first-power-on.md), [Controls and safety](safety.md) |
-| Cable and addresses | PC and robot | [Computers and network](computers.md) |
-| Start the robot software | robot computer | [Computers and network](computers.md) |
+    <!-- no-diagram: the tables and commands are the picture -->
 
-!!! danger "Powering up moves the robot"
-    ROBOTIS states that starting the robot bringup causes the robot to move. Keep people and objects away. Keep the robot
-    network private and always have a way to cut power.
+    **Why:** every check below needs the robot powered, its software up, and a ROS 2 shell that reaches it.
 
-Open a ROS 2 shell on your PC. Here it runs inside the container `aiworker_jazzy` (made by `make container-up`):
+    | Step | Where | Read |
+    |---|---|---|
+    | Power on safely, have a way to cut power | robot | [First power-on](first-power-on.md), [Controls and safety](safety.md) |
+    | Cable and addresses | PC and robot | [Computers and network](computers.md) |
+    | Start the robot software | robot computer | [Computers and network](computers.md) |
 
-```bash
-docker exec -it aiworker_jazzy bash
-source /opt/ros/jazzy/setup.bash
-export RMW_IMPLEMENTATION=rmw_zenoh_cpp
-export ROS_DOMAIN_ID=30
-export ZENOH_CONFIG_OVERRIDE='transport/shared_memory/enabled=false;mode="client";connect/endpoints=["tcp/<robot-ip>:7447"]'
-ros2 daemon stop
-ros2 topic list
-```
+    !!! danger "Powering up moves the robot"
+        ROBOTIS states that starting the robot bringup causes the robot to move. Keep people and objects away. Keep the robot
+        network private and always have a way to cut power.
 
-- **You should see** (Expected): `/joint_states`, `/odom`, `/scan`, `/zed/...`, `/camera_left/...`, `/camera_right/...`,
-  and the four controller topics.
-- **Check:** `ros2 topic hz /joint_states` settles near 100 Hz (the rate read from the robot on 2026-12-08). Stop with Ctrl+C.
+    Open a ROS 2 shell on your PC. Here it runs inside the container `aiworker_jazzy` (made by `make container-up`):
 
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| only `/rosout`, `/parameter_events` | wrong domain id, router address, or robot software down | check the three `export` lines; start the robot software |
-| stale list after changing settings | the `ros2` daemon kept the old settings | `ros2 daemon stop` |
-| `rmw_zenoh_cpp` not found | the container image lacks the package | rebuild the image (package `ros-jazzy-rmw-zenoh-cpp`) |
-| logs say a timestamp "exceeding delta" | robot clock and PC clock differ by more than 500 ms, so Zenoh drops data | set the clocks, restart the Zenoh router |
-| `OS error 12` at start | shared memory in the container | keep `shared_memory/enabled=false` as above |
+    ```bash
+    docker exec -it aiworker_jazzy bash
+    source /opt/ros/jazzy/setup.bash
+    export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+    export ROS_DOMAIN_ID=30
+    export ZENOH_CONFIG_OVERRIDE='transport/shared_memory/enabled=false;mode="client";connect/endpoints=["tcp/<robot-ip>:7447"]'
+    ros2 daemon stop
+    ros2 topic list
+    ```
+
+    - **You should see** (Expected): `/joint_states`, `/odom`, `/scan`, `/zed/...`, `/camera_left/...`, `/camera_right/...`,
+      and the four controller topics.
+    - **Check:** `ros2 topic hz /joint_states` settles near 100 Hz (the rate read from the robot on 2026-12-08). Stop with Ctrl+C.
+
+    | Symptom | Likely cause | Fix |
+    |---|---|---|
+    | only `/rosout`, `/parameter_events` | wrong domain id, router address, or robot software down | check the three `export` lines; start the robot software |
+    | stale list after changing settings | the `ros2` daemon kept the old settings | `ros2 daemon stop` |
+    | `rmw_zenoh_cpp` not found | the container image lacks the package | rebuild the image (package `ros-jazzy-rmw-zenoh-cpp`) |
+    | logs say a timestamp "exceeding delta" | robot clock and PC clock differ by more than 500 ms, so Zenoh drops data | set the clocks, restart the Zenoh router |
+    | `OS error 12` at start | shared memory in the container | keep `shared_memory/enabled=false` as above |
+
+=== "Real code"
+
+    ```make linenums="24" title="mk/real.mk, lines 24-26 (profile, middleware, domain)"
+    --8<-- "mk/real.mk:24:26"
+    ```
 
 ## Body, lift and head
 
-**Why:** the lift and head decide what the arms can reach and what the head camera sees.
+<!-- no-code: only configuration backs this section, see the Config tab -->
 
-| Item | Lift | Head pitch | Head yaw |
-|---|---|---|---|
-| Joint | `lift_joint` | `head_joint1` | `head_joint2` |
-| Range in the URDF copy | -0.5 to 0.0 m (0 = top) | -0.2317 to 0.6951 rad | -0.35 to 0.35 rad |
-| Controller | `lift_controller` | `head_controller` | `head_controller` |
-| Motor (vendor) | DYNAMIXEL-Y | DYNAMIXEL-X | DYNAMIXEL-X |
+=== "Idea"
 
-**Alive check (read only):**
+    <!-- no-diagram: the tables and commands are the picture -->
 
-```bash
-ros2 topic echo /joint_states --once
-ros2 control list_controllers      # run this one on the robot computer
-```
+    **Why:** the lift and head decide what the arms can reach and what the head camera sees.
 
-- **You should see** (Expected): `lift_joint`, `head_joint1`, `head_joint2` in `name`, with numbers in `position`; the
-  controllers listed as `active`.
-- **Check by moving** (dashboard, after **Arm**): `Head` -> `left`, then `front`; `Lift` -> `down` (5 cm), then `highest`.
+    | Item | Lift | Head pitch | Head yaw |
+    |---|---|---|---|
+    | Joint | `lift_joint` | `head_joint1` | `head_joint2` |
+    | Range in the URDF copy | -0.5 to 0.0 m (0 = top) | -0.2317 to 0.6951 rad | -0.35 to 0.35 rad |
+    | Controller | `lift_controller` | `head_controller` | `head_controller` |
+    | Motor (vendor) | DYNAMIXEL-Y | DYNAMIXEL-X | DYNAMIXEL-X |
 
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| `lift up` is refused | the lift is already at its top (0 m) | move down first |
-| head or lift moves on its own | the leader's joystick is wired to them (see "Leader arms" below) | switch the joystick off: `make pedal-run` in `robot_teleop` |
-| every move refused "disarmed" | the motion service starts disarmed | press **Arm** only when it is safe ([Controls and safety](safety.md)) |
+    **Alive check (read only):**
+
+    ```bash
+    ros2 topic echo /joint_states --once
+    ros2 control list_controllers      # run this one on the robot computer
+    ```
+
+    - **You should see** (Expected): `lift_joint`, `head_joint1`, `head_joint2` in `name`, with numbers in `position`; the
+      controllers listed as `active`.
+    - **Check by moving** (dashboard, after **Arm**): `Head` -> `left`, then `front`; `Lift` -> `down` (5 cm), then `highest`.
+
+    | Symptom | Likely cause | Fix |
+    |---|---|---|
+    | `lift up` is refused | the lift is already at its top (0 m) | move down first |
+    | head or lift moves on its own | the leader's joystick is wired to them (see "Leader arms" below) | switch the joystick off: `make pedal-run` in `robot_teleop` |
+    | every move refused "disarmed" | the motion service starts disarmed | press **Arm** only when it is safe ([Controls and safety](safety.md)) |
+
+=== "Config"
+
+    Read, not run.
+
+    ```yaml linenums="682" title="profile/ffw_sg2.yaml, lines 682-704 (head and lift facts)"
+    --8<-- "profile/ffw_sg2.yaml:682:704"
+    ```
 
 ## Arms and joints
 
-**Why:** the two 7-joint arms do the work. Each arm controller also owns that arm's gripper joint.
+=== "Idea"
 
-| Joint | Name (vendor) | Motor (vendor) |
-|---|---|---|
-| `arm_*_joint1` | shoulder pitch | DYNAMIXEL-Y |
-| `arm_*_joint2` | shoulder roll | DYNAMIXEL-Y |
-| `arm_*_joint3` | shoulder yaw | DYNAMIXEL-Y |
-| `arm_*_joint4` | elbow | DYNAMIXEL-Y |
-| `arm_*_joint5` | wrist yaw | DYNAMIXEL-Y |
-| `arm_*_joint6` | wrist pitch | DYNAMIXEL-Y |
-| `arm_*_joint7` | wrist roll | DYNAMIXEL-P |
+    <!-- no-diagram: the tables and commands are the picture -->
 
-`l` is the robot's left arm, `r` its right arm. Limits and poses are on [Cameras, joints, grippers](cameras-and-joints.md).
-Motors talk to the robot computer over RS-485 at 4 Mbps (vendor).
+    **Why:** the two 7-joint arms do the work. Each arm controller also owns that arm's gripper joint.
 
-The controller list this repository uses:
+    | Joint | Name (vendor) | Motor (vendor) |
+    |---|---|---|
+    | `arm_*_joint1` | shoulder pitch | DYNAMIXEL-Y |
+    | `arm_*_joint2` | shoulder roll | DYNAMIXEL-Y |
+    | `arm_*_joint3` | shoulder yaw | DYNAMIXEL-Y |
+    | `arm_*_joint4` | elbow | DYNAMIXEL-Y |
+    | `arm_*_joint5` | wrist yaw | DYNAMIXEL-Y |
+    | `arm_*_joint6` | wrist pitch | DYNAMIXEL-Y |
+    | `arm_*_joint7` | wrist roll | DYNAMIXEL-P |
 
-```yaml title="aiworker_robot/real/controllers.yaml, lines 9-20" linenums="9"
---8<-- "aiworker_robot/real/controllers.yaml:9:20"
-```
+    `l` is the robot's left arm, `r` its right arm. Limits and poses are on [Cameras, joints, grippers](cameras-and-joints.md).
+    Motors talk to the robot computer over RS-485 at 4 Mbps (vendor).
 
-**Alive check (read only):**
+    The controller list this repository uses is in the **Config** tab.
 
-```bash
-ros2 action list | grep follow_joint_trajectory
-```
+    **Alive check (read only):**
 
-- **You should see** (Expected): `/arm_l_controller/follow_joint_trajectory`, `/arm_r_controller/...`,
-  `/head_controller/...`, `/lift_controller/...`.
-- **Check:** in the dashboard, `arm_joints::arm="left"` prints seven angles in radians. It moves nothing.
+    ```bash
+    ros2 action list | grep follow_joint_trajectory
+    ```
 
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| an action is missing | the controller did not start | read the bringup terminal on the robot computer |
-| a move answers `busy` | that controller still runs a goal | wait, or press **STOP** |
-| a move is `aborted`, "stopped short" | something blocks the arm, or a limit | look at the robot; do not repeat blindly |
+    - **You should see** (Expected): `/arm_l_controller/follow_joint_trajectory`, `/arm_r_controller/...`,
+      `/head_controller/...`, `/lift_controller/...`.
+    - **Check:** in the dashboard, `arm_joints::arm="left"` prints seven angles in radians. It moves nothing.
+
+    | Symptom | Likely cause | Fix |
+    |---|---|---|
+    | an action is missing | the controller did not start | read the bringup terminal on the robot computer |
+    | a move answers `busy` | that controller still runs a goal | wait, or press **STOP** |
+    | a move is `aborted`, "stopped short" | something blocks the arm, or a limit | look at the robot; do not repeat blindly |
+
+=== "Real code"
+
+    ```python linenums="26" title="aiworker_robot/real/ros2_link.py, lines 26-49 (action name and trajectory checks)"
+    --8<-- "aiworker_robot/real/ros2_link.py:26:49"
+    ```
+
+=== "Config"
+
+    Read, not run.
+
+    ```yaml title="aiworker_robot/real/controllers.yaml, lines 9-20" linenums="9"
+    --8<-- "aiworker_robot/real/controllers.yaml:9:20"
+    ```
 
 ## Grippers
 
-**Why:** RH-P12-RN is a two-finger, one-motor hand. Its passive finger joints let it wrap around an object (vendor: 500 g,
-5 kg payload, replaceable fingertips).
+=== "Idea"
 
-| Item | Value |
-|---|---|
-| Commanded joint | `gripper_l_joint1`, `gripper_r_joint1` (finger joints 2 to 4 follow it) |
-| Open / closed | 0 rad / 1.1 rad (measured reachable, [details](cameras-and-joints.md#grippers-angles-and-widths)) |
-| Controller | the arm controller of the same side |
+    <!-- no-diagram: the tables and commands are the picture -->
 
-**Alive check:** read the joint in `/joint_states`. Expected: about 0.005 rad when open (measured on 2026-12-09).
+    **Why:** RH-P12-RN is a two-finger, one-motor hand. Its passive finger joints let it wrap around an object (vendor: 500 g,
+    5 kg payload, replaceable fingertips).
 
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| a close stops before 1.1 rad | an object is between the fingers | normal; the result says `blocked` |
-| a grip command is refused "assumed" | an older profile without `sourced` finger angles | update the checkout; see `profile/ffw_sg2.yaml` |
+    | Item | Value |
+    |---|---|
+    | Commanded joint | `gripper_l_joint1`, `gripper_r_joint1` (finger joints 2 to 4 follow it) |
+    | Open / closed | 0 rad / 1.1 rad (measured reachable, [details](cameras-and-joints.md#grippers-angles-and-widths)) |
+    | Controller | the arm controller of the same side |
+
+    **Alive check:** read the joint in `/joint_states`. Expected: about 0.005 rad when open (measured on 2026-12-09).
+
+    | Symptom | Likely cause | Fix |
+    |---|---|---|
+    | a close stops before 1.1 rad | an object is between the fingers | normal; the result says `blocked` |
+    | a grip command is refused "assumed" | an older profile without `sourced` finger angles | update the checkout; see `profile/ffw_sg2.yaml` |
+
+=== "Real code"
+
+    ```python linenums="417" title="aiworker_robot/real/api.py, lines 417-427 (no assumed finger angle on hardware)"
+    --8<-- "aiworker_robot/real/api.py:417:427"
+    ```
+
+=== "Config"
+
+    Read, not run.
+
+    ```yaml linenums="662" title="profile/ffw_sg2.yaml, lines 662-680 (gripper facts)"
+    --8<-- "profile/ffw_sg2.yaml:662:680"
+    ```
 
 ## Mobile base and lidar
 
-**Why:** the base moves the robot. The two lidars give the distance to things around it.
+=== "Idea"
 
-| Item | Value | Source |
-|---|---|---|
-| Wheels | left, right, rear; each with a steer and a drive joint | URDF |
-| Top speed | 1.5 m/s | vendor |
-| Speed cap of this repository | 0.1 m/s, 0.2 rad/s (our decision, not measured) | `profile/ffw_sg2.yaml` |
-| Command topic | `/cmd_vel` (`Twist` or `TwistStamped`: not verified) | code |
-| Odometry | `/odom` | robot topic list |
-| Lidar | LakiBeam 1 x 2, 270 deg each, up to 25 m, +-2 cm, Ethernet | vendor |
-| Lidar mounts in `base_link` | x -0.112 m, y +0.240 / -0.240 m, z 0.344 m | URDF |
-| Merged scan | `/scan`, frame `base_link`, -180 to 180 deg, 0.375 deg step, 0.05 to 20 m | ROBOTIS code |
+    <!-- no-diagram: the tables and commands are the picture -->
 
-**Alive check (read only):**
+    **Why:** the base moves the robot. The two lidars give the distance to things around it.
 
-```bash
-ros2 topic hz /scan
-ros2 topic echo /odom --once
-ros2 topic info /cmd_vel -v        # who publishes and what type it is
-```
+    | Item | Value | Source |
+    |---|---|---|
+    | Wheels | left, right, rear; each with a steer and a drive joint | URDF |
+    | Top speed | 1.5 m/s | vendor |
+    | Speed cap of this repository | 0.1 m/s, 0.2 rad/s (our decision, not measured) | `profile/ffw_sg2.yaml` |
+    | Command topic | `/cmd_vel` (`Twist` or `TwistStamped`: not verified) | code |
+    | Odometry | `/odom` | robot topic list |
+    | Lidar | LakiBeam 1 x 2, 270 deg each, up to 25 m, +-2 cm, Ethernet | vendor |
+    | Lidar mounts in `base_link` | x -0.112 m, y +0.240 / -0.240 m, z 0.344 m | URDF |
+    | Merged scan | `/scan`, frame `base_link`, -180 to 180 deg, 0.375 deg step, 0.05 to 20 m | ROBOTIS code |
 
-- **You should see** (Expected): `/scan` at about 30 Hz (the configured lidar rate, not measured), one odometry message.
-- **Check:** `ros2 topic echo /scan --once` shows `frame_id: base_link`.
+    **Alive check (read only):**
 
-!!! warning "Not run on this robot"
-    The base code of this repository was tested only in simulation. Only one program may publish `/cmd_vel` at a time.
+    ```bash
+    ros2 topic hz /scan
+    ros2 topic echo /odom --once
+    ros2 topic info /cmd_vel -v        # who publishes and what type it is
+    ```
 
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| no `/scan` | a lidar or the merger node is down | read the bringup terminal; ping `<lidar-ip>` from the robot computer |
-| base move refused, lidar stop | something is inside 0.4 m, maybe the robot's own body | look at `/scan` standing still |
-| base move says done, robot still | `/cmd_vel` type does not match | check `ros2 topic info /cmd_vel -v` |
+    - **You should see** (Expected): `/scan` at about 30 Hz (the configured lidar rate, not measured), one odometry message.
+    - **Check:** `ros2 topic echo /scan --once` shows `frame_id: base_link`.
+
+    !!! warning "Not run on this robot"
+        The base code of this repository was tested only in simulation. Only one program may publish `/cmd_vel` at a time.
+
+    | Symptom | Likely cause | Fix |
+    |---|---|---|
+    | no `/scan` | a lidar or the merger node is down | read the bringup terminal; ping `<lidar-ip>` from the robot computer |
+    | base move refused, lidar stop | something is inside 0.4 m, maybe the robot's own body | look at `/scan` standing still |
+    | base move says done, robot still | `/cmd_vel` type does not match | check `ros2 topic info /cmd_vel -v` |
+
+=== "Real code"
+
+    ```python linenums="87" title="aiworker_robot/real/link.py, lines 87-93 (a base command is checked)"
+    --8<-- "aiworker_robot/real/link.py:87:93"
+    ```
+
+=== "Config"
+
+    Read, not run.
+
+    ```yaml linenums="712" title="profile/ffw_sg2.yaml, lines 712-728 (base limits)"
+    --8<-- "profile/ffw_sg2.yaml:712:728"
+    ```
+
+    ```yaml linenums="738" title="profile/ffw_sg2.yaml, lines 738-741 (merged scan)"
+    --8<-- "profile/ffw_sg2.yaml:738:741"
+    ```
 
 ## Cameras
 
-**Why:** the head camera sees the scene; the wrist cameras see the grasp.
+<!-- no-code: only configuration backs this section, see the Config tab -->
 
-| Camera | Model (vendor) | Where | Depth on the robot |
-|---|---|---|---|
-| head | Stereolabs ZED Mini (stereo, with IMU) | head | no depth topic was in the topic list |
-| wrist left, right | Intel RealSense D405 | next to each gripper | yes, about 18 Hz |
+=== "Idea"
 
-Topics, sizes, rates and rotation: [Cameras, joints, grippers](cameras-and-joints.md).
+    <!-- no-diagram: the tables and commands are the picture -->
 
-**Alive check:**
+    **Why:** the head camera sees the scene; the wrist cameras see the grasp.
 
-```bash
-ros2 topic hz /zed/zed_node/rgb/image_rect_color/compressed
-ros2 topic hz /camera_left/camera_left/color/image_rect_raw/compressed
-ros2 topic hz /camera_right/camera_right/color/image_rect_raw/compressed
-```
+    | Camera | Model (vendor) | Where | Depth on the robot |
+    |---|---|---|---|
+    | head | Stereolabs ZED Mini (stereo, with IMU) | head | no depth topic was in the topic list |
+    | wrist left, right | Intel RealSense D405 | next to each gripper | yes, about 18 Hz |
 
-Expected: a steady rate on all three. In the dashboard, the three camera connections are green.
+    Topics, sizes, rates and rotation: [Cameras, joints, grippers](cameras-and-joints.md).
 
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| one topic silent | that camera or its USB cable | reseat the cable, restart the robot software |
-| topic has a rate, dashboard is red | the publisher is best-effort, the dashboard subscribes reliably | known limit; check with `ros2 topic info -v` |
+    **Alive check:**
+
+    ```bash
+    ros2 topic hz /zed/zed_node/rgb/image_rect_color/compressed
+    ros2 topic hz /camera_left/camera_left/color/image_rect_raw/compressed
+    ros2 topic hz /camera_right/camera_right/color/image_rect_raw/compressed
+    ```
+
+    Expected: a steady rate on all three. In the dashboard, the three camera connections are green.
+
+    | Symptom | Likely cause | Fix |
+    |---|---|---|
+    | one topic silent | that camera or its USB cable | reseat the cable, restart the robot software |
+    | topic has a rate, dashboard is red | the publisher is best-effort, the dashboard subscribes reliably | known limit; check with `ros2 topic info -v` |
+
+=== "Config"
+
+    Read, not run.
+
+    ```yaml linenums="521" title="profile/ffw_sg2.yaml, lines 521-545 (the three cameras)"
+    --8<-- "profile/ffw_sg2.yaml:521:545"
+    ```
 
 ## Onboard computer
+
+<!-- no-code: vendor hardware and software, not in this repository -->
 
 **Why:** it runs ROS 2, the motor controllers and the cameras. Your PC only sends requests and shows pictures.
 
@@ -244,6 +344,8 @@ Expected: a steady rate on all three. In the dashboard, the three camera connect
 
 ## Power
 
+<!-- no-code: vendor facts only -->
+
 **Why:** you must know how to cut power before anything moves.
 
 | Item | Value (vendor) |
@@ -255,6 +357,8 @@ Expected: a steady rate on all three. In the dashboard, the three camera connect
 Charging steps, battery state topic and runtime: **not verified**. Follow ROBOTIS' manual.
 
 ## Leader arms
+
+<!-- no-code: ROBOTIS software, not in this repository -->
 
 **Why:** a person moves the leader arms and the robot arms copy them. This is how demonstrations are recorded.
 
@@ -290,43 +394,51 @@ with `ros2 topic echo /leader/joint_states`.
 
 ## Foot pedal
 
-**Why:** the arms follow the leader only while the pedal is held. Releasing it stops the follow.
+=== "Idea"
 
-The pedal is a USB keyboard. It plugs into **your PC**, not the robot. A small program reads it and passes the key to the
-container. The code is in the sibling repository `robot_teleop`.
+    <!-- no-diagram: the tables and commands are the picture -->
 
-```make title="robot_teleop/Makefile, lines 78-85 (pasted)"
-pedal-run: ## stop, then start the pedal bridge (PC) + pedal source + follow node (CONTAINER); nothing moves until pedal-enable (HEADLIFT=1 allows head/lift jog)
-	./scripts/pedal_follow.sh run
+    **Why:** the arms follow the leader only while the pedal is held. Releasing it stops the follow.
 
-pedal-stop: ## disable following and stop the bridge, the pedal source and the follow node
-	./scripts/pedal_follow.sh stop
+    The pedal is a USB keyboard. It plugs into **your PC**, not the robot. A small program reads it and passes the key to the
+    container. The code is in the sibling repository `robot_teleop`.
 
-pedal-enable: ## ask once, run pedal-run again with HEADLIFT/MIRROR (RERUN=0: only if stale; AUDIT=1: log each dashboard Record), then follow the leader WHILE THE PEDAL IS HELD (moves the robot: stand next to it)
-	./scripts/pedal_follow.sh enable
-```
+    ```bash
+    cd <workdir>/robot_teleop
+    make pedal-run       # starts the programs; nothing moves
+    make pedal-status    # expected: bridge, source and follow "running"
+    make pedal-enable    # asks first; then the arms move only while the pedal is held
+    make pedal-disable   # stop following
+    ```
 
-```bash
-cd <workdir>/robot_teleop
-make pedal-run       # starts the programs; nothing moves
-make pedal-status    # expected: bridge, source and follow "running"
-make pedal-enable    # asks first; then the arms move only while the pedal is held
-make pedal-disable   # stop following
-```
+    **Alive check without moving:** `scripts/teleop.sh pedal check` prints `down` / `up` as you press the pedal.
 
-**Alive check without moving:** `scripts/teleop.sh pedal check` prints `down` / `up` as you press the pedal.
+    | Symptom | Likely cause | Fix |
+    |---|---|---|
+    | no `down` / `up` | user cannot read `/dev/input`, or wrong device | add your user to group `input`, log in again |
+    | another key name appears | the pedal is programmed with a different key | set `key:` in your machine profile file |
+    | "no data from the leader arms" | leader not launched or unplugged | see "Leader arms" |
+    | follow switches itself off | the motion service is not armed | press **Arm**, run `make pedal-enable` again |
 
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| no `down` / `up` | user cannot read `/dev/input`, or wrong device | add your user to group `input`, log in again |
-| another key name appears | the pedal is programmed with a different key | set `key:` in your machine profile file |
-| "no data from the leader arms" | leader not launched or unplugged | see "Leader arms" |
-| follow switches itself off | the motion service is not armed | press **Arm**, run `make pedal-enable` again |
+    Pedal model and the key it was programmed with: **not verified** for your pedal. The default in the profile (`KEY_F13`) is
+    an assumption.
 
-Pedal model and the key it was programmed with: **not verified** for your pedal. The default in the profile (`KEY_F13`) is
-an assumption.
+=== "Real code"
+
+    ```make title="robot_teleop/Makefile, lines 78-85 (pasted)"
+    pedal-run: ## stop, then start the pedal bridge (PC) + pedal source + follow node (CONTAINER); nothing moves until pedal-enable (HEADLIFT=1 allows head/lift jog)
+    	./scripts/pedal_follow.sh run
+
+    pedal-stop: ## disable following and stop the bridge, the pedal source and the follow node
+    	./scripts/pedal_follow.sh stop
+
+    pedal-enable: ## ask once, run pedal-run again with HEADLIFT/MIRROR (RERUN=0: only if stale; AUDIT=1: log each dashboard Record), then follow the leader WHILE THE PEDAL IS HELD (moves the robot: stand next to it)
+    	./scripts/pedal_follow.sh enable
+    ```
 
 ## What is not verified
+
+<!-- no-code: a list of gaps -->
 
 | Gap | Who can fill it |
 |---|---|
@@ -335,3 +447,12 @@ an assumption.
 | Exact pedal model | owner |
 | Lidar `/scan` rate and ray count on the real robot | `ros2 topic hz /scan` |
 | Wiring between parts (connectors, fuses, voltages inside the robot) | ROBOTIS service documentation |
+
+## Sources and status
+
+<!-- no-code: sources list -->
+
+| Item | Status |
+|---|---|
+| Files read | `mk/real.mk`, `profile/ffw_sg2.yaml`, `aiworker_robot/real/{controllers.yaml,ros2_link.py,api.py,link.py}`; `robot_teleop/Makefile` (pasted); the URDF copy; the ROBOTIS hardware page (vendor, not checked) |
+| Not run | every command on this page; vendor facts were not checked on this robot |

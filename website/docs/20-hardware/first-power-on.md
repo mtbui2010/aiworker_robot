@@ -1,6 +1,8 @@
 # First power-on
 
-**Goal:** from a bare Ubuntu PC and an assembled FFW-SG2 to one small, safe arm motion from the dashboard.
+**Level: Use.** For a first-time operator. Read [Controls and safety](safety.md) first.
+
+**In one sentence:** from a bare Ubuntu PC and an assembled FFW-SG2 to one small, safe arm motion from the dashboard.
 
 !!! danger "Before anything"
     - Read [Controls and safety](safety.md).
@@ -26,6 +28,8 @@
 
 ## Step 0. What you need
 
+<!-- no-code: a shopping list -->
+
 | Item | Note |
 |---|---|
 | PC with Ubuntu (24.04 is what the lab uses), internet for the install | room for the image (about 3 GB), the venvs (about 0.5 GB) and the robot model; more for datasets |
@@ -40,6 +44,8 @@
 | The SG2 has two charge ports, one per battery. Use **a separate charger for each**. Never feed both from one charger. |
 
 ## Step 1. Install the tools on the lab PC
+
+<!-- no-code: system packages and Docker, not from this repository -->
 
 **Why:** everything else is built with `git`, `make` and Docker.
 
@@ -64,6 +70,8 @@ Expected: `Hello from Docker!`, then a Compose version.
 | `docker: 'compose' is not a docker command` | plugin missing | install `docker-compose-plugin` |
 
 ## Step 2. Get the code
+
+<!-- no-code: only `git clone` -->
 
 **Why:** the repositories must sit side by side in one folder.
 
@@ -93,43 +101,55 @@ Check: `ls` shows six folders.
 
 ## Step 3. Test and build
 
-**Why:** find a broken setup before a robot is involved.
+=== "Idea"
 
-```bash
-cd ~/workdir/aiworker_robot
-make help
-make test
-```
+    <!-- no-diagram: the tables and commands are the picture -->
 
-Expected: `make help` prints the targets, starting with `make run|status|logs = the REAL robot FFW-SG2 ...`. `make test` ends with `OK`
-(some tests may be skipped). No Docker and no ROS are needed.
+    **Why:** find a broken setup before a robot is involved.
 
-```bash
-make install ROS_DISTRO=jazzy               # image aiworker:jazzy, container aiworker_jazzy, aiworker_venv
-make install SIM=mujoco ROS_DISTRO=jazzy    # adds mujoco_venv
-make check-deps SIM=mujoco ROS_DISTRO=jazzy # lists what is missing; changes nothing
-```
+    ```bash
+    cd ~/workdir/aiworker_robot
+    make help
+    make test
+    ```
 
-!!! warning "Always write `ROS_DISTRO=jazzy` here"
-    The real robot is ROS 2 **Jazzy**. `install`, `container-up` and the sim targets default to **humble**. Only
-    `make run|status|logs` without `SIM=` picks jazzy by itself.
+    Expected: `make help` prints the targets, starting with `make run|status|logs = the REAL robot FFW-SG2 ...`. `make test` ends with `OK`
+    (some tests may be skipped). No Docker and no ROS are needed.
 
-Check:
+    ```bash
+    make install ROS_DISTRO=jazzy               # image aiworker:jazzy, container aiworker_jazzy, aiworker_venv
+    make install SIM=mujoco ROS_DISTRO=jazzy    # adds mujoco_venv
+    make check-deps SIM=mujoco ROS_DISTRO=jazzy # lists what is missing; changes nothing
+    ```
 
-```bash
-docker ps --format '{{.Names}}'                                           # aiworker_jazzy
-docker exec aiworker_jazzy ls /opt/ros/jazzy/lib/librmw_zenoh_cpp.so     # the middleware the robot uses
-```
+    !!! warning "Always write `ROS_DISTRO=jazzy` here"
+        The real robot is ROS 2 **Jazzy**. `install`, `container-up` and the sim targets default to **humble**. Only
+        `make run|status|logs` without `SIM=` picks jazzy by itself.
 
-| If it fails | Cause | Fix |
-|---|---|---|
-| `mk/robot.mk not found in ROBOT_BODY_DIR=...` | `robot_body` is not beside the repo | clone it, or set `ROBOT_BODY_DIR` |
-| `No such file ... librmw_zenoh_cpp.so` | old image | `make install ROS_DISTRO=jazzy RECREATE=1` |
-| container "made with another configuration" | an older container | same, with `RECREATE=1` |
+    Check:
 
-`mujoco_venv` matters on the real robot too: straight-line moves need it.
+    ```bash
+    docker ps --format '{{.Names}}'                                           # aiworker_jazzy
+    docker exec aiworker_jazzy ls /opt/ros/jazzy/lib/librmw_zenoh_cpp.so     # the middleware the robot uses
+    ```
+
+    | If it fails | Cause | Fix |
+    |---|---|---|
+    | `mk/robot.mk not found in ROBOT_BODY_DIR=...` | `robot_body` is not beside the repo | clone it, or set `ROBOT_BODY_DIR` |
+    | `No such file ... librmw_zenoh_cpp.so` | old image | `make install ROS_DISTRO=jazzy RECREATE=1` |
+    | container "made with another configuration" | an older container | same, with `RECREATE=1` |
+
+    `mujoco_venv` matters on the real robot too: straight-line moves need it.
+
+=== "Real code"
+
+    ```make linenums="99" title="Makefile, lines 99-102 (what make test runs)"
+    --8<-- "Makefile:99:102"
+    ```
 
 ## Step 4. Rehearse in the simulator
+
+<!-- no-code: the commands are the whole step; see the Simulation pages -->
 
 **Why:** the SG2 simulator runs the **same motion service**, with the same Arm, Disarm and STOP. Mistakes are free here.
 
@@ -150,6 +170,8 @@ run downloads the robot model (needs internet).
 Do not run a BG2 sim at the same time: they share ports.
 
 ## Step 5. Start the dashboard
+
+<!-- no-code: the dashboard is the sibling repository robotapp -->
 
 **Why:** the dashboard (`robotapp`) is a web page that talks to the robot API.
 
@@ -182,6 +204,8 @@ make terminate-mujoco ROS_DISTRO=jazzy
 
 ## Step 6. Power on the robot and join its network
 
+<!-- no-code: vendor power-on and network steps -->
+
 The power steps are the vendor's ([Hardware Setup Guide](https://docs.robotis.com/docs/systems/aiworker/quick_start_guide/setup_hardware)).
 They were not checked on this robot.
 
@@ -211,6 +235,8 @@ Run the vendor's [Diagnostics Guide](https://docs.robotis.com/docs/systems/aiwor
 **before** the robot software runs.
 
 ## Step 7. Start the robot software
+
+<!-- no-code: vendor software, not in this repository -->
 
 **Why:** this starts the controllers that our software sends commands to.
 
@@ -250,143 +276,197 @@ Stop the robot software later with Ctrl+C in terminal 2. What the joints do then
 
 ## Step 8. Look at the robot from the lab PC (read only)
 
-**Why:** prove the network and the ROS settings before our servers start.
+=== "Idea"
 
-```bash
-cd ~/workdir/aiworker_robot
-cat >> env.local.mk <<'EOF'
-REAL_ZENOH_ENDPOINT = tcp/<robot-ip>:7447
-API_HOST = 127.0.0.1
-EOF
-make container-up ROS_DISTRO=jazzy
-docker exec -e RMW_IMPLEMENTATION=rmw_zenoh_cpp -e ROS_DOMAIN_ID=30 \
-  -e ZENOH_CONFIG_OVERRIDE='transport/shared_memory/enabled=true;mode="client";connect/endpoints=["tcp/<robot-ip>:7447"]' \
-  aiworker_jazzy bash -c 'source /opt/ros/jazzy/setup.bash; timeout -k 2 15 ros2 topic list'
-```
+    <!-- no-diagram: the tables and commands are the picture -->
 
-Expected: a list that includes `/joint_states`.
+    **Why:** prove the network and the ROS settings before our servers start.
 
-Then a dry run of our start command. It prints and starts nothing:
+    ```bash
+    cd ~/workdir/aiworker_robot
+    cat >> env.local.mk <<'EOF'
+    REAL_ZENOH_ENDPOINT = tcp/<robot-ip>:7447
+    API_HOST = 127.0.0.1
+    EOF
+    make container-up ROS_DISTRO=jazzy
+    docker exec -e RMW_IMPLEMENTATION=rmw_zenoh_cpp -e ROS_DOMAIN_ID=30 \
+      -e ZENOH_CONFIG_OVERRIDE='transport/shared_memory/enabled=true;mode="client";connect/endpoints=["tcp/<robot-ip>:7447"]' \
+      aiworker_jazzy bash -c 'source /opt/ros/jazzy/setup.bash; timeout -k 2 15 ros2 topic list'
+    ```
 
-```bash
-make -n run DOCKER=echo
-```
+    Expected: a list that includes `/joint_states`.
 
-Real output of that dry run (2026-12-29, robot address replaced; first line):
+    Then a dry run of our start command. It prints and starts nothing:
 
-```
-echo "aiworker real: runner=container (container aiworker_jazzy exists (echo answers)); domain 30, rmw_zenoh_cpp, router tcp/<robot-ip>:7447"
-```
+    ```bash
+    make -n run DOCKER=echo
+    ```
 
-Check: the router is **your** `<robot-ip>`, the domain 30, the runner `container`.
+    Real output of that dry run (2026-12-29, robot address replaced; first line):
 
-| If it fails | Cause | Fix |
-|---|---|---|
-| only `/rosout`, `/parameter_events` | not connected to the router | check the address, the router, and `ping` |
-| the command hangs | Zenoh tools can ignore the first signal | `timeout -k 2` is already there; press Ctrl+C |
-| wrong router printed | `env.local.mk` not read | run `make` from the repo folder |
+    ```
+    echo "aiworker real: runner=container (container aiworker_jazzy exists (echo answers)); domain 30, rmw_zenoh_cpp, router tcp/<robot-ip>:7447"
+    ```
+
+    Check: the router is **your** `<robot-ip>`, the domain 30, the runner `container`.
+
+    | If it fails | Cause | Fix |
+    |---|---|---|
+    | only `/rosout`, `/parameter_events` | not connected to the router | check the address, the router, and `ping` |
+    | the command hangs | Zenoh tools can ignore the first signal | `timeout -k 2` is already there; press Ctrl+C |
+    | wrong router printed | `env.local.mk` not read | run `make` from the repo folder |
+
+=== "Real code"
+
+    ```make linenums="24" title="mk/real.mk, lines 24-26 (profile, middleware, domain)"
+    --8<-- "mk/real.mk:24:26"
+    ```
+
+    ```make linenums="51" title="mk/real.mk, lines 51-51 (the first line of run)"
+    --8<-- "mk/real.mk:51:51"
+    ```
 
 ## Step 9. Start our software (nothing moves)
 
-**Why:** this starts the motion service, **DISARMED**, and the API. `make run` sends no command to the robot and installs nothing.
+=== "Idea"
 
-Do not start Physical AI Manager, Jog or the leader. Then:
+    <!-- no-diagram: the tables and commands are the picture -->
 
-```bash
-make run                # no SIM= means the REAL robot
-make status
-```
+    **Why:** this starts the motion service, **DISARMED**, and the API. `make run` sends no command to the robot and installs nothing.
 
-Expected, in order:
+    Do not start Physical AI Manager, Jog or the leader. Then:
 
-```
-aiworker real: runner=container (container aiworker_jazzy exists (docker answers)); domain 30, rmw_zenoh_cpp, router tcp/<robot-ip>:7447
-real motion service on :9010 (pid <n>)
-API on :8210 (pid <n>)
-RUNNING aiworker real: API http://127.0.0.1:8210, ...
-```
+    ```bash
+    make run                # no SIM= means the REAL robot
+    make status
+    ```
 
-and from `make status`:
+    Expected, in order:
 
-```
-safety: {"armed": false, "estopped": false, "stale": false, ..., "link": "ok", ...}
-API ok (port 8210)
-```
+    ```
+    aiworker real: runner=container (container aiworker_jazzy exists (docker answers)); domain 30, rmw_zenoh_cpp, router tcp/<robot-ip>:7447
+    real motion service on :9010 (pid <n>)
+    API on :8210 (pid <n>)
+    RUNNING aiworker real: API http://127.0.0.1:8210, ...
+    ```
 
-**Check all four:** `armed: false`, `estopped: false`, `stale: false`, `link: ok`.
+    and from `make status`:
 
-| If it fails | Cause | Fix |
-|---|---|---|
-| `container aiworker_jazzy is not running` | not started | `make container-up ROS_DISTRO=jazzy` |
-| `robot_body is too old: ...` | old `robot_body` | update `robot_body` |
-| `"stale": true` | no joint states arrive | redo step 8 |
-| `real motion service failed to start` | see the printed log | `make logs` |
-| `port ... is held by another process` | something else listens | find it before you stop it |
+    ```
+    safety: {"armed": false, "estopped": false, "stale": false, ..., "link": "ok", ...}
+    API ok (port 8210)
+    ```
 
-In the dashboard, add a robot `http://localhost:8210` and select it. Then press **Safety status** and, in `Arm L`, **joints**.
+    **Check all four:** `armed: false`, `estopped: false`, `stale: false`, `link: ok`.
 
-Check: the joint angles are near zero and match what you see on the robot. The camera tiles show live pictures.
-A red tile does not block the next steps, but you cannot watch through it.
+    | If it fails | Cause | Fix |
+    |---|---|---|
+    | `container aiworker_jazzy is not running` | not started | `make container-up ROS_DISTRO=jazzy` |
+    | `robot_body is too old: ...` | old `robot_body` | update `robot_body` |
+    | `"stale": true` | no joint states arrive | redo step 8 |
+    | `real motion service failed to start` | see the printed log | `make logs` |
+    | `port ... is held by another process` | something else listens | find it before you stop it |
+
+    In the dashboard, add a robot `http://localhost:8210` and select it. Then press **Safety status** and, in `Arm L`, **joints**.
+
+    Check: the joint angles are near zero and match what you see on the robot. The camera tiles show live pictures.
+    A red tile does not block the next steps, but you cannot watch through it.
+
+=== "Real code"
+
+    ```bash linenums="103" title="sim/scripts/run_real.sh, lines 103-109 (start the motion service)"
+    --8<-- "sim/scripts/run_real.sh:103:109"
+    ```
+
+    ```bash linenums="147" title="sim/scripts/run_real.sh, lines 147-155 (start the API)"
+    --8<-- "sim/scripts/run_real.sh:147:155"
+    ```
 
 ## Step 10. Prove that Disarm refuses, then Arm
 
-**Why:** you test the refusal before you ever allow a move.
+=== "Idea"
 
-| # | Do | Expected |
-|---|---|---|
-| 1 | while disarmed, type in the command box: `moveh::drz=5` | refused, the message says "disarmed"; **the head does not move** |
-| 2 | check: space clear, stop in hand, no other controller | |
-| 3 | press **Arm** | "armed: commands are accepted, one step of at most 3.2 rad / 0.5 m each" |
+    <!-- no-diagram: the tables and commands are the picture -->
 
-If step 1 moves the head, press the hardware stop and do not continue.
+    **Why:** you test the refusal before you ever allow a move.
 
-| If Arm is refused | Fix |
-|---|---|
-| "the emergency stop is latched" | find why, clear it, then Arm |
-| "stale" or link down | check step 7 and step 8 |
+    | # | Do | Expected |
+    |---|---|---|
+    | 1 | while disarmed, type in the command box: `moveh::drz=5` | refused, the message says "disarmed"; **the head does not move** |
+    | 2 | check: space clear, stop in hand, no other controller | |
+    | 3 | press **Arm** | "armed: commands are accepted, one step of at most 3.2 rad / 0.5 m each" |
+
+    If step 1 moves the head, press the hardware stop and do not continue.
+
+    | If Arm is refused | Fix |
+    |---|---|
+    | "the emergency stop is latched" | find why, clear it, then Arm |
+    | "stale" or link down | check step 7 and step 8 |
+
+=== "Real code"
+
+    ```python linenums="440" title="aiworker_robot/real/api.py, lines 440-450 (refusal when stopped or disarmed)"
+    --8<-- "aiworker_robot/real/api.py:440:450"
+    ```
+
+    ```python linenums="23" title="aiworker_robot/skills/robot_safety.py, lines 23-31 (the operator-only arm)"
+    --8<-- "aiworker_robot/skills/robot_safety.py:23:31"
+    ```
 
 ## Step 11. The first motions
 
-**Why:** the head is light and far from the table. It is the safest first joint. Then one elbow, 5 degrees.
+=== "Idea"
 
-Type one line at a time. Watch the robot, not the screen.
+    <!-- no-diagram: the tables and commands are the picture -->
 
-```
-moveh::drz=5
-moveh::drz=-5
-```
+    **Why:** the head is light and far from the table. It is the safest first joint. Then one elbow, 5 degrees.
 
-Expected: the head turns about 5 degrees to the left and back. The left/right sign is not checked on the SG2.
+    Type one line at a time. Watch the robot, not the screen.
 
-Only if that was right, test STOP (press **STOP**: it answers "stopped: the running goals are cancelled ..."), then move one arm joint.
-`dr3` adds degrees to the fourth joint of the arm (the elbow in the robot model):
+    ```
+    moveh::drz=5
+    moveh::drz=-5
+    ```
 
-```
-movej::arm="left", dr3=-5, speed=0.5
-movej::arm="left", dr3=5, speed=0.5
-```
+    Expected: the head turns about 5 degrees to the left and back. The left/right sign is not checked on the SG2.
 
-| Word | Meaning |
-|---|---|
-| `dr3=-5` | add -5 degrees to joint 4; `dr0` is joint 1 |
-| `speed=0.5` | half of the joint's speed limit |
+    Only if that was right, test STOP (press **STOP**: it answers "stopped: the running goals are cancelled ..."), then move one arm joint.
+    `dr3` adds degrees to the fourth joint of the arm (the elbow in the robot model):
 
-Expected: the left arm bends a little and returns. The result says `movej left` succeeded, with the final angles.
-Check: `Arm L` -> **joints** shows joint 4 back near its start value (within about 1 degree).
+    ```
+    movej::arm="left", dr3=-5, speed=0.5
+    movej::arm="left", dr3=5, speed=0.5
+    ```
 
-!!! warning
-    As a first motion, do not press `init`, `pick ready`, `home`, `pre_ready` or `Ready Back`. A policy run later needs `Ready Back`
-    ([Run on the robot](../50-train/real-robot.md)): only after the small moves work, with the space around both arms clear. They move both arms, the lift and the head over long paths that have not
-    been run on the robot. No collision check exists.
+    | Word | Meaning |
+    |---|---|
+    | `dr3=-5` | add -5 degrees to joint 4; `dr0` is joint 1 |
+    | `speed=0.5` | half of the joint's speed limit |
 
-| If it fails | Cause | Fix |
-|---|---|---|
-| "target not reached", the joint did not move | another program publishes to that controller (often the leader joystick) | see [Controls and safety, section 3](safety.md#3-leader-arms-robotis) |
-| `rejected` / `unreachable` | past a joint limit | use a smaller value or the other sign |
-| `busy` | the previous move still runs | wait |
-| no motion, no error | torque-off | press **A** on the Remote E-STOP |
+    Expected: the left arm bends a little and returns. The result says `movej left` succeeded, with the final angles.
+    Check: `Arm L` -> **joints** shows joint 4 back near its start value (within about 1 degree).
+
+    !!! warning
+        As a first motion, do not press `init`, `pick ready`, `home`, `pre_ready` or `Ready Back`. A policy run later needs `Ready Back`
+        ([Run on the robot](../50-train/real-robot.md)): only after the small moves work, with the space around both arms clear. They move both arms, the lift and the head over long paths that have not
+        been run on the robot. No collision check exists.
+
+    | If it fails | Cause | Fix |
+    |---|---|---|
+    | "target not reached", the joint did not move | another program publishes to that controller (often the leader joystick) | see [Controls and safety, section 3](safety.md#3-leader-arms-robotis) |
+    | `rejected` / `unreachable` | past a joint limit | use a smaller value or the other sign |
+    | `busy` | the previous move still runs | wait |
+    | no motion, no error | torque-off | press **A** on the Remote E-STOP |
+
+=== "Real code"
+
+    ```python linenums="52" title="aiworker_robot/skills/arm.py, lines 52-64 (movej)"
+    --8<-- "aiworker_robot/skills/arm.py:52:64"
+    ```
 
 ## Step 12. Finish
+
+<!-- no-code: the commands are the whole step -->
 
 | # | Do | Check |
 |---|---|---|
@@ -406,3 +486,12 @@ ros2 topic echo /ai_worker/battery/right/state --once
 ```
 
 Where to go next: [Dashboard and demos](../30-software/dashboard-and-demos.md), [Train a policy](../50-train/index.md).
+
+## Sources and status
+
+<!-- no-code: sources list -->
+
+| Item | Status |
+|---|---|
+| Files read | `Makefile`, `mk/real.mk`, `sim/scripts/run_real.sh`, `aiworker_robot/real/api.py`, `aiworker_robot/skills/{robot_safety.py,arm.py}`; the ROBOTIS documentation (vendor, not checked) |
+| Not run | everything except the `make` dry run of step 8 |

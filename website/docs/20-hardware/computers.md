@@ -1,6 +1,8 @@
 # Computers and network
 
-**Goal:** know every computer, what runs on it, how they talk, and how the code gets there.
+**Level: Use.** For whoever sets up the network. Read [Parts of the robot](parts.md) first.
+
+**In one sentence:** every computer, what runs on it, how they talk, and how the code gets there.
 
 !!! note "How this page was written"
     From this repository, the sibling repositories and the ROBOTIS documentation. **The commands were not run** while writing it.
@@ -22,6 +24,8 @@ Words used here:
 
 ## 1. The computers
 
+<!-- no-code: an overview; the code is in the sections below -->
+
 ![The computers and how they talk](img/hw-computers.svg)
 
 *Teal: the computer you install. Orange: the real robot.*
@@ -36,6 +40,8 @@ Words used here:
 The GPU machine may be the lab PC itself. The default address of the policy server is on the same computer as the API.
 
 ## 2. The robot PC
+
+<!-- no-code: vendor software, not in this repository -->
 
 | Fact | Value | Source |
 |---|---|---|
@@ -71,184 +77,228 @@ cd ~/ai_worker/docker
 
 ## 3. The lab PC
 
-### What it needs
+=== "Idea"
 
-| Item | Version seen on the lab PC | Minimum | Disk |
-|---|---|---|---|
-| Ubuntu | 24.04.5 | not verified | |
-| Docker Engine | 29.10.1 | not verified | |
-| Docker Compose | 5.8.1 | not verified | |
-| git | 2.43.0 | not verified | |
-| GNU Make | 4.3 | not verified | |
-| Host `python3` | 3.10 | not verified | |
-| Image `aiworker:jazzy` | | | about 3 GB |
-| `aiworker_venv` + `mujoco_venv` | | | about 0.5 GB |
-| Isaac Sim (optional) | | NVIDIA driver | about 29 GB |
+    <!-- no-diagram: the tables and commands are the picture -->
 
-Sizes come from `mk/container.mk` and the Isaac notice. The time to build the image is not measured. The first build needs the internet.
+    **In one line:** A Docker container on the lab PC holds ROS 2 and our Python environments.
 
-### What is in the container
+    ### What it needs
 
-```make linenums="22" title="mk/container.mk, lines 22-30 (what the image and venvs get)"
---8<-- "mk/container.mk:22:30"
-```
+    | Item | Version seen on the lab PC | Minimum | Disk |
+    |---|---|---|---|
+    | Ubuntu | 24.04.5 | not verified | |
+    | Docker Engine | 29.10.1 | not verified | |
+    | Docker Compose | 5.8.1 | not verified | |
+    | git | 2.43.0 | not verified | |
+    | GNU Make | 4.3 | not verified | |
+    | Host `python3` | 3.10 | not verified | |
+    | Image `aiworker:jazzy` | | | about 3 GB |
+    | `aiworker_venv` + `mujoco_venv` | | | about 0.5 GB |
+    | Isaac Sim (optional) | | NVIDIA driver | about 29 GB |
 
-| Mount or setting | Value |
-|---|---|
-| `<workdir>` | `/workdir` in the container |
-| `<workdir>/aiworker_data` | `/nas` (datasets, checkpoints) |
-| Network | the host's, so the robot's router is reachable |
-| Hardware devices | none: the robot is reached over the network only |
+    Sizes come from `mk/container.mk` and the Isaac notice. The time to build the image is not measured. The first build needs the internet.
 
-Details: [Containers and Isaac](../40-simulation/containers.md). Install steps: [First power-on](first-power-on.md).
+    ### What is in the container
+
+    | Mount or setting | Value |
+    |---|---|
+    | `<workdir>` | `/workdir` in the container |
+    | `<workdir>/aiworker_data` | `/nas` (datasets, checkpoints) |
+    | Network | the host's, so the robot's router is reachable |
+    | Hardware devices | none: the robot is reached over the network only |
+
+    Details: [Containers and Isaac](../40-simulation/containers.md). Install steps: [First power-on](first-power-on.md).
+
+=== "Real code"
+
+    ```make linenums="22" title="mk/container.mk, lines 22-30 (what the image and venvs get)"
+    --8<-- "mk/container.mk:22:30"
+    ```
 
 ## 4. Network, ROS 2 and ports
 
-### ROS settings of the real robot
+=== "Idea"
 
-The vendor says an external PC must use Zenoh, domain 30, and connect to the router on the robot
-([External ROS 2 Communication](https://docs.robotis.com/docs/systems/aiworker/quick_start_guide/in_depth_guide/external_ros2_communication)).
-The `Makefile` holds the same values:
+    <!-- no-diagram: the tables and commands are the picture -->
 
-```make linenums="24" title="mk/real.mk, lines 24-26 (profile, middleware, domain)"
---8<-- "mk/real.mk:24:26"
-```
+    **In one line:** The robot speaks Zenoh in ROS domain 30; you set the router address.
 
-The router address has a default for one particular lab network. **Set your own.** Make reads `env.local.mk` (kept out of git):
+    ### ROS settings of the real robot
 
-```bash
-cd <workdir>/aiworker_robot
-cat >> env.local.mk <<'EOF'
-REAL_ZENOH_ENDPOINT = tcp/<robot-ip>:7447
-EOF
-```
+    The vendor says an external PC must use Zenoh, domain 30, and connect to the router on the robot
+    ([External ROS 2 Communication](https://docs.robotis.com/docs/systems/aiworker/quick_start_guide/in_depth_guide/external_ros2_communication)).
+    The `Makefile` holds the same values (**Real code** tab).
 
-Check: `make -n run DOCKER=echo` prints `router tcp/<robot-ip>:7447` in its first line and starts nothing.
+    The router address has a default for one particular lab network. **Set your own.** Make reads `env.local.mk` (kept out of git):
 
-### Connect the lab PC to the robot
+    ```bash
+    cd <workdir>/aiworker_robot
+    cat >> env.local.mk <<'EOF'
+    REAL_ZENOH_ENDPOINT = tcp/<robot-ip>:7447
+    EOF
+    ```
 
-| Way | What to do | Source |
-|---|---|---|
-| Robot Wi-Fi | join `AIWORKER` + the last four digits of the serial number; the default password is on the vendor's page | vendor: [Diagnostics Guide](https://docs.robotis.com/docs/systems/aiworker/quick_start_guide/diagnostics) |
-| Cable | plug into the robot's LAN port; give the PC a free address in the robot's subnet | used by the lab PC |
+    Check: `make -n run DOCKER=echo` prints `router tcp/<robot-ip>:7447` in its first line and starts nothing.
 
-For a cable with a fixed address (not run; pick the address from the vendor's
-[network page](https://docs.robotis.com/docs/systems/aiworker/support/troubleshooting/common/network_connection), outside the router's DHCP range):
+    ### Connect the lab PC to the robot
 
-```bash
-nmcli device status                                   # find the wired interface name
-nmcli connection add type ethernet ifname <interface> con-name robot ipv4.method manual ipv4.addresses <pc-ip>/24
-nmcli connection up robot
-ping -c 3 <robot-ip>
-```
+    | Way | What to do | Source |
+    |---|---|---|
+    | Robot Wi-Fi | join `AIWORKER` + the last four digits of the serial number; the default password is on the vendor's page | vendor: [Diagnostics Guide](https://docs.robotis.com/docs/systems/aiworker/quick_start_guide/diagnostics) |
+    | Cable | plug into the robot's LAN port; give the PC a free address in the robot's subnet | used by the lab PC |
 
-Check: three replies, `0% packet loss`.
+    For a cable with a fixed address (not run; pick the address from the vendor's
+    [network page](https://docs.robotis.com/docs/systems/aiworker/support/troubleshooting/common/network_connection), outside the router's DHCP range):
 
-!!! danger "Keep the robot network private"
-    By default the real robot's API listens on every network interface of the lab PC. Do not attach the robot network
-    to a public or shared network. To close the API to this computer only, add `API_HOST = 127.0.0.1` to `env.local.mk`.
+    ```bash
+    nmcli device status                                   # find the wired interface name
+    nmcli connection add type ethernet ifname <interface> con-name robot ipv4.method manual ipv4.addresses <pc-ip>/24
+    nmcli connection up robot
+    ping -c 3 <robot-ip>
+    ```
 
-### Ports
+    Check: three replies, `0% packet loss`.
 
-| Port | What | On |
-|---|---|---|
-| 7447 | Zenoh router | robot PC |
-| 8210 | robot API, real robot | lab PC |
-| 9010 | motion service, real robot (this computer only) | lab PC |
-| 8211 | robot API, MuJoCo | lab PC |
-| 9011 / 9012 | MuJoCo scene server, humble / jazzy | lab PC |
-| 9013 | SG2 sim without Docker (`make sim-sg2`) | lab PC |
-| 8212 | robot API, Isaac | lab PC |
-| 11450 | policy server (`vlaserve`) | GPU machine |
-| 3007 | dashboard dev server (`robotapp`) | lab PC |
-| 3000, 7080 | ROBOTIS Cyclo Manager, Cyclo Intelligence (vendor) | robot PC |
+    !!! danger "Keep the robot network private"
+        By default the real robot's API listens on every network interface of the lab PC. Do not attach the robot network
+        to a public or shared network. To close the API to this computer only, add `API_HOST = 127.0.0.1` to `env.local.mk`.
 
-### ROS domains
+    ### Ports
 
-| Domain | Used by | RMW |
-|---|---|---|
-| 30 | the real robot | `rmw_zenoh_cpp` |
-| 51 / 52 | sim containers, humble / jazzy | `rmw_fastrtps_cpp` |
-| 41 | the SG2 and BG2 sim's ROS topics (this computer only) | `rmw_fastrtps_cpp` |
+    | Port | What | On |
+    |---|---|---|
+    | 7447 | Zenoh router | robot PC |
+    | 8210 | robot API, real robot | lab PC |
+    | 9010 | motion service, real robot (this computer only) | lab PC |
+    | 8211 | robot API, MuJoCo | lab PC |
+    | 9011 / 9012 | MuJoCo scene server, humble / jazzy | lab PC |
+    | 9013 | SG2 sim without Docker (`make sim-sg2`) | lab PC |
+    | 8212 | robot API, Isaac | lab PC |
+    | 11450 | policy server (`vlaserve`) | GPU machine |
+    | 3007 | dashboard dev server (`robotapp`) | lab PC |
+    | 3000, 7080 | ROBOTIS Cyclo Manager, Cyclo Intelligence (vendor) | robot PC |
 
-The sim refuses domain 30 and any Zenoh setting, so a simulator cannot command the robot. The SG2 and BG2 sims share domain 41 and ports:
-**never run both.**
+    ### ROS domains
+
+    | Domain | Used by | RMW |
+    |---|---|---|
+    | 30 | the real robot | `rmw_zenoh_cpp` |
+    | 51 / 52 | sim containers, humble / jazzy | `rmw_fastrtps_cpp` |
+    | 41 | the SG2 and BG2 sim's ROS topics (this computer only) | `rmw_fastrtps_cpp` |
+
+    The sim refuses domain 30 and any Zenoh setting, so a simulator cannot command the robot. The SG2 and BG2 sims share domain 41 and ports:
+    **never run both.**
+
+=== "Real code"
+
+    ```make linenums="24" title="mk/real.mk, lines 24-26 (profile, middleware, domain)"
+    --8<-- "mk/real.mk:24:26"
+    ```
 
 ## 5. Where our servers run
 
-`make run`, `make status` and `make logs` without `SIM=` choose a **runner** by themselves. The first line of output names it.
+=== "Idea"
 
-| Runner | When (first that holds) | Stop it with |
-|---|---|---|
-| `container` | a container `aiworker_jazzy` exists on this computer | `make terminate 8210`, then `make terminate 9010` |
-| `robot` | this computer has the `ai_worker` container (it is the robot PC) | `docker stop aiworker_jazzy` |
-| `host` | ROS 2 is installed on this computer, no container | `make terminate 8210`, `make terminate 9010` |
+    <!-- no-diagram: the tables and commands are the picture -->
 
-The motion service is the only part that moves the robot. It runs in one of two shapes:
+    **In one line:** `make` picks a runner from what it finds on the computer.
 
-| `AIWORKER_MOTION` | Shape | Notes |
-|---|---|---|
-| `http` (default, `sim/scripts/run_real.sh`) | two processes: service on 9010, API on 8210 | the lab setup |
-| `inproc` | the service inside the API, no port 9010 | never run on the robot |
+    `make run`, `make status` and `make logs` without `SIM=` choose a **runner** by themselves. The first line of output names it.
 
-`docs/real_robot.md` calls `inproc` the default. The script says `http`. The script wins.
+    | Runner | When (first that holds) | Stop it with |
+    |---|---|---|
+    | `container` | a container `aiworker_jazzy` exists on this computer | `make terminate 8210`, then `make terminate 9010` |
+    | `robot` | this computer has the `ai_worker` container (it is the robot PC) | `docker stop aiworker_jazzy` |
+    | `host` | ROS 2 is installed on this computer, no container | `make terminate 8210`, `make terminate 9010` |
+
+    The motion service is the only part that moves the robot. It runs in one of two shapes:
+
+    | `AIWORKER_MOTION` | Shape | Notes |
+    |---|---|---|
+    | `http` (default, `sim/scripts/run_real.sh`) | two processes: service on 9010, API on 8210 | the lab setup |
+    | `inproc` | the service inside the API, no port 9010 | never run on the robot |
+
+    `docs/real_robot.md` calls `inproc` the default. The script says `http`. The script wins.
+
+=== "Real code"
+
+    ```bash linenums="19" title="sim/scripts/real_runner.sh, lines 19-46 (which runner)"
+    --8<-- "sim/scripts/real_runner.sh:19:46"
+    ```
+
+    ```bash linenums="52" title="sim/scripts/run_real.sh, lines 52-55 (motion shape and limits)"
+    --8<-- "sim/scripts/run_real.sh:52:55"
+    ```
 
 ## 6. How the code reaches the robot PC
 
-You can run everything from the lab PC. Running our servers **on the robot PC** is optional.
+=== "Idea"
 
-![How the code reaches the robot PC](img/hw-code-path.svg)
+    **In one line:** Show the lab folder on the robot PC, or copy the code.
 
-*The robot PC reads the lab PC's folder live: a change on `main` is what the robot runs at its next restart.*
+    You can run everything from the lab PC. Running our servers **on the robot PC** is optional.
 
-| Way | How | Trade-off |
-|---|---|---|
-| Live folder (used in the lab) | the lab PC shows `<workdir>` on the robot PC with `sshfs`, at `~/workdir` | one copy; the link must stay up |
-| Copy | `git clone` or `rsync` onto the robot PC | works alone; you must update it by hand |
+    ![How the code reaches the robot PC](img/hw-code-path.svg)
 
-??? note "Details: the live folder with sshfs"
-    The lab uses a small script and a `systemd` user unit on the lab PC. **They are not in this repository.** The idea:
+    *The robot PC reads the lab PC's folder live: a change on `main` is what the robot runs at its next restart.*
 
-    - the lab PC starts it, so the robot PC holds no key to the lab PC;
-    - the local SFTP server is piped to `sshfs` in passive mode on the robot PC;
-    - the unit restarts it when the link drops.
+    | Way | How | Trade-off |
+    |---|---|---|
+    | Live folder (used in the lab) | the lab PC shows `<workdir>` on the robot PC with `sshfs`, at `~/workdir` | one copy; the link must stay up |
+    | Copy | `git clone` or `rsync` onto the robot PC | works alone; you must update it by hand |
 
-    A short version, not run from this page. It needs `openssh-sftp-server` on the lab PC, `sshfs` on the robot PC,
-    and `user_allow_other` in the robot PC's `/etc/fuse.conf`:
+    ??? note "Details: the live folder with sshfs"
+        The lab uses a small script and a `systemd` user unit on the lab PC. **They are not in this repository.** The idea:
+
+        - the lab PC starts it, so the robot PC holds no key to the lab PC;
+        - the local SFTP server is piped to `sshfs` in passive mode on the robot PC;
+        - the unit restarts it when the link drops.
+
+        A short version, not run from this page. It needs `openssh-sftp-server` on the lab PC, `sshfs` on the robot PC,
+        and `user_allow_other` in the robot PC's `/etc/fuse.conf`:
+
+        ```bash
+        pipe=$(mktemp -u); mkfifo -m 600 "$pipe"
+        /usr/lib/openssh/sftp-server <"$pipe" \
+          | ssh robotis@<robot-ip> "mkdir -p ~/workdir; exec sshfs ':<workdir>' ~/workdir -f -o passive,allow_other" >"$pipe"
+        ```
+
+        NFS was tried first and every new file took 45 s.
+
+        After the link reconnects, recreate our container on the robot PC: `docker rm -f aiworker_jazzy`, then `make run`.
+
+    The robot PC has no internet, so fetch the missing Python libraries on the lab PC first:
 
     ```bash
-    pipe=$(mktemp -u); mkfifo -m 600 "$pipe"
-    /usr/lib/openssh/sftp-server <"$pipe" \
-      | ssh robotis@<robot-ip> "mkdir -p ~/workdir; exec sshfs ':<workdir>' ~/workdir -f -o passive,allow_other" >"$pipe"
+    cd <workdir>/aiworker_robot
+    make wheels          # on the lab PC, with internet: writes <workdir>/aiworker_data/wheels (aarch64)
     ```
 
-    NFS was tried first and every new file took 45 s.
+    Then, on the robot PC:
 
-    After the link reconnects, recreate our container on the robot PC: `docker rm -f aiworker_jazzy`, then `make run`.
+    ```bash
+    cd ~/workdir/aiworker_robot
+    make run
+    ```
 
-The robot PC has no internet, so fetch the missing Python libraries on the lab PC first:
+    | You should see (Expected, from `mk/real.mk`) | Check |
+    |---|---|
+    | `runner=robot`, router `tcp/127.0.0.1:7447` | set nothing for the router; the robot PC uses itself |
+    | `making container aiworker_jazzy from <image> (the image of ai_worker), workdir ...` (first time) | `docker ps` lists `aiworker_jazzy` |
+    | `container aiworker_jazzy lacks: ...` then `installed into aiworker_jazzy` | no `a wheel is missing` error |
 
-```bash
-cd <workdir>/aiworker_robot
-make wheels          # on the lab PC, with internet: writes <workdir>/aiworker_data/wheels (aarch64)
-```
+    Making the container took about 14 s on the lab robot. `ai_worker` itself is only read, never changed.
 
-Then, on the robot PC:
+=== "Real code"
 
-```bash
-cd ~/workdir/aiworker_robot
-make run
-```
-
-| You should see (Expected, from `mk/real.mk`) | Check |
-|---|---|
-| `runner=robot`, router `tcp/127.0.0.1:7447` | set nothing for the router; the robot PC uses itself |
-| `making container aiworker_jazzy from <image> (the image of ai_worker), workdir ...` (first time) | `docker ps` lists `aiworker_jazzy` |
-| `container aiworker_jazzy lacks: ...` then `installed into aiworker_jazzy` | no `a wheel is missing` error |
-
-Making the container took about 14 s on the lab robot. `ai_worker` itself is only read, never changed.
+    ```make linenums="89" title="mk/real.mk, lines 89-100 (run on the robot PC)"
+    --8<-- "mk/real.mk:89:100"
+    ```
 
 ## 7. The GPU machine
+
+<!-- no-code: the policy server is the sibling repository vlaserve -->
 
 Only the trained policy, training and Isaac need a GPU. The motion service and the dashboard do not.
 
@@ -269,6 +319,8 @@ cd <workdir>/vlaserve && HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/pyt
 
 ## 8. If it fails
 
+<!-- no-code: a symptom table -->
+
 | Symptom | Cause | Fix |
 |---|---|---|
 | `ping` gets no reply | wrong network, or the robot router changed its subnet | follow the vendor's [network page](https://docs.robotis.com/docs/systems/aiworker/support/troubleshooting/common/network_connection) |
@@ -279,3 +331,12 @@ cd <workdir>/vlaserve && HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/pyt
 | `ros2` command never returns | Zenoh tools may ignore the first signal | run it with `timeout -k 2 10 ros2 ...` |
 
 Next: [Controls and safety](safety.md), then [First power-on](first-power-on.md).
+
+## Sources and status
+
+<!-- no-code: sources list -->
+
+| Item | Status |
+|---|---|
+| Files read | `mk/container.mk`, `mk/real.mk`, `sim/scripts/real_runner.sh`, `sim/scripts/run_real.sh`, `docs/real_robot.md`, `docs/sg2_gripper_measurement.md`, `docs/vla_bin.md`, `docs/real_data_pi05.md`, `docs/powerful_machine_plan.md`; the sibling repositories; the ROBOTIS documentation (vendor, not checked) |
+| Not run | every command on this page |

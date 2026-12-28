@@ -1,0 +1,14 @@
+{
+  "cols": ["REQUEST", "SERVICE", "PHYSICS", "RESULT"],
+  "nodes": {
+    "req": [0, 0, "Send command", "POST /command", ""],
+    "svc": [1, 0, "Check it", "armed, limits", "stop"],
+    "sim": [2, 0, "Move robot", "MuJoCo", ""],
+    "res": [3, 0, "Read result", "measured value", ""]
+  },
+  "edges": [
+    ["req", "svc", "HTTP", ""],
+    ["svc", "sim", "accepted", ""],
+    ["sim", "res", "state", ""]
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "cols": ["IMAGE", "CONTAINER", "VENVS"],
+  "nodes": {
+    "img": [0, 0, "Shared image", "aiworker:distro", ""],
+    "box": [1, 0, "Container", "aiworker_distro", "new"],
+    "ven": [2, 0, "Three venvs", "named volumes", ""]
+  },
+  "edges": [
+    ["img", "box", "runs", ""],
+    ["box", "ven", "mounts", ""]
+  ]
+}

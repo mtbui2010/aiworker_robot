@@ -1,0 +1,14 @@
+{
+  "cols": ["RECORD", "EXPORT", "JOIN", "CHECK"],
+  "nodes": {
+    "rec": [0, 0, "Record chunks", "until count", ""],
+    "exp": [1, 0, "Export parts", "successes only", ""],
+    "join": [2, 0, "Join parts", "join_parts.py", ""],
+    "chk": [3, 0, "Check format", "then DONE", "stop"]
+  },
+  "edges": [
+    ["rec", "exp", "episodes", ""],
+    ["exp", "join", "parts", ""],
+    ["join", "chk", "dataset", ""]
+  ]
+}
