@@ -47,7 +47,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   dataset name of the Data tab (`A-Z a-z 0-9 _ -`, at most 60): a model's `sg2-` prefix is left out, other characters become `-`,
   a long task is cut. meta.json keeps the full model names.
 - **The save runs in the background** (about half a minute over sshfs): the run answers at once and the dashboard then offers the
-  review buttons. `vla_review` pressed during the save waits up to 20 s, then answers "still saving, press again". A failed save
+  review buttons. `vla_review` pressed during the save answers at once and the choice is applied when the save ends. A failed save
   is printed in the agent log and answered by the next `vla_review`. The process waits for the save before it exits (a kill -9
   does not: the frames stay in the local stage folder).
 - Needs the robot_teleop checkout next to this repo (or `AIWORKER_ROBOT_TELEOP_DIR`), with `EpisodeWriter.finish(done=False)`.

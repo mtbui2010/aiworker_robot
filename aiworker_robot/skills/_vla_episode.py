@@ -41,21 +41,17 @@ CAMERA_ROTATE = {'wrist_l': '270', 'wrist_r': '270'}
 STAGE_DIR = 'vla_episode_stage'  # under the local temporary folder: the frames of the running episode
 LAST_FILE = '.last_policy_episode'  # in the data folder: the episode `review` acts on
 USES = ('good', 'correction', 'drop')
-SAVE_WAIT_S = 20.0  # how long `review` waits for a running save; below the 30 s a skill call may take
 # what the dashboard offers when a run has recorded an episode: the same plans as the `vla_review` panel buttons
 REVIEW_CHOICES = tuple({'label': label, 'plan': 'vla_review::use="%s"' % use} for label, use in (('Yes', 'good'), ('No', 'drop')))
 REVIEW_QUESTION = 'Use this run as training data?'
 NAME_MAX = 60  # a dataset name of the Data tab: A-Z a-z 0-9 _ - only, at most this long
-_saving = {}  # data folder -> the thread of its newest save in this process
+_saving = {}  # data folder -> (thread, choice box) of its newest save in this process
 _failed = {}  # data folder -> why its newest save failed
+_lock = threading.Lock()  # guards a choice box: {'use': choice made while saving, 'closed': no more taken}
 
 
 class EpisodeError(RuntimeError):
     """The episode cannot be recorded or reviewed."""
-
-
-class EpisodeSaving(EpisodeError):
-    """The episode is still being written; ask again."""
 
 
 def review_choices():
@@ -224,7 +220,8 @@ class EpisodeRecorder:
 
 def _start_save(writer, root, label, extra):
     """Write the episode in a thread, then name it as the last one. A failure is printed and kept for `review`."""
-    previous = _saving.get(root)
+    previous = _saving.get(root, (None, None))[0]
+    box = {'use': None, 'closed': False}
     last = root / LAST_FILE
 
     def save():
@@ -235,30 +232,29 @@ def _start_save(writer, root, label, extra):
             final = writer.finish(label, extra=extra, done=False)
             last.write_text(str(final.relative_to(root)) + '\n')
         except Exception as exc:  # noqa: BLE001  (nobody waits for this thread: keep the reason)
+            with _lock:
+                box['closed'] = True
             _failed[root] = 'the last episode was NOT saved: %s (frames kept in %s)' % (exc, writer.stage)
             print('vla episode: ' + _failed[root], flush=True)
         else:
             _failed.pop(root, None)
-            print('vla episode saved, waiting for review: %s' % final, flush=True)
+            with _lock:
+                box['closed'] = True
+            if not box['use']:
+                print('vla episode saved, waiting for review: %s' % final, flush=True)
+                return
+            try:  # the person has answered already
+                print('vla episode saved, %s: %s' % (box['use'], _apply(final, box['use'])), flush=True)
+            except Exception as exc:  # noqa: BLE001
+                _failed[root] = 'the episode was saved but "%s" was not applied: %s (%s)' % (box['use'], exc, final)
+                print('vla episode: ' + _failed[root], flush=True)
 
     last.unlink(missing_ok=True)  # from now on an older episode must not be reviewed by mistake
     _failed.pop(root, None)
     # not a daemon: a process that ends waits until the episode is written
     thread = threading.Thread(target=save, name='vla-episode-save', daemon=False)
     thread.start()
-    _saving[root] = thread
-
-
-def wait_saved(root=None, timeout=SAVE_WAIT_S):
-    """Wait for a running save: EpisodeSaving when it takes longer than `timeout`, EpisodeError when it failed."""
-    root = Path(root or root_dir())
-    thread = _saving.get(root)
-    if thread:
-        thread.join(timeout)
-        if thread.is_alive():
-            raise EpisodeSaving('the episode is still saving, press again in a moment')
-    if root in _failed:
-        raise EpisodeError(_failed[root])
+    _saving[root] = (thread, box)
 
 
 def last_episode(root=None):
@@ -275,11 +271,24 @@ def last_episode(root=None):
 
 
 def review(use, root=None):
-    """good | correction: write meta review and DONE. drop: move the episode to trash/ next to raw/ (never deleted). Returns the folder."""
+    """good | correction: write meta review and DONE. drop: move the episode to trash/ next to raw/ (never deleted).
+
+    Returns the folder, or None while the episode is still being written: the save applies the choice when it ends."""
     if use not in USES:
         raise EpisodeError('use must be %s, got %r' % (', '.join(USES), use))
-    wait_saved(root)
-    folder = last_episode(root)
+    root = Path(root or root_dir())
+    box = _saving.get(root, (None, None))[1]
+    with _lock:
+        if box and not box['closed']:
+            box['use'] = use  # the last press wins
+            return None
+    if root in _failed:
+        raise EpisodeError(_failed[root])
+    return _apply(last_episode(root), use)
+
+
+def _apply(folder, use):
+    """Carry out the choice on a written episode; returns where the episode is now."""
     meta = json.loads((folder / 'meta.json').read_text())
     if meta.get('source') != 'policy':
         raise EpisodeError('not a policy episode: %s' % folder)
