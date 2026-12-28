@@ -10,7 +10,7 @@ Run `make help` for the list. Nothing here needs sudo. Docker and ROS steps are 
 | `ROS_DISTRO` | `humble` | `humble` or `jazzy`; read from `sim/docker/ros/<ROS_DISTRO>.env` (domain id, port, pins) |
 | `ROBOT` | `ffw_sg2` (the SG2); `SIM=issac`: `ffw_bg2` | a variant `variants/<ROBOT>.yaml`: `ffw_sg2` (default) or `ffw_bg2`; a skeleton (`ffw_sg2_pi05`, `ffw_sh5`) is refused with `FAILED`. The default of `robot.yaml` (`default_variant`), `AIWORKER_PROFILE` (`skills/_robot_data.py`) and `run_scene.sh` is the SG2 too. See "The two robots" below |
 | `SCENE` | `workbench_pick_place` | scene started by `sim/scripts/run_scene.sh` |
-| `PORT`, `ROS_ID` | from the release file | `PORT`: the robot_agent API, from robot_body's registry by the SIM mode (mujoco 8211, issac 8212, the same for humble and jazzy; real robot 8210); `ROS_ID`: humble 51, jazzy 52. `PORT=` on the command line wins |
+| `PORT`, `ROS_DOMAIN_ID` | from the release file (real robot: domain 30) | `PORT`: the robot_agent API, from robot_body's registry by the SIM mode (mujoco 8211, issac 8212, the same for humble and jazzy; real robot 8210). `ROS_DOMAIN_ID`: a sim takes it from the make line only and refuses 30; the real robot also takes it from the shell. `ROS_ID`: humble 51, jazzy 52. `PORT=` on the command line wins |
 | `SCENE_PORT` | from the release file | the MuJoCo scene server behind the API: humble 9011, jazzy 9012 |
 | `DOCKER` | `docker` | tests set `DOCKER=echo` so no container is touched |
 

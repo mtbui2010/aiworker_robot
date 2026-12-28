@@ -107,7 +107,7 @@ Here these are DATA, not typed by hand:
 | the apt package | `sim/docker/ros/jazzy.apt` | `ros-jazzy-rmw-zenoh-cpp` |
 | the robot profile | `AIWORKER_PROFILE` (`REAL_PROFILE`) | `ffw_sg2` |
 
-On the make line they can be overridden: `REAL_ZENOH_ENDPOINT=tcp/<ip>:7447`, `REAL_DOMAIN_ID=<n>`, `REAL_PROFILE=...`, `REAL_SERVICE_PORT=<n>`.
+On the make line they can be overridden: `REAL_ZENOH_ENDPOINT=tcp/<ip>:7447`, `ROS_DOMAIN_ID=<n>` (typed or exported in the shell; the older `REAL_DOMAIN_ID=<n>` wins over it), `REAL_PROFILE=...`, `REAL_SERVICE_PORT=<n>`.
 The simulator is untouched: it keeps `rmw_fastrtps_cpp` and domain 52. The apt line takes effect at the next image build or install of the
 `aiworker_jazzy` container; nothing installs it into a running container (`make run` of the real robot installs nothing).
 

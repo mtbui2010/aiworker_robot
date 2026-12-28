@@ -57,6 +57,9 @@ ifneq ($(PORT_DEFAULT_GOALS),)
 PORT    ?= $(if $(SIM),$(call PORTS_SHOW,api,--mode $(SIM)),$(REAL_PORT))
 endif
 ROS_ID  ?= $(ROSENV_RUN_DOMAIN_ID)
+# ROS_DOMAIN_ID typed on the make line also chooses the sim's domain (robot_body mk/ros_domain.mk)
+-include $(ROBOT_BODY_DIR)/mk/ros_domain.mk
+SIM_ROS_ID ?= $(ROS_ID)
 # the container tool; tests set DOCKER=echo so that `make -n` and real runs touch no container
 DOCKER  ?= docker
 PY      ?= python3

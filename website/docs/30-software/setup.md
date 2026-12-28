@@ -247,19 +247,31 @@ sudo systemctl restart docker     # stops running containers: do it before any w
     | `ROS_DISTRO` | `humble`; `run/status/logs` of the real robot: `jazzy` | ROS 2 release of the container |
     | `ROBOT` | `ffw_sg2` (`SIM=issac`: `ffw_bg2`) | robot variant |
     | `SCENE` | `workbench_pick_place` | simulator scene |
-    | `PORT`, `SCENE_PORT`, `ROS_ID` | from the registry and the release file | change them for a second copy |
+    | `PORT`, `SCENE_PORT` | from the registry and the release file | change them for a second copy |
+    | `ROS_DOMAIN_ID` | real robot 30; sim from the release file | the ROS domain, see below |
     | `AIWORKER_DATA_ROOT` | `<workdir>/aiworker_data` | mounted as `/nas` in the container |
     | `DOCKER` | `docker` | `DOCKER=echo` prints instead of running |
 
+    **The ROS domain** is `ROS_DOMAIN_ID`, the name ROS users know.
+
+    | How you give it | Real robot | Simulator |
+    |---|---|---|
+    | on the `make` line: `make run ROS_DOMAIN_ID=31` | 31 | 31; 30 is refused |
+    | exported in the shell | used, and the first line says it is set | ignored |
+    | not given | 30 | `RUN_DOMAIN_ID` of `sim/docker/ros/<distro>.env` |
+
+    A shell often exports the robot's domain. A simulator that took it could move the real robot.
+    The older names `ROS_ID` and `REAL_DOMAIN_ID` still work.
+
     ??? note "Details: a second copy beside another one"
-        Give `SIM_CONTAINER`, `IMAGE`, `BOX_VOLUME_PREFIX`, `PORT`, `SCENE_PORT`, `ROS_ID` on **every** `make` line (`docs/containers.md`).
+        Give `SIM_CONTAINER`, `IMAGE`, `BOX_VOLUME_PREFIX`, `PORT`, `SCENE_PORT`, `ROS_DOMAIN_ID` on **every** `make` line (`docs/containers.md`).
 
     <!-- no-diagram: the table and steps are the picture -->
 
 === "Real code"
 
-    ```make linenums="53" title="aiworker_robot/mk/common.mk, lines 53-63 (run settings)"
-    --8<-- "mk/common.mk:53:63"
+    ```make linenums="53" title="aiworker_robot/mk/common.mk, lines 53-66 (run settings)"
+    --8<-- "mk/common.mk:53:66"
     ```
 
     ```make linenums="29" title="aiworker_robot/mk/container.mk, lines 29-34 (data folder and mounts)"

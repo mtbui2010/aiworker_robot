@@ -23,7 +23,7 @@ REAL_DEPS ?= $(CURDIR)/sim/requirements/real_box.txt
 REAL_WHEELS ?= $(abspath $(CURDIR)/..)/aiworker_data/wheels
 REAL_PROFILE ?= ffw_sg2
 REAL_RMW ?= $(or $(ROSENV_REAL_RMW_IMPLEMENTATION),rmw_zenoh_cpp)
-REAL_DOMAIN_ID ?= $(or $(ROSENV_REAL_DOMAIN_ID),30)
+REAL_DOMAIN_ID ?= $(or $(strip $(ROS_DOMAIN_ID)),$(ROSENV_REAL_DOMAIN_ID),30)
 # what the user gave (command line, environment, env.local.mk): the robot PC changes only the default
 REAL_ZENOH_GIVEN := $(REAL_ZENOH_ENDPOINT)
 REAL_ZENOH_ENDPOINT ?= $(or $(ROSENV_REAL_ZENOH_ENDPOINT),tcp/192.168.6.2:7447)
@@ -48,7 +48,7 @@ ifeq ($(strip $(SIM)),)
   endif
 endif
 # the first line of run|status|logs: the runner chosen, why, and the robot settings it uses
-REAL_BANNER = @echo "aiworker real: runner=$(REAL_RUNNER) ($(REAL_RUNNER_WHY)); domain $(REAL_DOMAIN_ID), $(REAL_RMW), router $(REAL_ZENOH_ENDPOINT)"
+REAL_BANNER = @echo "aiworker real: runner=$(REAL_RUNNER) ($(REAL_RUNNER_WHY)); domain $(REAL_DOMAIN_ID)$(if $(strip $(ROS_DOMAIN_ID)), (ROS_DOMAIN_ID is set)), $(REAL_RMW), router $(REAL_ZENOH_ENDPOINT)"
 
 # the code folders and settings handed to the container script (mk/mujoco.mk names the folders the same way)
 REAL_CODE_ENV = -e AIWORKER_REPO=$(BOX_CHECKOUT_IN) -e ROBOT_BODY_DIR=$(BOX_BODY_IN) -e ROBOT_AGENT_DIR=$(call in_box,$(ROBOT_AGENT_DIR))
