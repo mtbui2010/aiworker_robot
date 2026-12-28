@@ -80,6 +80,7 @@ nav:
       - Overview: train/index.md
       - Pipeline: train/pipeline.md
       - Data: train/data.md
+      - Collecting data and ideas: train/data-collection.md
       - First rounds: train/first-rounds.md
       - Diagnosis: train/diagnosis.md
       - Simulation: train/simulation.md
