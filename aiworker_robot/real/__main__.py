@@ -10,6 +10,8 @@ model (sim/scripts/fetch_models.sh); nothing is reached outside the process.
 On `--link mujoco` the sim also publishes the robot's ROS topics by default (job C2, sim_ros_backend.py): `--ros 0` or ROS=0 turns it off,
 without rclpy it says `ROS: off (rclpy missing)` and the HTTP service runs as before; the line is printed and, with --ros-status-file, written.
 """
+import time
+import threading
 import argparse
 import importlib
 import logging
@@ -153,8 +155,27 @@ def _factory(spec):
     return getattr(importlib.import_module(module), name)
 
 
+EXIT_LIMIT_S = 3.0  # closing may hang in ROS: the process leaves after this; run_real.sh would kill it after 10 s anyway
+
+
 def _leave(signum, frame):
+    limit = threading.Timer(EXIT_LIMIT_S, _leave_now)
+    limit.daemon = True
+    limit.start()
     raise KeyboardInterrupt
+
+
+def _leave_now():
+    print('[close] not finished after %g s: leaving now' % EXIT_LIMIT_S, flush=True)
+    os._exit(0)
+
+
+def _close(name, action):
+    """One closing step, named before and timed after, so a step that hangs shows in the log."""
+    print('[close] %s ...' % name, flush=True)
+    began = time.monotonic()
+    action()
+    print('[close] %s: %.1f s' % (name, time.monotonic() - began), flush=True)
 
 
 def main(argv=None):
@@ -179,9 +200,9 @@ def main(argv=None):
     finally:
         if bridge is not None:
             from .sim_ros_backend import stop_sim_ros  # noqa: PLC0415
-            stop_sim_ros(bridge)
-        service.close()
-        api.close()  # cancels what runs and closes the link
+            _close('sim ROS', lambda: stop_sim_ros(bridge))
+        _close('http server', service.close)
+        _close('robot link', api.close)  # disarms, cancels what runs and closes the link
     return 0
 
 

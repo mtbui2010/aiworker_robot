@@ -202,6 +202,7 @@ stop() {
     alive "$SERVICE_PIDFILE" || alive "$API_PIDFILE" || echo "not running"
     timed "stop API" stop_api                            # the API first: it talks to the service
     timed "stop motion service" stop_one "$SERVICE_PIDFILE" "real motion service"
+    grep -a '^\[close\]' "$SERVICE_LOG" 2>/dev/null  # which closing step it reached
     return 0
 }
 
