@@ -1,4 +1,4 @@
-# scaffold: the aiworker_robot (Zensical). make help lists the commands; make run opens the site.
+# aiworker_robot site (Zensical). make help lists the commands; make run opens the site.
 # Shared part: makekit (../makekit, docs/new_repo.md). Without it help, test and ci still work (mk/makekit_fallback.mk).
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
@@ -25,7 +25,7 @@ ZENSICAL := .venv/bin/zensical
 START_STAMP := sh -c 'sed "s/.*) //" /proc/$$1/stat | cut -d" " -f20' --
 
 define HELP_NOTES
-make run        = build and serve the site at http://$(HOST):$(PORT)/scaffold/ (installs Zensical into .venv first if missing)
+make run        = build and serve the site at http://$(HOST):$(PORT)/aiworker_robot/ (installs Zensical into .venv first if missing)
 make terminate  = stop the server this Makefile started
 make check      = ask the running server for the home page
 make ci         = build with --strict, then check the embedded code ranges
@@ -62,15 +62,15 @@ _site_run: _site_terminate
 	for i in $$(seq 60); do
 	  # our own process must still be alive: another program on the same port could answer instead of us
 	  if ! kill -0 $$pid 2>/dev/null; then
-	    echo "FAILED scaffold: the server exited (is port $(PORT) taken? try PORT=<n>); last log lines:"; tail -n 8 $(RUN_ROOT)/serve.log; rm -f $(PID_FILE); exit 1
+	    echo "FAILED aiworker_robot site: the server exited (is port $(PORT) taken? try PORT=<n>); last log lines:"; tail -n 8 $(RUN_ROOT)/serve.log; rm -f $(PID_FILE); exit 1
 	  fi
 	  # the page must be ours (its title), not whatever else listens on this port
 	  if curl -fsSL http://$(HOST):$(PORT)/ 2>/dev/null | grep -q "aiworker_robot"; then
-	    echo "RUNNING scaffold: http://$(HOST):$(PORT)/scaffold/ (pid $$pid, log $(RUN_ROOT)/serve.log)"; exit 0
+	    echo "RUNNING aiworker_robot site: http://$(HOST):$(PORT)/aiworker_robot/ (pid $$pid, log $(RUN_ROOT)/serve.log)"; exit 0
 	  fi
 	  sleep 1
 	done
-	echo "FAILED scaffold: no answer on port $(PORT) after 60 s; last log lines:"; tail -n 15 $(RUN_ROOT)/serve.log; exit 1
+	echo "FAILED aiworker_robot site: no answer on port $(PORT) after 60 s; last log lines:"; tail -n 15 $(RUN_ROOT)/serve.log; exit 1
 
 _site_terminate:
 	@if [ ! -f "$(PID_FILE)" ]; then echo "nothing started by this Makefile"; exit 0; fi
@@ -82,11 +82,11 @@ _site_terminate:
 
 _site_status:
 	@if [ -f "$(PID_FILE)" ] && read pid stamp < "$(PID_FILE)" && kill -0 $$pid 2>/dev/null; then
-	  echo "scaffold: running, pid $$pid, http://$(HOST):$(PORT)/scaffold/"
-	else echo "scaffold: not running"; exit 1; fi
+	  echo "aiworker_robot site: running, pid $$pid, http://$(HOST):$(PORT)/aiworker_robot/"
+	else echo "aiworker_robot site: not running"; exit 1; fi
 
 _site_check:
-	@curl -fsSL http://$(HOST):$(PORT)/ 2>/dev/null | grep -q "aiworker_robot" && echo "OK scaffold answers on port $(PORT)" || { echo "FAILED scaffold: our page does not answer on port $(PORT)"; exit 1; }
+	@curl -fsSL http://$(HOST):$(PORT)/ 2>/dev/null | grep -q "aiworker_robot" && echo "OK aiworker_robot site answers on port $(PORT)" || { echo "FAILED aiworker_robot site: our page does not answer on port $(PORT)"; exit 1; }
 
 build: ## build the static site into site/
 	$(ZENSICAL) build --strict
