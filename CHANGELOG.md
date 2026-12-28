@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28: `make bin-data-clean`
+- A cleaned copy `<name>_clean` of raw bin episodes: pauses, dithering, dips and low right hand, light smoothing, optional
+  speed-up, cameras at 15 Hz; the source is only read. See docs/vla_bin.md. No unit tests yet.
+
 ## 2026-12-28: `vla_bin` / `vla_bin_mix` `to_train=True`, `vla_review`, start from `ready_back` (untested on the robot)
 - `to_train=True` (default off) records the run as a raw training episode (the demos' format, written by robot_teleop's
   `EpisodeWriter`) under `aiworker_data/vla_train/<task>_<yymmdd>_policy_<model>/`. No `DONE` until reviewed.

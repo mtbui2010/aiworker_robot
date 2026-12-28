@@ -62,6 +62,44 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   The Data tab lists only episodes with `DONE`, so an episode shows there only after it is accepted.
 - Cameras the run reads through the agent's connections are subscribed a second time for the recording (node `vla_bin_record`).
 
+## Cleaning recorded episodes: `make bin-data-clean` (2026-12-28)
+
+    make bin-data-clean DATA=<dataset name or folder> REPORT=1      # only the report, writes nothing
+    make bin-data-clean DATA=<dataset name or folder>               # writes <name>_clean next to it (OUT= another place)
+
+The source is only read. The copy has the same raw format (images hard-linked), so the Data tab and the exporter use it as it
+is; an existing output folder is refused. Only accepted (`DONE`) episodes are read; the Data tab's exclude and trim are applied,
+label and prompt are copied. Each cleaned `meta.json` has `clean`: rules, cuts (seconds of the original), refused cuts, flags.
+A cut is made only when arm, gripper, command and lift are close on both sides; the recorded state is never rewritten.
+
+| Variable | Default | Rule (0 = off) |
+|---|---|---|
+| `IDLE_S`, `IDLE_RAD`, `IDLE_KEEP_S` | 1.0, 0.02, 0.5 | a pause of arms and grippers of `IDLE_S` or more is shortened to `IDLE_KEEP_S` |
+| `LOOP_S`, `LOOP_RAD` | 1.0, 0.05 | before the grasp the left arm comes back to nearly the same pose: cut |
+| `DIP_CM` | 5 | while it holds the bottle the left hand goes down and up again: cut if a loop, else drop the episode |
+| `RIGHT_LOW_CM` | 5 | right hand this far below the left grasp height before the grasp: drop the episode |
+| `SMOOTH_CM` | 1.0 | commands averaged over about a frame, the hand moved at most this much |
+| `SPEED` | 1 (off) | e.g. 1.25: free motion faster; the grasp, handover and drop keep their speed |
+| `JOIN_RAD` | 0.06 | arm joints may differ this much across a cut |
+| `CAMERA_FPS` | 15 | cameras of the copy (frame nearest to each grid point; 0 = as recorded); numeric streams keep their rate |
+
+**Export at 15 Hz** (training runs at 15 fps; the report ends with each camera's rate before and after). Demos have 25-30 Hz
+cameras, policy episodes 15 Hz.
+
+Measured with the defaults on 2026-12-28 (episodes; table height is not known, so the right-hand rule is relative):
+
+| Set | Episodes | Dropped: right low | Dropped: dip | Paused time cut |
+|---|---|---|---|---|
+| policy 12-28 | 13 | 3 | 1 | none (pauses under 1 s) |
+| `bin_green_bottle_261223` | 33 | 5 | 0 | 136 of 997 s |
+| `bin_green_bottle_261221` | 1 | 0 | 0 | 16 of 37 s |
+| `bin_bottle_261218` | 60 | 0 | 2 | about 350 of 1888 s |
+| `bin_bottle_261216` | 60 | **35** | 0 | about 180 s |
+| `bin_bottle_261215` | 40 | 0 | 1 | about 240 s with the Data tab's trims |
+
+Dithering loops are rare (a few seconds in 261215 and 261216, none in the policy set) and no dip was a loop that could be cut.
+Look at `bin_bottle_261216` before using it: its right arm usually goes low first (`RIGHT_LOW_CM=0` keeps those episodes).
+
 ## What it checks before and while it moves
 - The default prompt is `bin the green bottle` (sg2_bin_v5_green); `bin the bottle` (the v3 / v4 models) is also accepted when typed; anything else is refused. The skill does not check that the model matches the prompt: pass the prompt the served alias was trained on.
 - The start pose must be near the pre_ready start of the v3 / v4 data, the single start pose of the 12-18 data or `ready_back`

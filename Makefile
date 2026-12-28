@@ -111,6 +111,14 @@ joints-mirror: ## the 7 joints of one arm (J="..." in deg; FROM=left default, or
 	@[ -n "$(J)" ] || { echo 'usage: make joints-mirror J="a,b,c,d,e,f,g" [FROM=left|right] [UNIT=deg|rad]'; exit 2; }
 	@python3 -B -m aiworker_robot.joints_mirror "$(J)" --from $(or $(FROM),left) --unit $(or $(UNIT),deg)
 
+# a cleaned copy <name>_clean of raw bin episodes (the source is only read; docs/vla_bin.md): make bin-data-clean DATA=<name|folder>
+# one variable per rule, unset = the tool's default, 0 = that rule off (SPEED: 1 = off, try 1.25; CAMERA_FPS: default 15, 0 = as recorded)
+CLEAN_VARS = IDLE_S IDLE_RAD IDLE_KEEP_S LOOP_S LOOP_RAD DIP_CM RIGHT_LOW_CM SMOOTH_CM SPEED JOIN_RAD CAMERA_FPS
+CLEAN_FLAGS = $(foreach v,$(CLEAN_VARS),$(if $($(v)),--$(shell echo $(v) | tr 'A-Z_' 'a-z-') $($(v))))
+bin-data-clean: ## cleaned copy of raw bin episodes: DATA=<name|folder> [REPORT=1] [OUT=] [EPISODES=] [CAMERA_FPS=15] [SPEED=1.25] [<RULE>=0]
+	@[ -n "$(DATA)" ] || { echo 'usage: make bin-data-clean DATA=<dataset name or folder> [REPORT=1] [OUT=folder] [EPISODES=day/ep_0001,...]'; echo '  rules (0 = off): $(CLEAN_VARS)'; exit 2; }
+	@OMP_NUM_THREADS=1 nice python3 -B tools/bin_data_clean.py "$(DATA)" $(CLEAN_FLAGS) $(if $(filter 1,$(REPORT)),--report) $(if $(OUT),--out "$(OUT)") $(if $(EPISODES),--episodes "$(EPISODES)")
+
 ci: ## what runs before a commit (a missing robot_body is a failure here, not a skip)
 	REQUIRE_ROBOT_BODY=1 $(MAKE) test
 
