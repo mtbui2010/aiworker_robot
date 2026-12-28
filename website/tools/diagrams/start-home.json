@@ -1,0 +1,72 @@
+{
+  "cols": [
+    "PEOPLE",
+    "BRAIN",
+    "THIS REPO",
+    "THIS REPO",
+    "WORLD"
+  ],
+  "nodes": {
+    "ui": [
+      0,
+      0,
+      "Press a button",
+      "robotapp",
+      ""
+    ],
+    "api": [
+      1,
+      0,
+      "Plan and run",
+      "robot_agent API",
+      ""
+    ],
+    "skill": [
+      2,
+      0,
+      "Run a skill",
+      "skills_config.py",
+      "new"
+    ],
+    "srv": [
+      3,
+      0,
+      "Move and render",
+      "port 9011",
+      ""
+    ],
+    "sim": [
+      4,
+      0,
+      "Step physics",
+      "MuJoCo scene",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "ui",
+      "api",
+      "HTTP",
+      ""
+    ],
+    [
+      "api",
+      "skill",
+      "calls",
+      ""
+    ],
+    [
+      "skill",
+      "srv",
+      "HTTP",
+      ""
+    ],
+    [
+      "srv",
+      "sim",
+      "steps",
+      ""
+    ]
+  ]
+}

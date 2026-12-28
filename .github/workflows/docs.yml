@@ -1,5 +1,7 @@
-# Docs — build website/ with MkDocs Material and publish it to GitHub Pages.
-# One-time setup: repository Settings → Pages → Source: "GitHub Actions".
+# Docs: build website/ with Zensical and publish it to GitHub Pages. Copy to .github/workflows/docs.yml.
+# One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
+# Several repositories: only the lines in website/snapshot/ are published (make snapshot, commit, push).
+
 name: Docs
 
 on:
@@ -32,10 +34,14 @@ jobs:
           cache: pip
           cache-dependency-path: website/requirements.txt
       - run: pip install -r website/requirements.txt
-      - run: mkdocs build --strict -f website/mkdocs.yml -d "$GITHUB_WORKSPACE/site"
+      - name: Build (strict) and check every embedded code range
+        run: |
+          cd website
+          zensical build --strict --clean
+          CHECK_CODE_DIRS=20-hardware,30-software,40-simulation,50-train python3 -B tools/check_refs.py docs
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: website/site
 
   deploy:
     needs: build

@@ -5,114 +5,125 @@ hide:
 
 # aiworker_robot
 
-In the [robot as a body](https://mtbui2010.github.io/robot_agent/start/body/), this repo is the **Skills** of the ROBOTIS AI Worker. See [Where it fits](where-it-fits.md).
+**Level: Use.** Anyone new to the project: read this, then [Quick start](10-quick-start/quick-start.md).
 
-`aiworker_robot` is the **robot package** of the ROBOTIS AI Worker (model FFW-BG2): a two-arm robot on a lift with a 2-joint head. It holds the simulation of the robot in a workshop, 16 skills, a small API for the `robot_agent` framework, and the facts about the robot. Its stated purpose (`README.md:3`): "pick, lift and place in a factory, on top of robot_agent".
+**In one sentence:** `aiworker_robot` is the robot package of the ROBOTIS AI Worker (FFW-SG2 by default, FFW-BG2 with `ROBOT=ffw_bg2`): pick, lift and place in a factory, on top of `robot_agent`.
 
-!!! warning "Status: simulation only"
-    There is no real-robot launcher: `make run` without `SIM` refuses (`docs/commands.md`). Motion, `find`, `pick` and `place` exist in the MuJoCo simulation only. This site was built without running docker, ROS or MuJoCo (2026-12-03): results below are quoted from the repo's documents, not re-measured.
+![One request: a button, the API, a skill, the sim service, MuJoCo](assets/img/start-home.svg)
 
-!!! note "Newer than GitHub"
-    This site describes the local `main` branch. The motion skills, `find`, `pick`, `place`, the dashboard buttons, motion-on-by-default and the last-line summary of `make run` are **not yet on GitHub**. Code links point to the commit that is on GitHub (`692cfbd`); newer code is named by its path, without a link. Some of it also needs `robot_body` changes that are not yet on GitHub.
+In the [robot as a body](https://mtbui2010.github.io/robot_agent/start/body/), this repo is the **Skills** of the AI Worker: a two-arm robot on a lift with a 2-joint head. See [Where it fits](00-start-here/where-it-fits.md).
+
+| Layer | Who | What it does |
+|---|---|---|
+| People | `robotapp` | the dashboard |
+| Brain | `robot_agent` | plans, runs, serves the API |
+| Skills | **this repo** | skills, profile, scenes, container files; no planning code |
+| Body frame | `robot_body` | robot profile, HTTP door, motion pieces, the shared `mk/robot.mk` |
+| World | MuJoCo, Isaac or the real robot | where the joints move |
+
+| I want to | Go to |
+|---|---|
+| run the simulator | [Quick start](10-quick-start/quick-start.md) |
+| know the hardware and its safety rules | [Parts](20-hardware/parts.md), [Controls and safety](20-hardware/safety.md) |
+| set up and use the dashboard | [Set up](30-software/setup.md), [Dashboard and demos](30-software/dashboard-and-demos.md) |
+| train a policy | [Train a policy](50-train/index.md) |
+| call the API | [API for robot_agent](80-reference/api.md) |
+
+!!! danger "`make run` without `SIM` means the real robot"
+    `make run`, `status` and `logs` without `SIM` talk to the real FFW-SG2 (`README.md`, `mk/real.mk`). The service starts DISARMED. Read `docs/real_robot.md` and [Controls and safety](20-hardware/safety.md) first. The simulator needs `SIM=mujoco|issac` or `make sim`.
+
+!!! warning "What this site did not run"
+    The site was written without running docker, ROS or MuJoCo (2026-12-03, rechecked against the code without running it). Results are quoted from the repo's documents, not re-measured. The [Train a policy](50-train/index.md) pages report their own runs.
 
 ## The robot in the framework
 
-The framework has a brain (`robot_agent`: planning, running, the API), a body frame (`robot_body`: robot profile, HTTP door, motion pieces and the shared `mk/robot.mk`), and one repo per robot. This repo is the AI Worker's. It keeps the skills, the profile, the scenes and the container files. It does not hold planning code.
+=== "Idea"
 
-Click a block to read what it does. The `</>` badge opens the code on GitHub.
+    **In one line:** a request goes dashboard, API, skill, sim service, MuJoCo.
 
-<!--fig:home-->
-<figure markdown="0"><svg class="fd" role="img" aria-label="home" width="735" height="110" viewBox="0 0 735 110"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">PEOPLE</text><text class="hd" x="155" y="20">BRAIN</text><text class="hd" x="326" y="20">THIS REPO</text><text class="hd" x="470" y="20">THIS REPO</text><text class="hd" x="621" y="20">WORLD</text><path class="edge" d="M111,68.0 C133.0,68.0 133.0,68.0 155,68.0" marker-end="url(#arr)"/><rect class="lbg" x="117.6" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="133.0" y="71.0" text-anchor="middle">HTTP</text><path class="edge" d="M282,68.0 C304.0,68.0 304.0,68.0 326,68.0" marker-end="url(#arr)"/><rect class="lbg" x="285.5" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="304.0" y="71.0" text-anchor="middle">calls</text><path class="edge" d="M426,68.0 C448.0,68.0 448.0,68.0 470,68.0" marker-end="url(#arr)"/><rect class="lbg" x="432.6" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="448.0" y="71.0" text-anchor="middle">HTTP</text><path class="edge" d="M577,68.0 C599.0,68.0 599.0,68.0 621,68.0" marker-end="url(#arr)"/><rect class="lbg" x="580.5" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="599.0" y="71.0" text-anchor="middle">steps</text><a class="blk" href="#robotapp"><title>robotapp: details</title><rect class="nb " x="10" y="38.5" width="101" height="59" rx="6"/><text class="t" x="60.5" y="57.5" text-anchor="middle">robotapp</text><text class="s" x="60.5" y="72.5" text-anchor="middle">dashboard</text><text class="s" x="60.5" y="87.5" text-anchor="middle">sees 4 cameras</text></a><a class="blk" href="#api"><title>robot_agent API: details</title><rect class="nb " x="155" y="38.5" width="127" height="59" rx="6"/><text class="t" x="218.5" y="57.5" text-anchor="middle">robot_agent API</text><text class="s" x="218.5" y="72.5" text-anchor="middle">port 8211</text><text class="s" x="218.5" y="87.5" text-anchor="middle">plans and runs</text></a><a class="cb-link" href="https://github.com/mtbui2010/aiworker_robot/blob/692cfbd/aiworker_robot/serve.py#L58-L63" target="_blank" rel="noopener"><title>code on GitHub</title><rect class="cb" x="254" y="30.5" width="28" height="15" rx="3"/><text class="ct" x="268" y="42.5" text-anchor="middle">&lt;/&gt;</text></a><a class="blk" href="#skills"><title>16 skills: details</title><rect class="nb new" x="326" y="38.5" width="100" height="59" rx="6"/><text class="t" x="376.0" y="57.5" text-anchor="middle">16 skills</text><text class="s" x="376.0" y="72.5" text-anchor="middle">look, move,</text><text class="s" x="376.0" y="87.5" text-anchor="middle">find, pick</text></a><a class="blk" href="#scene-server"><title>scene server: details</title><rect class="nb " x="470" y="38.5" width="107" height="59" rx="6"/><text class="t" x="523.5" y="57.5" text-anchor="middle">scene server</text><text class="s" x="523.5" y="72.5" text-anchor="middle">port 9011</text><text class="s" x="523.5" y="87.5" text-anchor="middle">HTTP door + ROS</text></a><a class="blk" href="#mujoco"><title>MuJoCo scene: details</title><rect class="nb " x="621" y="38.5" width="104" height="59" rx="6"/><text class="t" x="673.0" y="57.5" text-anchor="middle">MuJoCo scene</text><text class="s" x="673.0" y="72.5" text-anchor="middle">3 workshop</text><text class="s" x="673.0" y="87.5" text-anchor="middle">scenes</text></a></svg></figure>
-<!--/fig-->
+    ![One request through this repo](assets/img/start-home.svg)
 
-<figcaption markdown="1">One request through this repo: the dashboard asks the API, the API runs a skill, the skill asks the scene server, the scene server steps MuJoCo. Drawn from `docs/api.md`.</figcaption>
+    ### robotapp
 
-### robotapp {#robotapp}
+    | Fact | Value |
+    |---|---|
+    | What it is | the dashboard, a separate repo; nothing here calls it |
+    | How to connect | add the robot `http://localhost:8211` (`docs/api.md`) |
+    | What it shows | the skills, the camera streams, the shortcut buttons |
+    | Not checked here | the robotapp side |
 
-`robotapp` is the dashboard. You add the robot by its address `http://localhost:8211` (`docs/api.md`). It then lists 16 skills and 4 cameras, shows the camera streams live, and shows the default shortcut buttons. It is a separate repo; nothing in this repo calls it. Not checked here: the robotapp side.
+    ### The robot_agent API
 
-### The robot_agent API {#api}
+    `python -m aiworker_robot.serve` builds the `robot_agent` app and serves it. More on [The API page](80-reference/api.md).
 
-`python -m aiworker_robot.serve` builds the `robot_agent` app with `create_app('aiworker_robot', ...)` and serves it with uvicorn. It takes the scene server port, writes a small "site" folder with the camera connections and the default buttons, and picks the camera kind (`ros_topic` if `rclpy` imports, else `http`). More on [The API page](api.md).
+    ### The skills
 
-```python
-def build_app(config_dir, scene_port):
-    os.environ.setdefault('AIWORKER_SCENE_URL', 'http://127.0.0.1:%d' % scene_port)
-    from robot_agent.app_factory import create_app  # imported late: after ROBOT_AGENT_ROS is set
-    return create_app('aiworker_robot', config_dir=Path(config_dir), location=site.SITE)
-```
+    A skill is one named action. The table is `aiworker_robot/configs/skills_config.py`: 29 names at this commit (`docs/api.md` still says 16).
 
-Code: [aiworker_robot/serve.py:L58-L63](https://github.com/mtbui2010/aiworker_robot/blob/692cfbd/aiworker_robot/serve.py#L58-L63)
+    | Group | Skills |
+    |---|---|
+    | look at the scene | `scene_info`, `look` |
+    | move the robot | `arm_joints`, `arm_pose`, `movej`, `movel`, `movet`, `grip`, `grip_state`, `lift`, `dlift`, `lift_state`, `moveh`, `head_state`, `init_arm`, `move_to` |
+    | find and handle objects | `find`, `pick`, `place`, `grasp_succeed` |
+    | real-robot safety and base | `robot_disarm`, `robot_stop`, `robot_safety`, `robot_arm`, `move_base` |
+    | trained policy and navigation | `vla_bin`, `vla_bin_mix`, `vla_review`, `navigate_to` |
 
-### The 16 skills {#skills}
+    ### The scene server
 
-The skill table (`aiworker_robot/configs/skills_config.py`, newer entries not yet on GitHub) has four groups:
+    It steps the physics and answers HTTP on `SCENE_PORT` (9011 humble, 9012 jazzy).
 
-| Group | Skills |
-|---|---|
-| look at the scene | `scene_info`, `look` |
-| move the robot | `arm_joints`, `arm_pose` (read only), `movej`, `movel`, `movet`, `grip`, `lift`, `dlift`, `moveh`, `init_arm` |
-| find | `find` (head camera and the `detector` AI card) |
-| handle objects | `pick`, `place`, `grasp_succeed` |
+    | Robot | What runs as the scene server |
+    |---|---|
+    | SG2 (default) | the motion service on the sim link: `python -m aiworker_robot.real --link mujoco`, DISARMED |
+    | BG2 | `sim/scripts/scene_server.py` |
 
-Each is a plain function that returns `{'isdone': bool, 'msg': str, ...}`. They use only the Python standard library and talk HTTP to the scene server. One of the first two:
+    ### The MuJoCo scene
 
-```python
-def scene_info(node=None, **params):
-    """Read the scene: its name, cameras and graspable items."""
-    try:
-        info = _call('/scene')
-    except (urllib.error.URLError, OSError, ValueError) as exc:  # down, refused, timeout, bad JSON
-        return _fail('scene server not reachable at %s: %s' % (scene_url(), exc))
-    return dict(info, isdone=True, msg='scene %s' % info.get('scene', '?'))
-```
+    `load_scene(name)` reads a scene file, compiles the model and applies the "ready" pose. The robot model is downloaded by `fetch_models.sh` into `sim/third_party` (Apache-2.0). See [Scenes](40-simulation/scenes.md).
 
-Code: [aiworker_robot/skills/scene.py:L33-L51](https://github.com/mtbui2010/aiworker_robot/blob/692cfbd/aiworker_robot/skills/scene.py#L33-L51)
+=== "Real code"
 
-### The scene server {#scene-server}
+    ```python linenums="150" title="aiworker_robot/serve.py, lines 150-166 (main)"
+    --8<-- "aiworker_robot/serve.py:150:166"
+    ```
 
-`sim/scripts/scene_server.py` loads one scene, steps the physics in a thread (about real time, 2 ms timestep), and serves it through the `HttpDoor` of `robot_body`. It answers `/health`, `/scene`, `/snapshot.png?camera=` and `POST /camera/<name>`. With motion on it also answers joint states, tool poses and moves (`sim/scripts/motion_provider.py`). It publishes the four cameras as ROS 2 image topics when `rclpy` is there.
+    ```python linenums="9" title="aiworker_robot/configs/skills_config.py, lines 9-39 (SKILL_CONFIGS)"
+    --8<-- "aiworker_robot/configs/skills_config.py:9:39"
+    ```
 
-```python
-class SceneInfo:
-    """The world content behind the door: name, robot, camera names and the graspable items."""
-    name = SCENE
-    robot = ROBOT
+    ```python linenums="22" title="aiworker_robot/skills/scene.py, lines 22-33 (scene_info)"
+    --8<-- "aiworker_robot/skills/scene.py:22:33"
+    ```
 
-    def camera_names(self):
-        return scene_loader.camera_names(model)
+    ```bash linenums="101" title="sim/scripts/run_scene.sh, lines 101-104 (SG2 switch)"
+    --8<-- "sim/scripts/run_scene.sh:101:104"
+    ```
 
-    def items(self):
-        return {name: {"mass_kg": mass, "pos": data.body(name).xpos}
-                for name, mass in scene_loader.graspable_bodies(model).items()}
-```
-
-Code: `sim/scripts/scene_server.py` (the motion part is not yet on GitHub). The older version without motion: [L48-L76](https://github.com/mtbui2010/aiworker_robot/blob/692cfbd/sim/scripts/scene_server.py#L48-L76).
-
-### The MuJoCo scene {#mujoco}
-
-`load_scene(name)` reads `sim/scenes/<name>.xml`, adds the three robot cameras, compiles the model and applies the "ready" pose (arms folded forward, lift lowered). With motion on, the robot's own weight is compensated. The robot model is not in this repo: `fetch_models.sh` downloads ROBOTIS's `robotis_mujoco_menagerie` (about 85 MB, Apache-2.0) into `sim/third_party`. Three scenes are on the [Scenes page](scenes.md).
-
-```python
-    spec = mujoco.MjSpec.from_file(str(path))
-    _add_robot_cameras(spec)
-    if gravity_compensation:
-        _compensate_gravity(spec.body(ROBOT_ROOT_BODY))
-    model = spec.compile()
-    data = mujoco.MjData(model)
-    _apply_pose(model, data, pose)
-    return model, data
-```
-
-Code: `sim/scripts/scene_loader.py`, `load_scene` (this version is not yet on GitHub).
+    ```python linenums="105" title="sim/scripts/scene_loader.py, lines 105-116 (load_scene)"
+    --8<-- "sim/scripts/scene_loader.py:105:116"
+    ```
 
 ## What is done and what is not
 
-| Done (in the repo) | Not done |
+<!-- no-code: a status table -->
+
+| Done (in the repo) | Not done, or not verified |
 |---|---|
-| 3 workshop scenes, rendered (`docs/scenes.md`) | no real-robot launcher |
-| 16 skills, 4 camera connections, shortcut buttons (`docs/api.md`) | no stop route, no collision check (`docs/motion_sim.md`) |
+| workshop scenes, rendered (`docs/scenes.md`) | the real robot: `docs/real_robot.md` says nothing there was run against it; [Real robot](50-train/real-robot.md) reports later policy runs |
+| skills, camera connections, shortcut buttons (`docs/api.md`) | no collision check (`docs/api.md`) |
 | `pick` and `place` measured in MuJoCo, not on every item (`docs/pick_place.md`) | `tote` and `load` are wider than the gripper; no force or contact sensing |
-| profile of 19 joints, `sourced` / `assumed` labels | real-robot topics and camera poses are `assumed` |
-| container family `aiworker_<distro>` (`docs/containers.md`) | Isaac: live service `make run SIM=issac`; `make check SIM=issac` is view only (`docs/isaac.md`) |
-| | no VLA skill, no training data; see [Roadmap](roadmap.md) |
+| SG2 and BG2 profiles, `sourced` / `assumed` labels | camera poses and several real-robot values are `assumed` |
+| container family `aiworker_<distro>` (`docs/containers.md`) | Isaac: `make run SIM=issac` keeps the BG2 (`docs/commands.md`) |
+| `vla_bin` skills and a [training path](50-train/index.md) | the [Roadmap](80-reference/roadmap.md) is an older plan |
+
+## Sources and status
+
+<!-- no-code: sources list -->
+
+| Read | For |
+|---|---|
+| `README.md`, `Makefile`, `mk/mujoco.mk`, `mk/real.mk` | default robot, run modes |
+| `docs/api.md`, `docs/real_robot.md`, `docs/pick_place.md`, `docs/scenes.md` | status and limits |
+| `aiworker_robot/serve.py`, `configs/skills_config.py`, `skills/scene.py`, `sim/scripts/run_scene.sh`, `scene_loader.py` | the embeds |
+
+**Not run:** docker, ROS, MuJoCo, robotapp, any robot. The newest local commits may not be on GitHub yet.

@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/sim-generate.json" width="619" height="110" viewBox="0 0 619 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">RECORD</text><text class="hd" x="190" y="20">EXPORT</text><text class="hd" x="343" y="20">JOIN</text><text class="hd" x="505" y="20">CHECK</text><path class="edge" d="M122,68.0 C156.0,68.0 156.0,68.0 190,68.0" marker-end="url(#arr)"/><rect class="lbg" x="128.2" y="59.0" width="55.6" height="16" rx="3"/><text class="lab" x="156.0" y="71.0" text-anchor="middle">episodes</text><path class="edge" d="M294,68.0 C318.5,68.0 318.5,68.0 343,68.0" marker-end="url(#arr)"/><rect class="lbg" x="300.0" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="318.5" y="71.0" text-anchor="middle">parts</text><path class="edge" d="M443,68.0 C474.0,68.0 474.0,68.0 505,68.0" marker-end="url(#arr)"/><rect class="lbg" x="449.3" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="474.0" y="71.0" text-anchor="middle">dataset</text><rect class="nb " x="10" y="46.0" width="112" height="44" rx="6"/><text class="t" x="66.0" y="65.0" text-anchor="middle">Record chunks</text><text class="s" x="66.0" y="80.0" text-anchor="middle">until count</text><rect class="nb " x="190" y="46.0" width="104" height="44" rx="6"/><text class="t" x="242.0" y="65.0" text-anchor="middle">Export parts</text><text class="s" x="242.0" y="80.0" text-anchor="middle">successes only</text><rect class="nb " x="343" y="46.0" width="100" height="44" rx="6"/><text class="t" x="393.0" y="65.0" text-anchor="middle">Join parts</text><text class="s" x="393.0" y="80.0" text-anchor="middle">join_parts.py</text><rect class="nb stop" x="505" y="46.0" width="104" height="44" rx="6"/><text class="t" x="557.0" y="65.0" text-anchor="middle">Check format</text><text class="s" x="557.0" y="80.0" text-anchor="middle">then DONE</text></svg>

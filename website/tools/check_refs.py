@@ -1,32 +1,146 @@
-"""Every `--8<-- "path:A:B"` of a page must lie inside its file, and a title "lines A-B" must match it."""
+"""Check every embedded code range of the pages: the file exists, the range is inside it, and the title says the same range.
+
+An embed looks like:
+    ```python linenums="15" title="my_repo/pkg/types.py, lines 15-33"
+    --8<-- "my_repo/pkg/types.py:15:33"
+    ```
+Usage: python3 check_refs.py DOCS_DIR   (run from the site folder, where mkdocs.yml is)
+Exit 1 when any embed is broken, so `make ci` fails when a source file shrank or moved.
+
+Four checks:
+  1. every embed: the file exists, the range is inside it, the title says the same range;
+  2. an Idea tab may name only `name`:LINE that lie inside an embed of the Real code tab of that section;
+  3. every Idea tab has a diagram (![..](..svg)) or `<!-- no-diagram: reason -->`;
+  4. in the folders named by CHECK_CODE_DIRS (comma list, default none) every `## ` section has a Real code tab
+     or `<!-- no-code: reason -->` (except "Sources and status" and "Check yourself").
+Where the repositories are: REPOS_DIR, else base_path in mkdocs.yml (the same place the embeds read), else "..".
+"""
+import os
 import re
 import sys
 from pathlib import Path
 
-SITE = Path(__file__).resolve().parents[1]
-REPO = SITE.parent
-EMBED = re.compile(r'--8<-- "([^":]+):(\d+):(\d+)"')
-TITLE = re.compile(r'title="[^"]*lines (\d+)-(\d+)')
 
-count, problems = 0, []
-for page in sorted((SITE / 'docs').rglob('*.md')):
-    title = None
-    for line in page.read_text(encoding='utf-8').split('\n'):
-        title = TITLE.search(line) or (title if '--8<--' in line else None)
-        embed = EMBED.search(line)
-        if not embed:
-            continue
-        count += 1
-        name, first, last = embed[1], int(embed[2]), int(embed[3])
-        source = REPO / name
-        where = '%s: %s:%d:%d' % (page.relative_to(SITE), name, first, last)
+def find_repos_dir() -> Path:
+    """The folder that embed paths start from: REPOS_DIR, else the first base_path of mkdocs.yml, else '..'."""
+    if os.environ.get("REPOS_DIR"):
+        return Path(os.environ["REPOS_DIR"])
+    config = Path("mkdocs.yml")
+    match = re.search(r"base_path:\s*\[\s*[\"']([^\"']+)[\"']", config.read_text(encoding="utf-8")) if config.is_file() else None
+    return Path(match.group(1)) if match else Path("..")
+
+
+REPOS = find_repos_dir()
+EMBED = re.compile(r'(?P<fence>^[ \t]*```[^\n]*\n)?[ \t]*--8<-- "(?P<path>[^":]+):(?P<a>\d+):(?P<b>\d+)"', re.M)
+TITLE_RANGE = re.compile(r"lines (\d+)-(\d+)")
+
+
+def check_page(page: Path) -> list[str]:
+    """Problems of one page, as readable strings."""
+    problems = []
+    text = page.read_text(encoding="utf-8")
+    for match in EMBED.finditer(text):
+        path, start, end = match["path"], int(match["a"]), int(match["b"])
+        source = REPOS / path
         if not source.is_file():
-            problems.append(where + ' no such file')
-        elif not 1 <= first <= last <= len(source.read_text(errors='replace').splitlines()):
-            problems.append(where + ' is outside the file')
-        elif title and (int(title[1]), int(title[2])) != (first, last):
-            problems.append(where + ' does not match its title')
-for problem in problems:
-    print('BROKEN ' + problem)
-print('check_refs: %d embedded ranges, %d problems' % (count, len(problems)))
-sys.exit(1 if problems else 0)
+            problems.append(f"{page}: {path} does not exist")
+            continue
+        total = len(source.read_text(encoding="utf-8", errors="replace").splitlines())
+        if not 1 <= start <= end <= total:
+            problems.append(f"{page}: {path}:{start}:{end} is outside the file ({total} lines)")
+        title = TITLE_RANGE.search(match["fence"] or "")
+        if title and (int(title[1]), int(title[2])) != (start, end):
+            problems.append(f"{page}: title says lines {title[1]}-{title[2]} but the embed is {start}-{end}")
+    return problems
+
+
+IDEA_REF = re.compile(r"`([^`\s]+)`:(\d+)|\bline (\d+)")
+EMBED_RANGE = re.compile(r'--8<-- "[^":]+:(\d+):(\d+)"')
+
+
+def check_idea_covered(page: Path) -> list[str]:
+    """Every `name`:LINE (or 'line N') in an Idea tab must lie inside an embed of the Real code tab of the same section."""
+    problems = []
+    text = page.read_text(encoding="utf-8")
+    for section in re.split(r"^## ", text, flags=re.M)[1:]:
+        heading = section.splitlines()[0]
+        idea = re.search(r'=== "Idea"\n(.*?)(?=^=== "Real code")', section, re.S | re.M)
+        code = re.search(r'=== "Real code"\n(.*)', section, re.S)
+        if not idea or not code:
+            continue
+        ranges = [(int(a), int(b)) for a, b in EMBED_RANGE.findall(code.group(1))]
+        for match in IDEA_REF.finditer(idea.group(1)):
+            line = int(match.group(2) or match.group(3))
+            if not any(a <= line <= b for a, b in ranges):
+                what = match.group(0)
+                problems.append(f"{page}: section '{heading}': the Idea tab names {what} but no Real code embed covers line {line}")
+    return problems
+
+
+SVG_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\.svg\)")
+
+
+def check_idea_has_picture(page: Path) -> list[str]:
+    """Every Idea tab shows a diagram (svg) or says why not: <!-- no-diagram: reason -->."""
+    problems = []
+    text = page.read_text(encoding="utf-8")
+    for section in re.split(r"^## ", text, flags=re.M)[1:]:
+        heading = section.splitlines()[0]
+        idea = re.search(r'=== "Idea"\n(.*?)(?=^=== "Real code")', section, re.S | re.M)
+        if not idea:
+            continue
+        has_svg = SVG_IMAGE.search(idea.group(1))
+        has_reason = re.search(r"<!-- no-diagram: \S", idea.group(1))
+        if not has_svg and not has_reason:
+            problems.append(f"{page}: section '{heading}': the Idea tab has no diagram and no '<!-- no-diagram: reason -->'")
+    return problems
+
+
+CODE_PAGE_DIRS = tuple(d for d in (x.strip() for x in os.environ.get("CHECK_CODE_DIRS", "").split(",")) if d)  # folders whose pages need real code in every section
+NO_CODE_SECTIONS = ("Sources and status", "Check yourself")  # sections that never need code
+
+
+def check_has_real_code(page: Path) -> list[str]:
+    """In demo and how-to pages every section has a Real code tab, or says why not: <!-- no-code: reason -->."""
+    if page.parent.name not in CODE_PAGE_DIRS:
+        return []
+    problems = []
+    text = page.read_text(encoding="utf-8")
+    for section in re.split(r"^## ", text, flags=re.M)[1:]:
+        heading = section.splitlines()[0]
+        if heading.startswith(NO_CODE_SECTIONS):
+            continue
+        has_tab = re.search(r'^=== "Real code"', section, re.M)
+        has_reason = re.search(r"<!-- no-code: \S", section)
+        if not has_tab and not has_reason:
+            problems.append(f"{page}: section '{heading}': no 'Real code' tab and no '<!-- no-code: reason -->'")
+    return problems
+
+
+CONFIG_SUFFIXES = (".yaml", ".yml", ".json", ".toml", ".env.example")  # files that belong in a Config tab
+
+
+def check_config_tab(page: Path) -> list[str]:
+    """Every embed in a `=== "Config"` tab is a config file (yaml, json, toml, .env.example), not source code."""
+    problems = []
+    text = page.read_text(encoding="utf-8")
+    for tab in re.finditer(r'^=== "Config"\n(.*?)(?=^=== |^## |\Z)', text, re.S | re.M):
+        for match in EMBED.finditer(tab.group(1)):
+            if not match["path"].endswith(CONFIG_SUFFIXES):
+                problems.append(f"{page}: Config tab embeds {match['path']}, which is not a config file ({', '.join(CONFIG_SUFFIXES)})")
+    return problems
+
+
+def main() -> int:
+    docs = Path(sys.argv[1])
+    pages = sorted(docs.rglob("*.md"))
+    checks = (check_page, check_idea_covered, check_idea_has_picture, check_has_real_code, check_config_tab)
+    problems = [problem for page in pages for check in checks for problem in check(page)]
+    embeds = sum(len(EMBED.findall(page.read_text(encoding="utf-8"))) for page in pages)
+    for problem in problems:
+        print("BROKEN", problem)
+    print(f"check_refs: {embeds} embedded ranges in {len(pages)} pages, {len(problems)} problems")
+    return 1 if problems else 0
+
+
+sys.exit(main())
