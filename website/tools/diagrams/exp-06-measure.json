@@ -1,0 +1,16 @@
+{
+  "cols": ["1 LOSS", "2 FIRST FRAME", "3 GRASP TIME", "4 CENTIMETRES", "5 PARTS"],
+  "nodes": {
+    "loss":  [0, 0, "Eval loss", "says nothing\nabout the bottle", "stop"],
+    "first": [1, 0, "Ask at frame 0", "arm still far\nfrom the grasp", "stop"],
+    "grasp": [2, 0, "Ask 49 frames", "before the grasp\nerror in rad", "new"],
+    "cm":    [3, 0, "Error at gripper", "in cm, next to\nbaselines", ""],
+    "parts": [4, 0, "Swap one part", "with controls and\nintervals", ""]
+  },
+  "edges": [
+    ["loss", "first", "behaviour?", ""],
+    ["first", "grasp", "wrong time", ""],
+    ["grasp", "cm", "how far?", ""],
+    ["cm", "parts", "why?", ""]
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "cols": ["WHO ASKS", "CHECKS", "SENDS", "ROBOT"],
+  "nodes": {
+    "ui": [0, 0, "Dashboard", "buttons, skills", ""],
+    "vla": [0, 1, "vla_bin, pedal", "own limits", "stop"],
+    "ldr": [0, 2, "ROBOTIS leader", "no Disarm", "stop"],
+    "svc": [1, 0, "Motion service", "Arm, limits\nwatchdog", "new"],
+    "ctl": [2, 1, "Controllers", "on the robot PC", ""],
+    "hw": [3, 1, "Motors", "Remote E-STOP\npower switch", ""]
+  },
+  "edges": [
+    ["ui", "svc", "HTTP", ""],
+    ["svc", "ctl", "goals", ""],
+    ["vla", "ctl", "topics", "dash"],
+    ["ldr", "ctl", "topics", "dash"],
+    ["ctl", "hw", "drives", ""]
+  ]
+}

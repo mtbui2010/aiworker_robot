@@ -1,0 +1,14 @@
+{
+  "cols": ["SOURCE", "LAB PC", "ROBOT PC", "RUNS IN"],
+  "nodes": {
+    "git": [0, 0, "GitHub", "the repositories", ""],
+    "lab": [1, 0, "<workdir>", "main checkout", "new"],
+    "rob": [2, 0, "~/workdir", "same files", ""],
+    "box": [3, 0, "aiworker_jazzy", "on the robot", "stop"]
+  },
+  "edges": [
+    ["git", "lab", "git pull", ""],
+    ["lab", "rob", "sshfs", ""],
+    ["rob", "box", "make run", ""]
+  ]
+}

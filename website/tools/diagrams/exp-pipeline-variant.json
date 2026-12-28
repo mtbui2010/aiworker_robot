@@ -1,0 +1,72 @@
+{
+  "cols": [
+    "1 DATA",
+    "2 CONFIG",
+    "3 TRAINER",
+    "4 SMOKE",
+    "5 QUEUE"
+  ],
+  "nodes": {
+    "n0": [
+      0,
+      0,
+      "Build the set",
+      "build_*.py",
+      ""
+    ],
+    "n1": [
+      1,
+      0,
+      "Write config",
+      "one change",
+      ""
+    ],
+    "n2": [
+      2,
+      0,
+      "Wrap trainer",
+      "no patching",
+      ""
+    ],
+    "n3": [
+      3,
+      0,
+      "Smoke run",
+      "60 steps + score",
+      "new"
+    ],
+    "n4": [
+      4,
+      0,
+      "Queue seeds",
+      "chain_*.sh",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "n0",
+      "n1",
+      "dataset",
+      ""
+    ],
+    [
+      "n1",
+      "n2",
+      "json",
+      ""
+    ],
+    [
+      "n2",
+      "n3",
+      "check",
+      ""
+    ],
+    [
+      "n3",
+      "n4",
+      "passed",
+      ""
+    ]
+  ]
+}

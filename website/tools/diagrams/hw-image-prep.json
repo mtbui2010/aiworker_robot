@@ -1,0 +1,19 @@
+{
+  "cols": ["CAMERA TOPIC", "RECORDED FILE", "TURN", "POLICY INPUT"],
+  "nodes": {
+    "head": [0, 0, "head, left eye", "compressed", ""],
+    "wrist": [0, 1, "wrist_l, wrist_r", "compressed", ""],
+    "h_rec": [1, 0, "672 x 376", "jpg", ""],
+    "w_rec": [1, 1, "424 x 240", "jpg", ""],
+    "turn": [2, 1, "90 deg CCW", "wrists only", "new"],
+    "h_in": [3, 0, "848 x 480", "head", ""],
+    "w_in": [3, 1, "480 x 640", "each wrist", ""]
+  },
+  "edges": [
+    ["head", "h_rec", "record", ""],
+    ["wrist", "w_rec", "record", ""],
+    ["h_rec", "h_in", "resize", ""],
+    ["w_rec", "turn", "rotate", ""],
+    ["turn", "w_in", "resize", ""]
+  ]
+}

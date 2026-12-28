@@ -1,0 +1,71 @@
+{
+  "cols": [
+    "1 RUN",
+    "2 SAVE",
+    "3 ASK",
+    "4 KEEP"
+  ],
+  "nodes": {
+    "n0": [
+      0,
+      0,
+      "Run the policy",
+      "to_train=True",
+      ""
+    ],
+    "n1": [
+      1,
+      0,
+      "Save episode",
+      "no DONE yet",
+      ""
+    ],
+    "n2": [
+      2,
+      0,
+      "Ask a person",
+      "Yes or No",
+      "new"
+    ],
+    "n3": [
+      3,
+      0,
+      "Mark DONE",
+      "trainable",
+      ""
+    ],
+    "drop": [
+      2,
+      1,
+      "Delete it",
+      "no undo",
+      "stop"
+    ]
+  },
+  "edges": [
+    [
+      "n0",
+      "n1",
+      "commands",
+      ""
+    ],
+    [
+      "n1",
+      "n2",
+      "saved",
+      ""
+    ],
+    [
+      "n2",
+      "n3",
+      "Yes",
+      ""
+    ],
+    [
+      "n2",
+      "drop",
+      "No",
+      ""
+    ]
+  ]
+}

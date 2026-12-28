@@ -1,0 +1,18 @@
+{
+  "cols": ["RECORD", "KEEP RAW", "REVIEW", "LIST", "CONVERT"],
+  "nodes": {
+    "tele": [0, 0, "Teleop demo", "leader arms,\nRecord button", ""],
+    "pol": [0, 1, "Policy run", "to_train=True", ""],
+    "raw": [1, 0.5, "Raw episode", "meta, streams,\nJPEG, DONE", "new"],
+    "tab": [2, 0.5, "Data tab", "trim, label,\nexclude", ""],
+    "man": [3, 0.5, "Manifest", "exports/\nname.json", ""],
+    "ler": [4, 0.5, "LeRobot v3", "15 fps dataset", ""]
+  },
+  "edges": [
+    ["tele", "raw", "Stop", ""],
+    ["pol", "raw", "review Yes", ""],
+    ["raw", "tab", "read only", ""],
+    ["tab", "man", "Export", ""],
+    ["man", "ler", "export_lerobot", ""]
+  ]
+}

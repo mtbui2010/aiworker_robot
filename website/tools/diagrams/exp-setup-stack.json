@@ -1,0 +1,16 @@
+{
+  "cols": ["YOU", "ROBOT REPO", "SHARED", "AGENT"],
+  "nodes": {
+    "you": [0, 0.5, "You type make", "install, run, stop", ""],
+    "aw": [1, 0.5, "aiworker_robot", "profile, skills,\nscenes", "new"],
+    "body": [2, 0, "robot_body", "run rules, ports,\ncontainer", ""],
+    "agent": [3, 0.5, "robot_agent", "API, dashboard,\nplanner", ""],
+    "plan": [2, 1, "embodiplan", "planners", ""]
+  },
+  "edges": [
+    ["you", "aw", "make", ""],
+    ["aw", "body", "includes", ""],
+    ["aw", "agent", "serves skills", ""],
+    ["aw", "plan", "mounts", ""]
+  ]
+}

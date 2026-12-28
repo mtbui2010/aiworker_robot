@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/exp-05-statedrop.json" width="639" height="198" viewBox="0 0 639 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 READ</text><text class="hd" x="209" y="20">2 DRAW</text><text class="hd" x="353" y="20">3 REPLACE</text><text class="hd" x="529" y="20">4 TRAIN</text><path class="edge" d="M110,68.0 C159.5,68.0 159.5,68.0 209,68.0" marker-end="url(#arr)"/><rect class="lbg" x="116.19999999999999" y="59.0" width="86.60000000000001" height="16" rx="3"/><text class="lab" x="159.5" y="71.0" text-anchor="middle">training only</text><path class="edge" d="M309,68.0 C331.0,68.0 331.0,68.0 353,68.0" marker-end="url(#arr)"/><rect class="lbg" x="318.7" y="59.0" width="24.6" height="16" rx="3"/><text class="lab" x="331.0" y="71.0" text-anchor="middle">yes</text><path class="edge" d="M309,68.0 C331.0,68.0 331.0,156.0 353,156.0" marker-end="url(#arr)"/><rect class="lbg" x="321.8" y="103.0" width="18.4" height="16" rx="3"/><text class="lab" x="331.0" y="115.0" text-anchor="middle">no</text><path class="edge" d="M480,68.0 C504.5,68.0 504.5,68.0 529,68.0" marker-end="url(#arr)"/><rect class="lbg" x="486.0" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="504.5" y="71.0" text-anchor="middle">batch</text><path class="edge" d="M480,156.0 C504.5,156.0 504.5,68.0 529,68.0" marker-end="url(#arr)"/><rect class="lbg" x="486.0" y="103.0" width="37.0" height="16" rx="3"/><text class="lab" x="504.5" y="115.0" text-anchor="middle">batch</text><rect class="nb " x="10" y="38.5" width="100" height="59" rx="6"/><text class="t" x="60.0" y="57.5" text-anchor="middle">One sample</text><text class="s" x="60.0" y="72.5" text-anchor="middle">3 images +</text><text class="s" x="60.0" y="87.5" text-anchor="middle">joint state</text><rect class="nb " x="209" y="38.5" width="100" height="59" rx="6"/><text class="t" x="259.0" y="57.5" text-anchor="middle">Flip a coin</text><text class="s" x="259.0" y="72.5" text-anchor="middle">STATE_DROP_P</text><text class="s" x="259.0" y="87.5" text-anchor="middle">default 0.5</text><rect class="nb new" x="353" y="38.5" width="127" height="59" rx="6"/><text class="t" x="416.5" y="57.5" text-anchor="middle">Use mean state</text><text class="s" x="416.5" y="72.5" text-anchor="middle">no information</text><text class="s" x="416.5" y="87.5" text-anchor="middle">about the arm</text><rect class="nb " x="353" y="126.5" width="127" height="59" rx="6"/><text class="t" x="416.5" y="145.5" text-anchor="middle">Keep real state</text><text class="s" x="416.5" y="160.5" text-anchor="middle">validation and</text><text class="s" x="416.5" y="175.5" text-anchor="middle">robot always</text><rect class="nb " x="529" y="38.5" width="100" height="59" rx="6"/><text class="t" x="579.0" y="57.5" text-anchor="middle">Train step</text><text class="s" x="579.0" y="72.5" text-anchor="middle">same loss</text><text class="s" x="579.0" y="87.5" text-anchor="middle">as before</text></svg>

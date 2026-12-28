@@ -1,0 +1,12 @@
+{
+  "cols": ["DATA", "TRAIN", "SCORE"],
+  "nodes": {
+    "cut": [0, 0, "Cut a strip", "15 demos out", "new"],
+    "train": [1, 0, "Train the rest", "63 demos", ""],
+    "score": [2, 0, "Score the strip", "unseen places", ""]
+  },
+  "edges": [
+    ["cut", "train", "keep 63", ""],
+    ["train", "score", "abs / rel", ""]
+  ]
+}

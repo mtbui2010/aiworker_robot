@@ -1,0 +1,23 @@
+{
+  "cols": ["COMMAND", "API", "SECOND SERVER", "MOVES"],
+  "nodes": {
+    "real": [0, 0, "make run", "no SIM=", "stop"],
+    "mj": [0, 1, "make run", "SIM=mujoco", "new"],
+    "is": [0, 2, "make run", "SIM=issac", ""],
+    "a1": [1, 0, "API 8210", "robot_agent", ""],
+    "a2": [1, 1, "API 8211", "robot_agent", ""],
+    "a3": [1, 2, "API 8212", "robot_agent", ""],
+    "s1": [2, 0, "Motion service", "9010, DISARMED", ""],
+    "s2": [2, 1.5, "Scene server", "9011 humble\n9012 jazzy", ""],
+    "hw": [3, 0, "Real SG2", "Zenoh, domain 30", "stop"]
+  },
+  "edges": [
+    ["real", "a1", "starts", ""],
+    ["mj", "a2", "starts", ""],
+    ["is", "a3", "starts", ""],
+    ["a1", "s1", "HTTP", ""],
+    ["a2", "s2", "HTTP", ""],
+    ["a3", "s2", "HTTP", ""],
+    ["s1", "hw", "ROS 2", ""]
+  ]
+}

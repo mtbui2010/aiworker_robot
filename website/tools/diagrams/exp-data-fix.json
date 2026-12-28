@@ -1,0 +1,58 @@
+{
+  "cols": [
+    "1 COPY",
+    "2 SHIFT",
+    "3 EXPORT",
+    "4 APPEND"
+  ],
+  "nodes": {
+    "n0": [
+      0,
+      0,
+      "Copy episodes",
+      "source unchanged",
+      ""
+    ],
+    "n1": [
+      1,
+      0,
+      "Shift commands",
+      "0.25 s earlier",
+      "new"
+    ],
+    "n2": [
+      2,
+      0,
+      "Export",
+      "as the demos",
+      ""
+    ],
+    "n3": [
+      3,
+      0,
+      "Append",
+      "after 78 demos",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "n0",
+      "n1",
+      "raw copy",
+      ""
+    ],
+    [
+      "n1",
+      "n2",
+      "stamps",
+      ""
+    ],
+    [
+      "n2",
+      "n3",
+      "dataset",
+      ""
+    ]
+  ]
+}

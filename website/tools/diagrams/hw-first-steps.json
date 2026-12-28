@@ -1,0 +1,16 @@
+{
+  "cols": ["STEP 1-3", "STEP 4-5", "STEP 6-7", "STEP 8-9", "STEP 10-11"],
+  "nodes": {
+    "a": [0, 0, "Install", "tools, code\ncontainer", ""],
+    "b": [1, 0, "Rehearse", "sim and\ndashboard", "new"],
+    "c": [2, 0, "Power on", "network and\nrobot software", "stop"],
+    "d": [3, 0, "Read only", "make run\nDISARMED", ""],
+    "e": [4, 0, "Arm and move", "head, then\none elbow", "stop"]
+  },
+  "edges": [
+    ["a", "b", "then", ""],
+    ["b", "c", "then", ""],
+    ["c", "d", "then", ""],
+    ["d", "e", "then", ""]
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "cols": ["ROBOT", "SERVER", "SKILL", "ARMS"],
+  "nodes": {
+    "read": [0, 0, "Read the robot", "3 cameras\n16 joints", ""],
+    "ask": [1, 0, "Ask the policy", "vlaserve", ""],
+    "check": [2, 0, "Check the action", "vla_bin", "new"],
+    "send": [3, 0, "Send to arms", "arm topics, 15 Hz", ""],
+    "stop": [3, 1, "Stop and hold", "jump or Stop", "stop"]
+  },
+  "edges": [
+    ["read", "ask", "observation", ""],
+    ["ask", "check", "chunk", ""],
+    ["check", "send", "cut to limit", ""],
+    ["check", "stop", "too far", ""]
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "cols": ["PREPARE", "DATA", "TRAIN", "JUDGE", "ROBOT"],
+  "nodes": {
+    "define": [0, 0, "Define task", "prompt, arms\nstart pose", ""],
+    "record": [1, 0, "Record", "check, hold out", ""],
+    "train": [2, 0, "Train", "2-3 seeds", ""],
+    "score": [3, 0, "Score offline", "cm, baselines", "new"],
+    "robot": [4, 0, "Try the robot", "dry run first", "stop"],
+    "more": [1, 1, "Add demos", "where it fails", ""]
+  },
+  "edges": [
+    ["define", "record", "plan", ""],
+    ["record", "train", "dataset", ""],
+    ["train", "score", "weights", ""],
+    ["score", "robot", "beats base", ""],
+    ["record", "more", "gaps", "dash"]
+  ]
+}

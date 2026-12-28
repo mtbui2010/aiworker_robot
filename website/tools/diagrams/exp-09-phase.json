@@ -1,0 +1,16 @@
+{
+  "cols": ["1", "2", "3", "4", "5"],
+  "nodes": {
+    "start": [0, 0, "Start", "absolute", ""],
+    "grasp": [1, 0, "Grasp", "relative", "new"],
+    "carry": [2, 0, "Carry", "absolute", ""],
+    "hand": [3, 0, "Hand over", "relative", "new"],
+    "after": [4, 0, "Drop in bin", "absolute", ""]
+  },
+  "edges": [
+    ["start", "grasp", "moved 10 cm", ""],
+    ["grasp", "carry", "left closed", ""],
+    ["carry", "hand", "moved 10 cm", ""],
+    ["hand", "after", "right closed", ""]
+  ]
+}

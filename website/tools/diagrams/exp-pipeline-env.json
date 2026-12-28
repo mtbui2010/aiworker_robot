@@ -1,0 +1,16 @@
+{
+  "cols": ["1 SYSTEM", "2 PYTHON", "3 MODELS", "4 TRAIN"],
+  "nodes": {
+    "gpu": [0, 0, "Ubuntu + GPU", "NVIDIA driver", ""],
+    "env": [1, 0, "lerobot05", "conda env", "new"],
+    "hf": [2, 0, "hf/", "base models", ""],
+    "run": [3, 0, "sg2_1223/", "scripts, runs", ""],
+    "data": [2, 1, "data_1223/", "datasets", ""]
+  },
+  "edges": [
+    ["gpu", "env", "CUDA 12.8", ""],
+    ["env", "hf", "download", ""],
+    ["hf", "run", "load", ""],
+    ["data", "run", "train on", ""]
+  ]
+}

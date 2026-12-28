@@ -1,0 +1,17 @@
+{
+  "cols": ["1 READ", "2 DRAW", "3 REPLACE", "4 TRAIN"],
+  "nodes": {
+    "read":  [0, 0, "One sample", "3 images +\njoint state", ""],
+    "draw":  [1, 0, "Flip a coin", "STATE_DROP_P\ndefault 0.5", ""],
+    "mean":  [2, 0, "Use mean state", "no information\nabout the arm", "new"],
+    "keep":  [2, 1, "Keep real state", "validation and\nrobot always", ""],
+    "train": [3, 0, "Train step", "same loss\nas before", ""]
+  },
+  "edges": [
+    ["read", "draw", "training only", ""],
+    ["draw", "mean", "yes", ""],
+    ["draw", "keep", "no", ""],
+    ["mean", "train", "batch", ""],
+    ["keep", "train", "batch", ""]
+  ]
+}

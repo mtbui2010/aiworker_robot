@@ -1,0 +1,16 @@
+{
+  "cols": ["1 PIXELS", "2 VISION", "3 ACTION", "4 HAND"],
+  "nodes": {
+    "img":  [0, 0, "Camera images", "bottle, arm,\nbackground", ""],
+    "vis":  [1, 0, "Frozen vision", "linear probe per\nlayer: 3-4 cm", ""],
+    "exp":  [2, 0, "Action expert", "trained part,\n3.4 cm probe", ""],
+    "hand": [3, 0, "Predicted hand", "train 1.8 cm\nheld-out 3.9 cm", "stop"],
+    "arm":  [1, 1, "Own arm pose", "decides the goal\nin sim images", ""]
+  },
+  "edges": [
+    ["img", "vis", "see", ""],
+    ["vis", "exp", "features", ""],
+    ["exp", "hand", "50 actions", ""],
+    ["arm", "exp", "joint state", ""]
+  ]
+}

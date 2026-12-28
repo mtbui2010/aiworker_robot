@@ -1,0 +1,44 @@
+{
+  "cols": [
+    "DEMOS",
+    "POLICY RAW",
+    "POLICY SHIFTED"
+  ],
+  "nodes": {
+    "n0": [
+      0,
+      0,
+      "Demos",
+      "lead about 0.6 s",
+      ""
+    ],
+    "n1": [
+      1,
+      0,
+      "Policy runs",
+      "lead 0.31 s",
+      "stop"
+    ],
+    "n2": [
+      2,
+      0,
+      "Shifted copy",
+      "lead 0.56 s",
+      "new"
+    ]
+  },
+  "edges": [
+    [
+      "n0",
+      "n1",
+      "differ",
+      ""
+    ],
+    [
+      "n1",
+      "n2",
+      "+0.25 s",
+      ""
+    ]
+  ]
+}

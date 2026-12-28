@@ -1,0 +1,44 @@
+{
+  "cols": [
+    "1 SAMPLE",
+    "2 CHOOSE",
+    "3 LEARN"
+  ],
+  "nodes": {
+    "n0": [
+      0,
+      0,
+      "Read a sample",
+      "images + state",
+      ""
+    ],
+    "n1": [
+      1,
+      0,
+      "Hide the state",
+      "mean, p = 0.5",
+      "new"
+    ],
+    "n2": [
+      2,
+      0,
+      "Train",
+      "must use cameras",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "n0",
+      "n1",
+      "training",
+      ""
+    ],
+    [
+      "n1",
+      "n2",
+      "half",
+      ""
+    ]
+  ]
+}

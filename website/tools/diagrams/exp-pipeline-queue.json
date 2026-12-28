@@ -1,0 +1,71 @@
+{
+  "cols": [
+    "1 WAIT",
+    "2 TRAIN",
+    "3 SCORE",
+    "4 REPORT"
+  ],
+  "nodes": {
+    "n0": [
+      0,
+      0,
+      "Wait for GPU",
+      "wait_gpu",
+      ""
+    ],
+    "n1": [
+      1,
+      0,
+      "Train",
+      "guarded",
+      ""
+    ],
+    "n2": [
+      2,
+      0,
+      "Score",
+      "evaluate",
+      ""
+    ],
+    "n3": [
+      3,
+      0,
+      "Write rows",
+      "results.md",
+      ""
+    ],
+    "stop": [
+      1,
+      1,
+      "Stop our run",
+      "GPU, RAM, STOP",
+      "stop"
+    ]
+  },
+  "edges": [
+    [
+      "n0",
+      "n1",
+      "free",
+      ""
+    ],
+    [
+      "n1",
+      "n2",
+      "checkpoint",
+      ""
+    ],
+    [
+      "n2",
+      "n3",
+      "json",
+      ""
+    ],
+    [
+      "n1",
+      "stop",
+      "limit",
+      ""
+    ]
+  ]
+}

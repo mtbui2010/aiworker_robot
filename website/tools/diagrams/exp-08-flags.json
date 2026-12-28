@@ -1,0 +1,14 @@
+{
+  "cols": ["MODEL", "SERVER", "SERVER", "CLIENT"],
+  "nodes": {
+    "predict": [0, 0, "Predict a chunk", "16 joints + 2 flags", ""],
+    "read": [1, 0, "Read the flags", "mean over chunk", "new"],
+    "convert": [2, 0, "Convert joints", "decode.py", ""],
+    "client": [3, 0, "Get joints", "flags stay inside", ""]
+  },
+  "edges": [
+    ["predict", "read", "18 values", ""],
+    ["read", "convert", "one choice", ""],
+    ["convert", "client", "16 joints", ""]
+  ]
+}

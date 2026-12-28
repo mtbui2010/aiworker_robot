@@ -1,0 +1,18 @@
+{
+  "cols": ["OPERATOR", "READS IT", "DECIDES", "ROBOT"],
+  "nodes": {
+    "leader": [0, 0, "Leader arms", "USB to the robot\ncomputer", ""],
+    "pedal": [0, 1, "Foot pedal", "USB to your PC", ""],
+    "state": [1, 0, "Leader state", "joint_states\n100 Hz", ""],
+    "bridge": [1, 1, "pedal_bridge", "writes a pipe", ""],
+    "follow": [2, 0.5, "follow_node", "copies only while\npedal is held", "new"],
+    "arms": [3, 0.5, "Robot arms", "follower", ""]
+  },
+  "edges": [
+    ["leader", "state", "angles", ""],
+    ["pedal", "bridge", "key", ""],
+    ["state", "follow", "pose", ""],
+    ["bridge", "follow", "held", ""],
+    ["follow", "arms", "command", ""]
+  ]
+}

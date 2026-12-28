@@ -1,0 +1,16 @@
+{
+  "cols": ["NO MOTION", "NO MOTION", "NO MOTION", "MOTION"],
+  "nodes": {
+    "files": [0, 0, "Check files", "checkpoint\nand profile", ""],
+    "serve": [1, 0, "Serve", "vlaserve", ""],
+    "dry": [2, 0, "Dry run", "execute=False", "new"],
+    "short": [3, 0, "Short run", "seconds=10", "stop"],
+    "full": [3, 1, "Full run", "log on", ""]
+  },
+  "edges": [
+    ["files", "serve", "pass", ""],
+    ["serve", "dry", "loaded", ""],
+    ["dry", "short", "pass", ""],
+    ["short", "full", "pass", ""]
+  ]
+}

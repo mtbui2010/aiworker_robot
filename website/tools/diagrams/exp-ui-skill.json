@@ -1,0 +1,16 @@
+{
+  "cols": ["WRITE", "CHECK", "DECLARE", "USE"],
+  "nodes": {
+    "code": [0, 0, "Function", "skills/elbow.py", "new"],
+    "test": [1, 0, "Unit test", "fake robot", ""],
+    "table": [2, 0, "Skill table", "skills_config.py", ""],
+    "mani": [2, 1, "Manifest", "only for the\nplanner", ""],
+    "run": [3, 0, "Sim, then button", "elbow_state::", ""]
+  },
+  "edges": [
+    ["code", "test", "import", ""],
+    ["test", "table", "green", ""],
+    ["table", "run", "restart", ""],
+    ["mani", "run", "planner", "dash"]
+  ]
+}

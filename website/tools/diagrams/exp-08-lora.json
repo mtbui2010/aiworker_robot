@@ -1,0 +1,17 @@
+{
+  "cols": ["INPUT", "BASE", "ADAPTER", "OUTPUT"],
+  "nodes": {
+    "x": [0, 0.5, "Layer input", "a vector", ""],
+    "w": [1, 0, "Base weights", "frozen", ""],
+    "down": [1, 1, "down", "size to 16", "new"],
+    "up": [2, 1, "up", "16 to size\nstarts at zero", "new"],
+    "sum": [3, 0.5, "Sum", "layer output", ""]
+  },
+  "edges": [
+    ["x", "w", "", ""],
+    ["x", "down", "", ""],
+    ["down", "up", "16 numbers", ""],
+    ["w", "sum", "base", ""],
+    ["up", "sum", "correction", ""]
+  ]
+}

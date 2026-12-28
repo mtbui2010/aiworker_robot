@@ -1,0 +1,16 @@
+{
+  "cols": ["1 MORE DEMOS", "2 NEW DATA", "3 POLICIES", "4 ONE FIX", "5 MORE DATA"],
+  "nodes": {
+    "v3":    [0, 0, "pi0.5 on v3/v4", "scored by eval\nloss only", ""],
+    "v5":    [1, 0, "Record v5", "green bottle,\none start pose", ""],
+    "pols":  [2, 0, "Try 3 policies", "pi0.5, ACT,\nSmolVLA", ""],
+    "hide":  [3, 0, "Hide joint state", "50% of training\nsamples", "new"],
+    "merge": [4, 0, "Merge v4 + v5", "149 demos,\nno clear gain", ""]
+  },
+  "edges": [
+    ["v3", "v5", "noisy data?", ""],
+    ["v5", "pols", "same split", ""],
+    ["pols", "hide", "copies state", ""],
+    ["hide", "merge", "add v4", ""]
+  ]
+}

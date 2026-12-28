@@ -1,0 +1,18 @@
+{
+  "cols": ["DECLARE", "LOAD", "SHOW", "RUN"],
+  "nodes": {
+    "table": [0, 0, "Skill table", "skills_config.py", "new"],
+    "mani": [0, 1, "Manifest", "manifest*.yaml", ""],
+    "conn": [0, 2, "Connections", "site_connections\n.yaml", ""],
+    "agent": [1, 1, "robot_agent", "adapter.py", ""],
+    "ui": [2, 1, "Dashboard", "buttons, cameras,\nAI cards", ""],
+    "run": [3, 1, "Skill runs", "vla_bin::...", ""]
+  },
+  "edges": [
+    ["table", "agent", "name, func", ""],
+    ["mani", "agent", "planner facts", ""],
+    ["conn", "agent", "topics", ""],
+    ["agent", "ui", "HTTP API", ""],
+    ["ui", "run", "button, text", ""]
+  ]
+}
