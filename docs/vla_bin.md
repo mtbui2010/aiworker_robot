@@ -58,7 +58,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   one, so the converter's linear interpolation gives exactly a sent command.
 - **No `DONE` file until the episode is reviewed** (dashboard popup and button group "Use last run for training?", skill `vla_review`): "Yes"
   (`use="good"`) writes `DONE` and sets `review` and `label=success`; "No" (`use="drop"`)
-  moves the episode to `trash/` next to `raw/`. Typed `use="correction"` accepts it as a correction episode. The buttons act on the last recorded episode only.
+  deletes the episode (it cannot be undone). Typed `use="correction"` accepts it as a correction episode. The buttons act on the last recorded episode only.
   The Data tab lists only episodes with `DONE`, so an episode shows there only after it is accepted.
 - Cameras the run reads through the agent's connections are subscribed a second time for the recording (node `vla_bin_record`).
 

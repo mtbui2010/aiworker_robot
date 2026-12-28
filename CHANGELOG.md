@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-28: `vla_bin` / `vla_bin_mix` `hold_right=True` (untested on the robot)
+- `to_train`: "No" deletes the episode instead of moving it to `trash/`.
 - Default off: the right arm waits at a high pose until the left gripper has grasped. See docs/vla_bin.md.
 
 ## 2026-12-28: `make bin-data-clean`

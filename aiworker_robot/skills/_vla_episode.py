@@ -10,13 +10,14 @@ linearly, so with this every converted action is exactly one sent command. The v
 Writing and copying the episode takes about half a minute (sshfs), so `finish` does it in a thread and the run answers at once.
 Until it is written the data folder names no last episode, so `review` cannot act on an older one.
 
-No DONE file is written here: `review` (skill `vla_review`) adds it when the user accepts the episode, or moves the episode to trash/.
+No DONE file is written here: `review` (skill `vla_review`) adds it when the user accepts the episode, or deletes it.
 """
 import importlib
 import inspect
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import threading
@@ -271,7 +272,7 @@ def last_episode(root=None):
 
 
 def review(use, root=None):
-    """good | correction: write meta review and DONE. drop: move the episode to trash/ next to raw/ (never deleted).
+    """good | correction: write meta review and DONE. drop: delete the episode (it cannot be undone).
 
     Returns the folder, or None while the episode is still being written: the save applies the choice when it ends."""
     if use not in USES:
@@ -288,20 +289,13 @@ def review(use, root=None):
 
 
 def _apply(folder, use):
-    """Carry out the choice on a written episode; returns where the episode is now."""
+    """Carry out the choice on a written episode; returns its folder (gone after `drop`)."""
     meta = json.loads((folder / 'meta.json').read_text())
     if meta.get('source') != 'policy':
         raise EpisodeError('not a policy episode: %s' % folder)
     if use == 'drop':
-        task = folder.parents[2]  # <task>/raw/<day>/<ep>
-        target = task / 'trash' / folder.parent.name / folder.name
-        if target.exists():
-            target = target.with_name('%s_%d' % (target.name, time.time_ns()))
-        target.parent.mkdir(parents=True, exist_ok=True)
-        meta['review'] = 'drop'
-        (folder / 'meta.json').write_text(json.dumps(meta, indent=1, ensure_ascii=False))
-        os.rename(folder, target)
-        return target
+        shutil.rmtree(folder)  # only this episode folder; checked above that a policy run made it
+        return folder
     meta.update(review=use, label='success')  # the exporter takes `success` episodes
     (folder / 'meta.json').write_text(json.dumps(meta, indent=1, ensure_ascii=False))
     (folder / 'DONE').write_text('%.3f\n' % time.time())
