@@ -88,11 +88,15 @@ endef
 else ifeq ($(REAL_RUNNER),robot)
 define REAL_RUN
 $(REAL_BANNER)
+@bash sim/scripts/step_time.sh
 DOCKER='$(DOCKER)' SIM_CONTAINER='$(SIM_CONTAINER)' bash sim/scripts/real_box.sh $(abspath $(CURDIR)/..)
+@bash sim/scripts/step_time.sh "container check"
 DOCKER='$(DOCKER)' bash $(ROBOT_BODY_DIR)/mk/sh/offline_deps.sh install $(SIM_CONTAINER) $(REAL_DEPS) $(REAL_WHEELS)
+@bash sim/scripts/step_time.sh "library check"
 $(REAL_BOX_CALL) stop
 $(call SIM_PORT_GUARD,$(PORT) $(REAL_SERVICE_PORT),aiworker real)
 $(REAL_BOX_CALL) start
+@bash sim/scripts/step_time.sh "stop and start"
 endef
 define REAL_STATUS
 $(REAL_BANNER)
