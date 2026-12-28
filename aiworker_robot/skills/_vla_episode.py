@@ -10,7 +10,8 @@ linearly, so with this every converted action is exactly one sent command. The v
 Writing and copying the episode takes about half a minute (sshfs), so `finish` does it in a thread and the run answers at once.
 Until it is written the data folder names no last episode, so `review` cannot act on an older one.
 
-No DONE file is written here: `review` (skill `vla_review`) adds it when the user accepts the episode, or moves the episode to trash/.
+A successful run is accepted as it is saved (DONE, review `auto`); a failed or stopped one has no DONE. `review` (skill `vla_review`)
+accepts an episode, or moves it to trash/.
 """
 import importlib
 import inspect
@@ -215,7 +216,8 @@ class EpisodeRecorder:
         except Exception as exc:  # noqa: BLE001  (the run's own result must still be answered)
             return 'EPISODE NOT SAVED: %s (kept in %s)' % (exc, self.writer.stage)
         self.saving = True
-        return 'episode is being saved (about half a minute), then review it: %s' % (self.writer.final_dir / self.writer.name)
+        note = 'kept for training unless you answer No' if label == 'success' else 'not used for training unless you answer Yes'
+        return 'episode is being saved (about half a minute), %s: %s' % (note, self.writer.final_dir / self.writer.name)
 
 
 def _start_save(writer, root, label, extra):
@@ -229,7 +231,8 @@ def _start_save(writer, root, label, extra):
             previous.join()  # saves end in the order of their runs
         try:
             last.unlink(missing_ok=True)  # the save before may just have named its own
-            final = writer.finish(label, extra=extra, done=False)
+            accepted = label == 'success'  # a run that succeeded needs no answer; `drop` still removes it
+            final = writer.finish(label, extra=dict(extra, review='auto' if accepted else 'pending'), done=accepted)
             last.write_text(str(final.relative_to(root)) + '\n')
         except Exception as exc:  # noqa: BLE001  (nobody waits for this thread: keep the reason)
             with _lock:
@@ -241,7 +244,7 @@ def _start_save(writer, root, label, extra):
             with _lock:
                 box['closed'] = True
             if not box['use']:
-                print('vla episode saved, waiting for review: %s' % final, flush=True)
+                print('vla episode saved (%s): %s' % ('accepted' if accepted else 'waiting for review', final), flush=True)
                 return
             try:  # the person has answered already
                 print('vla episode saved, %s: %s' % (box['use'], _apply(final, box['use'])), flush=True)
