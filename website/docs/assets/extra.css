@@ -1,0 +1,26 @@
+/* Real code tab: a code box of fixed height that scrolls */
+.md-typeset .tabbed-block .highlight,
+.md-typeset .tabbed-block .highlighttable {
+  max-height: 22rem;      /* about 20 lines */
+  overflow: auto;
+}
+
+/* last table column holds `function:line` references: never cut one in the middle. */
+/* Material breaks code at any letter; here it may break only at a space, so a long */
+/* command in a step table still wraps but a reference stays whole */
+/* (not the line-number table of a code block: its last cell is the code itself) */
+.md-typeset table:not(.highlighttable) td code {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+/* a "| | |" header row (key/value tables) would show an empty grey band: hide it */
+.md-typeset table:not(.highlighttable) thead:not(:has(th:not(:empty))) {
+  display: none;
+}
+
+/* diagrams are drawn wider than a narrow page: scroll inside the figure, never the page */
+.md-typeset img[src$=".svg"] {
+  max-width: 100%;
+  height: auto;
+}

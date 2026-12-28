@@ -1,10 +1,12 @@
-site_name: aiworker_robot
-site_description: "The robot package of the ROBOTIS AI Worker (FFW-SG2, or FFW-BG2): its skills, MuJoCo workshop scenes and an API for robot_agent."
+# aiworker_robot site. Pages are in docs/. Commands: make help (make run opens the site).
+site_name: "aiworker_robot"
+site_description: "The ROBOTIS AI Worker from scratch: hardware, software, simulation and training a policy."
 site_url: https://mtbui2010.github.io/aiworker_robot/
+docs_dir: docs
+site_dir: site
 repo_url: https://github.com/mtbui2010/aiworker_robot
 repo_name: mtbui2010/aiworker_robot
 edit_uri: edit/main/website/docs/
-copyright: aiworker_robot documentation
 
 theme:
   name: material
@@ -13,81 +15,78 @@ theme:
     - navigation.sections
     - navigation.top
     - navigation.footer
-    - content.code.copy
-    - search.suggest
     - toc.follow
+    - search.suggest
+    - content.code.copy
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: indigo
-      accent: teal
+      primary: teal
+      accent: deep orange
       toggle:
         icon: material/weather-night
         name: Dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: indigo
-      accent: teal
+      primary: teal
+      accent: deep orange
       toggle:
         icon: material/weather-sunny
         name: Light mode
-  icon:
-    repo: fontawesome/brands/github
 
 extra_css:
+  - assets/extra.css
   - assets/fixed-diagram.css
 
 markdown_extensions:
-  - admonition
-  - attr_list
-  - md_in_html
   - tables
+  - admonition
   - toc:
       permalink: true
-  - pymdownx.details
   - pymdownx.highlight:
       anchor_linenums: true
-  - pymdownx.inlinehilite
   - pymdownx.superfences
-  - pymdownx.tabbed:
+  - pymdownx.details            # collapsible "Details" boxes
+  - pymdownx.tabbed:            # the Idea / Real code tabs
       alternate_style: true
-  - pymdownx.snippets:
-      base_path: ["."]  # mkdocs runs from the repository root
+  - pymdownx.snippets:          # embeds real source lines at build time
+      base_path: [".."]   # one repository: its root; several: snapshot/ (make snapshot)
       check_paths: true
 
 nav:
-  - Start:
-      - Home: index.md
-      - Where it fits: where-it-fits.md
-      - Quick start: quick-start.md
+  - Home: index.md
+  - Start here:
+      - "Where it fits": 00-start-here/where-it-fits.md
+  - Quick start:
+      - "Quick start": 10-quick-start/quick-start.md
   - Hardware:
-      - Parts of the robot: hardware/parts.md
-      - Computers and network: hardware/computers.md
-      - Cameras, joints, grippers: hardware/cameras-and-joints.md
-      - Controls and safety: hardware/safety.md
-      - First power-on: hardware/first-power-on.md
+      - "Parts of the robot": 20-hardware/parts.md
+      - "Computers and network": 20-hardware/computers.md
+      - "Cameras, joints, grippers": 20-hardware/cameras-and-joints.md
+      - "Controls and safety": 20-hardware/safety.md
+      - "First power-on": 20-hardware/first-power-on.md
   - Software:
-      - Set up: software/setup.md
-      - Dashboard and demos: software/dashboard-and-demos.md
-      - Profiles: profiles.md
+      - "Set up": 30-software/setup.md
+      - "Dashboard and demos": 30-software/dashboard-and-demos.md
+      - "Profiles": 30-software/profiles.md
   - Simulation:
-      - MuJoCo: sim/mujoco.md
-      - Isaac: sim/isaac.md
-      - Sim demonstrations: sim/sim-data.md
-      - Scenes: scenes.md
-      - Containers: containers.md
+      - "MuJoCo": 40-simulation/mujoco.md
+      - "Isaac": 40-simulation/isaac.md
+      - "Sim demonstrations": 40-simulation/sim-data.md
+      - "Scenes": 40-simulation/scenes.md
+      - "Containers": 40-simulation/containers.md
   - Train a policy:
-      - Overview: train/index.md
-      - Pipeline: train/pipeline.md
-      - Data: train/data.md
-      - Collecting data and ideas: train/data-collection.md
-      - First rounds: train/first-rounds.md
-      - Diagnosis: train/diagnosis.md
-      - Simulation: train/simulation.md
-      - Model changes: train/model-changes.md
-      - Real robot: train/real-robot.md
-      - Lessons: train/lessons.md
+      - "Overview": 50-train/index.md
+      - "Pipeline": 50-train/pipeline.md
+      - "Data": 50-train/data.md
+      - "Collecting data and ideas": 50-train/data-collection.md
+      - "First rounds": 50-train/first-rounds.md
+      - "Diagnosis": 50-train/diagnosis.md
+      - "Sim co-training": 50-train/simulation.md
+      - "Model changes": 50-train/model-changes.md
+      - "Real robot": 50-train/real-robot.md
+      - "Lessons": 50-train/lessons.md
   - Reference:
-      - The API for robot_agent: api.md
-      - Experiment scripts: reference/experiments.md
-      - Roadmap: roadmap.md
+      - "API for robot_agent": 80-reference/api.md
+      - "Experiment scripts": 80-reference/experiments.md
+      - "Roadmap": 80-reference/roadmap.md

@@ -5,7 +5,7 @@ hide:
 
 # aiworker_robot
 
-In the [robot as a body](https://mtbui2010.github.io/robot_agent/start/body/), this repo is the **Skills** of the ROBOTIS AI Worker. See [Where it fits](where-it-fits.md).
+In the [robot as a body](https://mtbui2010.github.io/robot_agent/start/body/), this repo is the **Skills** of the ROBOTIS AI Worker. See [Where it fits](00-start-here/where-it-fits.md).
 
 `aiworker_robot` is the **robot package** of the ROBOTIS AI Worker (model FFW-BG2): a two-arm robot on a lift with a 2-joint head. It holds the simulation of the robot in a workshop, 16 skills, a small API for the `robot_agent` framework, and the facts about the robot. Its stated purpose (`README.md:3`): "pick, lift and place in a factory, on top of robot_agent".
 
@@ -33,7 +33,7 @@ Click a block to read what it does. The `</>` badge opens the code on GitHub.
 
 ### The robot_agent API {#api}
 
-`python -m aiworker_robot.serve` builds the `robot_agent` app with `create_app('aiworker_robot', ...)` and serves it with uvicorn. It takes the scene server port, writes a small "site" folder with the camera connections and the default buttons, and picks the camera kind (`ros_topic` if `rclpy` imports, else `http`). More on [The API page](api.md).
+`python -m aiworker_robot.serve` builds the `robot_agent` app with `create_app('aiworker_robot', ...)` and serves it with uvicorn. It takes the scene server port, writes a small "site" folder with the camera connections and the default buttons, and picks the camera kind (`ros_topic` if `rclpy` imports, else `http`). More on [The API page](80-reference/api.md).
 
 ```python
 def build_app(config_dir, scene_port):
@@ -91,7 +91,7 @@ Code: `sim/scripts/scene_server.py` (the motion part is not yet on GitHub). The 
 
 ### The MuJoCo scene {#mujoco}
 
-`load_scene(name)` reads `sim/scenes/<name>.xml`, adds the three robot cameras, compiles the model and applies the "ready" pose (arms folded forward, lift lowered). With motion on, the robot's own weight is compensated. The robot model is not in this repo: `fetch_models.sh` downloads ROBOTIS's `robotis_mujoco_menagerie` (about 85 MB, Apache-2.0) into `sim/third_party`. Three scenes are on the [Scenes page](scenes.md).
+`load_scene(name)` reads `sim/scenes/<name>.xml`, adds the three robot cameras, compiles the model and applies the "ready" pose (arms folded forward, lift lowered). With motion on, the robot's own weight is compensated. The robot model is not in this repo: `fetch_models.sh` downloads ROBOTIS's `robotis_mujoco_menagerie` (about 85 MB, Apache-2.0) into `sim/third_party`. Three scenes are on the [Scenes page](40-simulation/scenes.md).
 
 ```python
     spec = mujoco.MjSpec.from_file(str(path))
@@ -115,4 +115,4 @@ Code: `sim/scripts/scene_loader.py`, `load_scene` (this version is not yet on Gi
 | `pick` and `place` measured in MuJoCo, not on every item (`docs/pick_place.md`) | `tote` and `load` are wider than the gripper; no force or contact sensing |
 | profile of 19 joints, `sourced` / `assumed` labels | real-robot topics and camera poses are `assumed` |
 | container family `aiworker_<distro>` (`docs/containers.md`) | Isaac: live service `make run SIM=issac`; `make check SIM=issac` is view only (`docs/isaac.md`) |
-| | no VLA skill, no training data; see [Roadmap](roadmap.md) |
+| | no VLA skill, no training data; see [Roadmap](80-reference/roadmap.md) |

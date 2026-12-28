@@ -1,2 +1,2 @@
-mkdocs==1.6.1
-mkdocs-material==9.5.50
+# Zensical reads mkdocs.yml and docs/. Beta (0.x): pin the version once you publish.
+zensical>=0.0.67
