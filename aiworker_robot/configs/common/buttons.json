@@ -44,7 +44,7 @@
   {
     "id": "43d12024b5bd",
     "label": "Ready Back",
-    "plan": "moveh::down&&movet::arm=\"left\", dz=-0.1&&movet::arm=\"right\", dz=-0.1\nmovej::arm=\"left\", inputs=\"pre_ready\"&&movej::arm=\"right\", inputs=\"pre_ready\"\nmovej::arm=\"left\", inputs=\"ready_back\"&&movej::arm=\"right\", inputs=\"ready_back\"&&lift::-0.25\ngrip::arm=\"left\", inputs=\"open\"&&grip::arm=\"right\", inputs=\"open\"",
+    "plan": "grip::arm=\"left\", inputs=\"open\"&&grip::arm=\"right\", inputs=\"open\"&&moveh::down\nmovet::arm=\"left\", dz=-0.1&&movet::arm=\"right\", dz=-0.1\nlift::-0.25&&movej::arm=\"left\", inputs=\"pre_ready\"&&movej::arm=\"right\", inputs=\"pre_ready\"\nmovej::arm=\"left\", inputs=\"ready_back\"&&movej::arm=\"right\", inputs=\"ready_back\"\n",
     "group": "ready"
   },
   {
