@@ -1,0 +1,111 @@
+{
+  "cols": [
+    "SENSES",
+    "BRAIN",
+    "NERVES",
+    "SKILLS",
+    "BODY"
+  ],
+  "nodes": {
+    "senses": [
+      0,
+      0,
+      "Senses, voice",
+      "robotapp",
+      ""
+    ],
+    "brain": [
+      1,
+      0,
+      "Brain",
+      "robot_agent",
+      ""
+    ],
+    "nerves": [
+      2,
+      0,
+      "Nerves",
+      "robot_agent",
+      ""
+    ],
+    "skills": [
+      3,
+      0,
+      "Skills",
+      "this repo",
+      "new"
+    ],
+    "body": [
+      4,
+      0,
+      "Body frame",
+      "robot_body",
+      ""
+    ],
+    "mind": [
+      1,
+      1,
+      "Understanding",
+      "embodiplan",
+      ""
+    ],
+    "vla": [
+      3,
+      1,
+      "VLA skill",
+      "vlaserve",
+      ""
+    ],
+    "eyes": [
+      4,
+      1,
+      "Eyes",
+      "cameras",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "senses",
+      "brain",
+      "asks",
+      ""
+    ],
+    [
+      "brain",
+      "nerves",
+      "send",
+      ""
+    ],
+    [
+      "nerves",
+      "skills",
+      "run",
+      ""
+    ],
+    [
+      "skills",
+      "body",
+      "sim",
+      ""
+    ],
+    [
+      "brain",
+      "mind",
+      "consults",
+      ""
+    ],
+    [
+      "skills",
+      "vla",
+      "uses",
+      ""
+    ],
+    [
+      "body",
+      "eyes",
+      "has",
+      ""
+    ]
+  ]
+}

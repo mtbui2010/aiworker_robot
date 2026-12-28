@@ -56,6 +56,10 @@ endif
 # run includes terminate: a second `make run` restarts the server this Makefile started
 _site_run: _site_terminate
 	mkdir -p $(RUN_ROOT)
+	# a busy port means another server would answer for ours: stop before starting
+	if ! python3 -c 'import socket,sys; s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind((sys.argv[1], int(sys.argv[2])))' $(HOST) $(PORT) 2>/dev/null; then
+	  echo "FAILED aiworker_robot site: port $(PORT) is already in use; stop that server or try PORT=<n>"; exit 1
+	fi
 	setsid nohup $(ZENSICAL) serve -a $(HOST):$(PORT) > $(RUN_ROOT)/serve.log 2>&1 &
 	pid=$$!
 	echo "$$pid $$($(START_STAMP) $$pid)" > $(PID_FILE)
@@ -77,7 +81,8 @@ _site_terminate:
 	read pid stamp < "$(PID_FILE)"
 	if ! kill -0 $$pid 2>/dev/null; then echo "pid $$pid already gone"
 	elif [ "$$($(START_STAMP) $$pid)" != "$$stamp" ]; then echo "pid $$pid is not the process this Makefile started (pid reused): left alone"
-	else kill $$pid; echo "stopped pid $$pid"; fi
+	else kill $$pid; for i in $$(seq 50); do kill -0 $$pid 2>/dev/null || break; sleep 0.1; done
+	  echo "stopped pid $$pid"; fi
 	rm -f "$(PID_FILE)"
 
 _site_status:
