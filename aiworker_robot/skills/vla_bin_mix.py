@@ -51,6 +51,18 @@ def retime(actions, speed):
     return np.column_stack([np.interp(at, np.arange(len(actions)), column) for column in actions.T])
 
 
+def faster_chunk(actions, speed, run=None):
+    """`retime` for vlaserve's executor, which asks for the next chunk when half of the run actions (`run`, else all) are left.
+
+    The last action is repeated so that this still happens after the same stretch of path as at speed 1; a shorter chunk alone
+    would be replaced after a few actions and the arms would gain nothing."""
+    run = min(run or len(actions), len(actions))
+    fast = retime(actions[:run], speed)
+    half = run // 2
+    length = half + int(np.ceil((run - half) / speed - 1e-9))
+    return np.concatenate([fast, np.repeat(fast[-1:], max(0, length - len(fast)), axis=0)])
+
+
 class PhaseClient:
     """The client vlaserve's ChunkExecutor uses: one server, each chunk asked from the model of the phase of its state."""
 
@@ -93,7 +105,7 @@ class PhaseClient:
         # an rtc prefix is in absolute joints, so it serves whichever model is asked now
         chunk = self.client.act(images=images, state=state, task=task, model=model, **rtc)
         if self.rel_speed != 1 and model == self.relative:
-            chunk.actions = retime(chunk.actions, self.rel_speed)
+            chunk.actions = faster_chunk(chunk.actions, self.rel_speed, getattr(chunk, 'n_action_steps', None))
         return chunk
 
     def close(self):
@@ -138,7 +150,7 @@ def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, st
     chunk_smooth=True and seam_blend=S (as in `vla_bin`, default off) also blend the seam where the other model takes over.
     rtc=True, rtc_horizon=N (as in `vla_bin`, default off) also guide the first chunk of the other model towards the old one.
     rel_speed=S (1 to 2, default 1 = off; try 1.3) plays the chunks of relative_model S times as fast, on the same path; not with
-    rtc=True. """
+    rtc=True or steps=. """
     if str(inputs).strip().lower() != vla_bin.PROMPT:  # both policies were trained on this prompt only
         raise SkillError('the two policies were trained on the prompt %r only, not %r' % (vla_bin.PROMPT, inputs))
     phases = relative_phases(relative)
@@ -148,6 +160,8 @@ def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, st
                                   chunk_smooth, seam_blend, rtc, rtc_horizon, lead, rate, point)
     if speed != 1 and options['rtc_horizon']:  # the RTC prefix would be at the faster pace, the model plans at its own
         raise SkillError('rel_speed cannot be used with rtc=True')
+    if speed != 1 and steps is not None:  # the chunks are made longer for the whole-chunk refill point
+        raise SkillError('rel_speed cannot be used with steps=')
     name = '%s + %s' % (absolute, relative_name) if phases else absolute
     client = None
 
