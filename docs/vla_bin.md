@@ -52,6 +52,15 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 - With it each arm command steps from the one sent before, at most `lead` ahead of the arm. The speed limit and jump stop stay.
 - The arms move clearly faster, and a blocked arm is pushed harder (servo error up to `lead`). Hold the E-STOP.
 
+## Denser commands: `rate=50` (2026-12-29, untested on the robot)
+
+    vla_bin_mix::inputs="bin the green bottle", lead=0.15, rate=50    (also vla_bin; default 0 = off, 30 to 100)
+
+- One action per tick (15 Hz) reaches the arm controller as separate steps; suspected cause of the shaking (not measured: state is
+  recorded at 15 Hz only). `lead` and `rtc` did not reduce it.
+- With `rate` the tick's command is reached in evenly spaced steps, a whole number per tick (50 gives 45 per second). The path,
+  speed limit and jump stop are the same; about 0.05 s more lag. A recorded episode keeps one command per tick.
+
 ## Real-Time Chunking: `rtc=True` (2026-12-29, untested on the robot)
 
     vla_bin::inputs="bin the green bottle", rtc=True                  (also vla_bin_mix; default off)

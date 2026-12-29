@@ -318,8 +318,9 @@ def _check_policy(info, model=None):
 class _Run:
     """The two callbacks of ChunkExecutor, with the safety checks between the policy and the robot."""
 
-    def __init__(self, io, execute, log=None, done=None, stop=None, grasp=None, smooth=None, hold=None, lead=0.0):
+    def __init__(self, io, execute, log=None, done=None, stop=None, grasp=None, smooth=None, hold=None, lead=0.0, rate=0.0):
         self.io, self.execute, self.log = io, execute, log
+        self.points = max(1, round(rate / CONFIG['fps'])) if rate else 1  # commands sent per tick
         self.lead, self._command = lead, None  # see limit_action; _command: the last one sent
         self.hold = hold  # the RightHold of hold_right=True
         self.smooth, self._last = smooth, None  # smooth: weight of the previous target (None = off); _last: that target
@@ -364,6 +365,21 @@ class _Run:
                         'measured': round(float(np.asarray(current)[error.joint]), 4), 'chunk': number_, 'phase': phase, 'model': model}
         print('vla_bin: blocked command: ' + blocked_text(self.blocked), flush=True)
 
+    def _send(self, safe):
+        """Send the command of one tick; with `points` above 1, evenly spaced steps from the last command up to it."""
+        previous = self._command
+        points = 1 if previous is None else self.points
+        for index in range(1, points + 1):
+            if index > 1:
+                time.sleep(1.0 / (CONFIG['fps'] * points))  # the last point leaves before the next tick
+                if cancel_requested():
+                    raise Cancelled('the agent was stopped')
+            point = safe if index == points else (previous + (safe - previous) * (index / points)).astype(np.float32)
+            self.io.send(point)
+            self._command = point
+            if index == 1 and self.recorder:
+                self.recorder.sent(safe)  # one record per tick, stamped when the tick's command starts
+
     def act(self, action):
         if cancel_requested():
             raise Cancelled('the agent was stopped')
@@ -383,10 +399,7 @@ class _Run:
             self.would_stop = self.would_stop or str(exc)
             return
         if self.execute:
-            self.io.send(safe)
-            self._command = safe
-            if self.recorder:
-                self.recorder.sent(safe)
+            self._send(safe)
         if self.log:
             self.log.acted(action, current, safe if self.execute else None)
         self.sent += 1
@@ -458,8 +471,16 @@ def _lead(value):
     return float(lead)
 
 
+def _rate(value):
+    """Commands per second sent to the arms: 0 (off, the default: one per action) or 30 to 100."""
+    rate = 0 if value is None else number(value, 'rate')
+    if rate != 0 and not 30 <= rate <= 100:
+        raise SkillError('rate must be 0 (off) or from 30 to 100 per second, got %r' % (value,))
+    return float(rate)
+
+
 def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train=False, hold_right=False,
-                chunk_smooth=False, seam_blend=None, rtc=False, rtc_horizon=None, lead=None):
+                chunk_smooth=False, seam_blend=None, rtc=False, rtc_horizon=None, lead=None, rate=None):
     """The checked arguments of one run, as the keyword arguments of drive() (shared with vla_bin_mix)."""
     if _truth(to_train, 'to_train') and not _truth(execute, 'execute'):
         raise SkillError('to_train=True records the commands sent: it needs execute=True')
@@ -468,12 +489,12 @@ def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth
             'still': _still(still), 'steps': _steps(steps), 'smooth': _smooth(smooth), 'release': _release(release),
             'any_start': _truth(any_start, 'any_start'), 'hold_right': _truth(hold_right, 'hold_right'),
             'chunk_smooth': _truth(chunk_smooth, 'chunk_smooth'), 'seam_blend': _seam(seam_blend),
-            'rtc_horizon': _rtc_horizon(rtc, rtc_horizon), 'lead': _lead(lead)}
+            'rtc_horizon': _rtc_horizon(rtc, rtc_horizon), 'lead': _lead(lead), 'rate': _rate(rate)}
 
 
 def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss, seconds, still, steps, smooth, release,
           any_start, to_train=False, attach=None, end_note=None, wrap_io=None, policy=None, hold_right=False, chunk_smooth=False,
-          seam_blend=0.0, rtc_horizon=None, lead=0.0):
+          seam_blend=0.0, rtc_horizon=None, lead=0.0, rate=0.0):
     """One run of the served policy with every safety check; `name` is the skill in the messages.
 
     load() returns (client, model) before anything moves. For vla_bin_mix: attach(run_log) gets the log of the run (None without
@@ -508,7 +529,7 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
     cancel = threading.Event()
     run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still, release_seconds=release) if stop_early else None, cancel,
                GraspCheck(CONFIG['fps']) if miss else None, smooth,
-               RightHold(CONFIG['fps'], CONFIG['arm_speed_limit'], CONFIG['max_jump']) if hold_right else None, lead)
+               RightHold(CONFIG['fps'], CONFIG['arm_speed_limit'], CONFIG['max_jump']) if hold_right else None, lead, rate)
     started = time.monotonic()
     asked, act, chunks = client, run.act, None
     if chunk_smooth or seam_blend:  # off: the executor gets the client and the callback untouched
@@ -519,6 +540,7 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
     guided = {'rtc_horizon': rtc_horizon, 'prefix_of': chunks.planned if chunks else None} if rtc_horizon else {}
     filters += '; rtc horizon %d' % rtc_horizon if rtc_horizon else ''
     filters += '; lead %g' % lead if lead else ''
+    filters += '; rate %g' % rate if rate else ''
     executor = vlaserve_client().ChunkExecutor(asked, run.observe, act, fps=CONFIG['fps'], execute_steps=steps, **guided)
 
     def source():
@@ -540,6 +562,8 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
         settings['rtc_horizon'] = rtc_horizon
     if lead:
         settings['lead'] = lead
+    if rate:
+        settings['rate'] = rate
     ended, result, saved = 'unknown', None, None
     try:
         try:
@@ -628,7 +652,7 @@ def _result(name, run, stats, ended, execute, stop_early, require_done, seconds,
 @skill
 def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None, miss=False,
             steps=None, smooth=None, release=None, any_start=False, to_train=False, hold_right=False, chunk_smooth=False,
-            seam_blend=None, rtc=False, rtc_horizon=None, lead=None):
+            seam_blend=None, rtc=False, rtc_horizon=None, lead=None, rate=None):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
@@ -665,8 +689,10 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     real robot.
     lead=R (rad, 0 to 0.4, default 0 = off; try 0.25): the speed limit steps each arm command from the one sent before, at most R
     ahead of the measured joint, so the arms reach the speed limit instead of about a fifth of it. FASTER than without, and a
-    blocked arm is pushed harder; the jump stop is unchanged. Untested on the real robot. """
+    blocked arm is pushed harder; the jump stop is unchanged. Untested on the real robot.
+    rate=HZ (30 to 100, default 0 = off; try 50) sends evenly spaced steps between two actions instead of one jump, a whole
+    number per action (50 gives 45 per second), against shaking; adds about 0.05 s of lag. Untested on the real robot. """
     prompt = check_prompt(inputs)
     options = run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train, hold_right,
-                          chunk_smooth, seam_blend, rtc, rtc_horizon, lead)
+                          chunk_smooth, seam_blend, rtc, rtc_horizon, lead, rate)
     return drive('vla_bin', load_policy, prompt, node, log, **options)
