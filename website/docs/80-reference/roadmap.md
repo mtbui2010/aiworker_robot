@@ -33,7 +33,8 @@ The building blocks exist: motion skills, `pick` and `place` in MuJoCo. As writt
 | What | Detail |
 |---|---|
 | This repo's purpose | "simulation and VLA training" (`README.md:3`) |
-| `robot_agent` | two robot-agnostic training images, openpi (pi0 / pi0.5) and LeRobot, built with `make build-openpi-train` and `make build-lerobot-train` (`robot_agent`, `docs/training_images.md`); they hold no robot name and no data; not run for this page |
+| `robot_agent` | no training tooling any more: its training images and `build-*` targets were removed |
+| This repo | the training scripts as run, in [`experiments/`](experiments.md) |
 
 How a practised skill is learned across the framework: [Learning by hand](https://mtbui2010.github.io/robot_agent/start/body/#learning) and [VLA skill](https://mtbui2010.github.io/robot_agent/start/body/#vla).
 

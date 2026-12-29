@@ -1,3 +1,7 @@
+---
+verified_at:
+  repo: 9602372
+---
 # Quick start
 
 **Level: Use.** For a first run of the simulator. You need docker (your user in the `docker` group), and `robot_body`, `robot_agent` and `embodiplan` next to this repo (`README.md`).
@@ -6,7 +10,7 @@
 
 ![What make run does](../assets/img/start-run.svg)
 
-For this site the real run is **not run** (2026-12-03). What was run is the dry run (`make -n` with `DOCKER=echo`), which prints the commands and touches nothing.
+For this site the real run is **not run** (2026-12-03). What was run is the dry run (`make -n` with `DOCKER=echo`, 2026-12-29), which prints the commands and touches nothing.
 
 ## The command
 
@@ -37,6 +41,7 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
     |---|---|
     | `ROBOT=ffw_bg2` | the BG2 sim (same ports: never both at once) |
     | `MOTION=0` | background scene only: no moves, and the servers listen on the network |
+    | `ROS_DOMAIN_ID=<n>` | the container's ROS domain, typed on the `make` line. A sim never takes the shell's value and refuses 30. The MuJoCo topics stay on 41 |
     | `API_HOST=<address>` | opens the API (never the scene server); counts only on the `make` line or in `env.local.mk`; there is no authentication |
 
 === "Real code"
@@ -49,8 +54,8 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
     --8<-- "sim/scripts/run_scene.sh:179:195"
     ```
 
-    ```make linenums="79" title="mk/mujoco.mk, lines 79-82 (motion)"
-    --8<-- "mk/mujoco.mk:79:82"
+    ```make linenums="81" title="mk/mujoco.mk, lines 81-84 (motion)"
+    --8<-- "mk/mujoco.mk:81:84"
     ```
 
 ## The last line
@@ -69,17 +74,17 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
     | Sample line | not shown: no run was made |
 
     !!! danger "`make run` without `SIM` means the real robot"
-        It starts the real motion service (port 22020, DISARMED) and the API (21020) in the container `aiworker_jazzy`, for the FFW-SG2 over rmw_zenoh. It moves nothing by itself, but read `docs/real_robot.md` first (network, one controller at a time, what is not verified). `ROS_DISTRO` alone does not start a sim.
+        It starts the real motion service (port 22020, DISARMED) and the API (21020) in the container `aiworker_jazzy`, for the FFW-SG2 over rmw_zenoh. These are two processes (`AIWORKER_MOTION=http`, the default). It moves nothing by itself. A dead or hung API does **not** stop or disarm the motion service (there is no heartbeat): use `Disarm`, then `make terminate 21020 22020`. Read `docs/real_robot.md` first (network, one controller at a time, what is not verified). `ROS_DISTRO` alone does not start a sim.
 
     `make sim` is the short form of `make run SIM=mujoco`; `make sim-status` and `make sim-logs` go with it.
 
 === "Real code"
 
-    ```make linenums="93" title="mk/mujoco.mk, lines 93-102 (RUN_SPEC_mujoco)"
-    --8<-- "mk/mujoco.mk:93:102"
+    ```make linenums="95" title="mk/mujoco.mk, lines 95-104 (RUN_SPEC_mujoco)"
+    --8<-- "mk/mujoco.mk:95:104"
     ```
 
-## Dry run (real output, 2026-12-03)
+## Dry run (real output, 2026-12-29)
 
 === "Idea"
 
@@ -91,11 +96,11 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
     ROBOT_BODY_DIR=<robot_body checkout> make -n run SIM=mujoco ROS_DISTRO=humble DOCKER=echo
     ```
 
-    The last two lines (the checkout path is shortened to `<robot_body>`). Captured when the BG2 was the default; today `ROBOT` is `ffw_sg2`:
+    The last two lines. Long path settings are cut to `...`; `<workdir>` is the folder that holds the repositories:
 
     ```
-    for p in 22021 21021; do env PYTHONPATH=<robot_body> python3 -m robot_body.ports.owner kill --ask --port $p || { echo "port $p is held by another process: the scene and the API not started (that process is left alone)" >&2; exit 1; }; done
-    echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=21021 -e SCENE_PORT=22021 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 -e MOTION=1 aiworker_humble bash scripts/run_scene.sh start
+    for p in 22021 21021; do env PYTHONPATH="<workdir>/robot_body:<workdir>/aiworker_robot" python3 -m robot_body.ports.owner kill --ask --port $p || { echo "port $p is held by another process: aiworker mujoco not started (that process is left alone)" >&2; exit 1; }; done
+    echo exec -w ... -e SCENE=workbench_pick_place -e ROBOT=ffw_sg2 -e PORT=21021 -e SCENE_PORT=22021 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 -e MOTION=1 aiworker_humble bash sim/scripts/run_scene.sh start
     ```
 
     | Value | Meaning |
@@ -107,8 +112,8 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
 
 === "Real code"
 
-    ```make linenums="7" title="mk/mujoco.mk, lines 7-8 (SCENE_ENV)"
-    --8<-- "mk/mujoco.mk:7:8"
+    ```make linenums="7" title="mk/mujoco.mk, lines 7-9 (SCENE_ENV)"
+    --8<-- "mk/mujoco.mk:7:9"
     ```
 
 ## The ports
@@ -127,10 +132,11 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
     | scene server | 22021 mujoco, 22022 issac | robot_body's registry, by mode |
     | ROS domain (container, scene) | 51 humble, 52 jazzy | same file |
     | ROS domain (sim rclpy nodes) | 41 | 40 + slot |
+    | ROS domain, real robot | 30 | `ROS_DOMAIN_ID=<n>`, typed or from the shell |
 
     SG2 and BG2 share these ports and domains: never run both together.
 
-    Real output of `python -m robot_body.ports show --slot 1 --distro humble` on 2026-12-03:
+    Real output of `python -m robot_body.ports show --slot 1 --distro humble` on 2026-12-29:
 
     ```
     real=21020 api=21021 proof=24020 scene=22021 ros_domain=51 proof_domain=61
@@ -144,8 +150,8 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
 
     Settings of the humble release (read, not run):
 
-    ```bash linenums="4" title="sim/docker/ros/humble.env, lines 4-16"
-    --8<-- "sim/docker/ros/humble.env:4:16"
+    ```bash linenums="6" title="sim/docker/ros/humble.env, lines 6-19"
+    --8<-- "sim/docker/ros/humble.env:6:19"
     ```
 
 ## Open it in robotapp
@@ -170,8 +176,8 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
 
 === "Real code"
 
-    ```python linenums="150" title="aiworker_robot/serve.py, lines 150-166 (main)"
-    --8<-- "aiworker_robot/serve.py:150:166"
+    ```python linenums="141" title="aiworker_robot/serve.py, lines 141-166 (main)"
+    --8<-- "aiworker_robot/serve.py:141:166"
     ```
 
 ## Stop
@@ -220,8 +226,8 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
     --8<-- "Makefile:99:107"
     ```
 
-    ```make linenums="122" title="Makefile, lines 122-123 (ci)"
-    --8<-- "Makefile:122:123"
+    ```make linenums="123" title="Makefile, lines 123-124 (ci)"
+    --8<-- "Makefile:123:124"
     ```
 
 ## Sources and status
@@ -233,4 +239,4 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
 | `README.md`, `Makefile`, `mk/mujoco.mk`, `sim/scripts/run_scene.sh`, `sim/docker/ros/humble.env` | commands, defaults, ports |
 | `docs/commands.md`, `docs/api.md`, `docs/real_robot.md` | behaviour and warnings |
 
-**Not run:** `make run`, `make test`, docker, ROS, MuJoCo, robotapp. The dry run is from 2026-12-03.
+**Not run:** `make run`, `make test`, docker, ROS, MuJoCo, robotapp. The dry run and the port output are from 2026-12-29.

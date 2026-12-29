@@ -1,6 +1,8 @@
 ---
 hide:
   - navigation
+verified_at:
+  repo: 9602372
 ---
 
 # aiworker_robot
@@ -30,7 +32,7 @@ In the [robot as a body](https://mtbui2010.github.io/robot_agent/start/body/), t
 | call the API | [API for robot_agent](80-reference/api.md) |
 
 !!! danger "`make run` without `SIM` means the real robot"
-    `make run`, `status` and `logs` without `SIM` talk to the real FFW-SG2 (`README.md`, `mk/real.mk`). The service starts DISARMED. Read `docs/real_robot.md` and [Controls and safety](20-hardware/safety.md) first. The simulator needs `SIM=mujoco|issac` or `make sim`.
+    `make run`, `status` and `logs` without `SIM` talk to the real FFW-SG2 (`README.md`, `mk/real.mk`). The service starts DISARMED. It is a process of its own: a dead or hung API does **not** stop or disarm it (there is no heartbeat). Read `docs/real_robot.md` and [Controls and safety](20-hardware/safety.md) first. The simulator needs `SIM=mujoco|issac` or `make sim`.
 
 !!! warning "What this site did not run"
     The site was written without running docker, ROS or MuJoCo (2026-12-03, rechecked against the code without running it). Results are quoted from the repo's documents, not re-measured. The [Train a policy](50-train/index.md) pages report their own runs.
@@ -83,8 +85,8 @@ In the [robot as a body](https://mtbui2010.github.io/robot_agent/start/body/), t
 
 === "Real code"
 
-    ```python linenums="150" title="aiworker_robot/serve.py, lines 150-166 (main)"
-    --8<-- "aiworker_robot/serve.py:150:166"
+    ```python linenums="141" title="aiworker_robot/serve.py, lines 141-166 (main)"
+    --8<-- "aiworker_robot/serve.py:141:166"
     ```
 
     ```python linenums="9" title="aiworker_robot/configs/skills_config.py, lines 9-39 (SKILL_CONFIGS)"
