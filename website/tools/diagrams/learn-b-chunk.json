@@ -1,0 +1,44 @@
+{
+  "cols": [
+    "THREAD 1",
+    "SHARED",
+    "THREAD 2"
+  ],
+  "nodes": {
+    "infer": [
+      0,
+      0,
+      "Inference thread",
+      "read, ask server",
+      ""
+    ],
+    "queue": [
+      1,
+      0,
+      "Action queue",
+      "drops stale ones",
+      "new"
+    ],
+    "control": [
+      2,
+      0,
+      "Control loop",
+      "pop one per tick",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "infer",
+      "queue",
+      "new chunk",
+      ""
+    ],
+    [
+      "queue",
+      "control",
+      "next action",
+      ""
+    ]
+  ]
+}

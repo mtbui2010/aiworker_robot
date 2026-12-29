@@ -1,0 +1,72 @@
+{
+ "cols": [
+  "RECORD",
+  "RAW",
+  "CHECK",
+  "EXPORT",
+  "TRAIN"
+ ],
+ "nodes": {
+  "0": [
+   0,
+   0,
+   "Cameras, joints",
+   "and commands",
+   ""
+  ],
+  "1": [
+   1,
+   0,
+   "Raw episode",
+   "never edited",
+   ""
+  ],
+  "2": [
+   2,
+   0,
+   "Review, clean",
+   "trim, label, cut",
+   "new"
+  ],
+  "3": [
+   3,
+   0,
+   "Manifest",
+   "recipe of export",
+   ""
+  ],
+  "4": [
+   4,
+   0,
+   "Dataset",
+   "15 frames per s",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "0",
+   "1",
+   "saved",
+   ""
+  ],
+  [
+   "1",
+   "2",
+   "read",
+   ""
+  ],
+  [
+   "2",
+   "3",
+   "success",
+   ""
+  ],
+  [
+   "3",
+   "4",
+   "build",
+   ""
+  ]
+ ]
+}

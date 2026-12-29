@@ -1,0 +1,72 @@
+{
+  "cols": [
+    "OFF",
+    "CHECK",
+    "WAIT",
+    "FOLLOW",
+    "END"
+  ],
+  "nodes": {
+    "off": [
+      0,
+      0,
+      "off",
+      "nothing asked",
+      ""
+    ],
+    "pre": [
+      1,
+      0,
+      "precheck",
+      "data fresh?",
+      ""
+    ],
+    "ready": [
+      2,
+      0,
+      "ready",
+      "wait for pedal",
+      ""
+    ],
+    "eng": [
+      3,
+      0,
+      "engaged",
+      "commands sent",
+      "new"
+    ],
+    "stop": [
+      4,
+      0,
+      "stopping",
+      "nothing sent",
+      "stop"
+    ]
+  },
+  "edges": [
+    [
+      "off",
+      "pre",
+      "enable",
+      ""
+    ],
+    [
+      "pre",
+      "ready",
+      "all ok",
+      ""
+    ],
+    [
+      "ready",
+      "eng",
+      "pedal",
+      ""
+    ],
+    [
+      "eng",
+      "stop",
+      "release",
+      ""
+    ]
+  ]
+}

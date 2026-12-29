@@ -1,0 +1,58 @@
+{
+ "cols": [
+  "t = 1",
+  "t = 0.7",
+  "t = 0.3",
+  "t = 0"
+ ],
+ "nodes": {
+  "0": [
+   0,
+   0,
+   "Pure noise",
+   "random 50 x 32",
+   ""
+  ],
+  "1": [
+   1,
+   0,
+   "Less noise",
+   "expert gives\na velocity",
+   ""
+  ],
+  "2": [
+   2,
+   0,
+   "Nearly a path",
+   "same question",
+   ""
+  ],
+  "3": [
+   3,
+   0,
+   "Actions",
+   "keep 16 columns",
+   "new"
+  ]
+ },
+ "edges": [
+  [
+   "0",
+   "1",
+   "step",
+   ""
+  ],
+  [
+   "1",
+   "2",
+   "steps",
+   ""
+  ],
+  [
+   "2",
+   "3",
+   "steps",
+   ""
+  ]
+ ]
+}

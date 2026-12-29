@@ -1,0 +1,44 @@
+{
+  "cols": [
+    "SENSE",
+    "DECIDE",
+    "ACT"
+  ],
+  "nodes": {
+    "read": [
+      0,
+      0,
+      "Read sensors",
+      "cameras, joints",
+      ""
+    ],
+    "ask": [
+      1,
+      0,
+      "Choose a target",
+      "rule or policy",
+      "new"
+    ],
+    "send": [
+      2,
+      0,
+      "Command motors",
+      "one target",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "read",
+      "ask",
+      "state",
+      ""
+    ],
+    [
+      "ask",
+      "send",
+      "target",
+      ""
+    ]
+  ]
+}

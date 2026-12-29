@@ -1,0 +1,58 @@
+{
+  "cols": [
+    "PERSON",
+    "LEADER",
+    "PROGRAM",
+    "FOLLOWER"
+  ],
+  "nodes": {
+    "hand": [
+      0,
+      0,
+      "Your arms",
+      "move by feel",
+      ""
+    ],
+    "leader": [
+      1,
+      0,
+      "Leader arms",
+      "angle sensors",
+      ""
+    ],
+    "copy": [
+      2,
+      0,
+      "Copy program",
+      "offsets, limits,\ngate",
+      "new"
+    ],
+    "follower": [
+      3,
+      0,
+      "Robot arms",
+      "follow, late",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "hand",
+      "leader",
+      "push",
+      ""
+    ],
+    [
+      "leader",
+      "copy",
+      "angles",
+      ""
+    ],
+    [
+      "copy",
+      "follower",
+      "goal",
+      ""
+    ]
+  ]
+}

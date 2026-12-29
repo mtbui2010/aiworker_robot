@@ -1,0 +1,9 @@
+learn-b-loop 60-learn/img/learn-b-loop.svg
+learn-b-rates 60-learn/img/learn-b-rates.svg
+learn-b-chunk 60-learn/img/learn-b-chunk.svg
+learn-b-point 60-learn/img/learn-b-point.svg
+learn-b-lead 60-learn/img/learn-b-lead.svg
+learn-b-checks 60-learn/img/learn-b-checks.svg
+learn-b-states 60-learn/img/learn-b-states.svg
+learn-b-pair 60-learn/img/learn-b-pair.svg
+learn-b-gate 60-learn/img/learn-b-gate.svg

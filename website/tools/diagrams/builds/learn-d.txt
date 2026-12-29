@@ -1,0 +1,6 @@
+learn-d-classic-line 60-learn/img/learn-d-classic-line.svg
+learn-d-actions 60-learn/img/learn-d-actions.svg
+learn-d-act 60-learn/img/learn-d-act.svg
+learn-d-recent-timeline 60-learn/img/learn-d-recent-timeline.svg
+learn-d-dual 60-learn/img/learn-d-dual.svg
+learn-d-wam 60-learn/img/learn-d-wam.svg

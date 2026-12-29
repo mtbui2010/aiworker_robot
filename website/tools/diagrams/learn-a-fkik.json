@@ -1,0 +1,77 @@
+{
+  "cols": [
+    "KNOWN",
+    "METHOD",
+    "RESULT"
+  ],
+  "nodes": {
+    "q": [
+      0,
+      0,
+      "Joint angles",
+      "q",
+      ""
+    ],
+    "fk": [
+      1,
+      0,
+      "Forward",
+      "one answer,\nmultiply frames",
+      "new"
+    ],
+    "pose": [
+      2,
+      0,
+      "Hand pose",
+      "position and\norientation",
+      ""
+    ],
+    "want": [
+      0,
+      1,
+      "Wanted pose",
+      "a target",
+      ""
+    ],
+    "ik": [
+      1,
+      1,
+      "Inverse",
+      "none or many,\nsearch",
+      "stop"
+    ],
+    "q2": [
+      2,
+      1,
+      "Joint angles",
+      "q",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "q",
+      "fk",
+      "given",
+      ""
+    ],
+    [
+      "fk",
+      "pose",
+      "gives",
+      ""
+    ],
+    [
+      "want",
+      "ik",
+      "given",
+      ""
+    ],
+    [
+      "ik",
+      "q2",
+      "finds",
+      ""
+    ]
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "cols": [
+    "ROOT",
+    "ON THE LIFT",
+    "LAST LINK",
+    "TOOL"
+  ],
+  "nodes": {
+    "base": [
+      0,
+      0,
+      "base_link",
+      "x forward\ny left, z up",
+      "new"
+    ],
+    "lift": [
+      1,
+      0,
+      "arm_base_link",
+      "moves with\nthe lift",
+      ""
+    ],
+    "w": [
+      2,
+      0,
+      "arm_l_link7",
+      "after 7 arm\njoints",
+      ""
+    ],
+    "tool": [
+      3,
+      0,
+      "end_effector",
+      "between the\nfingers",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "base",
+      "lift",
+      "lift_joint",
+      ""
+    ],
+    [
+      "lift",
+      "w",
+      "7 joints",
+      ""
+    ],
+    [
+      "w",
+      "tool",
+      "fixed",
+      ""
+    ]
+  ]
+}

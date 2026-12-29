@@ -1,0 +1,58 @@
+{
+ "cols": [
+  "CHEAP",
+  "BETTER",
+  "BEST",
+  "TRUTH"
+ ],
+ "nodes": {
+  "0": [
+   0,
+   0,
+   "Training loss",
+   "did it run?",
+   ""
+  ],
+  "1": [
+   1,
+   0,
+   "Held-out loss",
+   "stop early",
+   ""
+  ],
+  "2": [
+   2,
+   0,
+   "Hand error, cm",
+   "pick a checkpoint",
+   "new"
+  ],
+  "3": [
+   3,
+   0,
+   "Robot trials",
+   "does it work?",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "0",
+   "1",
+   "then",
+   ""
+  ],
+  [
+   "1",
+   "2",
+   "then",
+   ""
+  ],
+  [
+   "2",
+   "3",
+   "then",
+   ""
+  ]
+ ]
+}

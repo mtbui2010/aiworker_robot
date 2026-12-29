@@ -1,0 +1,57 @@
+{
+  "cols": [
+    "YOU",
+    "YOUR PC",
+    "THE ROBOT"
+  ],
+  "nodes": {
+    "web": [
+      0,
+      0,
+      "Browser",
+      "dashboard",
+      ""
+    ],
+    "pc": [
+      1,
+      0,
+      "Robot API",
+      "skills, safety",
+      "new"
+    ],
+    "gpu": [
+      1,
+      1,
+      "GPU machine",
+      "policy server",
+      ""
+    ],
+    "rob": [
+      2,
+      0,
+      "Robot computer",
+      "controllers,\ncameras",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "web",
+      "pc",
+      "HTTP",
+      ""
+    ],
+    [
+      "pc",
+      "gpu",
+      "HTTP",
+      ""
+    ],
+    [
+      "pc",
+      "rob",
+      "ROS 2",
+      ""
+    ]
+  ]
+}

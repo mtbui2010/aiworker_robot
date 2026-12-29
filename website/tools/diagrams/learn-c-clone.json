@@ -1,0 +1,58 @@
+{
+ "cols": [
+  "SHOW",
+  "SAVE",
+  "LEARN",
+  "RUN"
+ ],
+ "nodes": {
+  "0": [
+   0,
+   0,
+   "A person drives",
+   "leader arms",
+   ""
+  ],
+  "1": [
+   1,
+   0,
+   "Record pairs",
+   "what was seen,\nwhat was done",
+   ""
+  ],
+  "2": [
+   2,
+   0,
+   "Train a network",
+   "guess the action",
+   "new"
+  ],
+  "3": [
+   3,
+   0,
+   "Policy drives",
+   "same inputs",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "0",
+   "1",
+   "moves",
+   ""
+  ],
+  [
+   "1",
+   "2",
+   "demos",
+   ""
+  ],
+  [
+   "2",
+   "3",
+   "weights",
+   ""
+  ]
+ ]
+}

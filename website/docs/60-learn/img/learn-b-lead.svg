@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="/media/cwroh-b/ws/workdir/claude_wt/aiworker_robot_wt_learn-vla/website/tools/diagrams/learn-b-lead.json" width="446" height="198" viewBox="0 0 446 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">POLICY</text><text class="hd" x="172" y="20">LIMIT</text><text class="hd" x="336" y="20">ARM</text><path class="edge" d="M110,112.0 C141.0,112.0 141.0,68.0 172,68.0" marker-end="url(#arr)"/><rect class="lbg" x="116.3" y="81.0" width="49.4" height="16" rx="3"/><text class="lab" x="141.0" y="93.0" text-anchor="middle">default</text><path class="edge" d="M110,112.0 C141.0,112.0 141.0,156.0 172,156.0" marker-end="url(#arr)"/><rect class="lbg" x="119.4" y="125.0" width="43.2" height="16" rx="3"/><text class="lab" x="141.0" y="137.0" text-anchor="middle">lead=R</text><path class="edge" d="M292,68.0 C314.0,68.0 314.0,112.0 336,112.0" marker-end="url(#arr)"/><rect class="lbg" x="298.6" y="81.0" width="30.8" height="16" rx="3"/><text class="lab" x="314.0" y="93.0" text-anchor="middle">slow</text><path class="edge" d="M292,156.0 C314.0,156.0 314.0,112.0 336,112.0" marker-end="url(#arr)"/><rect class="lbg" x="298.6" y="125.0" width="30.8" height="16" rx="3"/><text class="lab" x="314.0" y="137.0" text-anchor="middle">fast</text><rect class="nb " x="10" y="90.0" width="100" height="44" rx="6"/><text class="t" x="60.0" y="109.0" text-anchor="middle">Target</text><text class="s" x="60.0" y="124.0" text-anchor="middle">runs ahead</text><rect class="nb stop" x="172" y="38.5" width="120" height="59" rx="6"/><text class="t" x="232.0" y="57.5" text-anchor="middle">From measured</text><text class="s" x="232.0" y="72.5" text-anchor="middle">one step ahead:</text><text class="s" x="232.0" y="87.5" text-anchor="middle">slow arm</text><rect class="nb new" x="172" y="126.5" width="120" height="59" rx="6"/><text class="t" x="232.0" y="145.5" text-anchor="middle">From last sent</text><text class="s" x="232.0" y="160.5" text-anchor="middle">up to lead ahead:</text><text class="s" x="232.0" y="175.5" text-anchor="middle">faster arm</text><rect class="nb " x="336" y="90.0" width="100" height="44" rx="6"/><text class="t" x="386.0" y="109.0" text-anchor="middle">Command</text><text class="s" x="386.0" y="124.0" text-anchor="middle">to the joint</text></svg>

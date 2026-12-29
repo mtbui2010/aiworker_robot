@@ -1,0 +1,71 @@
+{
+  "cols": [
+    "START",
+    "PREDICT",
+    "COMPARE",
+    "CORRECT"
+  ],
+  "nodes": {
+    "q": [
+      0,
+      0,
+      "Current angles",
+      "q",
+      ""
+    ],
+    "fk": [
+      1,
+      0,
+      "Forward",
+      "where is the\nhand now?",
+      ""
+    ],
+    "err": [
+      2,
+      0,
+      "Error e",
+      "target minus\ncurrent",
+      ""
+    ],
+    "dq": [
+      3,
+      0,
+      "Joint step",
+      "q + dq,\nthen repeat",
+      "new"
+    ],
+    "ok": [
+      3,
+      1,
+      "Done",
+      "error is small\nenough",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "q",
+      "fk",
+      "angles",
+      ""
+    ],
+    [
+      "fk",
+      "err",
+      "pose",
+      ""
+    ],
+    [
+      "err",
+      "dq",
+      "Jacobian",
+      ""
+    ],
+    [
+      "err",
+      "ok",
+      "if small",
+      "dash"
+    ]
+  ]
+}

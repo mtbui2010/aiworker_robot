@@ -1,0 +1,111 @@
+{
+ "cols": [
+  "INPUTS",
+  "TOKENS",
+  "VLM",
+  "EXPERT",
+  "OUTPUT"
+ ],
+ "nodes": {
+  "img": [
+   0,
+   0,
+   "3 cameras",
+   "512x512 each",
+   ""
+  ],
+  "txt": [
+   0,
+   1,
+   "Task text",
+   "one sentence",
+   ""
+  ],
+  "st": [
+   0,
+   2,
+   "Joint state",
+   "16 numbers",
+   ""
+  ],
+  "tok": [
+   1,
+   1,
+   "Token row",
+   "images, text,\nstate",
+   ""
+  ],
+  "vlm": [
+   2,
+   1,
+   "SmolVLM2",
+   "16 layers,\nfrozen",
+   ""
+  ],
+  "exp": [
+   3,
+   1,
+   "Action expert",
+   "trained",
+   "new"
+  ],
+  "noise": [
+   3,
+   2.2,
+   "Noise",
+   "50 x 32",
+   ""
+  ],
+  "out": [
+   4,
+   1,
+   "Action chunk",
+   "50 x 16",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "img",
+   "tok",
+   "encoder",
+   ""
+  ],
+  [
+   "txt",
+   "tok",
+   "embed",
+   ""
+  ],
+  [
+   "st",
+   "tok",
+   "linear",
+   ""
+  ],
+  [
+   "tok",
+   "vlm",
+   "reads",
+   ""
+  ],
+  [
+   "vlm",
+   "exp",
+   "keys",
+   ""
+  ],
+  [
+   "noise",
+   "exp",
+   "start",
+   ""
+  ],
+  [
+   "exp",
+   "out",
+   "10 steps",
+   ""
+  ]
+ ]
+}

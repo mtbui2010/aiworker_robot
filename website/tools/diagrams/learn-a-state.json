@@ -1,0 +1,77 @@
+{
+  "cols": [
+    "ROBOT",
+    "IT REPORTS",
+    "PROGRAM",
+    "IT ASKS FOR"
+  ],
+  "nodes": {
+    "cam": [
+      1,
+      0,
+      "Camera images",
+      "head, two\nwrists",
+      ""
+    ],
+    "bot": [
+      0,
+      0.5,
+      "The robot",
+      "motors and\nsensors",
+      ""
+    ],
+    "state": [
+      1,
+      1,
+      "State",
+      "joint angles,\ngrippers",
+      ""
+    ],
+    "prog": [
+      2,
+      0.5,
+      "Your program",
+      "skill or\npolicy",
+      "new"
+    ],
+    "act": [
+      3,
+      0.5,
+      "Action",
+      "joint targets",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "bot",
+      "cam",
+      "sees",
+      ""
+    ],
+    [
+      "bot",
+      "state",
+      "measures",
+      ""
+    ],
+    [
+      "cam",
+      "prog",
+      "pixels",
+      ""
+    ],
+    [
+      "state",
+      "prog",
+      "numbers",
+      ""
+    ],
+    [
+      "prog",
+      "act",
+      "decides",
+      ""
+    ]
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "cols": [
+    "ROBOT",
+    "YOUR PC",
+    "GPU MACHINE"
+  ],
+  "nodes": {
+    "obs": [
+      0,
+      0,
+      "Cameras, joints",
+      "the newest\nreading",
+      ""
+    ],
+    "skill": [
+      1,
+      0,
+      "vla_bin skill",
+      "asks, then\nsends actions",
+      "new"
+    ],
+    "srv": [
+      2,
+      0,
+      "vlaserve",
+      "runs the\nnetwork",
+      ""
+    ],
+    "ctl": [
+      1,
+      1,
+      "Controllers",
+      "on the robot",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "obs",
+      "skill",
+      "read",
+      ""
+    ],
+    [
+      "skill",
+      "srv",
+      "ask, chunk",
+      ""
+    ],
+    [
+      "skill",
+      "ctl",
+      "targets",
+      ""
+    ]
+  ]
+}

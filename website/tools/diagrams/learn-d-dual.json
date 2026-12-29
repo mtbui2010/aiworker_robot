@@ -1,0 +1,58 @@
+{
+ "cols": [
+  "INPUT",
+  "SLOW",
+  "FAST",
+  "FASTEST"
+ ],
+ "nodes": {
+  "a": [
+   0,
+   0,
+   "Cameras, text",
+   "body state",
+   ""
+  ],
+  "b": [
+   1,
+   0,
+   "System 2",
+   "understands",
+   ""
+  ],
+  "c": [
+   2,
+   0,
+   "System 1",
+   "200 Hz",
+   "new"
+  ],
+  "d": [
+   3,
+   0,
+   "System 0",
+   "1 kHz balance",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "a",
+   "b",
+   "look",
+   ""
+  ],
+  [
+   "b",
+   "c",
+   "latent goal",
+   ""
+  ],
+  [
+   "c",
+   "d",
+   "joint goals",
+   ""
+  ]
+ ]
+}

@@ -197,7 +197,7 @@ Other frame facts (URDF):
         16 numbers, in this order: `arm_l_joint1..7`, `gripper_l_joint1`, `arm_r_joint1..7`, `gripper_r_joint1` (rad). Lift and
         head are recorded apart, as `lift_joint`, `head_joint1`, `head_joint2`.
 
-    **Check:** `ros2 topic echo /joint_states --once`, or `arm_joints::arm="left"` in the dashboard (radians).
+    **Check:** `ros2 topic echo /joint_states --once`, or `arm_joints::arm="left"` in the dashboard (degrees).
 
 === "Real code"
 
@@ -308,7 +308,7 @@ Other frame facts (URDF):
     **Teach your own pose:**
 
     1. Arm the robot and move the arm with the dashboard buttons.
-    2. Read the angles with `arm_joints::arm="left"` (radians; degrees = radians x 57.2958).
+    2. Read the angles with `arm_joints::arm="left"` (degrees, the unit `ARM_CONFIGS` uses).
     3. Put them in `ARM_CONFIGS.poses.<name>` through the dashboard's Global Configs, then Save.
     4. Press the button once and watch.
 

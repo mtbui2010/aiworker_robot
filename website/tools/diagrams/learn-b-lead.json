@@ -1,0 +1,63 @@
+{
+  "cols": [
+    "POLICY",
+    "LIMIT",
+    "ARM"
+  ],
+  "nodes": {
+    "target": [
+      0,
+      0.5,
+      "Target",
+      "runs ahead",
+      ""
+    ],
+    "measured": [
+      1,
+      0,
+      "From measured",
+      "one step ahead:\nslow arm",
+      "stop"
+    ],
+    "last": [
+      1,
+      1,
+      "From last sent",
+      "up to lead ahead:\nfaster arm",
+      "new"
+    ],
+    "arm": [
+      2,
+      0.5,
+      "Command",
+      "to the joint",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "target",
+      "measured",
+      "default",
+      ""
+    ],
+    [
+      "target",
+      "last",
+      "lead=R",
+      ""
+    ],
+    [
+      "measured",
+      "arm",
+      "slow",
+      ""
+    ],
+    [
+      "last",
+      "arm",
+      "fast",
+      ""
+    ]
+  ]
+}

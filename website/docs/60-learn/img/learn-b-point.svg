@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="/media/cwroh-b/ws/workdir/claude_wt/aiworker_robot_wt_learn-vla/website/tools/diagrams/learn-b-point.json" width="651" height="110" viewBox="0 0 651 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">PROGRAM</text><text class="hd" x="172" y="20">MESSAGE</text><text class="hd" x="348" y="20">CONTROLLER</text><text class="hd" x="541" y="20">MOTORS</text><path class="edge" d="M110,68.0 C141.0,68.0 141.0,68.0 172,68.0" marker-end="url(#arr)"/><rect class="lbg" x="116.3" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="141.0" y="71.0" text-anchor="middle">publish</text><path class="edge" d="M299,68.0 C323.5,68.0 323.5,68.0 348,68.0" marker-end="url(#arr)"/><rect class="lbg" x="305.0" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="323.5" y="71.0" text-anchor="middle">topic</text><path class="edge" d="M467,68.0 C504.0,68.0 504.0,68.0 541,68.0" marker-end="url(#arr)"/><rect class="lbg" x="473.1" y="59.0" width="61.800000000000004" height="16" rx="3"/><text class="lab" x="504.0" y="71.0" text-anchor="middle">set point</text><rect class="nb " x="10" y="46.0" width="100" height="44" rx="6"/><text class="t" x="60.0" y="65.0" text-anchor="middle">Your code</text><text class="s" x="60.0" y="80.0" text-anchor="middle">target angles</text><rect class="nb new" x="172" y="38.5" width="127" height="59" rx="6"/><text class="t" x="235.5" y="57.5" text-anchor="middle">JointTrajectory</text><text class="s" x="235.5" y="72.5" text-anchor="middle">one point</text><text class="s" x="235.5" y="87.5" text-anchor="middle">time 0.1 s</text><rect class="nb " x="348" y="46.0" width="119" height="44" rx="6"/><text class="t" x="407.5" y="65.0" text-anchor="middle">Arm controller</text><text class="s" x="407.5" y="80.0" text-anchor="middle">fills the way</text><rect class="nb " x="541" y="46.0" width="100" height="44" rx="6"/><text class="t" x="591.0" y="65.0" text-anchor="middle">Servos</text><text class="s" x="591.0" y="80.0" text-anchor="middle">arrive late</text></svg>

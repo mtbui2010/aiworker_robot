@@ -1,0 +1,58 @@
+{
+  "cols": [
+    "PROGRAM",
+    "MESSAGE",
+    "CONTROLLER",
+    "MOTORS"
+  ],
+  "nodes": {
+    "code": [
+      0,
+      0,
+      "Your code",
+      "target angles",
+      ""
+    ],
+    "msg": [
+      1,
+      0,
+      "JointTrajectory",
+      "one point\ntime 0.1 s",
+      "new"
+    ],
+    "ctrl": [
+      2,
+      0,
+      "Arm controller",
+      "fills the way",
+      ""
+    ],
+    "motor": [
+      3,
+      0,
+      "Servos",
+      "arrive late",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "code",
+      "msg",
+      "publish",
+      ""
+    ],
+    [
+      "msg",
+      "ctrl",
+      "topic",
+      ""
+    ],
+    [
+      "ctrl",
+      "motor",
+      "set point",
+      ""
+    ]
+  ]
+}

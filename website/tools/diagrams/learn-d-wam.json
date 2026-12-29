@@ -1,0 +1,77 @@
+{
+ "cols": [
+  "INPUT",
+  "MODEL",
+  "OUTPUT"
+ ],
+ "nodes": {
+  "a": [
+   0,
+   0,
+   "Images, text",
+   "joint state",
+   ""
+  ],
+  "b": [
+   1,
+   0,
+   "VLA",
+   "language model",
+   ""
+  ],
+  "c": [
+   2,
+   0,
+   "Action chunk",
+   "only",
+   ""
+  ],
+  "d": [
+   0,
+   1,
+   "Video, text",
+   "joint state",
+   ""
+  ],
+  "e": [
+   1,
+   1,
+   "World action",
+   "model",
+   "new"
+  ],
+  "f": [
+   2,
+   1,
+   "Future video",
+   "and actions",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "a",
+   "b",
+   "read",
+   ""
+  ],
+  [
+   "b",
+   "c",
+   "predict",
+   ""
+  ],
+  [
+   "d",
+   "e",
+   "read",
+   ""
+  ],
+  [
+   "e",
+   "f",
+   "imagine",
+   ""
+  ]
+ ]
+}

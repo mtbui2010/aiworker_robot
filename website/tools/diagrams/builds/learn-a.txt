@@ -1,0 +1,8 @@
+learn-a-state 60-learn/img/learn-a-state.svg
+learn-a-chain 60-learn/img/learn-a-chain.svg
+learn-a-fkik 60-learn/img/learn-a-fkik.svg
+learn-a-frames 60-learn/img/learn-a-frames.svg
+learn-a-ik 60-learn/img/learn-a-ik.svg
+learn-a-computers 60-learn/img/learn-a-computers.svg
+learn-a-paths 60-learn/img/learn-a-paths.svg
+learn-a-serving 60-learn/img/learn-a-serving.svg

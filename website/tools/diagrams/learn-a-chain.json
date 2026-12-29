@@ -1,0 +1,72 @@
+{
+  "cols": [
+    "BODY",
+    "SHOULDER",
+    "ELBOW",
+    "WRIST",
+    "HAND"
+  ],
+  "nodes": {
+    "lift": [
+      0,
+      0,
+      "Lift",
+      "lift_joint\nslides",
+      ""
+    ],
+    "sh": [
+      1,
+      0,
+      "Shoulder",
+      "joints 1, 2, 3",
+      ""
+    ],
+    "el": [
+      2,
+      0,
+      "Elbow",
+      "joint 4",
+      ""
+    ],
+    "wr": [
+      3,
+      0,
+      "Wrist",
+      "joints 5, 6, 7",
+      ""
+    ],
+    "gr": [
+      4,
+      0,
+      "Gripper",
+      "one joint,\ntwo fingers",
+      "new"
+    ]
+  },
+  "edges": [
+    [
+      "lift",
+      "sh",
+      "carries",
+      ""
+    ],
+    [
+      "sh",
+      "el",
+      "carries",
+      ""
+    ],
+    [
+      "el",
+      "wr",
+      "carries",
+      ""
+    ],
+    [
+      "wr",
+      "gr",
+      "carries",
+      ""
+    ]
+  ]
+}

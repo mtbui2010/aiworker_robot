@@ -1,0 +1,58 @@
+{
+ "cols": [
+  "STEP 1",
+  "STEP 2",
+  "STEP 3",
+  "STEP 4"
+ ],
+ "nodes": {
+  "0": [
+   0,
+   0,
+   "Small error",
+   "a few millimetres",
+   ""
+  ],
+  "1": [
+   1,
+   0,
+   "Odd view",
+   "not in any demo",
+   ""
+  ],
+  "2": [
+   2,
+   0,
+   "Worse guess",
+   "bigger error",
+   ""
+  ],
+  "3": [
+   3,
+   0,
+   "Task fails",
+   "errors piled up",
+   "stop"
+  ]
+ },
+ "edges": [
+  [
+   "0",
+   "1",
+   "leads to",
+   ""
+  ],
+  [
+   "1",
+   "2",
+   "so",
+   ""
+  ],
+  [
+   "2",
+   "3",
+   "again",
+   ""
+  ]
+ ]
+}

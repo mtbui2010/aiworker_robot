@@ -1,0 +1,58 @@
+{
+  "cols": [
+    "SLOW",
+    "MEDIUM",
+    "FAST",
+    "FASTEST"
+  ],
+  "nodes": {
+    "policy": [
+      0,
+      0,
+      "Ask the policy",
+      "a chunk every\nfew seconds",
+      ""
+    ],
+    "tick": [
+      1,
+      0,
+      "Run one action",
+      "15 Hz",
+      "new"
+    ],
+    "dense": [
+      2,
+      0,
+      "Send steps",
+      "45 Hz with rate=50",
+      ""
+    ],
+    "servo": [
+      3,
+      0,
+      "Servo loop",
+      "inside the motor",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "policy",
+      "tick",
+      "chunk",
+      ""
+    ],
+    [
+      "tick",
+      "dense",
+      "target",
+      ""
+    ],
+    [
+      "dense",
+      "servo",
+      "point",
+      ""
+    ]
+  ]
+}

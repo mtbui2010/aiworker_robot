@@ -57,6 +57,22 @@ nav:
   - Home: index.md
   - Start here:
       - "Where it fits": 00-start-here/where-it-fits.md
+  - Learn VLA:
+      - "The road": 60-learn/index.md
+      - "1. Joints, arms, cameras": 60-learn/robot-parts.md
+      - "2. Frames and kinematics": 60-learn/kinematics.md
+      - "3. Computers and ROS 2": 60-learn/software.md
+      - "4. Control loops and rates": 60-learn/control-loop.md
+      - "5. Trajectories, lag, speed": 60-learn/trajectories.md
+      - "6. Safety": 60-learn/safety.md
+      - "7. Teleoperation": 60-learn/teleop.md
+      - "8. Imitation learning": 60-learn/imitation.md
+      - "9. Data": 60-learn/data.md
+      - "10. Classic models": 60-learn/classic-models.md
+      - "11. The newest models": 60-learn/recent-models.md
+      - "12. Inside SmolVLA": 60-learn/smolvla.md
+      - "13. Training": 60-learn/training.md
+      - "14. On the real robot": 60-learn/on-robot.md
   - Quick start:
       - "Quick start": 10-quick-start/quick-start.md
   - Hardware:

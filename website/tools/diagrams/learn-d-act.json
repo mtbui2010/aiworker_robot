@@ -1,0 +1,58 @@
+{
+ "cols": [
+  "SEE",
+  "THINK",
+  "PREDICT",
+  "SEND"
+ ],
+ "nodes": {
+  "a": [
+   0,
+   0,
+   "4 images",
+   "and 14 joints",
+   ""
+  ],
+  "b": [
+   1,
+   0,
+   "Transformer",
+   "ResNet18 eyes",
+   ""
+  ],
+  "c": [
+   2,
+   0,
+   "Chunk",
+   "k x 14 targets",
+   "new"
+  ],
+  "d": [
+   3,
+   0,
+   "Average",
+   "overlapping chunks",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "a",
+   "b",
+   "encode",
+   ""
+  ],
+  [
+   "b",
+   "c",
+   "decode",
+   ""
+  ],
+  [
+   "c",
+   "d",
+   "each step",
+   ""
+  ]
+ ]
+}

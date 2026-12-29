@@ -1,0 +1,77 @@
+{
+ "cols": [
+  "INPUT",
+  "PATHS",
+  "PATHS",
+  "OUTPUT"
+ ],
+ "nodes": {
+  "x": [
+   0,
+   0.5,
+   "Layer input",
+   "x",
+   ""
+  ],
+  "w": [
+   1,
+   0,
+   "Frozen W",
+   "large, kept",
+   ""
+  ],
+  "d": [
+   1,
+   1,
+   "down",
+   "to 16 numbers",
+   "new"
+  ],
+  "u": [
+   2,
+   1,
+   "up",
+   "starts at zero",
+   "new"
+  ],
+  "y": [
+   3,
+   0.5,
+   "Sum",
+   "W x + up(down x)",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "x",
+   "w",
+   "same x",
+   ""
+  ],
+  [
+   "x",
+   "d",
+   "same x",
+   ""
+  ],
+  [
+   "d",
+   "u",
+   "rank 16",
+   ""
+  ],
+  [
+   "w",
+   "y",
+   "add",
+   ""
+  ],
+  [
+   "u",
+   "y",
+   "add",
+   ""
+  ]
+ ]
+}

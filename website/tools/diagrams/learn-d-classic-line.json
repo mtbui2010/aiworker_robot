@@ -1,0 +1,124 @@
+{
+ "cols": [
+  "1988-2011",
+  "2022",
+  "EARLY 2023",
+  "LATE 2023",
+  "2024"
+ ],
+ "nodes": {
+  "al": [
+   0,
+   0,
+   "ALVINN",
+   "copy the driver",
+   ""
+  ],
+  "da": [
+   0,
+   1,
+   "DAgger",
+   "fix the drift",
+   ""
+  ],
+  "r1": [
+   1,
+   0,
+   "RT-1",
+   "actions as tokens",
+   ""
+  ],
+  "dp": [
+   2,
+   1,
+   "Diffusion Policy",
+   "denoise actions",
+   ""
+  ],
+  "ac": [
+   2,
+   2,
+   "ACT",
+   "action chunks",
+   ""
+  ],
+  "r2": [
+   3,
+   0,
+   "RT-2",
+   "web knowledge",
+   ""
+  ],
+  "ox": [
+   3,
+   1,
+   "Open X / RT-X",
+   "pooled data",
+   "new"
+  ],
+  "oc": [
+   4,
+   0,
+   "Octo",
+   "small and open",
+   ""
+  ],
+  "ov": [
+   4,
+   1,
+   "OpenVLA",
+   "open 7B VLA",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "al",
+   "da",
+   "drift",
+   ""
+  ],
+  [
+   "al",
+   "r1",
+   "more data",
+   ""
+  ],
+  [
+   "da",
+   "dp",
+   "many ways",
+   ""
+  ],
+  [
+   "da",
+   "ac",
+   "drift",
+   ""
+  ],
+  [
+   "r1",
+   "r2",
+   "add a VLM",
+   ""
+  ],
+  [
+   "r2",
+   "ox",
+   "RT-2-X",
+   ""
+  ],
+  [
+   "ox",
+   "oc",
+   "train on",
+   ""
+  ],
+  [
+   "ox",
+   "ov",
+   "train on",
+   ""
+  ]
+ ]
+}

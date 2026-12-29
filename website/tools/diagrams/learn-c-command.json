@@ -1,0 +1,72 @@
+{
+ "cols": [
+  "POLICY",
+  "FILTER",
+  "LIMIT",
+  "SEND",
+  "ARM"
+ ],
+ "nodes": {
+  "0": [
+   0,
+   0,
+   "Action chunk",
+   "targets",
+   ""
+  ],
+  "1": [
+   1,
+   0,
+   "Smooth",
+   "optional",
+   ""
+  ],
+  "2": [
+   2,
+   0,
+   "Safety limits",
+   "speed, jump",
+   "stop"
+  ],
+  "3": [
+   3,
+   0,
+   "Spread out",
+   "rate = 50",
+   "new"
+  ],
+  "4": [
+   4,
+   0,
+   "Controller",
+   "trails a bit",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "0",
+   "1",
+   "row",
+   ""
+  ],
+  [
+   "1",
+   "2",
+   "target",
+   ""
+  ],
+  [
+   "2",
+   "3",
+   "safe",
+   ""
+  ],
+  [
+   "3",
+   "4",
+   "points",
+   ""
+  ]
+ ]
+}

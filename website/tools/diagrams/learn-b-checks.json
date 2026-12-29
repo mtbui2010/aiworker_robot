@@ -1,0 +1,72 @@
+{
+  "cols": [
+    "ASK",
+    "CHECK 1",
+    "CHECK 2",
+    "CHECK 3",
+    "ROBOT"
+  ],
+  "nodes": {
+    "policy": [
+      0,
+      0,
+      "Policy",
+      "wants a target",
+      ""
+    ],
+    "jump": [
+      1,
+      0,
+      "Jump stop",
+      "over 0.6 rad:\nend the run",
+      "stop"
+    ],
+    "speed": [
+      2,
+      0,
+      "Speed limit",
+      "1.0 rad/s",
+      ""
+    ],
+    "send": [
+      3,
+      0,
+      "Send checks",
+      "armed, numbers,\njoint limits",
+      ""
+    ],
+    "arm": [
+      4,
+      0,
+      "Arm controllers",
+      "move",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "policy",
+      "jump",
+      "target",
+      ""
+    ],
+    [
+      "jump",
+      "speed",
+      "passed",
+      ""
+    ],
+    [
+      "speed",
+      "send",
+      "clipped",
+      ""
+    ],
+    [
+      "send",
+      "arm",
+      "point",
+      ""
+    ]
+  ]
+}

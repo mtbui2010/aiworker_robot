@@ -384,7 +384,7 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
     | `release` | 1 | 0 (off) to 30 | seconds after the right gripper drops the bottle |
     | `log` | off | True, False, a folder | write `steps.csv`, frames, `end.txt` |
     | `steps` | whole chunk | 1 to 100 | run only the first N actions of each chunk, then look again |
-    | `smooth` | 0.5 | above 0, at most 1 (1 = off) | weight of the newest arm target; smaller is smoother and lags more |
+    | `smooth` | 0.5 | 0 (off) to below 1 | weight of the previous arm target; larger is smoother and lags more. Meant the reverse before 2026-12-29 |
     | `miss` | False | True, False | stop on a "missed grasp"; not reliable (a bottle held by its neck reads as empty) |
     | `any_start` | False | True, False | run from a pose no demo started at |
     | `hold_right` | False | True, False | keep the right arm high until the left gripper has grasped; **untested on the robot** |
@@ -392,7 +392,7 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
     | `model` | card default | a name on the card `vla` | which served model |
 
     A robot agent passes the text after `::` as `inputs`. With any other argument, write `inputs="..."`.
-    The labelled runs used `steps` 20 to 40 and `smooth` 0.3 or 0.5.
+    The labelled runs used `steps` 20 to 40 and `smooth` 0.3 or 0.5 in the old meaning (now 0.7 or 0.5).
 
     ??? note "Details: `to_train=True` and the review"
         Episodes go to `aiworker_data/vla_train/<task>_<yymmdd>_policy_<model>/`. Saving takes about half a minute in the

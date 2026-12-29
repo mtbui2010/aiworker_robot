@@ -1,0 +1,58 @@
+{
+ "cols": [
+  "ASK",
+  "PREDICT",
+  "RUN",
+  "ASK AGAIN"
+ ],
+ "nodes": {
+  "a": [
+   0,
+   0,
+   "Look",
+   "cameras, joints",
+   ""
+  ],
+  "b": [
+   1,
+   0,
+   "Predict chunk",
+   "50 actions",
+   "new"
+  ],
+  "c": [
+   2,
+   0,
+   "Run them",
+   "15 per second",
+   ""
+  ],
+  "d": [
+   3,
+   0,
+   "New chunk",
+   "at half used",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "a",
+   "b",
+   "once",
+   ""
+  ],
+  [
+   "b",
+   "c",
+   "queue",
+   ""
+  ],
+  [
+   "c",
+   "d",
+   "refill",
+   ""
+  ]
+ ]
+}

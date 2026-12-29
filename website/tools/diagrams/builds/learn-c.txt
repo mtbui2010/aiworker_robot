@@ -1,0 +1,9 @@
+learn-c-clone 60-learn/img/learn-c-clone.svg
+learn-c-drift 60-learn/img/learn-c-drift.svg
+learn-c-chunk 60-learn/img/learn-c-chunk.svg
+learn-c-episode 60-learn/img/learn-c-episode.svg
+learn-c-smolvla 60-learn/img/learn-c-smolvla.svg
+learn-c-flow 60-learn/img/learn-c-flow.svg
+learn-c-lora 60-learn/img/learn-c-lora.svg
+learn-c-judge 60-learn/img/learn-c-judge.svg
+learn-c-command 60-learn/img/learn-c-command.svg

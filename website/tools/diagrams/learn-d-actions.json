@@ -1,0 +1,110 @@
+{
+ "cols": [
+  "WRITE AS",
+  "HOW",
+  "USED BY"
+ ],
+ "nodes": {
+  "a": [
+   0,
+   0,
+   "Plain numbers",
+   "joint targets",
+   ""
+  ],
+  "b": [
+   1,
+   0,
+   "One pass",
+   "regression",
+   ""
+  ],
+  "c": [
+   2,
+   0,
+   "ACT",
+   "OpenVLA-OFT",
+   ""
+  ],
+  "d": [
+   0,
+   1,
+   "Tokens",
+   "bin numbers",
+   ""
+  ],
+  "e": [
+   1,
+   1,
+   "Word by word",
+   "like a sentence",
+   ""
+  ],
+  "f": [
+   2,
+   1,
+   "RT-1, RT-2",
+   "OpenVLA",
+   ""
+  ],
+  "g": [
+   0,
+   2,
+   "Cleaned noise",
+   "continuous",
+   "new"
+  ],
+  "h": [
+   1,
+   2,
+   "Several passes",
+   "diffusion, flow",
+   ""
+  ],
+  "i": [
+   2,
+   2,
+   "Diffusion Policy",
+   "Octo",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "a",
+   "b",
+   "predict",
+   ""
+  ],
+  [
+   "b",
+   "c",
+   "e.g.",
+   ""
+  ],
+  [
+   "d",
+   "e",
+   "predict",
+   ""
+  ],
+  [
+   "e",
+   "f",
+   "e.g.",
+   ""
+  ],
+  [
+   "g",
+   "h",
+   "predict",
+   ""
+  ],
+  [
+   "h",
+   "i",
+   "e.g.",
+   ""
+  ]
+ ]
+}

@@ -1,0 +1,44 @@
+{
+  "cols": [
+    "START",
+    "ALLOWED",
+    "STOPPED"
+  ],
+  "nodes": {
+    "dis": [
+      0,
+      0,
+      "Disarmed",
+      "moves refused",
+      ""
+    ],
+    "arm": [
+      1,
+      0,
+      "Armed",
+      "moves accepted",
+      "new"
+    ],
+    "estop": [
+      2,
+      0,
+      "E-stop latched",
+      "saved in a file",
+      "stop"
+    ]
+  },
+  "edges": [
+    [
+      "dis",
+      "arm",
+      "Arm",
+      ""
+    ],
+    [
+      "arm",
+      "estop",
+      "E-stop",
+      ""
+    ]
+  ]
+}

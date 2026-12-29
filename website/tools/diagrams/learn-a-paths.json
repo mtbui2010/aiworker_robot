@@ -1,0 +1,84 @@
+{
+  "cols": [
+    "CALLER",
+    "ON THE WAY",
+    "DELIVERY",
+    "ROBOT"
+  ],
+  "nodes": {
+    "skill": [
+      0,
+      0,
+      "Skill",
+      "movej, movel",
+      ""
+    ],
+    "svc": [
+      1,
+      0,
+      "Motion service",
+      "checks, small\nsteps",
+      "new"
+    ],
+    "act": [
+      2,
+      0,
+      "ROS 2 action",
+      "goal and\nresult",
+      ""
+    ],
+    "pol": [
+      0,
+      1,
+      "vla_bin",
+      "the learned\npolicy",
+      ""
+    ],
+    "top": [
+      2,
+      1,
+      "ROS 2 topic",
+      "one point,\nno reply",
+      "stop"
+    ],
+    "ctl": [
+      3,
+      0.5,
+      "Controller",
+      "moves the\nmotors",
+      ""
+    ]
+  },
+  "edges": [
+    [
+      "skill",
+      "svc",
+      "HTTP",
+      ""
+    ],
+    [
+      "svc",
+      "act",
+      "send goal",
+      ""
+    ],
+    [
+      "act",
+      "ctl",
+      "runs",
+      ""
+    ],
+    [
+      "pol",
+      "top",
+      "publish",
+      ""
+    ],
+    [
+      "top",
+      "ctl",
+      "follows",
+      ""
+    ]
+  ]
+}

@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/learn-a-computers.json" width="433" height="198" viewBox="0 0 433 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">YOU</text><text class="hd" x="154" y="20">YOUR PC</text><text class="hd" x="304" y="20">THE ROBOT</text><path class="edge" d="M110,68.0 C132.0,68.0 132.0,68.0 154,68.0" marker-end="url(#arr)"/><rect class="lbg" x="116.6" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="132.0" y="71.0" text-anchor="middle">HTTP</text><path class="edge" d="M204.5,90.0 L204.5,134.0" marker-end="url(#arr)"/><rect class="lbg" x="193.1" y="103.0" width="30.8" height="16" rx="3"/><text class="lab" x="208.5" y="115.0" text-anchor="middle">HTTP</text><path class="edge" d="M255,68.0 C279.5,68.0 279.5,68.0 304,68.0" marker-end="url(#arr)"/><rect class="lbg" x="261.0" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="279.5" y="71.0" text-anchor="middle">ROS 2</text><rect class="nb " x="10" y="46.0" width="100" height="44" rx="6"/><text class="t" x="60.0" y="65.0" text-anchor="middle">Browser</text><text class="s" x="60.0" y="80.0" text-anchor="middle">dashboard</text><rect class="nb new" x="154" y="46.0" width="101" height="44" rx="6"/><text class="t" x="204.5" y="65.0" text-anchor="middle">Robot API</text><text class="s" x="204.5" y="80.0" text-anchor="middle">skills, safety</text><rect class="nb " x="154" y="134.0" width="101" height="44" rx="6"/><text class="t" x="204.5" y="153.0" text-anchor="middle">GPU machine</text><text class="s" x="204.5" y="168.0" text-anchor="middle">policy server</text><rect class="nb " x="304" y="38.5" width="119" height="59" rx="6"/><text class="t" x="363.5" y="57.5" text-anchor="middle">Robot computer</text><text class="s" x="363.5" y="72.5" text-anchor="middle">controllers,</text><text class="s" x="363.5" y="87.5" text-anchor="middle">cameras</text></svg>
