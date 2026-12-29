@@ -66,7 +66,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 
 ## Faster grasp and handover: `rel_speed=1.3` (`vla_bin_mix`, 2026-12-29, untested on the robot)
 
-- Default 1 (off), at most 1.5. The chunks of the relative policy are played faster: same path, fewer ticks.
+- Default 1 (off), at most 2. The chunks of the relative policy are played faster: same path, fewer ticks.
 - Why: near the grasp and the handover the arm moved 0.08 to 0.09 rad/s, the demonstrations 0.13 to 0.15, and the policy itself
   asked for that pace. Not with `rtc=True`. The grasp or the handover may get worse: compare on the robot.
 

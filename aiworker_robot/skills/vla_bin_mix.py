@@ -34,10 +34,10 @@ def relative_phases(value):
 
 
 def _rel_speed(value):
-    """How much faster the relative policy's chunks are played: 1 (default, as given) to 1.5."""
+    """How much faster the relative policy's chunks are played: 1 (default, as given) to 2."""
     speed = 1 if value is None else number(value, 'rel_speed')
-    if not 1 <= speed <= 1.5:
-        raise SkillError('rel_speed must be from 1 (off) to 1.5, got %r' % (value,))
+    if not 1 <= speed <= 2:
+        raise SkillError('rel_speed must be from 1 (off) to 2, got %r' % (value,))
     return float(speed)
 
 
@@ -137,7 +137,7 @@ def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, st
     phase and model of every chunk. Untested on the real robot.
     chunk_smooth=True and seam_blend=S (as in `vla_bin`, default off) also blend the seam where the other model takes over.
     rtc=True, rtc_horizon=N (as in `vla_bin`, default off) also guide the first chunk of the other model towards the old one.
-    rel_speed=S (1 to 1.5, default 1 = off; try 1.3) plays the chunks of relative_model S times as fast, on the same path; not with
+    rel_speed=S (1 to 2, default 1 = off; try 1.3) plays the chunks of relative_model S times as fast, on the same path; not with
     rtc=True. """
     if str(inputs).strip().lower() != vla_bin.PROMPT:  # both policies were trained on this prompt only
         raise SkillError('the two policies were trained on the prompt %r only, not %r' % (vla_bin.PROMPT, inputs))

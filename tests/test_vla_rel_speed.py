@@ -18,7 +18,7 @@ def test_faster_keeps_both_ends_in_fewer_ticks():
     assert np.diff(fast) == pytest.approx(np.full(10, 1.3))
 
 
-@pytest.mark.parametrize('value', [0.5, 0, 1.6])
+@pytest.mark.parametrize('value', [0.5, 0, 2.1])
 def test_out_of_range_is_refused(value):
     with pytest.raises(vla_bin_mix.SkillError):
         vla_bin_mix._rel_speed(value)
