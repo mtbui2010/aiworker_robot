@@ -478,7 +478,7 @@ The ledger `docs/vla_lessons.md` quotes the baseline as 3.6 / 4.7 (first two see
 
 === "Idea"
 
-    **In one line:** the same recipe on 119 episodes; no result yet.
+    **In one line:** the same recipe on 119 episodes; one run is scored, the queue is still running.
 
     <!-- no-diagram: a status table and the commands -->
 
@@ -487,9 +487,17 @@ The ledger `docs/vla_lessons.md` quotes the baseline as 3.6 / 4.7 (first two see
 
     | Kind | Seeds planned | Status on 2026-12-29 |
     |---|---|---|
-    | absolute | 2 | still running |
-    | relative | 2 | still running |
-    | flag model | 2 | still running |
+    | absolute | 2 | seed 1001 scored; seed 1002 not started |
+    | relative | 2 | seed 1001 training now, no result yet |
+    | flag model | 2 | not started |
+
+    | Run | cm: old / new day | Seeds |
+    |---|---|---|
+    | absolute, 119 episodes | 2.9 / 4.0 | 1 |
+    | for comparison: absolute, 78 demos, vision LoRA 16 | 3.1 / 4.2 | 2 |
+
+    The gap is under the noise (about 0.5 cm), with one seed: no gain is shown. The comparison run also differs in the
+    expert's number type (fp32 here).
 
     | Step | Command | Check |
     |---|---|---|
@@ -519,4 +527,4 @@ Files read, under `experiments/sg2_1223/`: `make_configs.py`, `smolvla_1223_s1.j
 
 - **Not run:** every command on this page.
 - **Not verified:** the gaps named in the sections above (merged LoRA copies, the template of the base config).
-- **No result yet:** the runs on 119 episodes.
+- **No result yet:** the runs on 119 episodes, except absolute seed 1001.

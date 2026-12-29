@@ -850,6 +850,9 @@ A low loss does **not** mean a good policy. Only the score on held-out episodes,
 
     The prompt must be the one the model was trained on. `end.txt` in the log folder says why a run ended.
 
+    !!! danger "A dead or hung API does not disarm"
+        The motion service has no heartbeat from the API. It stays armed. Use the E-STOP or cut power.
+
     Two policies switched by task phase use one server that holds both:
 
     ```bash
@@ -904,7 +907,8 @@ A low loss does **not** mean a good policy. Only the score on held-out episodes,
         - Read the [ledger](https://github.com/mtbui2010/aiworker_robot/blob/main/docs/vla_lessons.md) before proposing an idea.
         - Fix the scored step before looking: checkpoints of one long run swung between 0.057 and 0.105 rad.
         - Estimate time from a measured step time.
-        - The `p119` queue (absolute, relative, phase actions on 119 episodes) had **no result yet** on 2026-12-29.
+        - The `p119` queue (absolute, relative, phase actions on 119 episodes) is **still running** (2026-12-29).
+          Only the absolute run of seed 1001 is scored: see [model changes](model-changes.md#runs-on-119-episodes).
 
 === "Real code"
 
@@ -925,6 +929,6 @@ A low loss does **not** mean a good policy. Only the score on held-out episodes,
 | Cited | `docs/vla_lessons.md`, `docs/vla_bin.md` |
 | Not run | every command on this page |
 | Not in the repository | the script that merged the SmolVLA vision LoRA |
-| No result yet (2026-12-29) | the `p119` queue |
+| No result yet (2026-12-29) | the `p119` queue, except absolute seed 1001 |
 
 <!-- no-code: sources list -->

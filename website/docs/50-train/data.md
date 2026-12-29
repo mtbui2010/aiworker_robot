@@ -364,7 +364,8 @@ The exporter's own help says "LeRobot 0.4.x". The datasets here were written wit
     Expected from the shift: `[shift] N episodes, commands 0.25 s earlier`. `build_p119.py` expects the folder named in its
     `COPY` line; edit it for your data. It prints `[p119] 119 episodes (78 demos, 41 policy), ... frames` for this project.
 
-    Whether this helps the policy is **not known**: that training had no result on 2026-12-29.
+    Whether this helps the policy is **not known**. On 2026-12-29 one seed scored 2.9 / 4.0 cm, within noise, and the queue was still running
+    ([runs on 119 episodes](model-changes.md#runs-on-119-episodes)).
 
     ??? note "Details: docs and data disagree"
         `docs/vla_bin.md` still says `to_train` is "untested on the robot". The raw folders of 12-28 hold accepted policy

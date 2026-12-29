@@ -55,7 +55,7 @@ report, not a measured test.
 | sim data does not help | replace parts of sim images with real ones | sim images are not read like real ones | match the camera, paste real parts | cause not found |
 | worse at new places | literature on action spaces | relative actions are reported to generalise better | train relative actions | tried, see [Model changes](model-changes.md) |
 | absolute and relative are good at different moments | error per phase | the best action type depends on the phase | two models switched by phase, or one that reports its phase | 8 of 10 real runs with two models; the single model is not scored on the robot |
-| policy recordings differ from demos | measure the command lead | 0.31 s in policy runs against about 0.6 s in demos | shift the commands on a copy | training, no result yet |
+| policy recordings differ from demos | measure the command lead | 0.31 s in policy runs against about 0.6 s in demos | shift the commands on a copy | one scored run, no clear gain; training still runs |
 
 Real-robot counts are small (4 to 13 runs per model) and their labels were assigned by an AI agent from recorded images.
 Sources: `docs/vla_lessons.md` (the ledger, sections 7, 8 and 11). Read the ledger before proposing an experiment.

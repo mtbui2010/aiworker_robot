@@ -129,7 +129,7 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
 
     <!-- no-diagram: a numbered step table -->
 
-    **Why:** the skill runs inside the robot's motion service process, which needs ROS 2.
+    **Why:** the skill reads the cameras through ROS 2. `make run` starts two servers: the robot service, then the API.
 
     !!! danger "Bring-up moves the arms"
         The ROBOTIS bring-up moves the arms to the all-zero pose in about 5 s. People and objects away.
@@ -141,6 +141,15 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
     | 3 | PC | `cd <workdir>/aiworker_robot && make container-up ROS_DISTRO=jazzy` (first time: `make install ROS_DISTRO=jazzy`) | `aiworker_jazzy` runs |
     | 4 | PC | `make run` | last line `RUNNING aiworker real: API ...` |
     | 5 | PC | `make status` | `armed: false` |
+
+    | `make run` detail | Rule |
+    |---|---|
+    | ROS domain | `ROS_DOMAIN_ID=<n>` on the make line or in the shell, else 30; the first line prints it |
+    | busy port | it stops its own old servers first; a port still held by another program makes it refuse |
+
+    !!! danger "A dead or hung API does not disarm"
+        The motion service has no heartbeat from the API. If the API or the dashboard stops answering, the service stays
+        armed. Use the E-STOP or cut power.
 
     !!! warning "The API listens on the whole network by default"
         `make run` binds `0.0.0.0`. Before the first run, put `API_HOST = 127.0.0.1` in `env.local.mk`, unless another
@@ -175,7 +184,8 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
     **Why:** a wrong camera order or a wrist image turned the wrong way ruins every prediction without any error.
 
     The terminal tool can save exactly the frames the policy gets. It is a separate process, so the motion service must run as its
-    own server: restart with `make run AIWORKER_MOTION=http`. Then, on the PC (`/workdir` is the path inside the container):
+    own server. That is the default of `make run`. On the PC (`/workdir` is the path inside the container; use the ROS domain
+    that `make run` printed):
 
     ```bash
     docker exec -w /workdir/aiworker_robot aiworker_jazzy bash -c 'source /opt/ros/jazzy/setup.bash; \
@@ -594,8 +604,6 @@ This counts the `end.txt` of 335 real-run folders, 2026-12-16 to 12-28. It is no
 ??? note "Details: sources disagree"
     - `docs/vla_lessons.md` calls 2026-12-28 the "first real-robot runs". Run logs exist from 2026-12-16.
     - `docs/vla_bin.md` and the code call `vla_bin_mix` and `steps` untested on the robot. The logs show both in use.
-    - `docs/real_robot.md` says the motion service runs inside the API by default. `sim/scripts/run_real.sh` says `http`.
-      `make run AIWORKER_MOTION=http` or `=inproc` states it explicitly.
 
 ## Sources and status
 
