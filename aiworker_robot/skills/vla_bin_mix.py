@@ -100,7 +100,7 @@ class _WatchedIO:
 def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None,
                 miss=False, steps=None, smooth=None, release=None, any_start=False, absolute_model=ABSOLUTE_MODEL,
                 relative_model=RELATIVE_MODEL, relative=RELATIVE, to_train=False, hold_right=False, chunk_smooth=False, seam_blend=None,
-                rtc=False, rtc_horizon=None):
+                rtc=False, rtc_horizon=None, lead=None):
     """Bin the green bottle with two served policies, one with absolute and one with relative joint actions, switched by phase.
 
     Everything but the three arguments below is as in `vla_bin` (same checks, limits, stops, log and end of run).
@@ -117,7 +117,7 @@ def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, st
     phases = relative_phases(relative)
     absolute, relative_name = str(absolute_model).strip(), str(relative_model).strip()
     options = vla_bin.run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train, hold_right,
-                                  chunk_smooth, seam_blend, rtc, rtc_horizon)
+                                  chunk_smooth, seam_blend, rtc, rtc_horizon, lead)
     name = '%s + %s' % (absolute, relative_name) if phases else absolute
     client = None
 

@@ -43,6 +43,15 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
    card of robot_agent, default `http://127.0.0.1:11450`, model `sg2-bin`) when an agent runs the skill; a missing or switched-off
    card stops the skill before any server is asked. A bare script or test uses `AIWORKER_VLASERVE_URL` or `CONFIG['url']`.
 
+## Arm speed: `lead=0.25` (2026-12-29, untested on the robot)
+
+    vla_bin_mix::inputs="bin the green bottle", lead=0.25             (also vla_bin; default 0 = off, up to 0.4 rad)
+
+- Without it a command is at most one speed step (1.0 rad/s at 15 Hz = 0.067 rad) ahead of the MEASURED joint. The arm trails its
+  command, so it moved at about 0.2 rad/s; a policy asking for more ran away until the 0.6 rad jump stop (2026-12-29, right wrist).
+- With it each arm command steps from the one sent before, at most `lead` ahead of the arm. The speed limit and jump stop stay.
+- The arms move clearly faster, and a blocked arm is pushed harder (servo error up to `lead`). Hold the E-STOP.
+
 ## Real-Time Chunking: `rtc=True` (2026-12-29, untested on the robot)
 
     vla_bin::inputs="bin the green bottle", rtc=True                  (also vla_bin_mix; default off)
