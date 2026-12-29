@@ -11,8 +11,10 @@ check, is `vla_bin.drive`. Both models are on one vlaserve server; the phase com
 import threading
 import time
 
+import numpy as np
+
 from . import vla_bin
-from ._common import SkillError, fail, skill
+from ._common import SkillError, fail, number, skill
 from ._vla_phase import PhaseTracker
 
 ABSOLUTE_MODEL = 'sg2-smolvla-1223'  # vlaserve aliases, ~/.config/vlaserve/models.yaml
@@ -31,11 +33,29 @@ def relative_phases(value):
     return tuple(phase for phase in RELATIVE_PHASES if phase in words)
 
 
+def _rel_speed(value):
+    """How much faster the relative policy's chunks are played: 1 (default, as given) to 1.5."""
+    speed = 1 if value is None else number(value, 'rel_speed')
+    if not 1 <= speed <= 1.5:
+        raise SkillError('rel_speed must be from 1 (off) to 1.5, got %r' % (value,))
+    return float(speed)
+
+
+def retime(actions, speed):
+    """`actions` (H x D) played `speed` times as fast: the same path from the same first action, in fewer ticks."""
+    actions = np.asarray(actions, dtype=float)
+    if speed == 1 or len(actions) < 2:
+        return actions
+    last = len(actions) - 1
+    at = np.minimum(np.arange(int(np.ceil(last / speed - 1e-9)) + 1) * speed, last)  # ends exactly on the last action
+    return np.column_stack([np.interp(at, np.arange(len(actions)), column) for column in actions.T])
+
+
 class PhaseClient:
     """The client vlaserve's ChunkExecutor uses: one server, each chunk asked from the model of the phase of its state."""
 
-    def __init__(self, client, absolute, relative, phases):
-        self.client, self.phases = client, phases
+    def __init__(self, client, absolute, relative, phases, rel_speed=1.0):
+        self.client, self.phases, self.rel_speed = client, phases, rel_speed
         self.absolute, self.relative = absolute, relative
         self.models = [absolute, relative] if phases else [absolute]  # only the models this run can ask
         self.tracker = PhaseTracker()
@@ -71,14 +91,19 @@ class PhaseClient:
         if self.log:
             self.log.chunk(time.monotonic() - self._started, len(self.chunks), phase, model)
         # an rtc prefix is in absolute joints, so it serves whichever model is asked now
-        return self.client.act(images=images, state=state, task=task, model=model, **rtc)
+        chunk = self.client.act(images=images, state=state, task=task, model=model, **rtc)
+        if self.rel_speed != 1 and model == self.relative:
+            chunk.actions = retime(chunk.actions, self.rel_speed)
+        return chunk
 
     def close(self):
         self.client.close()
 
     def summary(self):
         """One line per chunk, for end.txt."""
-        return ''.join('\nchunk %d: %s %s' % (number, phase, model) for number, (phase, model) in enumerate(list(self.chunks), 1))
+        speed = '\nrel_speed %g' % self.rel_speed if self.rel_speed != 1 else ''
+        return speed + ''.join('\nchunk %d: %s %s' % (number, phase, model)
+                               for number, (phase, model) in enumerate(list(self.chunks), 1))
 
 
 class _WatchedIO:
@@ -100,7 +125,7 @@ class _WatchedIO:
 def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None,
                 miss=False, steps=None, smooth=None, release=None, any_start=False, absolute_model=ABSOLUTE_MODEL,
                 relative_model=RELATIVE_MODEL, relative=RELATIVE, to_train=False, hold_right=False, chunk_smooth=False, seam_blend=None,
-                rtc=False, rtc_horizon=None, lead=None, rate=None, point=None):
+                rtc=False, rtc_horizon=None, lead=None, rate=None, point=None, rel_speed=None):
     """Bin the green bottle with two served policies, one with absolute and one with relative joint actions, switched by phase.
 
     Everything but the three arguments below is as in `vla_bin` (same checks, limits, stops, log and end of run).
@@ -111,20 +136,25 @@ def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, st
     A run is refused before anything moves when a model it needs cannot be loaded. With log on, chunks.csv and end.txt name the
     phase and model of every chunk. Untested on the real robot.
     chunk_smooth=True and seam_blend=S (as in `vla_bin`, default off) also blend the seam where the other model takes over.
-    rtc=True, rtc_horizon=N (as in `vla_bin`, default off) also guide the first chunk of the other model towards the old one. """
+    rtc=True, rtc_horizon=N (as in `vla_bin`, default off) also guide the first chunk of the other model towards the old one.
+    rel_speed=S (1 to 1.5, default 1 = off; try 1.3) plays the chunks of relative_model S times as fast, on the same path; not with
+    rtc=True. """
     if str(inputs).strip().lower() != vla_bin.PROMPT:  # both policies were trained on this prompt only
         raise SkillError('the two policies were trained on the prompt %r only, not %r' % (vla_bin.PROMPT, inputs))
     phases = relative_phases(relative)
+    speed = _rel_speed(rel_speed)
     absolute, relative_name = str(absolute_model).strip(), str(relative_model).strip()
     options = vla_bin.run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train, hold_right,
                                   chunk_smooth, seam_blend, rtc, rtc_horizon, lead, rate, point)
+    if speed != 1 and options['rtc_horizon']:  # the RTC prefix would be at the faster pace, the model plans at its own
+        raise SkillError('rel_speed cannot be used with rtc=True')
     name = '%s + %s' % (absolute, relative_name) if phases else absolute
     client = None
 
     def load():
         nonlocal client
         url, _ = vla_bin.server()
-        client = PhaseClient(vla_bin.make_client((url, absolute)), absolute, relative_name, phases)
+        client = PhaseClient(vla_bin.make_client((url, absolute)), absolute, relative_name, phases, speed)
         client.load()
         return client, name
 

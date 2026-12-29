@@ -58,6 +58,12 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 - The guard `vla_arm` now lets 0.07 s through and still cuts a command to 0.1 rad from the arm, so with `point=0.07` the
   commanded speed can reach about 1.4 rad/s (1.0 before). The 0.60 rad jump stop and the E-stop are unchanged.
 
+## Faster grasp and handover: `rel_speed=1.3` (`vla_bin_mix`, 2026-12-29, untested on the robot)
+
+- Default 1 (off), at most 1.5. The chunks of the relative policy are played faster: same path, fewer ticks.
+- Why: near the grasp and the handover the arm moved 0.08 to 0.09 rad/s, the demonstrations 0.13 to 0.15, and the policy itself
+  asked for that pace. Not with `rtc=True`. The grasp or the handover may get worse: compare on the robot.
+
 ## Denser commands: `rate=50` (2026-12-29, untested on the robot)
 
     vla_bin_mix::inputs="bin the green bottle", lead=0.15, rate=50    (also vla_bin; default 0 = off, 30 to 100)
