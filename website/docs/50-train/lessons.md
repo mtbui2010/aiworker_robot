@@ -196,8 +196,8 @@ The trial count in E7 comes from reports of other teams. We did not measure it.
 | Do the labels hold? | assigned by an AI agent, not checked by a person |
 | What about the unlabelled real runs? | logs exist, no outcome labels |
 | Why does sim not help offline? | sim images are not read like real ones; cause not found |
-| Vision LoRA with relative actions | part of the runs on 119 episodes: still running, no result yet |
-| Runs on 119 episodes (absolute, relative, combined) | still running, no result yet |
+| Vision LoRA with relative actions | part of the runs on 119 episodes: training now, no result yet |
+| Runs on 119 episodes (absolute, relative, combined) | absolute, 1 seed: 2.9 / 4.0 cm, within noise; the rest still running or waiting |
 | Step-to-step delta actions; corrections where the policy fails | not tried |
 | Why do runs stop on a jump? | not analysed |
 | Do the offline gains show on the robot? | not shown |
@@ -217,4 +217,4 @@ Files read: `experiments/sg2_1223/train_statedrop.py`, `experiments/sg2_1223/dis
 
 - **Not run:** no training, scoring or robot run was made while writing this page.
 - **Not measured:** the advice on demos per place (B3) and the trial count (E7).
-- **No result yet:** the runs on 119 episodes.
+- **No result yet:** the runs on 119 episodes, except absolute seed 1001.
