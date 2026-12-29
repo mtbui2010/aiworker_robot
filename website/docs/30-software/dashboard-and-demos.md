@@ -456,16 +456,16 @@ A dashboard on **another PC** also needs the API on the network: `make api-set H
 
 === "Real code"
 
-    ```python linenums="39" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 39-50 (limits)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:39:50"
+    ```python linenums="40" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 40-56 (limits)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:40:56"
     ```
 
-    ```python linenums="112" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 112-119 (limit_action)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:112:119"
+    ```python linenums="118" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 118-125 (limit_action)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:118:125"
     ```
 
-    ```python linenums="194" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 194-198 (server)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:194:198"
+    ```python linenums="200" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 200-204 (server)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:200:204"
     ```
 
     ```python linenums="328" title="aiworker_robot/aiworker_robot/skills/_vla_io.py, lines 328-338 (send)"

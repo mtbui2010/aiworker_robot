@@ -195,6 +195,9 @@ follow such a target at all. It ends the run.
 
 The grippers are not part of the jump stop.
 
+With `lag_ok=True` (off by default) a joint may pass 0.6 rad while the target moves smoothly and the arm is still
+moving towards it, up to 1.2 rad. See [On the real robot](on-robot.md#stops-mid-way).
+
 A jump stop has two usual causes:
 
 | Cause | What it means |
@@ -206,12 +209,12 @@ A jump stop has two usual causes:
 
     <!-- no-diagram: the table above -->
 
-    **In one line:** the check is the first thing `limit_action` does (`vla_bin`:124).
+    **In one line:** the check is the first thing `limit_action` does (`vla_bin`:130).
 
 === "Real code"
 
-    ```python linenums="124" title="aiworker_robot/skills/vla_bin.py, lines 124-128 (the jump stop)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:124:128"
+    ```python linenums="130" title="aiworker_robot/skills/vla_bin.py, lines 130-134 (the jump stop)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:130:134"
     ```
 
 ## Start pose check
@@ -225,12 +228,12 @@ So a real run is refused when an arm joint is more than 0.15 rad outside those s
 
     <!-- no-diagram: one function -->
 
-    **In one line:** `start_pose_problems` (`vla_bin`:94) returns the joints that are outside; empty means fine.
+    **In one line:** `start_pose_problems` (`vla_bin`:100) returns the joints that are outside; empty means fine.
 
 === "Real code"
 
-    ```python linenums="94" title="aiworker_robot/skills/vla_bin.py, lines 94-114 (near a training start?)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:94:114"
+    ```python linenums="100" title="aiworker_robot/skills/vla_bin.py, lines 100-120 (near a training start?)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:100:120"
     ```
 
 ## Watchdog, and every end holds

@@ -84,12 +84,12 @@ Running slower makes every motion slower than the demonstration showed.
 
     <!-- no-diagram: the constants are the picture -->
 
-    **In one line:** the rate and the limits are plain numbers in one dictionary (`fps` is on `CONFIG`:46).
+    **In one line:** the rate and the limits are plain numbers in one dictionary (`fps` is on `CONFIG`:52).
 
 === "Real code"
 
-    ```python linenums="43" title="aiworker_robot/skills/vla_bin.py, lines 43-54 (rate and speed limits of a policy run)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:43:54"
+    ```python linenums="49" title="aiworker_robot/skills/vla_bin.py, lines 49-60 (rate and speed limits of a policy run)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:49:60"
     ```
 
 ## Do not stall while the policy thinks
@@ -145,7 +145,7 @@ The fix times every small command from the **start of the tick**. Its effect on 
 
     <!-- no-diagram: the table above is the picture -->
 
-    **In one line:** `due` (`_send`:377) is computed from `began`, the start of the tick.
+    **In one line:** `due` (`_send`:405) is computed from `began`, the start of the tick.
 
     | Name | Meaning |
     |---|---|
@@ -158,8 +158,8 @@ The fix times every small command from the **start of the tick**. Its effect on 
 
 === "Real code"
 
-    ```python linenums="369" title="aiworker_robot/skills/vla_bin.py, lines 369-385 (commands timed from the start of the tick)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:369:385"
+    ```python linenums="397" title="aiworker_robot/skills/vla_bin.py, lines 397-413 (commands timed from the start of the tick)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:397:413"
     ```
 
 ## Old data is dangerous

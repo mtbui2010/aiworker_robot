@@ -397,8 +397,8 @@ The ledger `docs/vla_lessons.md` quotes the baseline as 3.6 / 4.7 (first two see
 
 === "Real code"
 
-    ```python linenums="65" title="aiworker_robot/aiworker_robot/skills/vla_bin_mix.py, lines 65-73 (act)"
-    --8<-- "aiworker_robot/skills/vla_bin_mix.py:65:73"
+    ```python linenums="97" title="aiworker_robot/aiworker_robot/skills/vla_bin_mix.py, lines 97-105 (act)"
+    --8<-- "aiworker_robot/skills/vla_bin_mix.py:97:105"
     ```
 
 ## One model that reports its own representation

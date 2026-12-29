@@ -37,8 +37,8 @@ One **tick** is one action period: 1/15 s, about 66 ms. See [Control loops](cont
 
 ## The safety limits
 
-```python linenums="117" title="aiworker_robot/skills/vla_bin.py, lines 117-136 (limit_action)"
---8<-- "aiworker_robot/skills/vla_bin.py:117:136"
+```python linenums="123" title="aiworker_robot/skills/vla_bin.py, lines 123-142 (limit_action)"
+--8<-- "aiworker_robot/skills/vla_bin.py:123:142"
 ```
 
 | Limit | Value | Effect |
@@ -50,8 +50,8 @@ One **tick** is one action period: 1/15 s, about 66 ms. See [Control loops](cont
 
 The start pose is also checked: the arms must be close to a pose the training data started from.
 
-```python linenums="94" title="aiworker_robot/skills/vla_bin.py, lines 94-114 (start_pose_problems)"
---8<-- "aiworker_robot/skills/vla_bin.py:94:114"
+```python linenums="100" title="aiworker_robot/skills/vla_bin.py, lines 100-120 (start_pose_problems)"
+--8<-- "aiworker_robot/skills/vla_bin.py:100:120"
 ```
 
 ## Slowness
@@ -80,6 +80,23 @@ With `lead=0.15` this fixed the run in those trials. The speed limit and jump st
 
 The cost is real: more force against an obstacle. `lead` is off by default (`docs/vla_bin.md`).
 
+### Four more speed settings (added 2026-12-29)
+
+All are off by default. The numbers come from a few runs each on one task, so read them as trends.
+
+| Setting | What it changes | Seen on the robot |
+|---|---|---|
+| `point=0.08` (0.07 to 0.1 s) | the time the arm gets to reach each command | with 0.07, arm speed 0.18 to about 0.25 rad/s; slight shaking |
+| `AIWORKER_VLA_CUT=0.12` (0.1 to 0.15 rad) | how far ahead of the arm the guard lets a command be; set when the robot starts | **not tried yet** |
+| `rel_speed=1.5` (1 to 2) | plays the relative policy's chunks faster, near the grasp and the handover | grasp got shorter; the first version did little, see below |
+| `lead=0.15` | see above | the guard still cuts at 0.1 rad, so more than that does nothing |
+
+A run near the demonstrations took about 25 s; the demonstrations themselves about 25 s.
+
+**A lesson from `rel_speed`.** The first version only made each chunk shorter. The next chunk is asked when half of a
+full chunk is left, so a short chunk was replaced after a few actions: every 1.8 s at speed 1, every 0.4 s at speed 2.
+The arms gained little. The fix repeats the last action so the next chunk is asked after the same stretch of path.
+
 ## Shaking
 
 **Symptom:** the arms tremble or move in small jerks.
@@ -99,8 +116,8 @@ These are **small trials: 4 episodes per setting, judged by eye**. Treat them as
 
 With `rate=50` the whole number of points per tick is 3, so about 45 commands per second.
 
-```python linenums="369" title="aiworker_robot/skills/vla_bin.py, lines 369-385 (_send)"
---8<-- "aiworker_robot/skills/vla_bin.py:369:385"
+```python linenums="397" title="aiworker_robot/skills/vla_bin.py, lines 397-413 (_send)"
+--8<-- "aiworker_robot/skills/vla_bin.py:397:413"
 ```
 
 ### A bug worth knowing
@@ -109,8 +126,8 @@ The first version slept a **fixed** time between the small commands. Sending als
 
 | | Fixed sleeps | Timed from the start of the tick |
 |---|---|---|
-| tick length | 76 to 83 ms instead of 66 | planned: 66 ms |
-| arm speed (95th percentile) | fell from 0.29-0.30 to 0.18-0.20 rad/s | **not measured yet** |
+| tick length | 76 to 83 ms instead of 66 | measured: 67 ms |
+| arm speed (95th percentile) | fell from 0.29-0.30 to 0.18-0.20 rad/s | 0.18 rad/s: the tick was only part of it |
 
 The fix is the line `due = began + ...` above: each point has a deadline, so delays do not add up.
 
@@ -161,6 +178,20 @@ The robot stops into a **hold**: both arms are commanded to their measured posit
 ```python linenums="344" title="aiworker_robot/skills/_vla_io.py, lines 344-352 (hold)"
 --8<-- "aiworker_robot/skills/_vla_io.py:344:352"
 ```
+
+### When the arm only trails: `lag_ok=True`
+
+Runs stopped with `jump too big` although the target never jumped (at most 0.11 rad in one tick). One wrist joint
+(`arm_r_joint7`) turned at about half the asked speed while carrying, so the distance grew until it passed 0.6 rad.
+
+| With `lag_ok`, past 0.6 rad the run goes on only if | It still stops |
+|---|---|
+| the target changed by less than 0.2 rad in this tick | a jumped target |
+| the joint moved at least 0.1 rad towards it in the last second | a blocked arm |
+| the distance is under 1.2 rad | a target far away |
+
+The command sent to the arm is the same as without it. It is off by default. In the first five runs with it, one went
+past 0.6 rad during the handover and finished; five runs are too few to call it safe or enough.
 
 In 335 logged real-run folders (2026-12-16 to 12-28), 28 ended in a jump stop and 25 because the robot was not taking commands.
 Most other endings were a release, or a person stopping the run. This is not a success rate.

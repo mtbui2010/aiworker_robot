@@ -252,8 +252,8 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
 
 === "Real code"
 
-    ```python linenums="318" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 318-334 (a dry run notes, a real run sends)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:318:334"
+    ```python linenums="324" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 324-342 (a dry run notes, a real run sends)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:324:342"
     ```
 
 ## Step 5: start pose and Arm
@@ -291,8 +291,8 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
 
 === "Real code"
 
-    ```python linenums="414" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 414-422 (start check)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:414:422"
+    ```python linenums="442" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 442-450 (start check)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:442:450"
     ```
 
 ## Step 6: first real run
@@ -331,8 +331,8 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
 
 === "Real code"
 
-    ```python linenums="439" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 439-444 (always hold at the end)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:439:444"
+    ```python linenums="467" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 467-472 (always hold at the end)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:467:472"
     ```
 
 ## Safety checks and limits
@@ -361,8 +361,8 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
 
 === "Real code"
 
-    ```python linenums="111" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 111-119 (limit_action)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:111:119"
+    ```python linenums="117" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 117-125 (limit_action)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:117:125"
     ```
 
 ## All arguments of `vla_bin`
@@ -385,6 +385,11 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
     | `log` | off | True, False, a folder | write `steps.csv`, frames, `end.txt` |
     | `steps` | whole chunk | 1 to 100 | run only the first N actions of each chunk, then look again |
     | `smooth` | 0.5 | 0 (off) to below 1 | weight of the previous arm target; larger is smoother and lags more. Meant the reverse before 2026-12-29 |
+    | `lead` | 0 (off) | 0 to 0.4 rad | each arm command steps from the last one, at most this far ahead of the arm |
+    | `rate` | 0 (off) | 30 to 100 per second | evenly spaced commands between two actions |
+    | `point` | 0 (= 0.1 s) | 0.07 to 0.1 s | time the arm gets to reach each command |
+    | `lag_ok` | False | True, False | do not stop when the arm only trails a smoothly moving target |
+    | `rel_speed` | 1 (off) | 1 to 2 | `vla_bin_mix` only: play the relative policy faster; not with `steps` or `rtc` |
     | `miss` | False | True, False | stop on a "missed grasp"; not reliable (a bottle held by its neck reads as empty) |
     | `any_start` | False | True, False | run from a pose no demo started at |
     | `hold_right` | False | True, False | keep the right arm high until the left gripper has grasped; **untested on the robot** |
@@ -401,8 +406,8 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
 
 === "Real code"
 
-    ```python linenums="518" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 518-519 (the signature)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:518:519"
+    ```python linenums="546" title="aiworker_robot/aiworker_robot/skills/vla_bin.py, lines 546-547 (the signature)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:546:547"
     ```
 
 ## Two policies in one run: `vla_bin_mix`

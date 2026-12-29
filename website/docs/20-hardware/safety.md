@@ -327,8 +327,8 @@ to the robot's controllers.
 
 === "Real code"
 
-    ```python linenums="48" title="aiworker_robot/skills/vla_bin.py, lines 48-50 (its own limits)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:48:50"
+    ```python linenums="54" title="aiworker_robot/skills/vla_bin.py, lines 54-56 (its own limits)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:54:56"
     ```
 
 ## 8. What goes around the motion service

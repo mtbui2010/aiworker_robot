@@ -877,12 +877,12 @@ A low loss does **not** mean a good policy. Only the score on held-out episodes,
 
 === "Real code"
 
-    ```python linenums="88" title="aiworker_robot/skills/vla_bin.py, lines 88-108 (start_pose_problems)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:88:108"
+    ```python linenums="94" title="aiworker_robot/skills/vla_bin.py, lines 94-114 (start_pose_problems)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:94:114"
     ```
 
-    ```python linenums="111" title="aiworker_robot/skills/vla_bin.py, lines 111-119 (limit_action)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:111:119"
+    ```python linenums="117" title="aiworker_robot/skills/vla_bin.py, lines 117-125 (limit_action)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:117:125"
     ```
 
 ## 15. Add a new variant

@@ -143,7 +143,7 @@ This happened on 2026-12-29 (observation, not a controlled study):
 
     <!-- no-diagram: the diagram above shows both cases -->
 
-    **In one line:** `limit_action` (`vla_bin`:117) does the jump stop, then the step, then the optional `lead`.
+    **In one line:** `limit_action` (`vla_bin`:123) does the jump stop, then the step, then the optional `lead`.
 
     | Part | What it does |
     |---|---|
@@ -157,8 +157,8 @@ This happened on 2026-12-29 (observation, not a controlled study):
 
 === "Real code"
 
-    ```python linenums="117" title="aiworker_robot/skills/vla_bin.py, lines 117-136 (speed limit, jump stop, lead)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:117:136"
+    ```python linenums="123" title="aiworker_robot/skills/vla_bin.py, lines 123-142 (speed limit, jump stop, lead)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:123:142"
     ```
 
 !!! warning "Faster also means pushing harder"
@@ -196,12 +196,12 @@ without it to 0.035 at 0.5 and 0.019 at 0.7; the demonstrations had 0.010 (`docs
 
     <!-- no-diagram: the formula above is the picture -->
 
-    **In one line:** `_smoothed` (`vla_bin`:345) keeps the last sent target and mixes it with the new one.
+    **In one line:** `_smoothed` (`vla_bin`:353) keeps the last sent target and mixes it with the new one.
 
 === "Real code"
 
-    ```python linenums="345" title="aiworker_robot/skills/vla_bin.py, lines 345-358 (moving average of the arm targets)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:345:358"
+    ```python linenums="353" title="aiworker_robot/skills/vla_bin.py, lines 353-366 (moving average of the arm targets)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:353:366"
     ```
 
 The chunk filter is a **Savitzky-Golay** filter. It fits a parabola to each action and its neighbours.

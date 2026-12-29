@@ -356,12 +356,12 @@ Other frame facts (URDF):
 
 === "Real code"
 
-    ```python title="aiworker_robot/skills/vla_bin.py, lines 52-58" linenums="52"
-    --8<-- "aiworker_robot/skills/vla_bin.py:52:58"
+    ```python title="aiworker_robot/skills/vla_bin.py, lines 58-64" linenums="58"
+    --8<-- "aiworker_robot/skills/vla_bin.py:58:64"
     ```
 
-    ```python linenums="88" title="aiworker_robot/skills/vla_bin.py, lines 88-108 (start pose check)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:88:108"
+    ```python linenums="94" title="aiworker_robot/skills/vla_bin.py, lines 94-114 (start pose check)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:94:114"
     ```
 
 ## What is not verified
