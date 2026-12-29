@@ -143,8 +143,8 @@ Check: `ls` shows six folders.
 
 === "Real code"
 
-    ```make linenums="99" title="Makefile, lines 99-102 (what make test runs)"
-    --8<-- "Makefile:99:102"
+    ```make linenums="100" title="Makefile, lines 100-103 (what make test runs)"
+    --8<-- "Makefile:100:103"
     ```
 
 ## Step 4. Rehearse in the simulator
@@ -313,6 +313,7 @@ Stop the robot software later with Ctrl+C in terminal 2. What the joints do then
     | If it fails | Cause | Fix |
     |---|---|---|
     | only `/rosout`, `/parameter_events` | not connected to the router | check the address, the router, and `ping` |
+    | first line says `(ROS_DOMAIN_ID is set)` and the domain is not 30 | your shell exports another domain | `unset ROS_DOMAIN_ID` |
     | the command hangs | Zenoh tools can ignore the first signal | `timeout -k 2` is already there; press Ctrl+C |
     | wrong router printed | `env.local.mk` not read | run `make` from the repo folder |
 
@@ -332,7 +333,8 @@ Stop the robot software later with Ctrl+C in terminal 2. What the joints do then
 
     <!-- no-diagram: the tables and commands are the picture -->
 
-    **Why:** this starts the motion service, **DISARMED**, and the API. `make run` sends no command to the robot and installs nothing.
+    **Why:** this starts two processes: the motion service, **DISARMED**, then the API. `make run` sends no command to the robot and installs nothing.
+    Each one connects to the robot's Zenoh router by itself. Ports 22020 and 21020 are their HTTP listeners.
 
     Do not start Physical AI Manager, Jog or the leader. Then:
 
@@ -374,12 +376,12 @@ Stop the robot software later with Ctrl+C in terminal 2. What the joints do then
 
 === "Real code"
 
-    ```bash linenums="103" title="sim/scripts/run_real.sh, lines 103-109 (start the motion service)"
-    --8<-- "sim/scripts/run_real.sh:103:109"
+    ```bash linenums="114" title="sim/scripts/run_real.sh, lines 114-120 (start the motion service)"
+    --8<-- "sim/scripts/run_real.sh:114:120"
     ```
 
-    ```bash linenums="147" title="sim/scripts/run_real.sh, lines 147-155 (start the API)"
-    --8<-- "sim/scripts/run_real.sh:147:155"
+    ```bash linenums="148" title="sim/scripts/run_real.sh, lines 148-156 (start the API)"
+    --8<-- "sim/scripts/run_real.sh:148:156"
     ```
 
 ## Step 10. Prove that Disarm refuses, then Arm
@@ -397,6 +399,10 @@ Stop the robot software later with Ctrl+C in terminal 2. What the joints do then
     | 3 | press **Arm** | "armed: commands are accepted, one step of at most 3.2 rad / 0.5 m each" |
 
     If step 1 moves the head, press the hardware stop and do not continue.
+
+    !!! danger "Once armed, a dead API disarms nothing"
+        If the dashboard or API stops answering, use the hardware stop, then `stop` and `disarm` on port 22020
+        ([Controls and safety](safety.md#if-the-api-dies-or-hangs)).
 
     | If Arm is refused | Fix |
     |---|---|

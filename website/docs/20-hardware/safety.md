@@ -17,6 +17,7 @@
     - No part of this software checks for collisions on the real robot.
     - **One controller at a time.** ROBOTIS tools and this dashboard must never drive the robot together. No code enforces this.
     - Keep the robot network private.
+    - **A dead or hung robot API does not stop or disarm the motion service.** See [If the API dies](#if-the-api-dies-or-hangs).
 
 !!! note "How this page was written"
     From this repository, `robot_teleop` and the ROBOTIS documentation. **Nothing was run on the robot.** The motion service is
@@ -180,6 +181,23 @@ to the robot's controllers.
 
     The latch is saved in a file. A restart is still stopped.
 
+    ### If the API dies or hangs
+
+    There is **no heartbeat** between the API and the motion service. The watchdog looks at the robot (link, joint state), not at the API.
+
+    | With the API dead or hung (default `http` mode) | Result |
+    |---|---|
+    | armed service | stays armed |
+    | a move already sent | runs to its end; a single move can be large |
+    | a `/base/move` already accepted | runs until its duration ends (at most 5 s) |
+    | `vla_bin` (runs inside the API) | a dead API sends no new points |
+    | the dashboard's Disarm and STOP | do not arrive: they go through the API |
+
+    **Do this:** use the hardware stop if something moves. Then, on the computer that runs the service, send `stop` and `disarm`
+    with the `curl` lines below. They go straight to port 22020.
+
+    With `AIWORKER_MOTION=inproc` the service is inside the API: a hard kill disarms nothing and cancels no move already sent.
+
     ### The same from a terminal
 
     This works in the default `http` mode, on the computer that runs the service:
@@ -269,8 +287,8 @@ to the robot's controllers.
 
 === "Real code"
 
-    ```bash linenums="54" title="sim/scripts/run_real.sh, lines 54-55 (limits of the real run)"
-    --8<-- "sim/scripts/run_real.sh:54:55"
+    ```bash linenums="55" title="sim/scripts/run_real.sh, lines 55-56 (limits of the real run)"
+    --8<-- "sim/scripts/run_real.sh:55:56"
     ```
 
     ```python linenums="15" title="aiworker_robot/real/safety.py, lines 15-32 (every safety number)"
@@ -373,6 +391,7 @@ to the robot's controllers.
 | Symptom | First action | Then |
 |---|---|---|
 | Unexpected motion | **hardware stop** | find who is publishing: `ros2 topic hz` on the command topics |
+| Dashboard frozen or API gone | **hardware stop** if moving | `curl` `stop` and `disarm` on port 22020 ([above](#if-the-api-dies-or-hangs)) |
 | `refused: the emergency stop is latched` | find why it was pressed | clear, then Arm |
 | Arm refused, "stale" or link down | check the robot bring-up and the network | |
 | `rejected`, "disarmed" | press Arm if the area is clear | |

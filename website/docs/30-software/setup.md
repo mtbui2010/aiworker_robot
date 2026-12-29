@@ -261,6 +261,7 @@ sudo systemctl restart docker     # stops running containers: do it before any w
     | not given | 30 | `RUN_DOMAIN_ID` of `sim/docker/ros/<distro>.env` |
 
     A shell often exports the robot's domain. A simulator that took it could move the real robot.
+    For a simulator this number is the **container's** domain. The SG2 sim's own ROS topics stay on 41 (40 + port slot).
     The older names `ROS_ID` and `REAL_DOMAIN_ID` still work.
 
     ??? note "Details: a second copy beside another one"
@@ -376,8 +377,8 @@ sudo systemctl restart docker     # stops running containers: do it before any w
 
 === "Real code"
 
-    ```make linenums="98" title="aiworker_robot/Makefile, lines 98-102 (the test command)"
-    --8<-- "Makefile:98:102"
+    ```make linenums="99" title="aiworker_robot/Makefile, lines 99-103 (the test command)"
+    --8<-- "Makefile:99:103"
     ```
 
     ```make linenums="22" title="aiworker_robot/mk/container.mk, lines 22-36 (what the image and venvs get)"
@@ -418,12 +419,12 @@ sudo systemctl restart docker     # stops running containers: do it before any w
 
 === "Real code"
 
-    ```make linenums="109" title="aiworker_robot/Makefile, lines 109-123 (targets declared here)"
-    --8<-- "Makefile:109:123"
+    ```make linenums="110" title="aiworker_robot/Makefile, lines 110-124 (targets declared here)"
+    --8<-- "Makefile:110:124"
     ```
 
-    ```make linenums="63" title="aiworker_robot/mk/mujoco.mk, lines 63-69 (fetch-models)"
-    --8<-- "mk/mujoco.mk:63:69"
+    ```make linenums="65" title="aiworker_robot/mk/mujoco.mk, lines 65-71 (fetch-models)"
+    --8<-- "mk/mujoco.mk:65:71"
     ```
 
 ## 10. MuJoCo simulation (start here)
@@ -477,12 +478,12 @@ sudo systemctl restart docker     # stops running containers: do it before any w
 
 === "Real code"
 
-    ```make linenums="71" title="aiworker_robot/mk/mujoco.mk, lines 71-75 (hooks of the run flow)"
-    --8<-- "mk/mujoco.mk:71:75"
+    ```make linenums="73" title="aiworker_robot/mk/mujoco.mk, lines 73-77 (hooks of the run flow)"
+    --8<-- "mk/mujoco.mk:73:77"
     ```
 
-    ```make linenums="57" title="aiworker_robot/mk/mujoco.mk, lines 57-59 (make sim-sg2)"
-    --8<-- "mk/mujoco.mk:57:59"
+    ```make linenums="59" title="aiworker_robot/mk/mujoco.mk, lines 59-61 (make sim-sg2)"
+    --8<-- "mk/mujoco.mk:59:61"
     ```
 
 ## 11. Isaac Sim (optional)
@@ -527,7 +528,7 @@ sudo systemctl restart docker     # stops running containers: do it before any w
 
     ![Which command starts what](img/exp-setup-run.svg)
 
-    *Orange: real hardware. Teal: the quickest simulator.*
+    *Orange: real hardware. Teal: the quickest simulator. Not drawn: the real API also connects to the robot's router.*
 
     Vendor guide for the robot itself (not checked here): [ROBOTIS, External ROS 2 Communication](https://docs.robotis.com/docs/systems/aiworker/quick_start_guide/in_depth_guide/external_ros2_communication).
 
@@ -569,6 +570,13 @@ sudo systemctl restart docker     # stops running containers: do it before any w
     `docs/real_robot.md` says `make container-up`. Without `ROS_DISTRO=jazzy` that command makes `aiworker_humble`, and it installs no venv.
 
     ### 12.4 Start
+
+    `make run` starts two processes: the motion service (HTTP on 22020, this PC only), then the API (HTTP on 21020).
+    Each one connects **out** to the robot's Zenoh router ([who connects to whom](../20-hardware/computers.md#5-where-our-servers-run)).
+
+    !!! danger "A dead API does not disarm"
+        No heartbeat exists between the two. If the API dies or hangs, the armed service stays armed and a sent move goes on
+        ([what to do](../20-hardware/safety.md#if-the-api-dies-or-hangs)).
 
     !!! warning "The API listens on the whole network by default"
         `make run` binds `0.0.0.0`. Before the first run, put `API_HOST = 127.0.0.1` in `env.local.mk`, unless another
@@ -628,7 +636,7 @@ sudo systemctl restart docker     # stops running containers: do it before any w
 
     ??? note "Details: running on the robot PC, motion mode"
         - `make run` also works on the robot PC itself: it makes `aiworker_jazzy` from the robot's image. That container runs as root; stop it with `docker stop aiworker_jazzy`. Missing Python packages come from `aiworker_data/wheels` (`make wheels` on a PC with internet).
-        - `docs/real_robot.md` says the motion service runs inside the API (`inproc`) by default. The script and `mk/real.mk` use `http` (a second server on 22020). The code wins.
+        - The default is `http` (a second server on 22020). The first sentence of `docs/real_robot.md` still says "inside it". The code wins.
         - `docs/real_robot.md` asks for a `robot_body` branch `ros-all`. The `robot_body` main checkout used here already has the needed function.
 
 === "Real code"
@@ -637,8 +645,8 @@ sudo systemctl restart docker     # stops running containers: do it before any w
     --8<-- "mk/real.mk:110:116"
     ```
 
-    ```bash linenums="52" title="aiworker_robot/sim/scripts/run_real.sh, lines 52-55 (motion mode and speed caps)"
-    --8<-- "sim/scripts/run_real.sh:52:55"
+    ```bash linenums="53" title="aiworker_robot/sim/scripts/run_real.sh, lines 53-56 (motion mode and speed caps)"
+    --8<-- "sim/scripts/run_real.sh:53:56"
     ```
 
 ## 13. Status, logs, stop
@@ -664,8 +672,8 @@ sudo systemctl restart docker     # stops running containers: do it before any w
 
 === "Real code"
 
-    ```make linenums="73" title="aiworker_robot/Makefile, lines 73-77 (what make help says)"
-    --8<-- "Makefile:73:77"
+    ```make linenums="73" title="aiworker_robot/Makefile, lines 73-82 (what make help says)"
+    --8<-- "Makefile:73:82"
     ```
 
 ## 14. Problems we met

@@ -28,7 +28,7 @@ Words used here:
 
 ![The computers and how they talk](img/hw-computers.svg)
 
-*Teal: the computer you install. Orange: the real robot.*
+*Teal: the computer you install. Orange: the real robot. An arrow goes from who connects to who listens.*
 
 | Computer | Runs | OS | ROS 2 |
 |---|---|---|---|
@@ -178,6 +178,10 @@ cd ~/ai_worker/docker
     | 11450 | policy server (`vlaserve`) | GPU machine |
     | 3007 | dashboard dev server (`robotapp`) | lab PC |
     | 3000, 7080 | ROBOTIS Cyclo Manager, Cyclo Intelligence (vendor) | robot PC |
+    | 23021 | shadow sim service (`SHADOW=mujoco SIM=mujoco`, a test setup) | lab PC |
+
+    This robot holds port **slot 1** of the shared table (`robot_body` `docs/ports.md`): API = `21000 + 20 x slot + mode`
+    (real 0, mujoco 1, issac 2), service = API + 1000. If another program holds a port, `make run` asks before stopping it; without a terminal it fails.
 
     ### ROS domains
 
@@ -189,6 +193,10 @@ cd ~/ai_worker/docker
 
     The sim refuses domain 30 and any Zenoh setting, so a simulator cannot command the robot. The SG2 and BG2 sims share domain 41 and ports:
     **never run both.**
+
+    30, 51 and 52 are defaults. `ROS_DOMAIN_ID=<n>` changes them, but the real robot also takes it **from your shell**.
+    If your shell exports another number, `make run` uses it and no robot topics arrive: check the first line it prints.
+    A simulator takes it from the `make` line only ([Setup, section 6](../30-software/setup.md#6-environment-and-config-files)).
 
 === "Real code"
 
@@ -202,7 +210,7 @@ cd ~/ai_worker/docker
 
     <!-- no-diagram: the tables and commands are the picture -->
 
-    **In one line:** `make` picks a runner from what it finds on the computer.
+    **In one line:** `make` picks a runner from what it finds on the computer and starts two processes.
 
     `make run`, `make status` and `make logs` without `SIM=` choose a **runner** by themselves. The first line of output names it.
 
@@ -219,14 +227,31 @@ cd ~/ai_worker/docker
     | `http` (default, `sim/scripts/run_real.sh`) | two processes: service on 22020, API on 21020 | the lab setup |
     | `inproc` | the service inside the API, no port 22020 | never run on the robot |
 
+    ### Who listens, who connects (default `http`)
+
+    | Process | Listens (HTTP) | Connects out to |
+    |---|---|---|
+    | motion service | 22020, this computer only | the Zenoh router (`<robot-ip>:7447`) |
+    | robot API | 21020 | the router, the motion service (22020), the policy server |
+    | Zenoh router, on the robot PC | 7447 | |
+
+    Each of our two processes is its own Zenoh **client**. Ports 21020 and 22020 carry HTTP only, never ROS.
+
+    The service starts first, then the API. If the API fails to start, the service is stopped too (`robot_body` `mk/sh/real_pair.sh`).
+    Later, nothing watches the API: see [If the API dies](safety.md#if-the-api-dies-or-hangs).
+
 === "Real code"
 
     ```bash linenums="19" title="sim/scripts/real_runner.sh, lines 19-46 (which runner)"
     --8<-- "sim/scripts/real_runner.sh:19:46"
     ```
 
-    ```bash linenums="52" title="sim/scripts/run_real.sh, lines 52-55 (motion shape and limits)"
-    --8<-- "sim/scripts/run_real.sh:52:55"
+    ```bash linenums="53" title="sim/scripts/run_real.sh, lines 53-56 (motion shape and limits)"
+    --8<-- "sim/scripts/run_real.sh:53:56"
+    ```
+
+    ```bash linenums="88" title="sim/scripts/run_real.sh, lines 88-97 (both processes become Zenoh clients)"
+    --8<-- "sim/scripts/run_real.sh:88:97"
     ```
 
 ## 6. How the code reaches the robot PC

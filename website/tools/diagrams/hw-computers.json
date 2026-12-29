@@ -3,17 +3,17 @@
   "nodes": {
     "web": [0, 1, "Browser", "dashboard\nrobotapp", ""],
     "gpu": [1, 0, "GPU machine", "vlaserve 11450", ""],
-    "api": [1, 1, "Robot API", "port 21020", "new"],
-    "svc": [1, 2, "Motion service", "port 22020", "new"],
-    "rob": [2, 1.5, "ai_worker", "Zenoh 7447\ncontrollers", "stop"],
+    "api": [1, 1, "Robot API", "listens 21020", "new"],
+    "svc": [1, 2, "Motion service", "listens 22020\nloopback only", "new"],
+    "rob": [2, 1.5, "ai_worker", "router 7447\ncontrollers", "stop"],
     "hw": [3, 1.5, "FFW-SG2", "motors, cameras", "stop"]
   },
   "edges": [
     ["web", "api", "HTTP", ""],
     ["api", "gpu", "HTTP", ""],
     ["api", "svc", "HTTP", ""],
-    ["api", "rob", "Zenoh", ""],
-    ["svc", "rob", "Zenoh", ""],
+    ["api", "rob", "Zenoh client", ""],
+    ["svc", "rob", "Zenoh client", ""],
     ["rob", "hw", "drives", ""]
   ]
 }

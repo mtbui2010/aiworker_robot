@@ -165,7 +165,7 @@ Code never names a robot (`docs/profiles.md`). The core framework must work for 
 
 === "Idea"
 
-    `profile/ffw_bg2.yaml` is both `robot_body`'s `RobotProfile` (top keys `name, joints, poses, cameras, contract, ports, capabilities`) and the older fact tree under `hardware_facts:`, which `aiworker_robot/profile.py` reads. Some facts are written twice; `tests/test_profile_body.py` fails when the two drift. The port slot is 1: real API 21020, sim API 21021 (mujoco), 21022 the Isaac sim API, scene 22021 / 22021.
+    `profile/ffw_bg2.yaml` is both `robot_body`'s `RobotProfile` (top keys `name, joints, poses, cameras, contract, ports, capabilities`) and the older fact tree under `hardware_facts:`, which `aiworker_robot/profile.py` reads. Some facts are written twice; `tests/test_profile_body.py` fails when the two drift. The port slot is 1: real API 21020, sim API 21021 (mujoco), 21022 the Isaac sim API, scene 22021 (mujoco) / 22022 (issac).
 
     <!-- no-diagram: the table and steps are the picture -->
 
