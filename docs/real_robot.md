@@ -1,8 +1,8 @@
 # The real robot (ROBOTIS AI Worker FFW-SG2)
 
 `make run|status|logs` WITHOUT `SIM` start, show and read the logs of the software that talks to the real robot from this PC:
-the robot_agent API with the real motion service (`aiworker_robot/real/`, ROS 2, with a safety layer) inside it
-(`AIWORKER_MOTION=http`: the service as a server of its own, as before).
+the real motion service (`aiworker_robot/real/`, ROS 2, with a safety layer) as a server of its own, then the
+robot_agent API (`AIWORKER_MOTION=inproc`: one process, the service inside the API).
 Status of this page: written from the ROBOTIS documentation, from the commands saved for the lab robot and from tests on a
 `FakeLink` (a robot in memory); **nothing here has been run against the robot** (see "What is NOT verified").
 
@@ -121,8 +121,8 @@ The simulator is untouched: it keeps `rmw_fastrtps_cpp` and domain 52. The apt l
    robot to the all-zero start pose (5 s) when they come up: people and objects away.
 3. **PC, container.** `make container-up` if `aiworker_jazzy` is not running (`make run` does not start it and installs nothing), and an image
    that has `rmw_zenoh_cpp` (`sim/docker/ros/jazzy.apt`: rebuild the image once; `run_real.sh` prints a note when the library is missing).
-4. **PC, software.** `make run` (no `SIM`): the container script starts the API with the motion service in it (DISARMED); the last line is
-   `RUNNING aiworker real: API http://127.0.0.1:21020, ...` (with `AIWORKER_MOTION=http` it also names `scene http://127.0.0.1:22020`). The service needs `robot_body` from branch ros-all
+4. **PC, software.** `make run` (no `SIM`): the container script starts the motion service (DISARMED), then the API; the last line is
+   `RUNNING aiworker real: API http://127.0.0.1:21020, ...` and it also names `scene http://127.0.0.1:22020` (not with `AIWORKER_MOTION=inproc`). The service needs `robot_body` from branch ros-all
    (`robot_body.profile.schema.fact_tree_dict`): with robot_body main it stops at once with `robot_body is too old: needs ... (merge robot_body ros-all)`.
 5. **Look before touching.** `make status` prints the server(s) and the safety state (`armed: false`). In the container,
    `ros2 topic echo /joint_states` should show messages (ROBOTIS guide, section 5; `ros2 daemon stop` first after a change of settings).

@@ -3,8 +3,8 @@
     python -m aiworker_robot.serve [--port 21021] [--host 127.0.0.1] [--scene-port 22021]
                                    [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]
 
-On the real robot (AIWORKER_MOTION=inproc, its default there) the motion service and its safety layer run INSIDE this
-process (aiworker_robot/real/inproc.py); with AIWORKER_MOTION=http, and in the sim, it is a server of its own.
+By default (AIWORKER_MOTION=http, and in the sim) the motion service and its safety layer are a server of their own;
+with AIWORKER_MOTION=inproc on the real robot they run INSIDE this process (aiworker_robot/real/inproc.py).
 The scene server (sim/scripts/scene_server.py) is what the skills and the camera connections talk to: at
 --scene-port, else AIWORKER_SCENE_URL, else port 22021. The site folder is this package's own configs/ (tracked); with
 --run-dir it is written under that folder instead (tests, dry runs), with --config-dir it is used as it is.
