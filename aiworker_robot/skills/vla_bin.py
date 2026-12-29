@@ -25,6 +25,7 @@ from robot_body.skill.client import ServiceError
 
 from ._common import SkillError, answer, card_model, fail, number, skill
 from ._motion_client import cancel_requested
+from ._vla_chunk import MAX_BLEND_S, ChunkFilter
 from ._vla_done import DoneTracker, GraspCheck
 from ._vla_hold import RightHold
 
@@ -384,18 +385,29 @@ def _release(value):
     return float(seconds) if seconds > 0 else None
 
 
-def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train=False, hold_right=False):
+def _seam(value):
+    """Seconds of the cross-fade from the old chunk to the new one: 0 (off, the default) up to MAX_BLEND_S."""
+    seconds = 0 if value is None else number(value, 'seam_blend')
+    if not 0 <= seconds <= MAX_BLEND_S:
+        raise SkillError('seam_blend must be from 0 (off) to %g seconds, got %r' % (MAX_BLEND_S, value))
+    return float(seconds)
+
+
+def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train=False, hold_right=False,
+                chunk_smooth=False, seam_blend=None):
     """The checked arguments of one run, as the keyword arguments of drive() (shared with vla_bin_mix)."""
     if _truth(to_train, 'to_train') and not _truth(execute, 'execute'):
         raise SkillError('to_train=True records the commands sent: it needs execute=True')
     return {'to_train': _truth(to_train, 'to_train'), 'execute': _truth(execute, 'execute'), 'stop_early': _truth(stop, 'stop'),
             'require_done': _truth(require_done, 'require_done'), 'miss': _truth(miss, 'miss'), 'seconds': _seconds(seconds),
             'still': _still(still), 'steps': _steps(steps), 'smooth': _smooth(smooth), 'release': _release(release),
-            'any_start': _truth(any_start, 'any_start'), 'hold_right': _truth(hold_right, 'hold_right')}
+            'any_start': _truth(any_start, 'any_start'), 'hold_right': _truth(hold_right, 'hold_right'),
+            'chunk_smooth': _truth(chunk_smooth, 'chunk_smooth'), 'seam_blend': _seam(seam_blend)}
 
 
 def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss, seconds, still, steps, smooth, release,
-          any_start, to_train=False, attach=None, end_note=None, wrap_io=None, policy=None, hold_right=False):
+          any_start, to_train=False, attach=None, end_note=None, wrap_io=None, policy=None, hold_right=False, chunk_smooth=False,
+          seam_blend=0.0):
     """One run of the served policy with every safety check; `name` is the skill in the messages.
 
     load() returns (client, model) before anything moves. For vla_bin_mix: attach(run_log) gets the log of the run (None without
@@ -430,11 +442,20 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
                GraspCheck(CONFIG['fps']) if miss else None, smooth,
                RightHold(CONFIG['fps'], CONFIG['arm_speed_limit'], CONFIG['max_jump']) if hold_right else None)
     started = time.monotonic()
-    executor = vlaserve_client().ChunkExecutor(client, run.observe, run.act, fps=CONFIG['fps'], execute_steps=steps)
+    asked, act = client, run.act
+    if chunk_smooth or seam_blend:  # off: the executor gets the client and the callback untouched
+        chunks = ChunkFilter(CONFIG['fps'], chunk_smooth, seam_blend, skip=GRIPPERS)
+        asked, act = chunks.wrap(client), lambda row: run.act(chunks.take(row))
+    filters = ('; chunk_smooth' if chunk_smooth else '') + ('; seam_blend %g' % seam_blend if seam_blend else '')
+    executor = vlaserve_client().ChunkExecutor(asked, run.observe, act, fps=CONFIG['fps'], execute_steps=steps)
     if to_train:
         run.recorder = _recorder(io, prompt, *(policy() if policy else (model, [model])))  # refuses before anything moves
         run.recorder.start()
     settings = {'model': model, 'steps': steps or 'all', 'smooth': smooth or 'off'}
+    if chunk_smooth:
+        settings['chunk_smooth'] = True
+    if seam_blend:
+        settings['seam_blend'] = seam_blend
     ended, result, saved = 'unknown', None, None
     try:
         try:
@@ -463,8 +484,8 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
         cancel.set()
         client.close()
         if run_log_:
-            run_log_.end('%s; %d actions sent; model %s; steps %s; smooth %s; release %s%s%s' % (
-                ended, run.sent, model, steps or 'all', smooth or 'off', release or 'off',
+            run_log_.end('%s; %d actions sent; model %s; steps %s; smooth %s; release %s%s%s%s' % (
+                ended, run.sent, model, steps or 'all', smooth or 'off', release or 'off', filters,
                 '; any_start: ' + '; '.join(off_start) if off_start else '', end_note() if end_note else ''))
             run_log_.close()
     if result is None:
@@ -516,7 +537,8 @@ def _result(name, run, stats, ended, execute, stop_early, require_done, seconds,
 @card_model('vla')
 @skill
 def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None, miss=False,
-            steps=None, smooth=None, release=None, any_start=False, to_train=False, hold_right=False):
+            steps=None, smooth=None, release=None, any_start=False, to_train=False, hold_right=False, chunk_smooth=False,
+            seam_blend=None):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
@@ -544,7 +566,11 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     that cannot be written, or a silent camera, refuses the run before the robot moves.
     hold_right=True (default off) keeps the RIGHT arm at a high waiting pose until the left gripper has grasped (closed 0.5 s),
     then leads it back to the policy at the speed limit; for recordings without a low right hand. Needs a training start pose.
-    Untested on the real robot. """
+    Untested on the real robot.
+    chunk_smooth=True (default off) filters each chunk received before it is run (Savitzky-Golay over 7 actions, no lag, arm
+    joints only); seam_blend=S (seconds, 0 to 1, default 0 = off; try 0.3) cross-fades from what is left of the old chunk to
+    the new one. Both act before smooth= and every safety check; both untested on the real robot. """
     prompt = check_prompt(inputs)
-    options = run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train, hold_right)
+    options = run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train, hold_right,
+                          chunk_smooth, seam_blend)
     return drive('vla_bin', load_policy, prompt, node, log, **options)

@@ -28,6 +28,12 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
                                                          to the end of the run, also while the arms move (default 1, 0 = off, at most 30). On the 13 runs of
                                                          2026-12-21 that dropped the bottle it ends 22-28 s into the run, 3-6 s before the stillness rule and
                                                          before the second grasp that 2 runs began. end.txt names steps, smooth and release
+       vla_bin::inputs="bin the bottle", chunk_smooth=True, seam_blend=0.3
+                                                         filter each chunk (Savitzky-Golay, 7 actions, no lag) and cross-fade over 0.3 s from the old
+                                                         chunk to the new one (also between the two models of vla_bin_mix); arms only, default off;
+                                                         before smooth= and every safety check; with both on use smooth=0
+                                                         (offline, 112 runs: jitter 0.045 -> 0.012, lag 0.04 s; smooth=0.5 alone 0.019, 0.04 s; all three 0.008, 0.10 s); does not cure a jump stop from an arm that lags its
+                                                         targets; untested on the real robot
        vla_bin::inputs="bin the bottle", steps=15        run only the first 15 actions of each chunk (1 to 100; default: the whole chunk), so the policy looks at the cameras again sooner; untested on the real robot
 
    robot_agent passes the text after `::` as `inputs`: the bare form works only when it is the whole step. With `execute=` or
@@ -151,7 +157,7 @@ Look at `bin_bottle_261216` before using it: its right arm usually goes low firs
   stopped, fresh and linked (read every 0.25 s), values must be numbers and are cut to the SG2 joint limits, the speed
   limit and jump stop above, the agent's Stop, and the E-STOP. Nobody else may publish on those topics (the leader follow
   node must be off).
-- Not done: blending the first steps of a new chunk (vlaserve's `ChunkExecutor` here has no `blend_steps`); registering
+- Blending the start of a new chunk is `seam_blend=` (`_vla_chunk.py`, default off). Not done: registering
   the skill in `real_pack.py` or the manifest, so no button or plan reaches it yet.
 
 ## From the agent (UI, command box)
