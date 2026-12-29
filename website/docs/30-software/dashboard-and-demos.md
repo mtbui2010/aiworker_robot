@@ -245,6 +245,17 @@ A dashboard on **another PC** also needs the API on the network: `make api-set H
     | `configs/manifest.yaml` | what a planner may use (optional) |
     | `configs/common/buttons.json`, `button_groups.json` | dashboard buttons |
 
+    !!! tip "Shortcut: start from a generated skill"
+        Both commands write the file and its line in `skills_config.py`, in any robot repo. Restart the agent afterwards.
+
+        ```bash
+        make skill-generic NAME=wave                 # fake picture and log; runs with no hardware
+        make skill-ai NAME=see_cup CARD=detector     # picture to a vision AI card; fails clearly without the card
+        ```
+
+        `skill-ai` uses the camera `head_rgb` when it is registered in Connections, else a fake picture. `FILE=<name>` puts
+        the skill in another file. The steps below write one by hand.
+
     ### Step 1: the function
 
     Create `aiworker_robot/aiworker_robot/skills/elbow.py`:

@@ -315,6 +315,7 @@ Những điều dưới đây làm code trông kém hơn; tôi giữ lại để
 
 <sub>*The points below make the code look worse; I keep them so you are not surprised.*</sub>
 
+- **Đã sửa:** bảng không có `_PKG` giờ nhận đường dẫn đầy đủ, và khung mới chạy được ngay (`make skill-generic NAME=...`). Phần dưới ghi lại lần chạy cũ.<br><sub>*Fixed since: a table without `_PKG` now gets the full path, and the new stub runs at once (`make skill-generic NAME=...`). The text below records the older run.*</sub>
 - **`new_skill` có thể làm hỏng cả gói.** Nó in "Registered" nhưng dòng nó thêm làm `skills_config.py` không import được trong repo này (bước 1). Nó cũng không đụng tới `manifest.yaml`.<br><sub>*`new_skill` can break the whole package. It prints "Registered", but the line it adds makes `skills_config.py` unimportable in this repo (step 1). It also does not touch `manifest.yaml`.*</sub>
 - **Một skill thiếu trong manifest vẫn qua kiểm tra.** Bảng có dòng, manifest chưa, và `test_check_manifest_passes` vẫn xanh (bước 4).<br><sub>*A skill missing from the manifest still passes the check. The table had the line, the manifest had not, and `test_check_manifest_passes` stayed green (step 4).*</sub>
 - **Danh sách skill nằm ở 4 chỗ trong test**, dưới dạng tập chính xác. Thêm một skill thật là sửa 4 chỗ, trái với dòng "không sửa test cũ" của `CLAUDE.md`.<br><sub>*The skill list sits in 4 places in the tests, as exact sets. Adding a real skill means editing 4 places, against the "do not edit an old test" line of `CLAUDE.md`.*</sub>
