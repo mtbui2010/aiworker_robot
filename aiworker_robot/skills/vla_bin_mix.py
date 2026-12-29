@@ -62,7 +62,7 @@ class PhaseClient:
         """A measured state: the tracker sees every tick, not only the states of the requests."""
         return self.tracker.update(state)
 
-    def act(self, images, state=None, task=None):
+    def act(self, images, state=None, task=None, **rtc):
         phase = self.watch(state)
         model = self.relative if phase in self.phases else self.absolute
         if not self.chunks or self.chunks[-1] != (phase, model):
@@ -70,7 +70,8 @@ class PhaseClient:
         self.chunks.append((phase, model))
         if self.log:
             self.log.chunk(time.monotonic() - self._started, len(self.chunks), phase, model)
-        return self.client.act(images=images, state=state, task=task, model=model)
+        # an rtc prefix is in absolute joints, so it serves whichever model is asked now
+        return self.client.act(images=images, state=state, task=task, model=model, **rtc)
 
     def close(self):
         self.client.close()
@@ -98,7 +99,8 @@ class _WatchedIO:
 @skill
 def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None,
                 miss=False, steps=None, smooth=None, release=None, any_start=False, absolute_model=ABSOLUTE_MODEL,
-                relative_model=RELATIVE_MODEL, relative=RELATIVE, to_train=False, hold_right=False, chunk_smooth=False, seam_blend=None):
+                relative_model=RELATIVE_MODEL, relative=RELATIVE, to_train=False, hold_right=False, chunk_smooth=False, seam_blend=None,
+                rtc=False, rtc_horizon=None):
     """Bin the green bottle with two served policies, one with absolute and one with relative joint actions, switched by phase.
 
     Everything but the three arguments below is as in `vla_bin` (same checks, limits, stops, log and end of run).
@@ -108,13 +110,14 @@ def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, st
     The server address is the one of the AI card `vla`; its model is not used, absolute_model and relative_model name the models.
     A run is refused before anything moves when a model it needs cannot be loaded. With log on, chunks.csv and end.txt name the
     phase and model of every chunk. Untested on the real robot.
-    chunk_smooth=True and seam_blend=S (as in `vla_bin`, default off) also blend the seam where the other model takes over. """
+    chunk_smooth=True and seam_blend=S (as in `vla_bin`, default off) also blend the seam where the other model takes over.
+    rtc=True, rtc_horizon=N (as in `vla_bin`, default off) also guide the first chunk of the other model towards the old one. """
     if str(inputs).strip().lower() != vla_bin.PROMPT:  # both policies were trained on this prompt only
         raise SkillError('the two policies were trained on the prompt %r only, not %r' % (vla_bin.PROMPT, inputs))
     phases = relative_phases(relative)
     absolute, relative_name = str(absolute_model).strip(), str(relative_model).strip()
     options = vla_bin.run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train, hold_right,
-                                  chunk_smooth, seam_blend)
+                                  chunk_smooth, seam_blend, rtc, rtc_horizon)
     name = '%s + %s' % (absolute, relative_name) if phases else absolute
     client = None
 

@@ -59,6 +59,16 @@ class ChunkFilter:
         self._row = row
         return self._plan[row].copy()
 
+    def planned(self, rows):
+        """The targets the queued rows will give, filtered and blended as far as known: the prefix of RTC."""
+        out = []
+        for tagged in rows:
+            number, row = int(tagged[-2]), int(tagged[-1])
+            # a chunk not taken from yet is not blended yet
+            chunk = self._plan if number == self._number else self._chunks[number]
+            out.append(chunk[row])
+        return np.stack(out)
+
     def _take_over(self, chunk, first):
         """The new plan from its row `first` on. The executor drops the rows whose time has passed, so row `first` is for the same
         tick as the row after the last one taken of the old plan: the two are mixed tick by tick, the new one rising."""

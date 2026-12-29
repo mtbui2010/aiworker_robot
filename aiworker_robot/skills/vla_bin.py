@@ -15,6 +15,7 @@ where they are. Commands go straight to the arm controllers' topics (see `_vla_i
 the service must be armed and not stopped, values are cut to the joint limits, and the E-STOP is the last safety.
 Run it where the real robot service runs (rclpy): `tools/run_vla_bin.py`.
 """
+import inspect
 import os
 import sys
 import time
@@ -36,6 +37,7 @@ ARM_JOINTS = 7
 NAMES = ['arm_l_joint%d' % i for i in range(1, 8)] + ['gripper_l_joint1'] + \
         ['arm_r_joint%d' % i for i in range(1, 8)] + ['gripper_r_joint1']  # the order of the dataset's state and action
 GRIPPERS = (7, 15)  # indices of the two grippers in NAMES
+RTC_HORIZON = 10  # actions of the old chunk the new one is guided by (LeRobot's default), 0.67 s at 15 Hz
 
 CONFIG = {
     'url': 'http://127.0.0.1:11450',  # AIWORKER_VLASERVE_URL overrides
@@ -72,6 +74,8 @@ _SHARED = {}  # the RosIO of this process, made on the first real run
 
 class JumpTooBig(RuntimeError):
     """A target is farther from the arm than CONFIG['max_jump']."""
+
+    joint = None  # index in NAMES of the arm joint that was too far
 
 
 class Cancelled(RuntimeError):
@@ -115,7 +119,9 @@ def limit_action(target, current, fps):
     gap = target - current
     for index in range(len(NAMES)):
         if index not in GRIPPERS and abs(gap[index]) > CONFIG['max_jump']:
-            raise JumpTooBig('target of %s is %.2f rad too far from the arm (max %.2f)' % (NAMES[index], abs(gap[index]), CONFIG['max_jump']))
+            error = JumpTooBig('target of %s is %.2f rad too far from the arm (max %.2f)' % (NAMES[index], abs(gap[index]), CONFIG['max_jump']))
+            error.joint = index
+            raise error
     step = np.array([CONFIG['gripper_speed_limit'] if i in GRIPPERS else CONFIG['arm_speed_limit'] for i in range(len(NAMES))]) / fps
     return (current + np.clip(gap, -step, step)).astype(np.float32)
 
@@ -264,6 +270,34 @@ def _truth(value, name):
     raise SkillError('%s must be true or false, got %r' % (name, value))
 
 
+def blocked_text(blocked):
+    """One line for end.txt and the agent log."""
+    return 'joint %s, target %.4f, measured %.4f, chunk %d, phase %s, model %s' % (
+        blocked['joint'], blocked['target'], blocked['measured'], blocked['chunk'], blocked['phase'] or '-', blocked['model'])
+
+
+def _rtc_horizon(rtc, horizon):
+    """None with rtc off (the default), else the horizon in actions: RTC_HORIZON or the argument, 1 to 50."""
+    if not _truth(rtc, 'rtc'):
+        return None
+    steps = RTC_HORIZON if horizon is None else number(horizon, 'rtc_horizon')
+    if steps != int(steps) or not 1 <= steps <= 50:
+        raise SkillError('rtc_horizon must be a whole number from 1 to 50, got %r' % (horizon,))
+    return int(steps)
+
+
+def require_rtc(client, model):
+    """Refuse, before anything moves, a client or a server that would run without the asked RTC."""
+    if 'rtc_horizon' not in inspect.signature(vlaserve_client().ChunkExecutor.__init__).parameters:
+        raise SkillError('rtc=True needs a vlaserve client with RTC: update the vlaserve checkout or package')
+    models = getattr(client, 'models', None)  # vla_bin_mix: both models, asked through the one client behind it
+    specs = [(name, client.client.spec(name)) for name in models] if models else [(model, client.spec())]
+    missing = [name for name, info in specs if not info.get('rtc')]
+    if missing:
+        raise SkillError('rtc=True: the server has no RTC for %s (restart vlaserve from a version with RTC, or use rtc=False)'
+                         % ', '.join(missing))
+
+
 def _check_policy(info, model=None):
     spec = info.get('spec') or {}
     for key in ('action_dim', 'state_dim'):
@@ -285,6 +319,8 @@ class _Run:
         self.sent = 0
         self.max_gap = 0.0
         self.would_stop = None  # a dry run notes a target that a real run would have stopped on
+        self.blocked = None  # the first target the jump stop refused (see _note_blocked)
+        self.source = lambda: (0, None, None)  # (chunk number, phase, model) of the action being run
 
     def observe(self):
         if cancel_requested():
@@ -309,6 +345,15 @@ class _Run:
         self._last = out
         return out
 
+    def _note_blocked(self, error, target, current):
+        """Keep and print what the jump stop refused (the first one of a run): which joint, both values, which chunk."""
+        if self.blocked or error.joint is None:
+            return
+        number_, phase, model = self.source()
+        self.blocked = {'joint': NAMES[error.joint], 'target': round(float(np.asarray(target)[error.joint]), 4),
+                        'measured': round(float(np.asarray(current)[error.joint]), 4), 'chunk': number_, 'phase': phase, 'model': model}
+        print('vla_bin: blocked command: ' + blocked_text(self.blocked), flush=True)
+
     def act(self, action):
         if cancel_requested():
             raise Cancelled('the agent was stopped')
@@ -320,6 +365,7 @@ class _Run:
         try:
             safe = limit_action(action, current, CONFIG['fps'])
         except JumpTooBig as exc:
+            self._note_blocked(exc, action, current)
             if self.log:
                 self.log.acted(action, current, None)  # the target that stopped (or would stop) the run
             if self.execute:
@@ -394,7 +440,7 @@ def _seam(value):
 
 
 def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train=False, hold_right=False,
-                chunk_smooth=False, seam_blend=None):
+                chunk_smooth=False, seam_blend=None, rtc=False, rtc_horizon=None):
     """The checked arguments of one run, as the keyword arguments of drive() (shared with vla_bin_mix)."""
     if _truth(to_train, 'to_train') and not _truth(execute, 'execute'):
         raise SkillError('to_train=True records the commands sent: it needs execute=True')
@@ -402,12 +448,13 @@ def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth
             'require_done': _truth(require_done, 'require_done'), 'miss': _truth(miss, 'miss'), 'seconds': _seconds(seconds),
             'still': _still(still), 'steps': _steps(steps), 'smooth': _smooth(smooth), 'release': _release(release),
             'any_start': _truth(any_start, 'any_start'), 'hold_right': _truth(hold_right, 'hold_right'),
-            'chunk_smooth': _truth(chunk_smooth, 'chunk_smooth'), 'seam_blend': _seam(seam_blend)}
+            'chunk_smooth': _truth(chunk_smooth, 'chunk_smooth'), 'seam_blend': _seam(seam_blend),
+            'rtc_horizon': _rtc_horizon(rtc, rtc_horizon)}
 
 
 def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss, seconds, still, steps, smooth, release,
           any_start, to_train=False, attach=None, end_note=None, wrap_io=None, policy=None, hold_right=False, chunk_smooth=False,
-          seam_blend=0.0):
+          seam_blend=0.0, rtc_horizon=None):
     """One run of the served policy with every safety check; `name` is the skill in the messages.
 
     load() returns (client, model) before anything moves. For vla_bin_mix: attach(run_log) gets the log of the run (None without
@@ -419,6 +466,8 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
         raise
     except Exception as exc:  # noqa: BLE001  (a connection or a server error: the message goes to the user)
         return fail('software', '%s: the policy server did not answer: %s' % (name, exc))
+    if rtc_horizon:
+        require_rtc(client, model)
     io = robot_io() if node is None else robot_io(node)
     if wrap_io:
         io = wrap_io(io)
@@ -442,12 +491,23 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
                GraspCheck(CONFIG['fps']) if miss else None, smooth,
                RightHold(CONFIG['fps'], CONFIG['arm_speed_limit'], CONFIG['max_jump']) if hold_right else None)
     started = time.monotonic()
-    asked, act = client, run.act
+    asked, act, chunks = client, run.act, None
     if chunk_smooth or seam_blend:  # off: the executor gets the client and the callback untouched
         chunks = ChunkFilter(CONFIG['fps'], chunk_smooth, seam_blend, skip=GRIPPERS)
         asked, act = chunks.wrap(client), lambda row: run.act(chunks.take(row))
     filters = ('; chunk_smooth' if chunk_smooth else '') + ('; seam_blend %g' % seam_blend if seam_blend else '')
-    executor = vlaserve_client().ChunkExecutor(asked, run.observe, act, fps=CONFIG['fps'], execute_steps=steps)
+    # rtc off: the executor is built as before, so an older vlaserve client keeps working
+    guided = {'rtc_horizon': rtc_horizon, 'prefix_of': chunks.planned if chunks else None} if rtc_horizon else {}
+    filters += '; rtc horizon %d' % rtc_horizon if rtc_horizon else ''
+    executor = vlaserve_client().ChunkExecutor(asked, run.observe, act, fps=CONFIG['fps'], execute_steps=steps, **guided)
+
+    def source():
+        """(chunk number, phase, model) of the chunk the queued actions come from."""
+        received = executor.stats.chunks
+        asked_for = getattr(client, 'chunks', None)  # vla_bin_mix: (phase, model) of every chunk asked
+        return (received, *asked_for[received - 1]) if asked_for and received else (received, None, model)
+
+    run.source = source
     if to_train:
         run.recorder = _recorder(io, prompt, *(policy() if policy else (model, [model])))  # refuses before anything moves
         run.recorder.start()
@@ -456,6 +516,8 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
         settings['chunk_smooth'] = True
     if seam_blend:
         settings['seam_blend'] = seam_blend
+    if rtc_horizon:
+        settings['rtc_horizon'] = rtc_horizon
     ended, result, saved = 'unknown', None, None
     try:
         try:
@@ -473,7 +535,7 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
         ended = '%s: %s' % (type(exc).__name__, exc)
         if not run.recorder:
             raise
-        saved = run.recorder.finish('failure', end_reason=ended, **settings)
+        saved = run.recorder.finish('failure', end_reason=ended, **settings, **_blocked_meta(run))
         print('%s: %s' % (name, saved), flush=True)
         if not (run.recorder.saving and isinstance(exc, Exception)):
             raise
@@ -484,21 +546,27 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
         cancel.set()
         client.close()
         if run_log_:
-            run_log_.end('%s; %d actions sent; model %s; steps %s; smooth %s; release %s%s%s%s' % (
+            run_log_.end('%s; %d actions sent; model %s; steps %s; smooth %s; release %s%s%s%s%s' % (
                 ended, run.sent, model, steps or 'all', smooth or 'off', release or 'off', filters,
-                '; any_start: ' + '; '.join(off_start) if off_start else '', end_note() if end_note else ''))
+                '; any_start: ' + '; '.join(off_start) if off_start else '', end_note() if end_note else '',
+                '\nblocked: ' + blocked_text(run.blocked) if run.blocked else ''))
             run_log_.close()
     if result is None:
         result = _result(name, run, stats, ended, execute, stop_early, require_done, seconds, started, model, run_log_)
     if run.recorder:
         if saved is None:
-            saved = run.recorder.finish('success' if result['isdone'] else 'failure', end_reason=ended, **settings)
+            saved = run.recorder.finish('success' if result['isdone'] else 'failure', end_reason=ended, **settings, **_blocked_meta(run))
         result['msg'] += '; ' + saved
         if run.recorder.saving:
             from ._vla_episode import REVIEW_QUESTION, review_choices  # noqa: PLC0415
             result['choices'] = review_choices()  # the dashboard asks what to do with the episode
             result['question'] = REVIEW_QUESTION
     return result
+
+
+def _blocked_meta(run):
+    """The blocked command for a recorded episode's meta.json; nothing when no command was blocked."""
+    return {'blocked': run.blocked} if run.blocked else {}
 
 
 def _error_result(name, exc, sent):
@@ -538,7 +606,7 @@ def _result(name, run, stats, ended, execute, stop_early, require_done, seconds,
 @skill
 def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None, miss=False,
             steps=None, smooth=None, release=None, any_start=False, to_train=False, hold_right=False, chunk_smooth=False,
-            seam_blend=None):
+            seam_blend=None, rtc=False, rtc_horizon=None):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
@@ -569,8 +637,11 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     Untested on the real robot.
     chunk_smooth=True (default off) filters each chunk received before it is run (Savitzky-Golay over 7 actions, no lag, arm
     joints only); seam_blend=S (seconds, 0 to 1, default 0 = off; try 0.3) cross-fades from what is left of the old chunk to
-    the new one. Both act before smooth= and every safety check; both untested on the real robot. """
+    the new one. Both act before smooth= and every safety check; both untested on the real robot.
+    rtc=True (default off) is Real-Time Chunking: the server guides each new chunk towards what is left of the old one, over
+    rtc_horizon=N actions (1 to 50, default 10). Needs a vlaserve server with RTC (else the run is refused); untested on the
+    real robot. """
     prompt = check_prompt(inputs)
     options = run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train, hold_right,
-                          chunk_smooth, seam_blend)
+                          chunk_smooth, seam_blend, rtc, rtc_horizon)
     return drive('vla_bin', load_policy, prompt, node, log, **options)

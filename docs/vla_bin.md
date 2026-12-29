@@ -43,6 +43,27 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
    card of robot_agent, default `http://127.0.0.1:11450`, model `sg2-bin`) when an agent runs the skill; a missing or switched-off
    card stops the skill before any server is asked. A bare script or test uses `AIWORKER_VLASERVE_URL` or `CONFIG['url']`.
 
+## Real-Time Chunking: `rtc=True` (2026-12-29, untested on the robot)
+
+    vla_bin::inputs="bin the green bottle", rtc=True                  (also vla_bin_mix; default off)
+    vla_bin::inputs="bin the green bottle", rtc=True, rtc_horizon=10   actions guided, 1 to 50 (default 10)
+
+- Each request carries what is left of the previous chunk (absolute joints) and the expected delay; the server guides the new
+  chunk towards it, so the change of chunk does not jump. In `vla_bin_mix` the other model is guided the same way.
+- Needs a vlaserve server and client with RTC, else the run is refused before anything moves. The speed limit, jump stop and
+  joint limits are unchanged and act after it.
+- With `chunk_smooth` / `seam_blend`: the prefix is the filtered, blended plan. Try `rtc=True` alone first; `seam_blend` then
+  has little left to do. `smooth=` (moving average of what is sent) and `hold_right` are not part of the prefix.
+- **Trade-off:** the first actions of a chunk follow the older plan, so the arm reacts later to what the cameras see now.
+  Offline (18 held-out moments, 25 actions run, delay 4, horizon 10): the gap at the switch fell from 0.14-0.20 to about
+  0.01 rad, but the first 10 actions were farther from the demo (0.067-0.070 against 0.034-0.049 rad).
+- An `action_decode.json` model (`sg2-smolvla-phase-self`) computes twice per chunk (about 260 ms against 125 ms).
+
+## A command the jump stop refused
+
+`end.txt` (with `log`) and the agent's output name it: joint, target, measured, chunk number, phase, model; a recorded episode
+keeps it in `meta.json` (`blocked`). In a dry run it is the first target a real run would have stopped on.
+
 ## Recording a run as a training episode: `to_train=True` (2026-12-28, untested on the robot)
 
     vla_bin::inputs="bin the green bottle", to_train=True          (also vla_bin_mix)
