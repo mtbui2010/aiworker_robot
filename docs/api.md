@@ -1,18 +1,18 @@
 # The robot_agent API of the AI Worker sim
 
-`make run SIM=mujoco` starts two servers in the container: the MuJoCo **scene server** (`SCENE_PORT`, 9011 humble / 9012 jazzy) and the
-**robot_agent API** (`PORT`, 8211 for SIM=mujoco, both distros; SIM=issac 8212; the real robot 8210). The API is what the dashboard (robotapp) talks to; the scene server
+`make run SIM=mujoco` starts two servers in the container: the MuJoCo **scene server** (`SCENE_PORT`, 22021 mujoco / 22022 issac) and the
+**robot_agent API** (`PORT`, 21021 for SIM=mujoco, both distros; SIM=issac 21022; the real robot 21020). The API is what the dashboard (robotapp) talks to; the scene server
 renders the cameras and answers `/scene`.
 
 ```
-dashboard --> API :8211 (python -m aiworker_robot.serve)  --skills (docs below)--> scene server :9011
-dashboard <-- /ws/camera  <-- API <-- ROS 2 topics of the real robot's names (compressed, 10 Hz) <-- scene server :9011
+dashboard --> API :21021 (python -m aiworker_robot.serve)  --skills (docs below)--> scene server :22021
+dashboard <-- /ws/camera  <-- API <-- ROS 2 topics of the real robot's names (compressed, 10 Hz) <-- scene server :22021
                                       (fallback without rclpy: API --POST /camera/<name> (connection type http)--> scene server)
 ```
 
 ## Connect the dashboard
 
-In robotapp add the robot `http://localhost:8211` (SIM=mujoco, humble or jazzy). It then shows:
+In robotapp add the robot `http://localhost:21021` (SIM=mujoco, humble or jazzy). It then shows:
 
 - 16 skills (`GET /skills`; `configs/manifest.yaml` declares each one):
 
@@ -108,12 +108,12 @@ saved latch"). An API started over a latched scene server starts latched too (al
 | What | File |
 |---|---|
 | skill table, manifest, adapter | `aiworker_robot/configs/` (`manifest.yaml` follows `profile/ffw_bg2.yaml`; `tests/test_robot_pack.py` keeps them equal) |
-| the skills | `aiworker_robot/skills/` (table in `configs/skills_config.py`; the scene server address is `AIWORKER_SCENE_URL`, default `http://127.0.0.1:9011`; the launcher sets it from `--scene-port` when that flag is given) |
+| the skills | `aiworker_robot/skills/` (table in `configs/skills_config.py`; the scene server address is `AIWORKER_SCENE_URL`, default `http://127.0.0.1:22021`; the launcher sets it from `--scene-port` when that flag is given) |
 | site folder (active location, camera connections) | `aiworker_robot/site.py` |
 | topic names and rates the sim publishes | `profile/ffw_bg2.yaml` (`cameras`, `contract`); the dashboard side: location `bg2_sim` of `aiworker_robot/configs/site_connections.yaml` |
 | the ROS side of the scene server (robot_body's bridge on its API) | `aiworker_robot/sim_ros.py`, started by `sim/scripts/scene_server.py` |
 | look at the topics from outside | `sim/scripts/ros_probe.py` |
-| launcher | `python -m aiworker_robot.serve [--port 8211] [--scene-port 9011] [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]`; sets `ROBOT_AGENT_ROS` itself (on for ros_topic cameras, off for http) |
+| launcher | `python -m aiworker_robot.serve [--port 21021] [--scene-port 22021] [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]`; sets `ROBOT_AGENT_ROS` itself (on for ros_topic cameras, off for http) |
 | API environment in the container | `sim/requirements/robot.txt`, installed by robot_body's `mk/sh/deps.sh` (`make install`): `/venv/aiworker_venv` |
 
 **Needs `robot_body`.** The skills, the adapter, the service and the launcher import it, so whatever imports them

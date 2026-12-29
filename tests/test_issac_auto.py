@@ -45,7 +45,7 @@ class EnsureStep(unittest.TestCase):
         self.assertNotIn("docker ", out.replace("DOCKER=", ""))
 
     def test_ports_are_unchanged(self):
-        self.assertIn("PORT=8212", make("check", "SIM=issac", "ROS_DISTRO=jazzy").stdout)
+        self.assertIn("PORT=21022", make("check", "SIM=issac", "ROS_DISTRO=jazzy").stdout)
 
 
 @needs_body

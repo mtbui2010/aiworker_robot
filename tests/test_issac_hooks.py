@@ -45,7 +45,7 @@ class Hooks(unittest.TestCase):
                 ["make", "--no-print-directory", "-f", str(stub), "-C", str(ROOT),
                  f"SIM_FLOW_MODES={flow}", f"AIWORKER_PARENT={parent}",
                  f"ROBOT_BODY_DIR={parent}/robot_body", f"ROBOT_AGENT_DIR={parent}/robot_agent",
-                 "PORT=8212", "SCENE_PORT=9012", *words], env=env, capture_output=True, text=True)
+                 "PORT=21022", "SCENE_PORT=22021", *words], env=env, capture_output=True, text=True)
 
     def value(self, name, *words):
         done = self.make("show", f"V={name}", *words)
@@ -62,7 +62,7 @@ class Hooks(unittest.TestCase):
         self.assertTrue(call.endswith("/sim/scripts/run_scene.sh"), call)
 
     def test_ports_check_and_model_download(self):
-        self.assertEqual(self.value("SIM_PORTS_issac"), "9012 8212")
+        self.assertEqual(self.value("SIM_PORTS_issac"), "22021 21022")
         self.assertEqual(self.value("SIM_CHECK_issac"), "check-issac")
         self.assertEqual(self.value("SIM_PRE_issac"), "fetch-models")
         self.assertEqual(self.value("SIM_PRE_issac", "FETCH_MODELS=0"), "")

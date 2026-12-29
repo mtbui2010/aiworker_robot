@@ -59,10 +59,10 @@ class TerminateByPort(unittest.TestCase):
                 self.assertIsNone(proc.poll())  # the listener is untouched
 
     def test_terminate_without_port_never_falls_back_to_the_robot_port(self):
-        # the Makefile gives PORT a default for `run`; `terminate` must not see it (8210/8211 would be the owner's robot)
+        # the Makefile gives PORT a default for `run`; `terminate` must not see it (21020/21021 would be the owner's robot)
         out = make("terminate")
         self.assertEqual(out.returncode, 2, out.stdout + out.stderr)
-        for default in ("8210", "8211", "8212"):
+        for default in ("21020", "21021", "21022"):
             self.assertNotIn(default, out.stdout + out.stderr)
 
     def test_terminate_port_stops_exactly_that_listener(self):
@@ -151,11 +151,11 @@ class PortBusyGuard(unittest.TestCase):
     def test_dry_run_asks_about_both_ports_before_the_container_starts_a_server(self):
         out = make("-n", "run", "SIM=mujoco", "DOCKER=echo").stdout
         self.assertIn("robot_body.ports.owner kill --ask --port $p", out)
-        self.assertIn("for p in 9011 8211", out)
+        self.assertIn("for p in 22021 21021", out)
         self.assertLess(out.index("owner kill --ask"), out.index("run_scene.sh start"))
 
     def test_dry_run_of_the_issac_view_asks_to_kill_nobody(self):
-        # the view has no port; 8212 is held by the live service, which a check never stops
+        # the view has no port; 21022 is held by the live service, which a check never stops
         out = make("-n", "check", "SIM=issac", "ISSAC_SPEC=x", "DOCKER=echo").stdout
         self.assertNotIn("owner kill", out)
         self.assertLess(out.index("gpu_free.sh"), out.index("setsid nohup"))
@@ -197,7 +197,7 @@ class IsaacViewHasNoPort(unittest.TestCase):
     def test_run_issac_hint_names_terminate_issac(self):
         out = make("-n", "check", "SIM=issac", "ISSAC_SPEC=x", "DOCKER=echo").stdout
         self.assertIn("stop: make terminate-issac", out)
-        self.assertNotIn("stop: make terminate 8212", out)
+        self.assertNotIn("stop: make terminate 21022", out)
 
     def test_terminate_issac_kills_the_pid_of_its_pid_file(self):
         import tempfile

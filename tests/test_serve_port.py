@@ -7,7 +7,7 @@ from aiworker_robot import serve
 
 class ServeDefaultPort(unittest.TestCase):
     def test_default_port_is_the_mujoco_sim_api_port(self):
-        self.assertEqual(serve.parse_args([]).port, 8211)
+        self.assertEqual(serve.parse_args([]).port, 21021)
 
     def test_default_matches_robot_body_registry(self):
         try:

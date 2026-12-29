@@ -6,9 +6,9 @@ Trang này dạy bạn **làm** một việc: dựng driver Isaac của AI Worke
 
 <sub>*This page teaches you to **do** one thing: build the AI Worker's Isaac driver on a fake world, then see it **refuse** when the Isaac scene drifts from the MuJoCo scene. No Isaac, GPU, docker or network is needed. The parts that need real Isaac are marked **not run**.*</sub>
 
-Mọi kết quả trong bài là **chạy thật** của [`tools/isaac_path_demo.py`](tools/isaac_path_demo.py) (5 ca, dự đoán viết trước) và của 50 test có sẵn của repo. Không chạy docker, container mô phỏng, Isaac, và không dùng các cổng 8210-8212, 9011, 9021.
+Mọi kết quả trong bài là **chạy thật** của [`tools/isaac_path_demo.py`](tools/isaac_path_demo.py) (5 ca, dự đoán viết trước) và của 50 test có sẵn của repo. Không chạy docker, container mô phỏng, Isaac, và không dùng các cổng 21020-21022, 22021, 22041.
 
-<sub>*Every result here is a **real run** of [`tools/isaac_path_demo.py`](tools/isaac_path_demo.py) (5 cases, predictions written first) and of 50 existing tests of this repo. No docker, no sim container, no Isaac and none of the ports 8210-8212, 9011, 9021 was used.*</sub>
+<sub>*Every result here is a **real run** of [`tools/isaac_path_demo.py`](tools/isaac_path_demo.py) (5 cases, predictions written first) and of 50 existing tests of this repo. No docker, no sim container, no Isaac and none of the ports 21020-21022, 22021, 22041 was used.*</sub>
 
 ## Trước khi bắt đầu: ba từ cần biết / Before you start: three words
 
@@ -45,7 +45,7 @@ Con số "100 vật" là của cảnh `workbench_pick_place` (kết quả bướ
 | lệnh<br><sub>*command*</sub> | `make run SIM=issac` | `make check SIM=issac` |
 | code | [`aiworker_robot/isaac_driver.py`](../../aiworker_robot/isaac_driver.py#L16-L25) + động cơ của robot_body | [`sim/isaac/issac_view.py`](../../sim/isaac/issac_view.py) |
 | cảnh lấy từ<br><sub>*scene comes from*</sub> | mô hình MuJoCo đã biên dịch<br><sub>*the compiled MuJoCo model*</sub> | tệp MJCF qua `MjcfConverter`<br><sub>*the MJCF file through `MjcfConverter`*</sub> |
-| có API, camera, lệnh?<br><sub>*API, cameras, commands?*</sub> | có (cổng 9012 và 8212)<br><sub>*yes (ports 9012 and 8212)*</sub> | không, chỉ ghi `view.json`<br><sub>*no, only writes `view.json`*</sub> |
+| có API, camera, lệnh?<br><sub>*API, cameras, commands?*</sub> | có (cổng 22022 và 21022)<br><sub>*yes (ports 22022 and 21022)*</sub> | không, chỉ ghi `view.json`<br><sub>*no, only writes `view.json`*</sub> |
 | trang này chạy<br><sub>*this page ran*</sub> | phần driver, với thế giới giả<br><sub>*the driver part, with a fake world*</sub> | chỉ test chạy khô<br><sub>*only the dry-run tests*</sub> |
 
 Trang này nói về cột trái. Cột phải chỉ có test chạy khô (`make -n`) và test thuần Python; chạy thật nó cần Isaac Lab.

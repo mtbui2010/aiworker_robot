@@ -8,7 +8,7 @@ with the hand-over scene in it, plus what that sim lacks for `vla_bin`:
   * the calibrated cameras of the hand-over scene, at the recorded sizes and with its image look.
 The judge watches the true state and writes its verdict to --verdict only: no HTTP route or ROS topic carries it.
 
-  python sim/handover/ros_sim.py --port 9011 --seed 90000 --verdict verdict.json --scratch DIR [--gpu]
+  python sim/handover/ros_sim.py --port 22021 --seed 90000 --verdict verdict.json --scratch DIR [--gpu]
 
 ROS needs rclpy (a ROS 2 container). HANDOVER_SCENE=room picks the measured room look.
 """

@@ -34,7 +34,7 @@ leaving the dashboard without `sim_command` / `sim_pose` (no map, no reset butto
 is made, never replaces agents already there, and a failure in it is printed and never reaches robot_agent's caller. If the node
 was made while the wrapper was being set, `attach` sees it and registers at once. No node is forced: with `ros_topic` cameras the
 first saved connection makes it; with no ROS connection at all there is no `node.agents` to ask, so the bar waits for one.
-Check a start: `grep "Sim bar agents" sim/out/api_8211_humble.log` and `curl :8211/agent/sim_command/get`.
+Check a start: `grep "Sim bar agents" sim/out/api_21021_humble.log` and `curl :21021/agent/sim_command/get`.
 
 ## `state`
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Record the replies of a running scene server (the golden recording for the HttpDoor parity test).
 
-  python3 record_replies.py http://127.0.0.1:9111 out.json
+  python3 record_replies.py http://127.0.0.1:23021 out.json
 
 Each request gets {"method", "path", "reply": {status, content_type, body | body_magic + png_size_wh}}.
 JSON bodies are kept as text; image bodies are summarised by magic bytes (and PNG size) because the pixels vary

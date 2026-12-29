@@ -44,15 +44,15 @@ ifneq ($(filter run status logs check,$(MAKECMDGOALS)),)
 endif
 
 # API ports: ONE source, robot_body's registry (docs/ports.md there) read through the robot's profile slot.
-# The sim API port follows the sim MODE (mujoco 8211, issac 8212), not the distro; the real robot has 8210.
+# The sim API port follows the sim MODE (mujoco 21021, issac 21022), not the distro; the real robot has 21020.
 # Recursive on purpose: SIM is only final after robot.mk; ROBOT_BODY_DIR is set by the Makefile.
 PORTS_SHOW = $(or $(call BODY_PORT,--profile $(PORT_PROFILE),$(1),$(2)),$(error cannot read the $(1) port from robot_body ports (ROBOT_BODY_DIR=$(ROBOT_BODY_DIR), profile $(PORT_PROFILE)): set PORT=<n>))
 REAL_PORT = $(call PORTS_SHOW,real,)
 
-# run settings: the scene, the API port and the ROS domain id (the scene port and domain come from the release file)
+# run settings: the scene, the API port and the ROS domain id (domain: the release file; scene port: the registry, mk/mujoco.mk)
 SCENE   ?= workbench_pick_place
 # no default for a pure `make terminate`: that goal has NO default port (robot_body mk/robot.mk), the default below is for run|status|logs
-# (the ports are positional goals: `make terminate 8211`, so numeric goals do not count either)
+# (the ports are positional goals: `make terminate 21021`, so numeric goals do not count either)
 ifneq ($(PORT_DEFAULT_GOALS),)
 PORT    ?= $(if $(SIM),$(call PORTS_SHOW,api,--mode $(SIM)),$(REAL_PORT))
 endif

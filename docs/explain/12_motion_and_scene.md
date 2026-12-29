@@ -26,9 +26,9 @@ Kỹ năng không nói chuyện với robot trực tiếp. Nó nhờ `MotionClie
 
 ![The road of a command: skill, MotionClient, HTTP, scene server, robot](img/en/12_motion_path.svg)
 
-Chỉ có **hai** đường HTTP được dùng: đọc `GET /state` (và `GET /tool_pose` vì API thống nhất không có tư thế tay), ghi `POST /command`. Địa chỉ lấy từ biến `AIWORKER_SCENE_URL`, mặc định cổng 9011.
+Chỉ có **hai** đường HTTP được dùng: đọc `GET /state` (và `GET /tool_pose` vì API thống nhất không có tư thế tay), ghi `POST /command`. Địa chỉ lấy từ biến `AIWORKER_SCENE_URL`, mặc định cổng 22021.
 
-<sub>*Only **two** kinds of HTTP call are used: reads `GET /state` (and `GET /tool_pose`, because the unified API has no tool pose) and writes `POST /command`. The address comes from `AIWORKER_SCENE_URL`, default port 9011.*</sub>
+<sub>*Only **two** kinds of HTTP call are used: reads `GET /state` (and `GET /tool_pose`, because the unified API has no tool pose) and writes `POST /command`. The address comes from `AIWORKER_SCENE_URL`, default port 22021.*</sub>
 
 🔗 **Mã nguồn / Code:** [`MotionClient`](../../aiworker_robot/skills/_motion_client.py#L66-L77) · [`scene_url`](../../aiworker_robot/skills/_motion_client.py#L28-L30) · [bảng kỹ năng / skill table: `docs/motion_skills.md`](../../docs/motion_skills.md#L1-L22)
 
@@ -139,7 +139,7 @@ Bạn phải thấy 22 dòng, mở đầu bằng `server http://<loopback>:<cổ
 ## Nếu không thấy / If you do not see it
 
 1. `ModuleNotFoundError: robot_body`: bạn chưa đặt `PYTHONPATH` tới thư mục `robot_body`.<br><sub>*`ModuleNotFoundError: robot_body`: `PYTHONPATH` does not point to the `robot_body` folder.*</sub>
-2. `Connection refused ... blocked by the test guard`: có bước gọi tới địa chỉ khác (như cổng 9011 thật). Demo chỉ được nói chuyện với robot giả của nó; bước "server down" **cố ý** in dòng này.<br><sub>*`Connection refused ... blocked by the test guard`: something called another address (such as the real port 9011). The demo may only talk to its own fake; the "server down" step prints this line **on purpose**.*</sub>
+2. `Connection refused ... blocked by the test guard`: có bước gọi tới địa chỉ khác (như cổng 22021 thật). Demo chỉ được nói chuyện với robot giả của nó; bước "server down" **cố ý** in dòng này.<br><sub>*`Connection refused ... blocked by the test guard`: something called another address (such as the real port 22021). The demo may only talk to its own fake; the "server down" step prints this line **on purpose**.*</sub>
 3. `ImportError` hoặc `No module named yaml`: dùng Python có `pyyaml` (môi trường `sym`), vì robot giả đọc `profile/ffw_bg2.yaml`.<br><sub>*`ImportError` or `No module named yaml`: use a Python that has `pyyaml` (the `sym` environment); the fake reads `profile/ffw_bg2.yaml`.*</sub>
 
 ## Chỗ thực tế khác ý tưởng / Where reality does not match the idea
@@ -151,8 +151,8 @@ Bạn phải thấy 22 dòng, mở đầu bằng `server http://<loopback>:<cổ
 
 ## Chưa kiểm tra / Not checked
 
-- Máy chủ cảnh thật (MuJoCo, Isaac), robot thật, docker, cổng 9011 và 8210-8212: **chưa chạy**, ngoài giới hạn của bài.<br><sub>*The real scene server (MuJoCo, Isaac), the real robot, docker, port 9011 and 8210-8212: **not run**, out of scope.*</sub>
-- Bản ghi `http_door_real_replies.json` (cảnh thật, cổng 9111) chỉ được phát lại bằng test, mình không ghi lại.<br><sub>*The recording `http_door_real_replies.json` (real scene, port 9111) was only replayed by the test; I did not record it again.*</sub>
+- Máy chủ cảnh thật (MuJoCo, Isaac), robot thật, docker, cổng 22021 và 21020-21022: **chưa chạy**, ngoài giới hạn của bài.<br><sub>*The real scene server (MuJoCo, Isaac), the real robot, docker, port 22021 and 21020-21022: **not run**, out of scope.*</sub>
+- Bản ghi `http_door_real_replies.json` (cảnh thật, cổng 23021) chỉ được phát lại bằng test, mình không ghi lại.<br><sub>*The recording `http_door_real_replies.json` (real scene, port 23021) was only replayed by the test; I did not record it again.*</sub>
 - Hủy lệnh sau 600 s và e-stop: chỉ đọc tài liệu và chạy test, **không** chạy trong demo.<br><sub>*The 600 s cancel and the e-stop: read in the docs and covered by tests, **not** run in the demo.*</sub>
 - Đọc thử bởi người mới (newcomer read): **chưa làm**.<br><sub>*Newcomer read: **not done**.*</sub>
 

@@ -247,7 +247,7 @@ sudo systemctl restart docker     # stops running containers: do it before any w
     | `ROS_DISTRO` | `humble`; `run/status/logs` of the real robot: `jazzy` | ROS 2 release of the container |
     | `ROBOT` | `ffw_sg2` (`SIM=issac`: `ffw_bg2`) | robot variant |
     | `SCENE` | `workbench_pick_place` | simulator scene |
-    | `PORT`, `SCENE_PORT` | from the registry and the release file | change them for a second copy |
+    | `PORT`, `SCENE_PORT` | from the registry, by the SIM mode | change them for a second copy |
     | `ROS_DOMAIN_ID` | real robot 30; sim from the release file | the ROS domain, see below |
     | `AIWORKER_DATA_ROOT` | `<workdir>/aiworker_data` | mounted as `/nas` in the container |
     | `DOCKER` | `docker` | `DOCKER=echo` prints instead of running |
@@ -334,7 +334,7 @@ sudo systemctl restart docker     # stops running containers: do it before any w
     **You should see:** `make help` starts with this line (run while writing):
 
     ```text
-    make run|status|logs = the REAL robot FFW-SG2 (container aiworker_jazzy, rmw_zenoh_cpp, API 8210, motion service 9010, starts DISARMED; ...
+    make run|status|logs = the REAL robot FFW-SG2 (container aiworker_jazzy, rmw_zenoh_cpp, API 21020, motion service 22020, starts DISARMED; ...
     ```
 
     Expected for `make test`: a Python `unittest` report of about 1200 tests (`docs/MAP.md`), ending `OK`.
@@ -435,15 +435,15 @@ sudo systemctl restart docker     # stops running containers: do it before any w
     ```bash
     make run SIM=mujoco          # same as: make sim
     make status SIM=mujoco
-    curl -s http://localhost:8211/skills | head -c 300
+    curl -s http://localhost:21021/skills | head -c 300
     ```
 
     **You should see** (from an earlier run; addresses shortened):
 
     ```text
-    scene workbench_pick_place on :9011 (pid 491)
-    API on :8211 (pid 568)
-    RUNNING aiworker mujoco: API http://<host>:8211, scene http://<host>:9011, motion on (loopback only), ROS: on domain 41, ...
+    scene workbench_pick_place on :22021 (pid 491)
+    API on :21021 (pid 568)
+    RUNNING aiworker mujoco: API http://<host>:21021, scene http://<host>:22021, motion on (loopback only), ROS: on domain 41, ...
     control: this machine only; trusted dashboards: http://localhost:3007, ...
     ```
 
@@ -461,7 +461,7 @@ sudo systemctl restart docker     # stops running containers: do it before any w
     | Symptom | Cause | Fix |
     |---|---|---|
     | last line starts `FAILED` | see the lines above it | open `run/last-run-mujoco.log` |
-    | port busy, `stop it and continue?` | another process holds 8211 or 9011 | press Enter to cancel, find the owner; `s` stops it |
+    | port busy, `stop it and continue?` | another process holds 21021 or 22021 | press Enter to cancel, find the owner; `s` stops it |
     | every move answers `disarmed` | the service starts DISARMED | press **Arm** |
     | scene refuses to start: model missing | download skipped or failed | `make fetch-models` |
 
@@ -470,7 +470,7 @@ sudo systemctl restart docker     # stops running containers: do it before any w
 
     ??? note "Details: speed, BG2, Jazzy"
         - The SG2 sim runs `SIM_RATE` sim seconds per wall second. Unset = 2; `1` = real time.
-        - `ROBOT=ffw_bg2` runs the BG2. `ROS_DISTRO=jazzy` uses `aiworker_jazzy` and scene port 9012.
+        - `ROBOT=ffw_bg2` runs the BG2. `ROS_DISTRO=jazzy` uses `aiworker_jazzy`; the scene port stays 22021.
         - `docs/commands.md` says the model download is about 85 MB; `fetch_models.sh` says about 240 MB on disk.
 
     <!-- no-diagram: the table and steps are the picture -->
@@ -495,7 +495,7 @@ sudo systemctl restart docker     # stops running containers: do it before any w
     |---|---|---|
     | 1 | `make install SIM=issac ROS_DISTRO=jazzy` | `issac_venv`; about 29 GB |
     | 2 | `make check SIM=issac ROS_DISTRO=jazzy` | ends `FINISHED`, writes `view.json` |
-    | 3 | `make run SIM=issac ROS_DISTRO=jazzy` | `RUNNING aiworker issac: ...`, API 8212 |
+    | 3 | `make run SIM=issac ROS_DISTRO=jazzy` | `RUNNING aiworker issac: ...`, API 21022 |
     | 4 | `make terminate-issac` | both servers stopped |
 
     - It is spelled `issac` in this repository.
@@ -584,9 +584,9 @@ sudo systemctl restart docker     # stops running containers: do it before any w
 
     ```text
     aiworker real: runner=container (...); domain 30, rmw_zenoh_cpp, router tcp/<robot-ip>:7447
-    real motion service on :9010 (pid ...)
-    API on :8210 (pid ...)
-    RUNNING aiworker real: API http://<host>:8210, scene http://<host>:9010, real robot (ffw_sg2, ...), the service starts DISARMED on loopback, ...
+    real motion service on :22020 (pid ...)
+    API on :21020 (pid ...)
+    RUNNING aiworker real: API http://<host>:21020, scene http://<host>:22020, real robot (ffw_sg2, ...), the service starts DISARMED on loopback, ...
     ```
 
     **Check:** `make status` shows `armed: false`. Then check that data arrives:
@@ -613,7 +613,7 @@ sudo systemctl restart docker     # stops running containers: do it before any w
     | 2 | Press **Arm** (nothing else drives the robot) | `armed` |
     | 3 | One small move, for example head **down** | the head moves slowly; **STOP** works |
     | 4 | **Disarm** | moves are refused again |
-    | 5 | `make terminate 8210 9010` | ports free |
+    | 5 | `make terminate 21020 22020` | ports free |
     | 6 | Ctrl+C in the robot's launch terminal | robot software stopped |
 
     | Symptom | Cause | Fix |
@@ -628,7 +628,7 @@ sudo systemctl restart docker     # stops running containers: do it before any w
 
     ??? note "Details: running on the robot PC, motion mode"
         - `make run` also works on the robot PC itself: it makes `aiworker_jazzy` from the robot's image. That container runs as root; stop it with `docker stop aiworker_jazzy`. Missing Python packages come from `aiworker_data/wheels` (`make wheels` on a PC with internet).
-        - `docs/real_robot.md` says the motion service runs inside the API (`inproc`) by default. The script and `mk/real.mk` use `http` (a second server on 9010). The code wins.
+        - `docs/real_robot.md` says the motion service runs inside the API (`inproc`) by default. The script and `mk/real.mk` use `http` (a second server on 22020). The code wins.
         - `docs/real_robot.md` asks for a `robot_body` branch `ros-all`. The `robot_body` main checkout used here already has the needed function.
 
 === "Real code"
@@ -656,9 +656,9 @@ sudo systemctl restart docker     # stops running containers: do it before any w
 
     | Robot | API | Second server |
     |---|---|---|
-    | Real SG2 | 8210 | motion service 9010 |
-    | MuJoCo | 8211 | scene 9011 humble / 9012 jazzy |
-    | Isaac | 8212 | scene 9011 / 9012 |
+    | Real SG2 | 21020 | motion service 22020 |
+    | MuJoCo | 21021 | scene 22021 |
+    | Isaac | 21022 | scene 22022 |
 
     <!-- no-diagram: the table and steps are the picture -->
 

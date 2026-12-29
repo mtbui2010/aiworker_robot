@@ -616,7 +616,7 @@ ports:
   slot:
     value: 1
     source: assumed
-    ref: the same repo and ports as ffw_bg2 (real API 8210, real motion service 9010); no second slot was allocated for the SG2
+    ref: the same repo and ports as ffw_bg2 (real API 21020, real motion service 22020); no second slot was allocated for the SG2
   family:  # same family as ffw_bg2: `ports check` treats the two as one robot on slot 1
     value: aiworker
     source: assumed

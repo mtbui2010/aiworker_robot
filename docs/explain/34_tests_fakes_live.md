@@ -45,17 +45,17 @@ Bạn phải thấy bốn phần `== 1. the guard`, `== 2. one pick on FakeArm`,
 
 ## 1. Rào chắn: mạng bị chặn trước khi test chạy / The guard: the network is shut before a test runs
 
-Vấn đề: nếu một test lỡ gọi dịch vụ thật (cổng `8210`, `8211`, Ollama `11434`...), nó có thể làm robot cử động hoặc tốn tài nguyên chung. Giải pháp không dựa vào việc "nhớ cẩn thận" mà là **chặn bằng code**: dòng đầu tiên của mỗi file test là `import offline_guard`, và chỉ cần import là rào chắn bật.
+Vấn đề: nếu một test lỡ gọi dịch vụ thật (cổng `21020`, `21021`, Ollama `11434`...), nó có thể làm robot cử động hoặc tốn tài nguyên chung. Giải pháp không dựa vào việc "nhớ cẩn thận" mà là **chặn bằng code**: dòng đầu tiên của mỗi file test là `import offline_guard`, và chỉ cần import là rào chắn bật.
 
-<sub>*The problem: if a test slips and calls a real service (port `8210`, `8211`, Ollama `11434`...), it could move a robot or use a shared resource. The answer is not "remember to be careful" but a **block in code**: the first line of every test file is `import offline_guard`, and importing is enough to switch the guard on.*</sub>
+<sub>*The problem: if a test slips and calls a real service (port `21020`, `21021`, Ollama `11434`...), it could move a robot or use a shared resource. The answer is not "remember to be careful" but a **block in code**: the first line of every test file is `import offline_guard`, and importing is enough to switch the guard on.*</sub>
 
 Rào chắn làm hai việc: (1) đặt biến địa chỉ dịch vụ trỏ vào cổng chết số 1 của loopback, (2) thay `socket.connect` để chỉ cho kết nối tới một cổng loopback mà **chính tiến trình này đã `bind`**. Mọi thứ khác bị từ chối như cổng đóng.
 
 <sub>*The guard does two things: (1) it points the service address variables at the dead port 1 of loopback, (2) it replaces `socket.connect` so only a loopback port that **this very process has bound** is let through. Everything else is refused like a closed port.*</sub>
 
-**Dự đoán trước khi chạy:** kết nối tới `8210` và tới một máy lạ (cổng 80) đều bị từ chối trước khi gửi byte nào; `connect_ex` trả `111`; còn một máy chủ do tiến trình tự mở thì nối được.
+**Dự đoán trước khi chạy:** kết nối tới `21020` và tới một máy lạ (cổng 80) đều bị từ chối trước khi gửi byte nào; `connect_ex` trả `111`; còn một máy chủ do tiến trình tự mở thì nối được.
 
-<sub>*Prediction before the run: a connect to `8210` and to a foreign host (port 80) are both refused before any byte is sent; `connect_ex` returns `111`; a server the process opened itself can be reached.*</sub>
+<sub>*Prediction before the run: a connect to `21020` and to a foreign host (port 80) are both refused before any byte is sent; `connect_ex` returns `111`; a server the process opened itself can be reached.*</sub>
 
 Kết quả:
 
@@ -63,9 +63,9 @@ Kết quả:
 
 ```
 env AIWORKER_SCENE_URL = http://127.0.0.1:1
-('127.0.0.1', 8210) -> [Errno 111] Connection refused: 127.0.0.1:8210 blocked by the test guard (tests/offline_guard.py)
+('127.0.0.1', 21020) -> [Errno 111] Connection refused: 127.0.0.1:21020 blocked by the test guard (tests/offline_guard.py)
 ('192.0.2.1', 80) -> [Errno 111] Connection refused: 192.0.2.1:80 blocked by the test guard (tests/offline_guard.py)
-connect_ex 8211 -> 111 (111 = ECONNREFUSED)
+connect_ex 21021 -> 111 (111 = ECONNREFUSED)
 own server on port 57295 -> connected (allowed)
 ```
 
@@ -239,7 +239,7 @@ Với `--url`, nó thử một dịch vụ **đã chạy** mà không bật hay 
 <summary>Đáp án / Answers</summary>
 
 1. Địa chỉ mặc định là cổng chết số 1 của loopback, và `connect` tới đó cũng bị rào chắn từ chối (`blocked by the test guard`). Kỹ năng trả `isdone=False` với thông báo đó. Test `test_a_skill_call_cannot_connect_to_the_default_address` kiểm đúng điều này.<br><sub>*The default address is the dead port 1 of loopback, and a `connect` there is also refused by the guard (`blocked by the test guard`). The skill returns `isdone=False` with that message. The test `test_a_skill_call_cannot_connect_to_the_default_address` checks exactly this.*</sub>
-2. Vì cổng do **chính tiến trình** `bind` (cổng `0` = hệ điều hành chọn), và rào chắn nhớ mọi cổng như vậy trong `_own_ports`. Cổng sim như `8210` chưa từng được `bind` ở đây nên bị từ chối.<br><sub>*Because the port is **bound by the process itself** (port `0` = the OS picks), and the guard remembers every such port in `_own_ports`. A sim port such as `8210` was never bound here, so it is refused.*</sub>
+2. Vì cổng do **chính tiến trình** `bind` (cổng `0` = hệ điều hành chọn), và rào chắn nhớ mọi cổng như vậy trong `_own_ports`. Cổng sim như `21020` chưa từng được `bind` ở đây nên bị từ chối.<br><sub>*Because the port is **bound by the process itself** (port `0` = the OS picks), and the guard remembers every such port in `_own_ports`. A sim port such as `21020` was never bound here, so it is refused.*</sub>
 3. Không. Đồ giả chỉ chứng minh kỹ năng đúng với đồ giả. Phải có bài thử sống (và robot thật) để biết dịch vụ thật khớp với đồ giả; bài này **không** chạy nó.<br><sub>*No. Fakes only prove the skill is right against fakes. Only the live smoke (and a real robot) tells whether the real service matches the fake; this page did **not** run it.*</sub>
 
 </details>

@@ -13,7 +13,7 @@ What the bridge adds, and what it never does:
     it sends nothing more until Nav2 has been quiet for `rearm_gap_s` (a cancelled goal) and the service is armed again, and it
     asks Nav2 to cancel its goals so that "Stop" really ends the navigation;
   - it never arms, disarms or e-stops the service (that is the operator's), and it never publishes a velocity topic.
-The sim only: it refuses the real robot's ports (192.168.6.2, 8210/9010), any other host, ROS domain 30 and any Zenoh setting.
+The sim only: it refuses the real robot's ports (192.168.6.2, 21020/22020), any other host, ROS domain 30 and any Zenoh setting.
 
     python -m aiworker_robot.nav.cmd_bridge --url http://127.0.0.1:9039 [--topic /nav_cmd_vel] [--stats FILE]
 """

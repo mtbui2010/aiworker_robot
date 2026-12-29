@@ -18,7 +18,7 @@ FIGURES = {
         {"t": (0, 0, "Test", "unittest case\nimports the guard", "new"),
          "s": (1, 0, "Skill code", "pick, find,\nMotionClient", "new"),
          "f": (2, 0, "Fake", "arm, detector,\nmotion server", "new"),
-         "x": (3, 0, "Real sim", "ports 8210 ...\nnever reached", "stop")},
+         "x": (3, 0, "Real sim", "ports 21020 ...\nnever reached", "stop")},
         [("t", "s", ""), ("s", "f", "calls"), ("f", "x", "no road")]),
 }
 

@@ -1,16 +1,19 @@
 {
   "cols": ["YOU", "LAB PC", "ROBOT PC", "ROBOT"],
   "nodes": {
-    "web": [0, 0, "Browser", "dashboard\nrobotapp", ""],
-    "lab": [1, 0, "aiworker_jazzy", "API 8210\nservice 9010", "new"],
-    "gpu": [1, 1, "GPU machine", "vlaserve 11450", ""],
-    "rob": [2, 0, "ai_worker", "Zenoh 7447\ncontrollers", "stop"],
-    "hw": [3, 0, "FFW-SG2", "motors, cameras", "stop"]
+    "web": [0, 1, "Browser", "dashboard\nrobotapp", ""],
+    "gpu": [1, 0, "GPU machine", "vlaserve 11450", ""],
+    "api": [1, 1, "Robot API", "port 21020", "new"],
+    "svc": [1, 2, "Motion service", "port 22020", "new"],
+    "rob": [2, 1.5, "ai_worker", "Zenoh 7447\ncontrollers", "stop"],
+    "hw": [3, 1.5, "FFW-SG2", "motors, cameras", "stop"]
   },
   "edges": [
-    ["web", "lab", "HTTP", ""],
-    ["lab", "rob", "ROS, dom. 30", ""],
-    ["lab", "gpu", "HTTP", ""],
+    ["web", "api", "HTTP", ""],
+    ["api", "gpu", "HTTP", ""],
+    ["api", "svc", "HTTP", ""],
+    ["api", "rob", "Zenoh", ""],
+    ["svc", "rob", "Zenoh", ""],
     ["rob", "hw", "drives", ""]
   ]
 }

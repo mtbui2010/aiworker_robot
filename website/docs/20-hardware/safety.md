@@ -185,11 +185,11 @@ to the robot's controllers.
     This works in the default `http` mode, on the computer that runs the service:
 
     ```bash
-    curl -s http://localhost:9010/safety                                                        # read only
-    curl -s -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:9010/stop      # cancel, hold
-    curl -s -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:9010/disarm    # refuse moves
-    curl -s -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:9010/estop     # latch
-    curl -s -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:9010/estop/clear   # release; does not arm
+    curl -s http://localhost:22020/safety                                                        # read only
+    curl -s -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:22020/stop      # cancel, hold
+    curl -s -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:22020/disarm    # refuse moves
+    curl -s -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:22020/estop     # latch
+    curl -s -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:22020/estop/clear   # release; does not arm
     ```
 
     Expected from `/safety` (fields from `real/api.py`):

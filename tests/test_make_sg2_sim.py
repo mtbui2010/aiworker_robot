@@ -29,7 +29,7 @@ class SimSg2Target(unittest.TestCase):
         line = [line for line in dry_run() if '-m aiworker_robot.real' in line][0]
         self.assertIn('--host 127.0.0.1', line)
         port = int(re.search(r'--port (\d+)', line).group(1))
-        self.assertNotIn(port, (8210, 9010, 8211, 8212, 9011, 9012))  # the real robot's, mujoco's, issac's
+        self.assertNotIn(port, (21020, 22020, 21021, 21022, 22021, 22021))  # the real robot's, mujoco's, issac's
 
     def test_the_port_and_the_scene_can_be_chosen(self):
         line = [line for line in dry_run('SG2_PORT=9035', 'SG2_SCENE=bin_sorting') if '-m aiworker_robot.real' in line][0]

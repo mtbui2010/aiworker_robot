@@ -33,7 +33,7 @@ Words used here:
 | Computer | Runs | OS | ROS 2 |
 |---|---|---|---|
 | Browser | the dashboard (`robotapp`) | any | none |
-| Lab PC | container `aiworker_jazzy`: robot API (8210), motion service (9010); simulators | Ubuntu 24.04.5 seen on the lab PC | Jazzy, inside the container |
+| Lab PC | container `aiworker_jazzy`: robot API (21020), motion service (22020); simulators | Ubuntu 24.04.5 seen on the lab PC | Jazzy, inside the container |
 | Robot PC | ROBOTIS container `ai_worker`: Zenoh router, controllers, cameras | Ubuntu 22.04, arm64 | Jazzy, only inside the container |
 | GPU machine | the policy server, training, Isaac Sim | Linux with an NVIDIA GPU | not needed for serving |
 
@@ -169,12 +169,12 @@ cd ~/ai_worker/docker
     | Port | What | On |
     |---|---|---|
     | 7447 | Zenoh router | robot PC |
-    | 8210 | robot API, real robot | lab PC |
-    | 9010 | motion service, real robot (this computer only) | lab PC |
-    | 8211 | robot API, MuJoCo | lab PC |
-    | 9011 / 9012 | MuJoCo scene server, humble / jazzy | lab PC |
+    | 21020 | robot API, real robot | lab PC |
+    | 22020 | motion service, real robot (this computer only) | lab PC |
+    | 21021 | robot API, MuJoCo | lab PC |
+    | 22021 / 22022 | scene server, `SIM=mujoco` / `SIM=issac` | lab PC |
     | 9013 | SG2 sim without Docker (`make sim-sg2`) | lab PC |
-    | 8212 | robot API, Isaac | lab PC |
+    | 21022 | robot API, Isaac | lab PC |
     | 11450 | policy server (`vlaserve`) | GPU machine |
     | 3007 | dashboard dev server (`robotapp`) | lab PC |
     | 3000, 7080 | ROBOTIS Cyclo Manager, Cyclo Intelligence (vendor) | robot PC |
@@ -208,18 +208,16 @@ cd ~/ai_worker/docker
 
     | Runner | When (first that holds) | Stop it with |
     |---|---|---|
-    | `container` | a container `aiworker_jazzy` exists on this computer | `make terminate 8210`, then `make terminate 9010` |
+    | `container` | a container `aiworker_jazzy` exists on this computer | `make terminate 21020`, then `make terminate 22020` |
     | `robot` | this computer has the `ai_worker` container (it is the robot PC) | `docker stop aiworker_jazzy` |
-    | `host` | ROS 2 is installed on this computer, no container | `make terminate 8210`, `make terminate 9010` |
+    | `host` | ROS 2 is installed on this computer, no container | `make terminate 21020`, `make terminate 22020` |
 
     The motion service is the only part that moves the robot. It runs in one of two shapes:
 
     | `AIWORKER_MOTION` | Shape | Notes |
     |---|---|---|
-    | `http` (default, `sim/scripts/run_real.sh`) | two processes: service on 9010, API on 8210 | the lab setup |
-    | `inproc` | the service inside the API, no port 9010 | never run on the robot |
-
-    `docs/real_robot.md` calls `inproc` the default. The script says `http`. The script wins.
+    | `http` (default, `sim/scripts/run_real.sh`) | two processes: service on 22020, API on 21020 | the lab setup |
+    | `inproc` | the service inside the API, no port 22020 | never run on the robot |
 
 === "Real code"
 

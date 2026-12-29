@@ -156,7 +156,7 @@ Check: `ls` shows six folders.
 ```bash
 make run SIM=mujoco ROBOT=ffw_sg2 ROS_DISTRO=jazzy
 make status SIM=mujoco ROS_DISTRO=jazzy
-curl -s http://localhost:8211/skills | head -c 200
+curl -s http://localhost:21021/skills | head -c 200
 ```
 
 Expected: the last line of `make run` is `RUNNING aiworker mujoco: API ..., scene ...`; `curl` prints JSON with skill names. The first
@@ -183,7 +183,7 @@ make run            # http://localhost:3007
 It needs Node 18.17 or newer. `make run` creates a conda environment `rapp` with Node 20 if you have conda. Without conda,
 install Node and use `make run USE_CURRENT=1`. Keep this terminal open.
 
-In the browser: open `http://localhost:3007`, add a robot `http://localhost:8211`, select it.
+In the browser: open `http://localhost:3007`, add a robot `http://localhost:21021`, select it.
 
 | You should see (Expected) | Check |
 |---|---|
@@ -199,7 +199,7 @@ make terminate-mujoco ROS_DISTRO=jazzy
 
 | If it fails | Fix |
 |---|---|
-| the robot shows as offline | `make status SIM=mujoco ROS_DISTRO=jazzy`; the address must be `http://localhost:8211` |
+| the robot shows as offline | `make status SIM=mujoco ROS_DISTRO=jazzy`; the address must be `http://localhost:21021` |
 | camera tiles stay red | `make logs SIM=mujoco ROS_DISTRO=jazzy` |
 
 ## Step 6. Power on the robot and join its network
@@ -345,16 +345,16 @@ Stop the robot software later with Ctrl+C in terminal 2. What the joints do then
 
     ```
     aiworker real: runner=container (container aiworker_jazzy exists (docker answers)); domain 30, rmw_zenoh_cpp, router tcp/<robot-ip>:7447
-    real motion service on :9010 (pid <n>)
-    API on :8210 (pid <n>)
-    RUNNING aiworker real: API http://127.0.0.1:8210, ...
+    real motion service on :22020 (pid <n>)
+    API on :21020 (pid <n>)
+    RUNNING aiworker real: API http://127.0.0.1:21020, ...
     ```
 
     and from `make status`:
 
     ```
     safety: {"armed": false, "estopped": false, "stale": false, ..., "link": "ok", ...}
-    API ok (port 8210)
+    API ok (port 21020)
     ```
 
     **Check all four:** `armed: false`, `estopped: false`, `stale: false`, `link: ok`.
@@ -367,7 +367,7 @@ Stop the robot software later with Ctrl+C in terminal 2. What the joints do then
     | `real motion service failed to start` | see the printed log | `make logs` |
     | `port ... is held by another process` | something else listens | find it before you stop it |
 
-    In the dashboard, add a robot `http://localhost:8210` and select it. Then press **Safety status** and, in `Arm L`, **joints**.
+    In the dashboard, add a robot `http://localhost:21020` and select it. Then press **Safety status** and, in `Arm L`, **joints**.
 
     Check: the joint angles are near zero and match what you see on the robot. The camera tiles show live pictures.
     A red tile does not block the next steps, but you cannot watch through it.
@@ -471,7 +471,7 @@ Stop the robot software later with Ctrl+C in terminal 2. What the joints do then
 | # | Do | Check |
 |---|---|---|
 | 1 | press **Disarm** | `Safety status` says not armed |
-| 2 | `make terminate 8210`, then `make terminate 9010` | `make status` says not running |
+| 2 | `make terminate 21020`, then `make terminate 22020` | `make status` says not running |
 | 3 | Ctrl+C on the robot software (terminal 2, then the router) | |
 | 4 | power the robot off as the vendor describes, then charge both batteries | |
 

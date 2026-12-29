@@ -1,4 +1,4 @@
-"""python -m aiworker_robot.real --port 9010 [--host 127.0.0.1] [--profile ffw_sg2] [--link ros2|fake|mujoco] [--scene NAME]
+"""python -m aiworker_robot.real --port 22020 [--host 127.0.0.1] [--profile ffw_sg2] [--link ros2|fake|mujoco] [--scene NAME]
 
 Starts the real robot motion service DISARMED. `--link ros2` (the default) opens rclpy and talks to the robot's
 controllers: only the run wiring (`make run`, docs/real_robot.md) does that. `--link fake` serves a robot in memory,
@@ -42,7 +42,7 @@ DEFAULTS = SafetyConfig()  # the contract's numbers, shown in --help
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(prog='python -m aiworker_robot.real', description=__doc__.split('\n\n')[0])
     parser.add_argument('--host', default='127.0.0.1', help='loopback only (default 127.0.0.1)')
-    parser.add_argument('--port', type=int, required=True, help='port of the service (the run wiring uses 9010)')
+    parser.add_argument('--port', type=int, required=True, help='port of the service (the run wiring uses 22020)')
     parser.add_argument('--profile', default=os.environ.get('AIWORKER_PROFILE') or DEFAULT_PROFILE,
                         help='profile/<name>.yaml with the joint limits (default: AIWORKER_PROFILE or ffw_sg2)')
     parser.add_argument('--profile-dir', default=None, help='folder of the profile files (default: the repo\'s)')

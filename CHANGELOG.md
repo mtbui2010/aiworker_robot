@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: ports 21000
+- SG2/BG2 (slot 1): real API 21020, motion service 22020, sim API 21021 (mujoco) / 21022 (issac), scene 22021 / 22022
+  by sim mode (no longer by ROS release). Needs the robot_body with the same table. A service still running on the old
+  ports must be stopped and started again.
+
 ## 2026-12-28: `vla_bin` / `vla_bin_mix` `hold_right=True` (untested on the robot)
 - Real motion service: leaves at most 3 s after SIGTERM and logs its closing steps.
 - `make run` on the real robot: the old API closes open connections after 2 s, stop times are printed, and a running episode save is waited for.

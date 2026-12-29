@@ -1,12 +1,12 @@
 """Launcher: serve robot_agent's API for aiworker_robot.
 
-    python -m aiworker_robot.serve [--port 8211] [--host 127.0.0.1] [--scene-port 9011]
+    python -m aiworker_robot.serve [--port 21021] [--host 127.0.0.1] [--scene-port 22021]
                                    [--run-dir DIR | --config-dir DIR] [--camera-kind auto|ros_topic|http]
 
 On the real robot (AIWORKER_MOTION=inproc, its default there) the motion service and its safety layer run INSIDE this
 process (aiworker_robot/real/inproc.py); with AIWORKER_MOTION=http, and in the sim, it is a server of its own.
 The scene server (sim/scripts/scene_server.py) is what the skills and the camera connections talk to: at
---scene-port, else AIWORKER_SCENE_URL, else port 9011. The site folder is this package's own configs/ (tracked); with
+--scene-port, else AIWORKER_SCENE_URL, else port 22021. The site folder is this package's own configs/ (tracked); with
 --run-dir it is written under that folder instead (tests, dry runs), with --config-dir it is used as it is.
 Cameras: ros_topic = live streams of the images the scene server publishes (needs rclpy in this process: the ROS
 release sourced); http = frames polled 5 a second, no ROS. auto (default) = ros_topic when rclpy imports, else http.
@@ -24,7 +24,7 @@ from robot_body.skill.hooks import HOOK_TIMEOUT_S
 
 from aiworker_robot import guards, site  # plain package module, imports no robot_agent
 
-DEFAULT_API_PORT = 8211  # sim API port of slot 1, mode mujoco (robot_body ports; the Makefile passes the real value)
+DEFAULT_API_PORT = 21021  # sim API port of slot 1, mode mujoco (robot_body ports; the Makefile passes the real value)
 URL_VARIABLE = 'AIWORKER_SCENE_URL'  # where the skills find the scene server
 
 

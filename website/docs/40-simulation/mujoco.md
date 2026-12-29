@@ -29,8 +29,8 @@ Install first: [Set up the AI Worker package](../30-software/setup.md) (reposito
 | MuJoCo | a free physics simulator; it also renders the camera pictures |
 | MJCF | MuJoCo's XML file for a robot or a scene |
 | Scene | one MJCF file with the robot, furniture and objects |
-| Service | the program that owns the simulated world and answers HTTP (port 9011 or 9012) |
-| Agent API | the server the dashboard talks to (port 8211) |
+| Service | the program that owns the simulated world and answers HTTP (port 22021 or 22021) |
+| Agent API | the server the dashboard talks to (port 21021) |
 | Arm | the permission to move; the service starts **disarmed** |
 
 ## 1. The pieces
@@ -151,12 +151,12 @@ Install first: [Set up the AI Worker package](../30-software/setup.md) (reposito
     ??? note "Details: ports and ROS domains"
         | What | humble | jazzy |
         |---|---|---|
-        | Agent API | 8211 | 8211 |
-        | Scene service | 9011 | 9012 |
+        | Agent API | 21021 | 21021 |
+        | Scene service | 22021 | 22021 |
         | Container ROS domain | 51 | 52 |
         | Sim ROS nodes | 41 (localhost only) | 41 (localhost only) |
 
-        The real robot uses API 8210, service 9010 and domain 30. The sim removes all Zenoh settings and refuses domain 30. See [Containers](containers.md).
+        The real robot uses API 21020, service 22020 and domain 30. The sim removes all Zenoh settings and refuses domain 30. See [Containers](containers.md).
 
 === "Real code"
 
@@ -205,9 +205,9 @@ Install first: [Set up the AI Worker package](../30-software/setup.md) (reposito
     Pictures over HTTP (no ROS needed):
 
     ```bash
-    curl -s "http://127.0.0.1:9012/snapshot.png?camera=head_cam" -o head.png     # 9011 on humble
-    curl -s "http://127.0.0.1:9012/rgbd?camera=head_cam" | head -c 300           # colour, depth, intrinsics, pose
-    curl -s http://127.0.0.1:9012/scene                                          # items and cameras
+    curl -s "http://127.0.0.1:22021/snapshot.png?camera=head_cam" -o head.png     # the SIM=mujoco scene port
+    curl -s "http://127.0.0.1:22021/rgbd?camera=head_cam" | head -c 300           # colour, depth, intrinsics, pose
+    curl -s http://127.0.0.1:22021/scene                                          # items and cameras
     ```
 
 === "Real code"
@@ -272,7 +272,7 @@ Install first: [Set up the AI Worker package](../30-software/setup.md) (reposito
     **Why:** this proves the whole chain: request, service, physics, measured result.
 
     ```bash
-    P=9012   # 9011 on humble
+    P=22021   # the SIM=mujoco scene port
     curl -s -X POST http://127.0.0.1:$P/arm -H 'Content-Type: application/json' -d '{}'
     curl -s -X POST http://127.0.0.1:$P/command -H 'Content-Type: application/json' \
       -d '{"capability":"joints","command":"move","params":{"targets":{"arm_l_joint7":0.3},"speed_scale":1.0}}'
@@ -285,11 +285,11 @@ Install first: [Set up the AI Worker package](../30-software/setup.md) (reposito
     Run a **skill** through the agent API, as the dashboard does:
 
     ```bash
-    curl -s http://127.0.0.1:8211/skills                       # the list
-    curl -s -X POST http://127.0.0.1:8211/skill/lift -H 'Content-Type: application/json' -d '{"inputs":"highest"}'
+    curl -s http://127.0.0.1:21021/skills                       # the list
+    curl -s -X POST http://127.0.0.1:21021/skill/lift -H 'Content-Type: application/json' -d '{"inputs":"highest"}'
     ```
 
-    Expected: `"isdone": true`. In the dashboard: add the robot `http://localhost:8211`, then type the skill in the command box, or press a button.
+    Expected: `"isdone": true`. In the dashboard: add the robot `http://localhost:21021`, then type the skill in the command box, or press a button.
 
     | Skill | Input example | Needs |
     |---|---|---|
@@ -372,10 +372,10 @@ Install first: [Set up the AI Worker package](../30-software/setup.md) (reposito
 
     ```bash
     ROS_DOMAIN_ID=41 ROS_LOCALHOST_ONLY=1 HANDOVER_SCENE=room \
-      python sim/handover/ros_sim.py --port 9012 --seed 90000 --verdict /tmp/verdict.json --scratch /tmp/handover
+      python sim/handover/ros_sim.py --port 22021 --seed 90000 --verdict /tmp/verdict.json --scratch /tmp/handover
     # second shell: Arm it, then run the skill (vlaserve serves the model; see train/pipeline)
-    curl -s -X POST http://127.0.0.1:9012/arm -H 'Content-Type: application/json' -d '{}'
-    ROS_DOMAIN_ID=41 ROS_LOCALHOST_ONLY=1 AIWORKER_SCENE_URL=http://127.0.0.1:9012 python tools/run_vla_bin.py --seconds 30
+    curl -s -X POST http://127.0.0.1:22021/arm -H 'Content-Type: application/json' -d '{}'
+    ROS_DOMAIN_ID=41 ROS_LOCALHOST_ONLY=1 AIWORKER_SCENE_URL=http://127.0.0.1:22021 python tools/run_vla_bin.py --seconds 30
     ```
 
     Way B is **not verified** as written: which Python holds both `rclpy` and the sim packages was not checked. `vla_bin` is listed by the dashboard only on the real robot.
@@ -460,7 +460,7 @@ Install first: [Set up the AI Worker package](../30-software/setup.md) (reposito
 
     ```bash
     make run SIM=mujoco ROS_DISTRO=jazzy SCENE=my_scene
-    curl -s http://127.0.0.1:9012/scene     # expected: pick_ball among the items
+    curl -s http://127.0.0.1:22021/scene     # expected: pick_ball among the items
     ```
 
     **Step 5. Keep tests green:** `make test`. To add furniture, copy the `workbench` body and change `pos` and `size`. Named places for `place` and the Map tab (`ENV` in `aiworker_robot/configs/tasks.py`) belong to `workbench_pick_place` only.
@@ -485,7 +485,7 @@ Install first: [Set up the AI Worker package](../30-software/setup.md) (reposito
 | `no scene sg2/x in .../sim/scenes` | wrong `SCENE`, or file not in `sg2/` | check the name |
 | `scene server environment missing` | environment not installed | `make install SIM=mujoco` |
 | `FAILED ...` after `run` | a server did not answer in 30 s | `run/last-run-mujoco.log`, `make logs SIM=mujoco` |
-| port busy question | another process holds 8211 or 9012 | stop it yourself, or `make terminate <port>` (stops **anyone's** process on it) |
+| port busy question | another process holds 21021 or 22021 | stop it yourself, or `make terminate <port>` (stops **anyone's** process on it) |
 | `ROS: off (rclpy missing)` | host Python without ROS | use the container, or keep HTTP only |
 | `ROS: off (not isolated: ...)` | domain 30 or Zenoh variables set | unset them |
 | command refused | not armed, or e-stop latched | `/arm`; `/estop/clear` (the latch survives a restart) |

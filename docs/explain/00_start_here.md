@@ -84,26 +84,26 @@ Robot thật **chưa** có trình khởi động trong repo này: `make run` kh�
 
 ## 2. Bức tranh lớn / The big picture
 
-Đọc hình từ trái sang phải. Bảng điều khiển (dashboard) gọi API ở cổng **8211**. API chạy các kỹ năng; kỹ năng gọi **scene server** (máy chủ cảnh) ở cổng **9011**; scene server chạy MuJoCo.
+Đọc hình từ trái sang phải. Bảng điều khiển (dashboard) gọi API ở cổng **21021**. API chạy các kỹ năng; kỹ năng gọi **scene server** (máy chủ cảnh) ở cổng **22021**; scene server chạy MuJoCo.
 
-<sub>*Read the figure from left to right. The dashboard calls the API on port **8211**. The API runs the skills; a skill calls the **scene server** on port **9011**; the scene server runs MuJoCo.*</sub>
+<sub>*Read the figure from left to right. The dashboard calls the API on port **21021**. The API runs the skills; a skill calls the **scene server** on port **22021**; the scene server runs MuJoCo.*</sub>
 
 ![Who calls whom: dashboard, robot_agent API, 17 skills, scene server, MuJoCo, Isaac and the real robot](img/en/00_big_picture.svg)
 
-Bốn số cổng cần nhớ. Số 8210 và 8212 chỉ là chỗ dành sẵn, bạn **không** mở chúng khi làm các trang này.
+Bốn số cổng cần nhớ. Số 21020 và 21022 chỉ là chỗ dành sẵn, bạn **không** mở chúng khi làm các trang này.
 
-<sub>*Four port numbers to remember. 8210 and 8212 are only reserved places; you do **not** open them in these pages.*</sub>
+<sub>*Four port numbers to remember. 21020 and 21022 are only reserved places; you do **not** open them in these pages.*</sub>
 
 | Cổng<br><sub>*Port*</sub> | Là gì<br><sub>*What it is*</sub> |
 |---|---|
-| 8210 | API của robot thật: chưa có trình khởi động, bị từ chối<br><sub>*the real robot's API: no launcher yet, refused*</sub> |
-| 8211 | API của mô phỏng MuJoCo (cả hai bản ROS humble và jazzy)<br><sub>*the API of the MuJoCo simulation (both ROS releases, humble and jazzy)*</sub> |
-| 8212 | API của mô phỏng Isaac<br><sub>*the API of the Isaac simulation*</sub> |
-| 9011 | scene server của bản humble (bản jazzy dùng 9012)<br><sub>*the scene server of humble (jazzy uses 9012)*</sub> |
+| 21020 | API của robot thật: chưa có trình khởi động, bị từ chối<br><sub>*the real robot's API: no launcher yet, refused*</sub> |
+| 21021 | API của mô phỏng MuJoCo (cả hai bản ROS humble và jazzy)<br><sub>*the API of the MuJoCo simulation (both ROS releases, humble and jazzy)*</sub> |
+| 21022 | API của mô phỏng Isaac<br><sub>*the API of the Isaac simulation*</sub> |
+| 22021 | scene server của MuJoCo (Isaac dùng 22022)<br><sub>*the scene server of MuJoCo (Isaac uses 22022)*</sub> |
 
-Hai số mặc định nằm trong code: API `8211` và scene `9011`. Makefile mới là nơi chọn số thật khi chạy, theo chế độ `SIM`.
+Hai số mặc định nằm trong code: API `21021` và scene `22021`. Makefile mới là nơi chọn số thật khi chạy, theo chế độ `SIM`.
 
-<sub>*Two defaults sit in the code: API `8211` and scene `9011`. The Makefile is what picks the real numbers at run time, by the `SIM` mode.*</sub>
+<sub>*Two defaults sit in the code: API `21021` and scene `22021`. The Makefile is what picks the real numbers at run time, by the `SIM` mode.*</sub>
 
 🔗 **Mã nguồn / Code:** [`DEFAULT_API_PORT` in `serve.py`](../../aiworker_robot/serve.py#L23-L24) ·
 [`DEFAULT_SCENE_PORT` in `site.py`](../../aiworker_robot/site.py#L14-L14) ·
@@ -198,9 +198,9 @@ Chạy một lệnh chỉ đọc file: nó liệt kê biến thể, bảng kỹ 
 
 <sub>*Run one command that only reads files: it lists the variants, the skill table, the AI cards, the default ports and the scenes. No docker, ROS or network is needed, and it opens **no** port. The command (run at the repo root, with `robot_body` next to it):*</sub>
 
-**Dự đoán trước khi chạy / Prediction:** 3 biến thể (1 supported, 2 skeleton); 16 kỹ năng (khớp với `docs/api.md`); 3 thẻ AI; cổng 8211 và 9011; 3 cảnh.
+**Dự đoán trước khi chạy / Prediction:** 3 biến thể (1 supported, 2 skeleton); 16 kỹ năng (khớp với `docs/api.md`); 3 thẻ AI; cổng 21021 và 22021; 3 cảnh.
 
-<sub>*Prediction before the run: 3 variants (1 supported, 2 skeletons); 16 skills (matching `docs/api.md`); 3 AI cards; ports 8211 and 9011; 3 scenes.*</sub>
+<sub>*Prediction before the run: 3 variants (1 supported, 2 skeletons); 16 skills (matching `docs/api.md`); 3 AI cards; ports 21021 and 22021; 3 scenes.*</sub>
 
 ```text
 $ PYTHONPATH=.:../robot_body python -B docs/explain/tools/start_demo.py
@@ -211,7 +211,7 @@ skills in SKILL_CONFIGS: 17; in manifest.yaml: 17; same set: True
 card vlm      kind=vlms    server=http://127.0.0.1:11434
 card stt      kind=voices  server=http://127.0.0.1:8000
 card detector kind=visions server=http://127.0.0.1:11435
-API default port: 8211 | scene default port: 9011
+API default port: 21021 | scene default port: 22021
 scenes: ['bin_sorting', 'shelf_to_cart_box', 'workbench_pick_place']
 profile ffw_bg2 loads; top-level keys: 13
 ```
@@ -246,19 +246,19 @@ $ PYTHONPATH=.:../robot_body:../robot_agent python -B -m pytest -q -p no:cachepr
 
 - `aiworker_robot` là **gói robot** mỏng cho ROBOTIS AI Worker; chỉ mô phỏng MuJoCo chạy được, robot thật chưa có launcher.<br><sub>*`aiworker_robot` is a thin **robot package** for the ROBOTIS AI Worker; only the MuJoCo simulation runs, the real robot has no launcher.*</sub>
 
-- Đường đi: dashboard, API **8211**, kỹ năng, scene server **9011**, MuJoCo. Cổng 8210 (thật) và 8212 (Isaac) chỉ là chỗ dành sẵn.<br><sub>*The path: dashboard, API **8211**, skills, scene server **9011**, MuJoCo. Ports 8210 (real) and 8212 (Isaac) are only reserved places.*</sub>
+- Đường đi: dashboard, API **21021**, kỹ năng, scene server **22021**, MuJoCo. Cổng 21020 (thật) và 21022 (Isaac) chỉ là chỗ dành sẵn.<br><sub>*The path: dashboard, API **21021**, skills, scene server **22021**, MuJoCo. Ports 21020 (real) and 21022 (Isaac) are only reserved places.*</sub>
 
 - Ba thẻ AI (`vlm`, `stt`, `detector`) là cấu hình; bỏ `detector` thì `find` / `pick` / `place` không làm gì. Não mượn `robot_agent`, thân mượn `robot_body`.<br><sub>*Three AI cards (`vlm`, `stt`, `detector`) are settings; drop `detector` and `find` / `pick` / `place` do nothing. The brain is borrowed from `robot_agent`, the body from `robot_body`.*</sub>
 
 ### Tự hỏi / Ask yourself
 
-1. Bạn mở dashboard và thêm robot `http://localhost:8211`. Dịch vụ nào đang nghe cổng 8211, và dịch vụ nào đứng sau nó ở cổng 9011?<br><sub>*You open the dashboard and add the robot `http://localhost:8211`. Which service listens on port 8211, and which stands behind it on 9011?*</sub>
+1. Bạn mở dashboard và thêm robot `http://localhost:21021`. Dịch vụ nào đang nghe cổng 21021, và dịch vụ nào đứng sau nó ở cổng 22021?<br><sub>*You open the dashboard and add the robot `http://localhost:21021`. Which service listens on port 21021, and which stands behind it on 22021?*</sub>
 
    <details><summary>Đáp án / Answers</summary>
 
-   8211 là API của `robot_agent` (khởi động bằng `python -m aiworker_robot.serve`); kỹ năng của repo này gọi scene server ở 9011, nơi MuJoCo chạy.
+   21021 là API của `robot_agent` (khởi động bằng `python -m aiworker_robot.serve`); kỹ năng của repo này gọi scene server ở 22021, nơi MuJoCo chạy.
 
-   <sub>*8211 is the `robot_agent` API (started by `python -m aiworker_robot.serve`); this repo's skills call the scene server on 9011, where MuJoCo runs.*</sub>
+   <sub>*21021 is the `robot_agent` API (started by `python -m aiworker_robot.serve`); this repo's skills call the scene server on 22021, where MuJoCo runs.*</sub>
 
    </details>
 
@@ -292,7 +292,7 @@ $ PYTHONPATH=.:../robot_body:../robot_agent python -B -m pytest -q -p no:cachepr
 
    ([api.md](../api.md#L17-L17) · [`SKILL_CONFIGS`](../../aiworker_robot/configs/skills_config.py#L6-L24))
 
-2. **Số cổng nằm ở nhiều nơi.** 8211 và 9011 xuất hiện trong `serve.py`, `site.py`, `_motion_client.py`, `Makefile` và nhiều test, mỗi nơi một lần viết tay. Nếu đổi số, phải sửa nhiều chỗ; chưa đếm hết.<br><sub>***Port numbers live in many places.** 8211 and 9011 appear in `serve.py`, `site.py`, `_motion_client.py`, the `Makefile` and many tests, each written by hand. A changed number means many edits; not fully counted.*</sub>
+2. **Số cổng nằm ở nhiều nơi.** 21021 và 22021 xuất hiện trong `serve.py`, `site.py`, `_motion_client.py`, `Makefile` và nhiều test, mỗi nơi một lần viết tay. Nếu đổi số, phải sửa nhiều chỗ; chưa đếm hết.<br><sub>***Port numbers live in many places.** 21021 and 22021 appear in `serve.py`, `site.py`, `_motion_client.py`, the `Makefile` and many tests, each written by hand. A changed number means many edits; not fully counted.*</sub>
 
    ([`serve.py`](../../aiworker_robot/serve.py#L23-L24) · [`site.py`](../../aiworker_robot/site.py#L14-L14) · [`_motion_client.py`](../../aiworker_robot/skills/_motion_client.py#L16-L16))
 
@@ -304,9 +304,9 @@ $ PYTHONPATH=.:../robot_body:../robot_agent python -B -m pytest -q -p no:cachepr
 
    ([`AI_CARDS`](../../aiworker_robot/configs/tasks.py#L11-L24))
 
-Chưa chạy cho trang này: docker, MuJoCo, Isaac, robot thật, `make run`, `make test` đầy đủ, mọi cổng 8210-8212 và 9011. Chưa kiểm: lệnh `make run ROBOT=ffw_sg2` có thật sự bị từ chối không (chỉ đọc tệp biến thể). Chưa chạy đọc thử bởi người mới.
+Chưa chạy cho trang này: docker, MuJoCo, Isaac, robot thật, `make run`, `make test` đầy đủ, mọi cổng 21020-21022 và 22021. Chưa kiểm: lệnh `make run ROBOT=ffw_sg2` có thật sự bị từ chối không (chỉ đọc tệp biến thể). Chưa chạy đọc thử bởi người mới.
 
-<sub>*Not run for this page: docker, MuJoCo, Isaac, the real robot, `make run`, the full `make test`, any of the ports 8210-8212 and 9011. Not checked: whether `make run ROBOT=ffw_sg2` is really refused (only the variant file was read). The newcomer read was not done.*</sub>
+<sub>*Not run for this page: docker, MuJoCo, Isaac, the real robot, `make run`, the full `make test`, any of the ports 21020-21022 and 22021. Not checked: whether `make run ROBOT=ffw_sg2` is really refused (only the variant file was read). The newcomer read was not done.*</sub>
 
 ---
 

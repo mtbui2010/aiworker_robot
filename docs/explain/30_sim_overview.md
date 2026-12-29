@@ -50,7 +50,7 @@ Tên container là `aiworker_<distro>`, với `<distro>` là bản ROS 2: `humbl
 
 <sub>*Prediction before the run: I guessed both modes use the *same* container `aiworker_humble`, only the venv differs.*</sub>
 
-![Two rows: SIM=mujoco goes to aiworker_humble, mujoco_venv, scene port 9011, API 8211; SIM=issac goes to aiworker_jazzy, issac_venv, scene port 9012, API 8212](img/en/30_sim_modes.svg)
+![Two rows: SIM=mujoco goes to aiworker_humble, mujoco_venv, scene port 22021, API 21021; SIM=issac goes to aiworker_jazzy, issac_venv, scene port 22022, API 21022](img/en/30_sim_modes.svg)
 
 Chạy thật (`python3 docs/explain/tools/sim_overview_demo.py`, `make -n`, không chạy gì):
 
@@ -59,21 +59,21 @@ Chạy thật (`python3 docs/explain/tools/sim_overview_demo.py`, `make -n`, kh�
 ```text
 make run SIM=mujoco
   container : aiworker_humble
-  inside    : BACKEND=-  SCENE=workbench_pick_place  PORT=8211  SCENE_PORT=9011  ROS_DISTRO=humble  ROS_DOMAIN_ID=51  MOTION=1
+  inside    : BACKEND=-  SCENE=workbench_pick_place  PORT=21021  SCENE_PORT=22021  ROS_DISTRO=humble  ROS_DOMAIN_ID=51  MOTION=1
   script    : bash sim/scripts/run_scene.sh start
 make run SIM=issac
   container : aiworker_jazzy
-  inside    : BACKEND=issac  SCENE=workbench_pick_place  PORT=8212  SCENE_PORT=9012  ROS_DISTRO=jazzy  ROS_DOMAIN_ID=52  MOTION=1
+  inside    : BACKEND=issac  SCENE=workbench_pick_place  PORT=21022  SCENE_PORT=22022  ROS_DISTRO=jazzy  ROS_DOMAIN_ID=52  MOTION=1
   script    : bash /workdir/aiworker_robot_wt_aw30/sim/scripts/run_scene.sh start
 ```
 
-Dự đoán **sai**: Isaac chạy trong `aiworker_jazzy`, không phải `aiworker_humble`. Con số khác nhau (cổng 9011 và 9012, domain 51 và 52) có chủ ý: hai container cùng máy không giẫm lên nhau, và cả hai cũng tránh các cổng và domain mà mô phỏng `kcare_sim` dùng (`reserved.txt`, một test kiểm).
+Dự đoán **sai**: Isaac chạy trong `aiworker_jazzy`, không phải `aiworker_humble`. Con số khác nhau (cổng 22021 và 22022, domain 51 và 52) có chủ ý: hai container cùng máy không giẫm lên nhau, và cả hai cũng tránh các cổng và domain mà mô phỏng `kcare_sim` dùng (`reserved.txt`, một test kiểm).
 
-<sub>*The prediction was **wrong**: Isaac runs in `aiworker_jazzy`, not `aiworker_humble`. The different numbers (ports 9011 and 9012, domains 51 and 52) are on purpose: two containers on one machine do not step on each other, and both avoid the ports and domains the `kcare_sim` sim uses (`reserved.txt`, checked by a test).*</sub>
+<sub>*The prediction was **wrong**: Isaac runs in `aiworker_jazzy`, not `aiworker_humble`. The different numbers (ports 22021 and 22022, domains 51 and 52) are on purpose: two containers on one machine do not step on each other, and both avoid the ports and domains the `kcare_sim` sim uses (`reserved.txt`, checked by a test).*</sub>
 
-Với MuJoCo, `BACKEND` không được đặt: `scene_server.py` đọc `os.environ.get("BACKEND") or "mujoco"`, nên thiếu nghĩa là MuJoCo. Cổng API (8211/8212) đi theo **chế độ**, không theo distro; cổng scene (9011/9012) đi theo **distro**.
+Với MuJoCo, `BACKEND` không được đặt: `scene_server.py` đọc `os.environ.get("BACKEND") or "mujoco"`, nên thiếu nghĩa là MuJoCo. Cổng API (21021/21022) và cổng scene (22021/22022, bằng API + 1000) đều đi theo **chế độ**, không theo distro.
 
-<sub>*For MuJoCo, `BACKEND` is not set: `scene_server.py` reads `os.environ.get("BACKEND") or "mujoco"`, so missing means MuJoCo. The API port (8211/8212) follows the **mode**, not the distro; the scene port (9011/9012) follows the **distro**.*</sub>
+<sub>*For MuJoCo, `BACKEND` is not set: `scene_server.py` reads `os.environ.get("BACKEND") or "mujoco"`, so missing means MuJoCo. The API port (21021/21022) and the scene port (22021/22022, API + 1000) both follow the **mode**, not the distro.*</sub>
 
 🔗 **Mã nguồn / Code:** [`humble.env`: ports, domain, python](../../sim/docker/ros/humble.env#L1-L20) ·
 [`jazzy.env`](../../sim/docker/ros/jazzy.env#L1-L19) ·
@@ -157,9 +157,9 @@ Hai đường dẫn khác nhau trong dòng chạy thật ở bước 2 là do đ
 python3 docs/explain/tools/sim_overview_demo.py
 ```
 
-Bạn phải thấy: đúng 6 dòng `make run ...` như bước 2 (hai khối ba dòng), rồi hai dòng `humble.env` / `jazzy.env` (ubuntu 22.04 python 3.10 domain 51 port 9011; ubuntu 24.04 python 3.12 domain 52 port 9012), rồi hai dòng danh sách gói và dòng `issac_venv: no list in this repo`. Tôi đã chạy đúng lệnh này và nhận được kết quả đó (tệp demo).
+Bạn phải thấy: đúng 6 dòng `make run ...` như bước 2 (hai khối ba dòng), rồi hai dòng `humble.env` / `jazzy.env` (ubuntu 22.04 python 3.10 domain 51 port 22021; ubuntu 24.04 python 3.12 domain 52 port 22021, the env files' mujoco value), rồi hai dòng danh sách gói và dòng `issac_venv: no list in this repo`. Tôi đã chạy đúng lệnh này và nhận được kết quả đó (tệp demo).
 
-<sub>*You should see: exactly the `make run ...` blocks of step 2 (two blocks of three lines), then the `humble.env` / `jazzy.env` lines (ubuntu 22.04 python 3.10 domain 51 port 9011; ubuntu 24.04 python 3.12 domain 52 port 9012), then two package-list lines and the line `issac_venv: no list in this repo`. I ran exactly this command and got that result (the demo file).*</sub>
+<sub>*You should see: exactly the `make run ...` blocks of step 2 (two blocks of three lines), then the `humble.env` / `jazzy.env` lines (ubuntu 22.04 python 3.10 domain 51 port 22021; ubuntu 24.04 python 3.12 domain 52 port 22021, the env files' mujoco value), then two package-list lines and the line `issac_venv: no list in this repo`. I ran exactly this command and got that result (the demo file).*</sub>
 
 ## 7. Nếu không thấy / If you do not see it
 
@@ -198,7 +198,7 @@ Ba lỗi thường gặp (đọc từ chữ trong `Makefile`; tôi **chưa** c�
 
 - `make` ở host chỉ gọi `docker exec`; mọi tiến trình mô phỏng chạy trong container.<br><sub>*`make` on the host only calls `docker exec`; every sim process runs in the container.*</sub>
 - Mỗi lần `run` bật hai tiến trình: scene server (venv của engine) và API (`aiworker_venv`), nói chuyện qua HTTP.<br><sub>*Each `run` starts two processes: the scene server (the engine's venv) and the API (`aiworker_venv`), talking over HTTP.*</sub>
-- MuJoCo: `aiworker_humble`, cổng 9011 và 8211. Isaac: `aiworker_jazzy`, cổng 9012 và 8212. Hai container khác nhau.<br><sub>*MuJoCo: `aiworker_humble`, ports 9011 and 8211. Isaac: `aiworker_jazzy`, ports 9012 and 8212. Two different containers.*</sub>
+- MuJoCo: `aiworker_humble`, cổng 22021 và 21021. Isaac: `aiworker_jazzy`, cổng 22022 và 21022. Hai container khác nhau.<br><sub>*MuJoCo: `aiworker_humble`, ports 22021 and 21021. Isaac: `aiworker_jazzy`, ports 22022 and 21022. Two different containers.*</sub>
 - Một tệp cảnh MJCF; chỉ driver (`BACKEND`) đổi giữa hai engine.<br><sub>*One MJCF scene file; only the driver (`BACKEND`) changes between the two engines.*</sub>
 
 ### Tự hỏi / Ask yourself
@@ -210,9 +210,9 @@ Ba lỗi thường gặp (đọc từ chữ trong `Makefile`; tôi **chưa** c�
 <details>
 <summary>Đáp án / Answers</summary>
 
-1. `aiworker_jazzy`, vì `SIM=issac` tự chọn `jazzy`; cổng API là `8212` (scene `9012`, domain 52). Bước 2.
+1. `aiworker_jazzy`, vì `SIM=issac` tự chọn `jazzy`; cổng API là `21022` (scene `22022`, domain 52). Bước 2.
 
-<sub>*`aiworker_jazzy`, because `SIM=issac` picks `jazzy` by itself; the API port is `8212` (scene `9012`, domain 52). Step 2.*</sub>
+<sub>*`aiworker_jazzy`, because `SIM=issac` picks `jazzy` by itself; the API port is `21022` (scene `22022`, domain 52). Step 2.*</sub>
 
 2. Không. API chạy bằng `aiworker_venv`, một venv khác; chỉ scene server dùng `mujoco_venv`. Bước 1 và 3.
 

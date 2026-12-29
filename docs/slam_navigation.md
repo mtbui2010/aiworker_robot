@@ -5,7 +5,7 @@ nothing here was run on the robot. Do the checklist below, in this order, when t
 
 ## Done in the sim (job SL1, 2026-12-08): slam_toolbox maps the SG2 sim room, the map shows in the Map tab
 
-Sim only. Nothing here touches the real robot (192.168.6.2, ROS domain 30, ports 8210/9010): the script refuses any environment that is not the
+Sim only. Nothing here touches the real robot (192.168.6.2, ROS domain 30, ports 21020/22020): the script refuses any environment that is not the
 sim's own domain 41 on loopback with no Zenoh (`aiworker_robot/slam_env.py`, robot_body's `assert_isolated`), and the drive client refuses the real ports.
 
 | Piece | Where |
@@ -20,7 +20,7 @@ sim's own domain 41 on loopback with no Zenoh (`aiworker_robot/slam_env.py`, rob
 | The saved map of the run below | `sim/maps/mapping_room.yaml`, `.pgm` |
 
 **Commands** (the checkout is `/workdir/aiworker_robot` in the container `aiworker_jazzy`; run them from the host with `docker exec -w /workdir/aiworker_robot ...`).
-`docker exec -w` matters: `python -m aiworker_robot` reads the current folder first. Ports 8239/9039 were free here; never 8210/9010.
+`docker exec -w` matters: `python -m aiworker_robot` reads the current folder first. Ports 8239/9039 were free here; never 21020/22020.
 ```
 # 1  the sim with ROS on (the SG2 service on 9039, the robot_agent API on 8239), the room, a drifting odometry
 docker exec -w /workdir/aiworker_robot -e SCENE=mapping_room -e ROBOT=ffw_sg2 -e PORT=8239 -e SCENE_PORT=9039 -e ROS_DISTRO=jazzy \
@@ -74,7 +74,7 @@ a longer or larger map; the real lidars' blind sectors and noise; loop closure a
 ## Navigation in the sim (job NV1, 2026-12-08): Nav2 + AMCL on the saved map, the base service stays the one writer
 
 Sim only, like the section above: `run_nav.sh` and the bridge refuse any environment that is not the sim's own domain 41 on loopback with no Zenoh, the bridge and the goal sender
-refuse the real robot's service ports (8210, 9010) and any other host. Nothing was run on the robot, and Nav2 is not started on it (checklist 6 below stays as it was).
+refuse the real robot's service ports (21020, 22020) and any other host. Nothing was run on the robot, and Nav2 is not started on it (checklist 6 below stays as it was).
 
 | Piece | Where |
 |---|---|
@@ -92,7 +92,7 @@ listener and the base service's `POST /base/move` is the only thing that moves t
 the 0.3 s command watchdog (a step is 0.25 s long; a Twist older than 0.5 s is no command, so a goal that ends, is cancelled or whose Nav2 dies leaves the base standing within one step), the lidar stop at 0.4 m, and Stop,
 disarm and the e-stop. After a halt the bridge sends nothing until Nav2 has been quiet for 1 s (its goal was cancelled) and the service is armed.
 
-**Commands** (the checkout is `/workdir/aiworker_robot` in the container `aiworker_jazzy`; from the host with `docker exec -w /workdir/aiworker_robot ...`; ports 8241/9041 were free here, never 8210/9010; the saved map must exist: `sim/maps/mapping_room.yaml`).
+**Commands** (the checkout is `/workdir/aiworker_robot` in the container `aiworker_jazzy`; from the host with `docker exec -w /workdir/aiworker_robot ...`; ports 8241/9041 were free here, never 21020/22020; the saved map must exist: `sim/maps/mapping_room.yaml`).
 ```
 # 1  the sim with ROS on: the room, the service on 9041 (add -e PORT=8241 -e API=1 for the dashboard's API on 8241)
 docker exec -w /workdir/aiworker_robot -e SCENE=mapping_room -e ROBOT=ffw_sg2 -e PORT=9041 -e SCENE_PORT=9041 -e API=0 -e ROS_DISTRO=jazzy aiworker_jazzy bash sim/scripts/run_scene.sh start
@@ -215,7 +215,7 @@ only that number differs from the committed `profile/ffw_sg2.yaml` (slot 1). The
 **What differs from the real robot.** The real base is a swerve: wheels turn before it moves, speed changes follow the controller's limits and `cmd_vel` has a 1.0 s timeout; the sim's base is a kinematic body that takes any velocity at once, so MPPI's acceleration limits (3 m/s2) are not tested and
 the time to turn the wheels is not in these numbers. ROBOTIS runs a velocity smoother and a collision monitor and its own behaviour tree; here they are not. The real lidars are two 270-degree LakiBeams with blind sectors and noise, the sim's scan is perfect and 360 degrees (BA1), so AMCL has it easier here. The real
 odometry and clocks go through Zenoh (domain 30); the sim's are domain 41, fastrtps, wall clock. The real E-STOP (remote) was reported broken: the software e-stop (`POST /estop`) is what the bridge honours, and it was NOT tried live (its latch file is shared by the services of one host, the owner's real
-service on 9010 among them): only the unit tests cover it. MPPI costs, the 0.44 m robot radius and the inflation are ROBOTIS's numbers, not fitted to the SG2's body.
+service on 22020 among them): only the unit tests cover it. MPPI costs, the 0.44 m robot radius and the inflation are ROBOTIS's numbers, not fitted to the SG2's body.
 
 **Not verified.** Anything on the real robot. `aiworker_humble` (Nav2 was not installed or run there). A click on the Map tab in a browser. The TRUE error of a run with odometry error (the true pose is not readable over HTTP, so the one run with `ODOM_BIAS="0.03 0.04"` has no true number); repeated runs of one goal for the NV1 tables above (each number there is one run; NV2's detour and north-corridor goals were repeated, 2 to 4 times, see NV2);
 several goals in a row without a restart of Nav2 (NV2 started Nav2 fresh for every run); NV2: a Stop or disarm (4 runs) is proven for a detour in the sim only, not on the real swerve base; the AMCL tolerance as a cure of the transform aborts (12 runs without one,

@@ -20,23 +20,23 @@ Status of this page: written from the ROBOTIS documentation, from the commands s
 ```
 PC 192.168.6.10/24 ---- LAN cable ---- robot 192.168.6.2 (ai_worker container, Zenoh router tcp/192.168.6.2:7447)
  container aiworker_jazzy (host network)
-   python -m aiworker_robot.serve 8210             robot_agent API, AIWORKER_PROFILE=ffw_sg2, AIWORKER_REAL_ROBOT=1,
-                                                   AIWORKER_MOTION=inproc: the motion service and its safety layer
-                                                   (ROS 2 to the robot, DISARMED at start) run IN this process, no port 9010
+   python -m aiworker_robot.serve 21020             robot_agent API, AIWORKER_PROFILE=ffw_sg2, AIWORKER_REAL_ROBOT=1,
+                                                   AIWORKER_MOTION=http: it calls the motion service below over HTTP
+   python -m aiworker_robot.real 127.0.0.1:22020    the motion service and its safety layer (ROS 2 to the robot, DISARMED at start)
 ```
 
 ### `AIWORKER_MOTION=inproc|http`
 
-- **inproc** (default on the real robot): the skills call `aiworker_robot/real/` directly (robot_body's `InProcessClient`): same routes,
+- **http** (default of `make run`): two servers: `python -m aiworker_robot.real` on 127.0.0.1:22020 and the API with `AIWORKER_SCENE_URL=http://127.0.0.1:22020`.
+  Also the default in the sim.
+- **inproc** (only when asked, `AIWORKER_MOTION=inproc`): the skills call `aiworker_robot/real/` directly (robot_body's `InProcessClient`): same routes,
   same answers, same safety layer, no HTTP hop. `run_real.sh` passes the service's command line in `AIWORKER_MOTION_ARGS`.
   The e-stop latch is the same file as in http mode. On SIGTERM the API disarms first (goals cancelled), then stops.
-  `make status` reads `GET /motion/safety` of the API; there is one log (`real_api_8210.log`).
-- **http**: two servers as before: `python -m aiworker_robot.real` on 127.0.0.1:9010 and the API with `AIWORKER_SCENE_URL=http://127.0.0.1:9010`
-  (`make run AIWORKER_MOTION=http`, or `AIWORKER_MOTION=http` in `env.local.mk` to keep it). The default in the sim and everywhere without `AIWORKER_REAL_ROBOT=1`.
+  `make status` reads `GET /motion/safety` of the API; there is one log (`real_api_21020.log`).
 - One python must import both the API's and the service's modules (with `mujoco` when the service's python has it, for straight lines).
   If none does, `make run` says so and uses http; with `AIWORKER_MOTION=inproc` given it stops instead.
-- inproc refuses to start while something listens on 9010: two motion services could both be armed.
-- **What needs http:** a SEPARATE process cannot reach an in-process service: `tools/run_vla_bin.py`, `curl` to 9010, the Nav2 bridge
+- inproc refuses to start while something listens on 22020: two motion services could both be armed.
+- **What needs http:** a SEPARATE process cannot reach an in-process service: `tools/run_vla_bin.py`, `curl` to 22020, the Nav2 bridge
   (not started on the real robot).
 
 The skills reach the robot through `node.agents['safe_motion']` (robot_body's `MotionAgent`; `skills/_motion_client.motion(node)`;
@@ -122,14 +122,14 @@ The simulator is untouched: it keeps `rmw_fastrtps_cpp` and domain 52. The apt l
 3. **PC, container.** `make container-up` if `aiworker_jazzy` is not running (`make run` does not start it and installs nothing), and an image
    that has `rmw_zenoh_cpp` (`sim/docker/ros/jazzy.apt`: rebuild the image once; `run_real.sh` prints a note when the library is missing).
 4. **PC, software.** `make run` (no `SIM`): the container script starts the API with the motion service in it (DISARMED); the last line is
-   `RUNNING aiworker real: API http://127.0.0.1:8210, ...` (with `AIWORKER_MOTION=http` it also names `scene http://127.0.0.1:9010`). The service needs `robot_body` from branch ros-all
+   `RUNNING aiworker real: API http://127.0.0.1:21020, ...` (with `AIWORKER_MOTION=http` it also names `scene http://127.0.0.1:22020`). The service needs `robot_body` from branch ros-all
    (`robot_body.profile.schema.fact_tree_dict`): with robot_body main it stops at once with `robot_body is too old: needs ... (merge robot_body ros-all)`.
 5. **Look before touching.** `make status` prints the server(s) and the safety state (`armed: false`). In the container,
    `ros2 topic echo /joint_states` should show messages (ROBOTIS guide, section 5; `ros2 daemon stop` first after a change of settings).
    The dashboard's `Safety status` button (in `Ready`) has `robot_safety::` (read-only status). Read first (`arm_joints`, `arm_pose`), move later.
 6. **Arm.** Only when Physical AI Manager is NOT driving the robot and a way to cut power is within reach: `Arm` (`robot_arm::`), then small moves.
-7. **Finish.** `Disarm`, then `make terminate 8210` (http mode: `make terminate 8210 9010`; also what the RUNNING line prints). `make logs`
-   shows `sim/out/real_api_8210.log` (http mode: also `real_service_9010.log`) in the container. Stop the robot software on the robot with Ctrl+C or `stop_robot`.
+7. **Finish.** `Disarm`, then `make terminate 21020` (http mode: `make terminate 21020 22020`; also what the RUNNING line prints). `make logs`
+   shows `sim/out/real_api_21020.log` (http mode: also `real_service_22020.log`) in the container. Stop the robot software on the robot with Ctrl+C or `stop_robot`.
 
 ## Running on the robot PC
 
@@ -153,10 +153,10 @@ not changed. After a reboot `make run` starts the container again; remove it wit
 The order of the two servers (start, status, stop, logs) is robot_body's `mk/sh/real_pair.sh`
 (`sim/scripts/real_pair_old_body.sh` stands in when that file is missing).
 
-In host mode the same `run_real.sh` runs directly: same ports (8210 API, 9010 service), same settings (`rmw_zenoh_cpp`, domain 30, profile), still
+In host mode the same `run_real.sh` runs directly: same ports (21020 API, 22020 service), same settings (`rmw_zenoh_cpp`, domain 30, profile), still
 the service DISARMED. Differences: no `/venv`, the server(s) use `python3` (or `PY=`; it needs the modules of `sim/docker/ros/jazzy.apt`
 and pip lines, and `mujoco` for straight lines); ROS 2 is sourced from `$ROS_SETUP`; pid files and logs are `sim/out/real_*_<port>.{pid,log}`
-of THIS checkout (`RUN_OUT=<folder>` moves them); `make terminate 8210 9010` stops what listens on the ports, `run_real.sh stop` only our pid files.
+of THIS checkout (`RUN_OUT=<folder>` moves them); `make terminate 21020 22020` stops what listens on the ports, `run_real.sh stop` only our pid files.
 
 **The owner must set `REAL_ZENOH_ENDPOINT`** to the router as the robot PC sees it (`make run REAL_ZENOH_ENDPOINT=tcp/<host>:7447`, or in `env.local.mk`).
 The default is the lab PC's `tcp/192.168.6.2:7447`; whether the router is `127.0.0.1:7447` or the robot's own LAN address on the robot PC is NOT known here.
@@ -169,7 +169,7 @@ Jazzy of `ai_worker`. Tested with fakes only: `tests/test_real_run_host.py`.
 ## The motion service
 
 ```
-python -m aiworker_robot.real --host 127.0.0.1 --port 9010 [--profile ffw_sg2] [--link ros2|fake] [--kinematics module:factory]
+python -m aiworker_robot.real --host 127.0.0.1 --port 22020 [--profile ffw_sg2] [--link ros2|fake] [--kinematics module:factory]
 ```
 
 - `--link ros2` (default) opens rclpy: `/joint_states` and one `FollowJointTrajectory` action client per controller
@@ -474,7 +474,7 @@ list above) and any ROS tool see the same names as on `sg2_yujin`. The code is r
   the process BEFORE rclpy starts and `assert_isolated` refuses domain 30 or any Zenoh setting (then `ROS: off (not isolated: ...)`). `run_scene.sh` gives the same
   environment to the API, so its ROS connections meet the sim's topics and nobody else's.
 - **Run:** on this host `make sim-sg2 PY=<python with mujoco>` (no ROS on the host: `ROS: off (rclpy missing)`; HTTP as before). In the container
-  `make run SIM=mujoco ROBOT=ffw_sg2 ROS_DISTRO=jazzy` (ports: API 8211, scene 9012 jazzy / 9011 humble, as every sim run; `make run` stops whatever listens on them):
+  `make run SIM=mujoco ROBOT=ffw_sg2 ROS_DISTRO=jazzy` (ports: API 21021, scene 22021 on either release, as every mujoco run; `make run` stops whatever listens on them):
   `run_scene.sh` starts, instead of the BG2's `scene_server.py`, the ONE motion service on the mujoco link (scene `sg2/<SCENE>`, its e-stop latch in
   `sim/out/sg2_sim_latch`, apart from the real service's) and the API as `ROBOT=ffw_sg2` (location `sg2_sim`). The BG2 has its own section below (job AB).
 - **Check by hand in the container** (the domain is 41, not the container's 52):
@@ -534,7 +534,7 @@ slot lookup to slot 9, so the domain was 49; not part of the repo), humble and j
 - E-stop shared: `POST /estop` on the HTTP port, then a retained reader on `/estop/state` saw `estopped: true` (humble), then `false` after `/estop/clear`; a
   trajectory sent while latched did not move the joint (0.29992 before and after, both releases) and the server logged `trajectory rejected, arm_l_controller:
   the emergency stop is latched`.
-- Stopped by pid, `/health` of the proof ports does not answer afterwards; the owners' APIs (8210, 8211, 8239) were never touched.
+- Stopped by pid, `/health` of the proof ports does not answer afterwards; the owners' APIs (21020, 21021, 8239) were never touched.
 
 Not verified: the rates with the real dashboard subscribed (only `ros2 topic hz` processes), a BG2 real robot (the topic names are the SG2's, `assumed`),
 a trajectory on `head_controller`/`lift_controller`/`arm_r_controller` (only `arm_l_controller` was sent), Isaac.
@@ -572,7 +572,7 @@ a trajectory on `head_controller`/`lift_controller`/`arm_r_controller` (only `ar
 ## Leader follow on the sim (job TS1)
 The dashboard's Leader follow card (robot_teleop's `leader_follow` node: the follower arms copy the leader arms while a pedal, a spoken "go" or Start says go) was run end to end on the SG2 sim, never on the robot.
 - `configs/tasks.py` TELEOP lists `leader_follow` ('Leader follow') after `leader`; robot_agent turns that into `/teleop/leader_follow/...` routes (mode, enable, disable, realign) and the card.
-- How: start the SG2 sim in `aiworker_jazzy` (`sim/scripts/run_scene.sh start` with `ROBOT=ffw_sg2`, free ports, ROS domain 41 on loopback; never 8210 / 9010), then in robot_teleop inside the container `python3 -m tools.sim_follow --list` shows the scenarios.
+- How: start the SG2 sim in `aiworker_jazzy` (`sim/scripts/run_scene.sh start` with `ROBOT=ffw_sg2`, free ports, ROS domain 41 on loopback; never 21020 / 22020), then in robot_teleop inside the container `python3 -m tools.sim_follow --list` shows the scenarios.
   The node's command topics `/arm_l_controller/joint_trajectory` and `/arm_r_controller/joint_trajectory` are the ones the sim's bridge listens on (`tests/test_teleop_follow_entry.py` compares robot_teleop's profile with robot_body's contract). The real robot's names stay UNVERIFIED.
 - Numbers, stop paths and findings (the sim's follower lags 0.4 to 0.8 s behind the command, host load can trigger the 0.2 s stale stop): robot_teleop `docs/follow_sim.md`.
 - **Disarm and Stop end the follow (job FX).** The follow node publishes to the controllers, past the service's refusal of moves, so a Disarm at the service did not stop it. `configs/adapter.py` now has the hook

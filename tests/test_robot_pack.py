@@ -100,7 +100,7 @@ class SkillsTest(unittest.TestCase):
         import os
         from aiworker_robot.skills.scene import scene_url
         os.environ.pop('AIWORKER_SCENE_URL', None)
-        self.assertEqual(scene_url(), 'http://127.0.0.1:9011')
+        self.assertEqual(scene_url(), 'http://127.0.0.1:22021')
 
 
 class SkillTableTest(unittest.TestCase):

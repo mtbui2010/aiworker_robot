@@ -116,7 +116,7 @@ class RosOnByDefault(WithAnApi):
 
     def test_the_status_line_is_written_for_make_to_read(self):
         with tempfile.TemporaryDirectory() as folder:
-            target = Path(folder) / 'sub' / 'ros_status_9011.txt'
+            target = Path(folder) / 'sub' / 'ros_status_22021.txt'
             with mock.patch.dict(os.environ):
                 os.environ.pop('ROS', None)
                 start(self.api, status_file=target)
@@ -277,8 +277,8 @@ class SceneServerStartsAndStopsTheBridge(unittest.TestCase):
         self.assertEqual(calls[2], ('stop', 'bridge'))
 
     def test_the_status_file_and_the_backend_come_from_the_environment(self):
-        calls = self.run_main({'ROS_STATUS_FILE': '/x/ros_status_9011.txt', 'BACKEND': 'mujoco'})
-        self.assertEqual(calls[0][2]['status_file'], '/x/ros_status_9011.txt')
+        calls = self.run_main({'ROS_STATUS_FILE': '/x/ros_status_22021.txt', 'BACKEND': 'mujoco'})
+        self.assertEqual(calls[0][2]['status_file'], '/x/ros_status_22021.txt')
         self.assertEqual(calls[0][2]['backend'], 'mujoco')
 
     def test_the_scene_route_tells_whether_the_ros_bridge_is_there(self):

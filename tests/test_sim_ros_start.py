@@ -95,7 +95,7 @@ class RosOnByDefault(unittest.TestCase):
 
     def test_the_status_line_is_written_for_make_to_read(self):
         with tempfile.TemporaryDirectory() as folder:
-            target = Path(folder) / 'sub' / 'ros_status_9012.txt'
+            target = Path(folder) / 'sub' / 'ros_status_22021.txt'
             with mock.patch.dict(os.environ):
                 os.environ.pop('ROS', None)
                 start(status_file=target)

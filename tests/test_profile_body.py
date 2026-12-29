@@ -197,14 +197,14 @@ class AgainstRobotBody(unittest.TestCase):
         slot = profile.ports['slot'].value
         self.assertEqual(slot, 1)  # aiworker is slot 1, kcare slot 0
         self.assertEqual(slots.check_clash({'aiworker': slot, 'kcare': 0}), [])
-        for distro, offset in (('humble', 0), ('jazzy', 1)):
+        for distro, offset in (('humble', 0), ('jazzy', 0)):
             ports = slots.ports_for(slot, distro)
             env = read_env(ROS_ENV / (distro + '.env'))
             self.assertNotIn('RUN_PORT', env)  # the API port follows the sim mode: the Makefile asks robot_body, not this file
             self.assertEqual((ports.scene, ports.ros_domain), (int(env['SCENE_PORT']), int(env['RUN_DOMAIN_ID'])), distro)
             self.assertEqual((ports.proof, ports.proof_domain),
                              (int(env['MATRIX_PORT']), int(env['MATRIX_DOMAIN_ID'])), distro)
-            self.assertEqual((ports.api, ports.scene), (8211, 9011 + offset))  # api = mujoco sim port, no distro offset
+            self.assertEqual((ports.api, ports.scene), (21021, 22021 + offset))  # api = mujoco sim port, no distro offset
 
     def test_registry_values_avoid_the_other_sim_reserved_list(self):
         _, slots = load_body()

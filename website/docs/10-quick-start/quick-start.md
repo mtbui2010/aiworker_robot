@@ -69,7 +69,7 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
     | Sample line | not shown: no run was made |
 
     !!! danger "`make run` without `SIM` means the real robot"
-        It starts the real motion service (port 9010, DISARMED) and the API (8210) in the container `aiworker_jazzy`, for the FFW-SG2 over rmw_zenoh. It moves nothing by itself, but read `docs/real_robot.md` first (network, one controller at a time, what is not verified). `ROS_DISTRO` alone does not start a sim.
+        It starts the real motion service (port 22020, DISARMED) and the API (21020) in the container `aiworker_jazzy`, for the FFW-SG2 over rmw_zenoh. It moves nothing by itself, but read `docs/real_robot.md` first (network, one controller at a time, what is not verified). `ROS_DISTRO` alone does not start a sim.
 
     `make sim` is the short form of `make run SIM=mujoco`; `make sim-status` and `make sim-logs` go with it.
 
@@ -94,15 +94,15 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
     The last two lines (the checkout path is shortened to `<robot_body>`). Captured when the BG2 was the default; today `ROBOT` is `ffw_sg2`:
 
     ```
-    for p in 9011 8211; do env PYTHONPATH=<robot_body> python3 -m robot_body.ports.owner kill --ask --port $p || { echo "port $p is held by another process: the scene and the API not started (that process is left alone)" >&2; exit 1; }; done
-    echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 -e MOTION=1 aiworker_humble bash scripts/run_scene.sh start
+    for p in 22021 21021; do env PYTHONPATH=<robot_body> python3 -m robot_body.ports.owner kill --ask --port $p || { echo "port $p is held by another process: the scene and the API not started (that process is left alone)" >&2; exit 1; }; done
+    echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=21021 -e SCENE_PORT=22021 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 -e MOTION=1 aiworker_humble bash scripts/run_scene.sh start
     ```
 
     | Value | Meaning |
     |---|---|
     | `SCENE=workbench_pick_place` | the default scene (`SCENE=` changes it) |
-    | 8211, 9011 | API port, scene server port |
-    | `ROS_DOMAIN_ID=51` | with `ROS_DISTRO=jazzy` the scene port is 9012 and the domain 52 |
+    | 21021, 22021 | API port, scene server port |
+    | `ROS_DOMAIN_ID=51` | with `ROS_DISTRO=jazzy` the scene port stays 22021 and the domain is 52 |
     | `MOTION=1` | motion is on |
 
 === "Real code"
@@ -121,10 +121,10 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
 
     | What | Port | Where it comes from |
     |---|---|---|
-    | real robot API | 8210 | robot_body ports; the real motion service behind it is 9010 (`docs/real_robot.md`) |
-    | sim API, `SIM=mujoco` | 8211 | both humble and jazzy |
-    | `SIM=issac` | 8212 | stop with `make terminate-issac` |
-    | scene server | 9011 humble, 9012 jazzy | `sim/docker/ros/<distro>.env` |
+    | real robot API | 21020 | robot_body ports; the real motion service behind it is 22020 (`docs/real_robot.md`) |
+    | sim API, `SIM=mujoco` | 21021 | both humble and jazzy |
+    | `SIM=issac` | 21022 | stop with `make terminate-issac` |
+    | scene server | 22021 mujoco, 22022 issac | robot_body's registry, by mode |
     | ROS domain (container, scene) | 51 humble, 52 jazzy | same file |
     | ROS domain (sim rclpy nodes) | 41 | 40 + slot |
 
@@ -133,7 +133,7 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
     Real output of `python -m robot_body.ports show --slot 1 --distro humble` on 2026-12-03:
 
     ```
-    real=8210 api=8211 proof=8111 scene=9011 ros_domain=51 proof_domain=61
+    real=21020 api=21021 proof=24020 scene=22021 ros_domain=51 proof_domain=61
     ```
 
 === "Real code"
@@ -157,7 +157,7 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
     <!-- no-diagram: three steps -->
 
     1. Start `make run SIM=mujoco ROS_DISTRO=humble` (not run here).
-    2. In `robotapp`, add the robot `http://localhost:8211`.
+    2. In `robotapp`, add the robot `http://localhost:21021`.
     3. You should see the skills, the camera streams and the [shortcut buttons](../80-reference/api.md#shortcut-buttons). Not checked here: the robotapp screens.
 
     Without docker you can start the two servers by hand ("what was tested" in `docs/api.md`, this is the BG2 scene server). Here `MOTION=1` must be given, because only `make run` turns it on by itself. The first command needs a python with mujoco and `robot_body` on the path, the second one with `robot_agent`:
@@ -186,7 +186,7 @@ For this site the real run is **not run** (2026-12-03). What was run is the dry 
     make terminate-mujoco         # stops only what we started; ROS_DISTRO=jazzy if you ran jazzy
     ```
 
-    `make terminate <port>` is the other way (for example `make terminate 8211 9011`): it needs port numbers and ignores `SIM`.
+    `make terminate <port>` is the other way (for example `make terminate 21021 22021`): it needs port numbers and ignores `SIM`.
 
     !!! danger "It stops whatever listens there"
         `make terminate <port>` does not check that the process belongs to this repo. Any process of yours on that port is stopped.

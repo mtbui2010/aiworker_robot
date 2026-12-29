@@ -21,14 +21,14 @@ This repository spells it `issac` in make variables (`SIM=issac`). NVIDIA's name
 
 === "Idea"
 
-    **In one line:** Isaac loads the MuJoCo scene, with the BG2 and port 8212.
+    **In one line:** Isaac loads the MuJoCo scene, with the BG2 and port 21022.
 
     ![Isaac uses the MuJoCo scene file](img/sim-isaac-run.svg)
 
     | Point | MuJoCo | Isaac |
     |---|---|---|
     | Robot | SG2 (default) | **BG2** (`SIM=issac` picks `ffw_bg2`) |
-    | Ports | API 8211 | API **8212**; scene 9011 humble / 9012 jazzy |
+    | Ports | API 21021 | API **21022**; scene 22021 mujoco / 22022 issac |
     | ROS distro | humble or jazzy | jazzy (picked by itself) |
     | Safety | SG2: Arm needed | BG2: no Arm; over-limit rejected, cancel and latched e-stop work |
     | ROS camera topics | yes | **none**: cameras are polled over HTTP |
@@ -108,11 +108,11 @@ Vendor guide: <https://docs.nvidia.com/isaaclab/isaac-lab/installation> (not che
     <!-- no-diagram: the table shows what is added -->
 
     ```bash
-    curl -s http://127.0.0.1:9012/scene
-    python3 tests/live_smoke.py --url http://127.0.0.1:9012 --agent http://127.0.0.1:8212    # MOVES the sim robot
+    curl -s http://127.0.0.1:22022/scene
+    python3 tests/live_smoke.py --url http://127.0.0.1:22022 --agent http://127.0.0.1:21022    # MOVES the sim robot
     ```
 
-    Expected: check lines `ok ...`, then `ok live smoke`. Skills and the dashboard work as in [MuJoCo](mujoco.md#6-drive-it-and-run-a-skill), with API port 8212.
+    Expected: check lines `ok ...`, then `ok live smoke`. Skills and the dashboard work as in [MuJoCo](mujoco.md#6-drive-it-and-run-a-skill), with API port 21022.
 
     | What `issac_view.py` adds so Isaac matches MuJoCo | Why |
     |---|---|

@@ -31,7 +31,7 @@ ROBOT_FILE = Path(__file__).resolve().parent.parent / 'robot.yaml'  # holds defa
 SHADOW_CAMERAS_URL = 'AIWORKER_SHADOW_CAMERAS_URL'  # the shadow's scene service; set = its cameras are served too (default off)
 SHADOW_SUFFIX = '_shadow'
 CAMERAS = ('head_cam', 'wrist_l_cam', 'wrist_r_cam', 'overview')  # camera names of the MuJoCo scenes (overview = seen from outside)
-DEFAULT_SCENE_PORT = 9011  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
+DEFAULT_SCENE_PORT = 22021  # SCENE_PORT of SIM=mujoco (robot_body ports, slot 1)
 PACKAGE_DIR = Path(__file__).resolve().parent  # given to the launcher: the site folder is PACKAGE_DIR/configs
 DEFAULTS_DIR = PACKAGE_DIR / 'configs'  # the site folder at home, and what a run dir is seeded from
 BUTTONS_DIR = DEFAULTS_DIR / 'common'  # the ONE button set: buttons.json, button_groups.json

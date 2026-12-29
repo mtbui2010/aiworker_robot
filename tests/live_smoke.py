@@ -1,7 +1,7 @@
 """Start the AI Worker's robot service on loopback (no docker), use it once through HTTP, stop it.
 
-    python tests/live_smoke.py --port 8131        # a python with mujoco; robot_body on PYTHONPATH; 0 = any free port
-    python3 tests/live_smoke.py --url http://127.0.0.1:8132 [--agent http://127.0.0.1:8131]
+    python tests/live_smoke.py --port 24060        # a python with mujoco; robot_body on PYTHONPATH; 0 = any free port
+    python3 tests/live_smoke.py --url http://127.0.0.1:8132 [--agent http://127.0.0.1:24060]
         # the same checks on a service that already runs (`make run SIM=mujoco|issac`; any python): nothing is
         # started or stopped. --agent also commands and stops it through the robot_agent API, as the dashboard does
 

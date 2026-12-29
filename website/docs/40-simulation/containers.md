@@ -49,9 +49,9 @@ None of this page was run for this site (2026-12-03). It repeats what the repo d
     make install [ROS_DISTRO=jazzy]    container (made if missing) -> aiworker_venv
     make install SIM=mujoco            container first -> mujoco_venv (+ aiworker_venv when absent)
     make run SIM=mujoco                scene server + API in the container, motion on
-    make run SIM=issac                 the same two servers, live, on Isaac Lab (port 8212)
+    make run SIM=issac                 the same two servers, live, on Isaac Lab (port 21022)
     make check SIM=issac               installs what is missing, then the one-shot Isaac view
-    make run                           the real robot FFW-SG2: motion service 9010 + API 8210 (docs/real_robot.md)
+    make run                           the real robot FFW-SG2: motion service 22020 + API 21020 (docs/real_robot.md)
     ```
 
     `make install USE_CURRENT=1` (or `PYTHON=<path>`) installs into a python you already have, with no container. A container made with another configuration is refused until `make install RECREATE=1`. The tests of the declaration are dry runs: `tests/test_container.py`.
@@ -74,7 +74,7 @@ None of this page was run for this site (2026-12-03). It repeats what the repo d
 
     <!-- no-diagram: the isaac page has the diagram -->
 
-    `make run SIM=issac` is a live service: the same two servers and HTTP interface as `SIM=mujoco` (API port 8212, scene port 9011 humble / 9012 jazzy). The stage is derived from the compiled MuJoCo scene; the start fails when they differ.
+    `make run SIM=issac` is a live service: the same two servers and HTTP interface as `SIM=mujoco` (API port 21022, scene port 22021 mujoco / 22022 issac). The stage is derived from the compiled MuJoCo scene; the start fails when they differ.
 
     ```bash
     make run SIM=issac ROS_DISTRO=jazzy [SCENE=bin_sorting]

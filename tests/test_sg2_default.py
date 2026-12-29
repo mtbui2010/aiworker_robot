@@ -39,8 +39,8 @@ class MakeDefault(unittest.TestCase):
     def test_the_ports_are_the_same_for_both_robots(self):
         for robot in ("ffw_sg2", "ffw_bg2"):  # one slot: the two never run together
             out = make("-n", "run", "SIM=mujoco", "ROBOT=" + robot).stdout
-            self.assertIn("PORT=8211", out, robot)
-            self.assertIn("SCENE_PORT=9011", out, robot)
+            self.assertIn("PORT=21021", out, robot)
+            self.assertIn("SCENE_PORT=22021", out, robot)
 
     def test_the_default_run_is_not_refused_as_a_skeleton(self):
         out = make("-n", "run", "SIM=mujoco").stdout

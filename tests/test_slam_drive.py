@@ -143,7 +143,7 @@ class RunPlan(unittest.TestCase):
             slam_drive.run_plan(self.url, self.plan, log=lambda text: None, post=refuse)
 
     def test_the_real_robots_ports_and_other_hosts_are_refused_before_any_byte(self):
-        for url in ('http://127.0.0.1:9010', 'http://localhost:8210', 'http://192.168.6.2:9010', 'http://192.168.6.2:9039'):
+        for url in ('http://127.0.0.1:22020', 'http://localhost:21020', 'http://192.168.6.2:22020', 'http://192.168.6.2:9039'):
             with self.assertRaises(slam_drive.DriveError, msg=url):
                 slam_drive.run_plan(url, self.plan, log=lambda text: None)
         self.assertEqual(FakeService.log, [])

@@ -22,7 +22,7 @@ class SiteConnectionsTest(unittest.TestCase):
         self.run_dir = Path(tmp.name)
         self.path = self.run_dir / 'configs' / 'locations' / site.SITE / 'connections.json'
 
-    def start(self, port=9011, kind='http'):
+    def start(self, port=22021, kind='http'):
         site.write_site(self.run_dir, port, kind=kind)
         return json.loads(self.path.read_text())
 

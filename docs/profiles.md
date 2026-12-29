@@ -58,7 +58,7 @@ Note: the inheritance key is `extends`, not `base`, because `base` is the robot'
   The sim command has one target per joint, so `contract.command_dim` is 19 (`sourced`); `contract.policy_action_dim` keeps the 17.
 - Some facts stand twice inside the file (policy dim 17, lift range, joint counts): `tests/test_profile_body.py` `TwoSectionsAgree` fails when they drift.
   To unify later: give the schema the fields it lacks (payload, gripper model, camera model), then read the old keys from it and drop them from `hardware_facts`.
-- Ports: `ports.slot: 1` gives real API 8210, sim API 8211 (mujoco) / 8212 (issac) for both distros, scene 9011/9012, ROS domain 51/52, proof 8111/8112 and 61/62 (robot_body registry);
+- Ports: `ports.slot: 1` gives real API 21020, sim API 21021 (mujoco) / 21022 (issac) for both distros, scene 22021/22022, ROS domain 51/52, proof 24020/24021 and 61/62 (robot_body registry);
   the test compares them with `sim/docker/ros/*.env` and `reserved.txt`. The HTTP door of the scene server: docs/http_door.md.
 
 ## robot.yaml

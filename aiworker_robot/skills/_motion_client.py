@@ -17,7 +17,7 @@ from robot_body.skill.inproc import InProcessClient
 from robot_body.skill import motion_agent
 from robot_body.skill.stop import StopFlags, agent_modules_from
 
-DEFAULT_SCENE_URL = 'http://127.0.0.1:9011'  # SCENE_PORT of the humble release (sim/docker/ros/humble.env)
+DEFAULT_SCENE_URL = 'http://127.0.0.1:22021'  # SCENE_PORT of SIM=mujoco (robot_body ports, slot 1)
 READ_TIMEOUT_S = 10  # state and tool pose answer at once
 # longer than the service's own deadline of the slowest move (a full arm turn at speed 0.1: about 270 s),
 # so that it is the service that gives up and stops the robot

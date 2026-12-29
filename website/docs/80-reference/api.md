@@ -14,8 +14,8 @@
 
 | Server | Port | Job |
 |---|---|---|
-| robot_agent API | 8211 (`SIM=mujoco`), 8210 real robot | runs skills, serves the dashboard |
-| scene server | 9011 humble, 9012 jazzy | renders cameras, answers `/scene`, moves the simulated robot |
+| robot_agent API | 21021 (`SIM=mujoco`), 21020 real robot | runs skills, serves the dashboard |
+| scene server | 22021 mujoco, 22022 issac | renders cameras, answers `/scene`, moves the simulated robot |
 
 The default robot is the FFW-SG2; `ROBOT=ffw_bg2` selects the BG2. For the SG2 the scene server is the motion service on the sim link (`--link mujoco`, DISARMED); for the BG2 it is `sim/scripts/scene_server.py`. The real robot is `make run` without `SIM` (`docs/real_robot.md`; not run against a robot for this page). The sim part was not run here.
 

@@ -1,11 +1,11 @@
 #!/bin/bash
 # Run a workshop scene inside the sim container (make calls it from the checkout, mounted under /workdir).
 #
-#   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=8211 SCENE_PORT=9011 ROS_DISTRO=humble bash scripts/run_scene.sh start
+#   SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=21021 SCENE_PORT=22021 ROS_DISTRO=humble bash scripts/run_scene.sh start
 #   bash scripts/run_scene.sh stop | status | logs
 #
 # start runs TWO servers:
-#   scripts/scene_server.py on $SCENE_PORT (default 9011): HTTP /health, /scene, /snapshot.png, POST /camera/<name>, and the robot's
+#   scripts/scene_server.py on $SCENE_PORT (default 22021): HTTP /health, /scene, /snapshot.png, POST /camera/<name>, and the robot's
 #     real-like ROS 2 topics (rule R14: compressed cameras and wrist depth, /joint_states, /estop/state, the controllers' joint_trajectory;
 #     on by default, ROS=0 turns it off, no rclpy = HTTP only; the words `ROS: on domain N` / `ROS: off (reason)` go to $ROS_STATUS_FILE)
 #   the robot_agent API (python -m aiworker_robot.serve) on $PORT (required, no default): the port the dashboard connects to
@@ -26,9 +26,9 @@
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # the sim/ folder of the checkout that runs
 SCENE=${SCENE:-workbench_pick_place}
 ROBOT=${ROBOT:-ffw_sg2}   # the SG2 is the default robot; ROBOT=ffw_bg2 selects the BG2
-PORT=${PORT:?PORT is not set: the API port comes from the Makefile (robot_body ports: mujoco 8211, issac 8212)}
+PORT=${PORT:?PORT is not set: the API port comes from the Makefile (robot_body ports: mujoco 21021, issac 21022)}
 WITH_API=${API:-1}
-if [ "$WITH_API" = 1 ]; then SCENE_PORT=${SCENE_PORT:-9011}; else SCENE_PORT=$PORT; fi   # without the API the scene server keeps PORT
+if [ "$WITH_API" = 1 ]; then SCENE_PORT=${SCENE_PORT:-22021}; else SCENE_PORT=$PORT; fi   # without the API the scene server keeps PORT
 VENV_ROOT=${VENV_ROOT:-/venv}                         # the venvs live in the container's own filesystem
 BACKEND=${BACKEND:-mujoco}
 if [ "$BACKEND" = issac ]; then

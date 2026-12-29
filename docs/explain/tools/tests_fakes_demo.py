@@ -26,14 +26,14 @@ def part_guard():
     print("== 1. the guard")
     print("env AIWORKER_SCENE_URL =", os.environ["AIWORKER_SCENE_URL"])
     print("env ROBOT_LATCH_DIR is a temp folder:", os.environ["ROBOT_LATCH_DIR"].startswith(tempfile.gettempdir()))
-    for address in (("127.0.0.1", 8210), ("192.0.2.1", 80)):  # a sim port; a foreign host (the guard refuses before any send)
+    for address in (("127.0.0.1", 21020), ("192.0.2.1", 80)):  # a sim port; a foreign host (the guard refuses before any send)
         try:
             socket.create_connection(address, timeout=1)
             print(address, "-> CONNECTED (bad)")
         except ConnectionRefusedError as err:
             print(address, "->", err)
     with socket.socket() as probe:  # connect_ex reports instead of raising
-        print("connect_ex 8211 ->", probe.connect_ex(("127.0.0.1", 8211)), "(111 = ECONNREFUSED)")
+        print("connect_ex 21021 ->", probe.connect_ex(("127.0.0.1", 21021)), "(111 = ECONNREFUSED)")
     with socket.socket() as server:  # a server this process binds itself is allowed
         server.bind(("127.0.0.1", 0))
         server.listen(1)

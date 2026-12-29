@@ -4,7 +4,7 @@ scene_server.py is imported with a stub robot (FakeDriver: no mujoco, no GPU, no
 so this runs anywhere; robot_body must be importable (PYTHONPATH or ROBOT_BODY_DIR). Two recordings, both made from the
 scene server BEFORE it used the door (see docs/http_door.md):
 - tests/data/http_door_replies.json: stub scene, exact bytes (status, content type, body);
-- tests/data/http_door_real_replies.json: the REAL scene (container run on port 9111), compared field by field:
+- tests/data/http_door_real_replies.json: the REAL scene (container run on port 23021), compared field by field:
   JSON bodies exactly (sim_time ignored), images by magic bytes and PNG size.
 """
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)

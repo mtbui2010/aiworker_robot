@@ -55,13 +55,13 @@ class MakefileCase(unittest.TestCase):
     def test_default_run_is_humble_mujoco(self):
         out = make("-n", "run", "SIM=mujoco").stdout
         self.assertIn("aiworker_humble", out)
-        self.assertIn("PORT=8211", out)  # mujoco sim API port (slot 1)
+        self.assertIn("PORT=21021", out)  # mujoco sim API port (slot 1)
         self.assertIn("SCENE=workbench_pick_place", out)
 
     def test_jazzy_gives_its_container_and_port(self):
         out = make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout
         self.assertIn("aiworker_jazzy", out)
-        self.assertIn("PORT=8211", out)  # the sim API port follows the mode: jazzy shares it
+        self.assertIn("PORT=21021", out)  # the sim API port follows the mode: jazzy shares it
         self.assertIn("ROS_DOMAIN_ID=52", out)
         self.assertNotIn("aiworker_humble", out)
 
@@ -138,26 +138,26 @@ class MakefileCase(unittest.TestCase):
         self.assertIn("issac", make("-n", "run", "SIM=isaac").stderr)
 
     def test_run_gives_the_scene_server_its_own_port(self):
-        self.assertIn("SCENE_PORT=9011", make("-n", "run", "SIM=mujoco").stdout)
-        self.assertIn("SCENE_PORT=9012", make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout)
+        self.assertIn("SCENE_PORT=22021", make("-n", "run", "SIM=mujoco").stdout)
+        self.assertIn("SCENE_PORT=22021", make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout)
 
     def test_sim_api_port_follows_the_mode_and_port_override_wins(self):
-        self.assertIn("PORT=8212", make("-n", "check", "SIM=issac", "ISSAC_SPEC=x").stdout)  # issac sim API port
-        self.assertIn("PORT=8212", make("-n", "check", "SIM=issac", "ISSAC_SPEC=x", "ROS_DISTRO=jazzy").stdout)
+        self.assertIn("PORT=21022", make("-n", "check", "SIM=issac", "ISSAC_SPEC=x").stdout)  # issac sim API port
+        self.assertIn("PORT=21022", make("-n", "check", "SIM=issac", "ISSAC_SPEC=x", "ROS_DISTRO=jazzy").stdout)
         self.assertIn("PORT=9999", make("-n", "run", "SIM=mujoco", "PORT=9999").stdout)  # the command line wins
-        self.assertNotIn("PORT=8211", make("-n", "run", "SIM=mujoco", "PORT=9999").stdout)
+        self.assertNotIn("PORT=21021", make("-n", "run", "SIM=mujoco", "PORT=9999").stdout)
 
-    def test_real_run_refusal_names_the_real_port_8210(self):
-        # changed 2026-12-08 (owner): no SIM is wired to the real-robot hooks (mk/real.mk); it names port 8210 and refuses a release that is not jazzy
+    def test_real_run_refusal_names_the_real_port_21020(self):
+        # changed 2026-12-08 (owner): no SIM is wired to the real-robot hooks (mk/real.mk); it names port 21020 and refuses a release that is not jazzy
         for goal in ("run", "status", "logs"):  # terminate is by PORT, no real-robot hook
             result = make("-n", goal)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("run_real.sh", result.stdout, goal)
-            self.assertIn("PORT=8210", result.stdout, goal)
+            self.assertIn("PORT=21020", result.stdout, goal)
             refused = make("-n", goal, "ROS_DISTRO=humble")
             self.assertNotEqual(refused.returncode, 0)
             self.assertIn("jazzy", refused.stderr, goal)
-        self.assertIn("8210", make("help").stdout)  # help also says where the real robot is
+        self.assertIn("21020", make("help").stdout)  # help also says where the real robot is
 
     def test_status_and_logs_without_sim_are_wired_to_the_real_robot_and_start_nothing(self):
         # changed 2026-12-08 (owner): they used to be refused like on the other robots
@@ -206,9 +206,9 @@ class MakefileCase(unittest.TestCase):
         self.assertIn("valid: mujoco issac", bad.stderr)
 
     def test_install_ports_and_scene_ports_are_unchanged(self):
-        self.assertIn("PORT=8211", make("-n", "run", "SIM=mujoco").stdout)
-        self.assertIn("PORT=8212", make("-n", "check", "SIM=issac", "ISSAC_SPEC=x").stdout)
-        self.assertIn("SCENE_PORT=9012", make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout)
+        self.assertIn("PORT=21021", make("-n", "run", "SIM=mujoco").stdout)
+        self.assertIn("PORT=21022", make("-n", "check", "SIM=issac", "ISSAC_SPEC=x").stdout)
+        self.assertIn("SCENE_PORT=22021", make("-n", "run", "SIM=mujoco", "ROS_DISTRO=jazzy").stdout)
 
     def test_the_old_container_family_is_gone_from_the_make_files(self):
         out = make("-n", "run", "SIM=mujoco").stdout + make("-n", "install", "SIM=mujoco").stdout

@@ -266,7 +266,7 @@ class Summary(Bridge):
 
 class RealRobotIsRefused(unittest.TestCase):
     def test_the_real_robots_service_ports_and_other_hosts_are_refused(self):
-        for url in ('http://127.0.0.1:9010', 'http://localhost:8210', 'http://192.168.6.2:9010', 'http://10.0.0.5:9039'):
+        for url in ('http://127.0.0.1:22020', 'http://localhost:21020', 'http://192.168.6.2:22020', 'http://10.0.0.5:9039'):
             with self.assertRaises(Exception, msg=url):
                 cmd_bridge.HttpService(url)
 

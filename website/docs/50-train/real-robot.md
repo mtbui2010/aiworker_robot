@@ -179,7 +179,7 @@ HF_HOME=<ft>/hf HF_HUB_OFFLINE=1 <ft>/lerobot05/bin/python -m vlaserve.cli serve
 
     ```bash
     docker exec -w /workdir/aiworker_robot aiworker_jazzy bash -c 'source /opt/ros/jazzy/setup.bash; \
-      RMW_IMPLEMENTATION=rmw_zenoh_cpp ROS_DOMAIN_ID=30 AIWORKER_SCENE_URL=http://127.0.0.1:9010 \
+      RMW_IMPLEMENTATION=rmw_zenoh_cpp ROS_DOMAIN_ID=30 AIWORKER_SCENE_URL=http://127.0.0.1:22020 \
       ZENOH_CONFIG_OVERRIDE="transport/shared_memory/enabled=true;mode=\"client\";connect/endpoints=[\"tcp/<robot-ip>:7447\"]" \
       /venv/aiworker_venv/bin/python tools/run_vla_bin.py --save-frames /tmp/frames'
     ```

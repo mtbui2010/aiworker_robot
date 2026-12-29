@@ -16,7 +16,7 @@ Besides HTTP it publishes the robot's real-like ROS topics (rule R14, aiworker_r
 SAME RobotAPI as the HTTP door): the cameras as compressed images, the wrist depth, /joint_states, /estop/state, and it takes the
 controllers' joint_trajectory topics. The names are profile/ffw_bg2.yaml's. ROS is on by default; ROS=0 turns it off, and without
 rclpy it serves HTTP only. The words `ROS: on domain N` / `ROS: off (reason)` are printed and, with ROS_STATUS_FILE, written there. Usage:
-  SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=9011 python scene_server.py
+  SCENE=workbench_pick_place ROBOT=ffw_bg2 PORT=22021 python scene_server.py
 BACKEND=issac serves the same routes with Isaac physics and pictures (aiworker_robot/isaac_driver.py; issac_venv):
 the main thread then steps the engine and HTTP is served beside it.
 """
@@ -40,7 +40,7 @@ import motion_provider  # noqa: E402
 SCENE = os.environ.get("SCENE", "workbench_pick_place")
 BACKEND = os.environ.get("BACKEND") or "mujoco"             # robot.yaml backends: mujoco | issac
 ROBOT = os.environ.get("ROBOT", "ffw_bg2")
-PORT = int(os.environ.get("PORT", "9011"))
+PORT = int(os.environ.get("PORT", "22021"))
 MOTION = os.environ.get("MOTION") == "1"                   # the robot can be commanded; off = background scene
 HOST = os.environ.get("API_HOST") or "127.0.0.1"           # the network only when a host is given
 

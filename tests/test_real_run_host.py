@@ -125,7 +125,7 @@ class MakeChoosesTheRunner(unittest.TestCase):
     def test_host_mode_run_stops_ours_then_starts_with_the_robot_environment(self):
         out = self.host("run").stdout
         self.assertLess(out.index("run_real.sh stop"), out.index("run_real.sh start"))
-        for text in ("REAL_RUNNER=host", "PORT=8210", "SERVICE_PORT=9010", "RMW_IMPLEMENTATION=rmw_zenoh_cpp",
+        for text in ("REAL_RUNNER=host", "PORT=21020", "SERVICE_PORT=22020", "RMW_IMPLEMENTATION=rmw_zenoh_cpp",
                      "ROS_DOMAIN_ID=30", "AIWORKER_PROFILE=ffw_sg2", "ROBOT_BODY_DIR="):
             self.assertIn(text, out)
 

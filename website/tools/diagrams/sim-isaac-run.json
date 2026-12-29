@@ -3,8 +3,8 @@
   "nodes": {
     "mjcf": [0, 0, "MuJoCo scene", "same XML file", ""],
     "usd": [1, 0, "USD stage", "converted", "new"],
-    "server": [2, 0, "Scene service", "port 9011", ""],
-    "api": [3, 0, "Agent API", "port 8212", ""]
+    "server": [2, 0, "Scene service", "port 22022", ""],
+    "api": [3, 0, "Agent API", "port 21022", ""]
   },
   "edges": [
     ["mjcf", "usd", "converts", ""],

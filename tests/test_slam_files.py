@@ -73,7 +73,7 @@ class Script(unittest.TestCase):
 
     def test_it_never_names_the_real_robot(self):
         code = '\n'.join(line for line in self.text.splitlines() if not line.lstrip().startswith('#'))
-        for word in ('192.168.6', '8210', '9010', '7447'):  # the robot's address, its API and motion ports, its Zenoh router
+        for word in ('192.168.6', '21020', '22020', '7447'):  # the robot's address, its API and motion ports, its Zenoh router
             self.assertNotIn(word, code, word)
 
     def test_it_launches_the_sync_slam_with_ROBOTIS_parameters(self):

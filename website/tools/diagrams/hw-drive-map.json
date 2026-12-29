@@ -1,7 +1,7 @@
 {
   "cols": ["YOUR PC", "ROBOT COMPUTER", "CONTROLLER", "PART"],
   "nodes": {
-    "pc": [0, 1, "API + dashboard", "make run, port\n8210", "new"],
+    "pc": [0, 1, "API + dashboard", "make run, port\n21020", "new"],
     "rob": [1, 1, "ROS 2 Jazzy", "container\nai_worker", ""],
     "arm": [2, 0, "arm_l, arm_r", "_controller", ""],
     "headlift": [2, 1, "head, lift", "_controller", ""],

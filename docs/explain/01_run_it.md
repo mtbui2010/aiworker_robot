@@ -25,7 +25,7 @@ Trang này **không chạy docker và không chạy mô phỏng**. Các lệnh `
 ## Trước khi bắt đầu: ba từ cần biết / Before you start: three words
 
 - **Container (hộp chạy):** một "máy ảo nhẹ" của docker. Trong hộp có ROS 2 và mọi thư viện. Tên hộp là `aiworker_humble` (hoặc `aiworker_jazzy`).<br><sub>*Container: a light "virtual machine" of docker. It holds ROS 2 and every library. The box is named `aiworker_humble` (or `aiworker_jazzy`).*</sub>
-- **Hai máy chủ (server):** `make run` bật **hai** chương trình trong hộp: máy chủ **cảnh (scene)** giữ thế giới MuJoCo (cổng `9011`), và máy chủ **API** để chương trình khác ra lệnh cho robot (cổng `8211`).<br><sub>*Two servers: `make run` starts **two** programs in the box: the **scene** server that holds the MuJoCo world (port `9011`), and the **API** server that other programs use to command the robot (port `8211`).*</sub>
+- **Hai máy chủ (server):** `make run` bật **hai** chương trình trong hộp: máy chủ **cảnh (scene)** giữ thế giới MuJoCo (cổng `22021`), và máy chủ **API** để chương trình khác ra lệnh cho robot (cổng `21021`).<br><sub>*Two servers: `make run` starts **two** programs in the box: the **scene** server that holds the MuJoCo world (port `22021`), and the **API** server that other programs use to command the robot (port `21021`).*</sub>
 - **Phán quyết (verdict):** dòng cuối của `make run`, hoặc `RUNNING` hoặc `FAILED`. Nó **được kiểm tra**, không phải lời hứa.<br><sub>*Verdict: the last line of `make run`, either `RUNNING` or `FAILED`. It is **checked**, not hoped for.*</sub>
 
 ## 1. Bức tranh: ba lệnh / The picture: three commands
@@ -78,7 +78,7 @@ Dự đoán: kiểm tra khai báo robot, tải mô hình (nếu thiếu), đảm
 | 3 | Tải mô hình robot một lần<br><sub>*Download the robot model once*</sub> | `make ... fetch-models` rồi `bash sim/scripts/fetch_models.sh` |
 | 4 | Đảm bảo hộp và hai venv<br><sub>*Make sure the box and the two venvs exist*</sub> | `container.sh ensure-mujoco` |
 | 5 | Dừng lần chạy cũ của chính mình<br><sub>*Stop our own previous run*</sub> | `docker exec ... run_scene.sh stop` |
-| 6 | Cổng `9011` và `8211` có ai khác giữ không<br><sub>*Does anybody else hold ports `9011` and `8211`?*</sub> | `python3 -m robot_body.ports.owner kill --ask --port <p>` |
+| 6 | Cổng `22021` và `21021` có ai khác giữ không<br><sub>*Does anybody else hold ports `22021` and `21021`?*</sub> | `python3 -m robot_body.ports.owner kill --ask --port <p>` |
 | 7 | Bật máy chủ cảnh và API<br><sub>*Start the scene server and the API*</sub> | `docker exec ... run_scene.sh start` |
 
 Nhiều thứ có thể chỉnh trên dòng lệnh: `SCENE=` (cảnh, mặc định `workbench_pick_place`), `PORT=`, `ROS_DISTRO=humble|jazzy`, `MOTION=0` (tắt việc đọc và điều khiển khớp), `FETCH_MODELS=0` (không tải), `AUTO_INSTALL=0` (chỉ kiểm tra, không cài gì). `MOTION` mặc định **bật** khi chạy bằng `make run`, và chỉ mở trên `localhost` (chỉ máy bạn).
@@ -105,15 +105,15 @@ Dạng của dòng, lấy từ một tệp log mà lần chạy thật trước 
 <sub>*The shape of the line, taken from a log file that an earlier real run left in the `run/` folder (I **read** this file, I did **not** run it again; machine paths removed):*</sub>
 
 ```text
-scene workbench_pick_place on :9011 (pid 4553)
-API on :8211 (pid 4623)
-RUNNING aiworker mujoco: API http://127.0.0.1:8211, scene http://127.0.0.1:9011, motion on (loopback only), log aiworker_humble:/workdir/aiworker_robot/sim/out/api_8211_humble.log, stop: make terminate-mujoco
+scene workbench_pick_place on :22021 (pid 4553)
+API on :21021 (pid 4623)
+RUNNING aiworker mujoco: API http://127.0.0.1:21021, scene http://127.0.0.1:22021, motion on (loopback only), log aiworker_humble:/workdir/aiworker_robot/sim/out/api_21021_humble.log, stop: make terminate-mujoco
 control: this machine only; trusted dashboards: http://localhost:3007, http://127.0.0.1:3007
 ```
 
-Đọc từng phần: `API ...:8211` là nơi ra lệnh; `scene ...:9011` là máy chủ cảnh; `motion on (loopback only)` là điều khiển khớp bật, nhưng chỉ nhận từ máy này; `log ...` là nơi xem lỗi; `stop: make terminate-mujoco` là lệnh dừng. Hai dòng `control: ...` in **sau** dòng `RUNNING`.
+Đọc từng phần: `API ...:21021` là nơi ra lệnh; `scene ...:22021` là máy chủ cảnh; `motion on (loopback only)` là điều khiển khớp bật, nhưng chỉ nhận từ máy này; `log ...` là nơi xem lỗi; `stop: make terminate-mujoco` là lệnh dừng. Hai dòng `control: ...` in **sau** dòng `RUNNING`.
 
-<sub>*Reading it part by part: `API ...:8211` is where you send commands; `scene ...:9011` is the scene server; `motion on (loopback only)` means joint control is on but accepted only from this machine; `log ...` is where to look for errors; `stop: make terminate-mujoco` is the stop command. The two `control: ...` lines come **after** the `RUNNING` line.*</sub>
+<sub>*Reading it part by part: `API ...:21021` is where you send commands; `scene ...:22021` is the scene server; `motion on (loopback only)` means joint control is on but accepted only from this machine; `log ...` is where to look for errors; `stop: make terminate-mujoco` is the stop command. The two `control: ...` lines come **after** the `RUNNING` line.*</sub>
 
 Còn `FAILED` thì sao? Tôi **chạy thật** hai lệnh bị từ chối trước khi đụng tới docker hay cổng nào. Dự đoán: cả hai kết thúc bằng một dòng `FAILED aiworker <chế độ>: <lý do>` và mã thoát khác 0. Kết quả của `python3 docs/explain/tools/run_it_demo.py` (đường dẫn máy rút gọn thành `<workdir>`):
 
@@ -121,7 +121,7 @@ Còn `FAILED` thì sao? Tôi **chạy thật** hai lệnh bị từ chối trư�
 
 ```text
 $ make run -> exit 2
-    FAILED aiworker real: <workdir>/robot_body/mk/robot.mk:65: *** real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=<mujoco|issac> or make sim (the real robot API port: 8210).  Stop., log <workdir>/.../run/last-run-real.log
+    FAILED aiworker real: <workdir>/robot_body/mk/robot.mk:65: *** real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=<mujoco|issac> or make sim (the real robot API port: 21020).  Stop., log <workdir>/.../run/last-run-real.log
     make: *** [<workdir>/robot_body/mk/run_verdict.mk:32: run] Error 2
 $ make run SIM=bogus -> exit 2
     FAILED aiworker bogus: <workdir>/robot_body/mk/robot.mk:57: *** unknown SIM=bogus: valid: mujoco issac.  Stop., log <workdir>/.../run/last-run-bogus.log
@@ -148,7 +148,7 @@ Có hai cách dừng, và chúng **khác nhau**.
 <sub>*There are two ways to stop, and they are **different**.*</sub>
 
 - `make terminate-mujoco`: dừng **hai máy chủ của chính bạn** bằng tệp pid (`sim/out/scene_<cổng>.pid`, `sim/out/api_<cổng>_<distro>.pid`). Hộp **vẫn còn**. Nếu hộp không chạy thì nó chỉ nói "nothing to stop". Lệnh này **chưa chạy (not run)**.<br><sub>*`make terminate-mujoco`: stops **your own two servers** through pid files (`sim/out/scene_<port>.pid`, `sim/out/api_<port>_<distro>.pid`). The box **stays**. If the box is not running it only says "nothing to stop". This command was **not run**.*</sub>
-- `make terminate 8211 9011`: dừng **bất kỳ** tiến trình nào đang nghe trên cổng đó, kể cả của người khác. Cổng là bắt buộc: `make terminate` một mình chỉ in cách dùng và thoát với mã 2.<br><sub>*`make terminate 8211 9011`: stops **any** process that listens on that port, also somebody else's. The port is required: `make terminate` alone prints a usage line and exits with code 2.*</sub>
+- `make terminate 21021 22021`: dừng **bất kỳ** tiến trình nào đang nghe trên cổng đó, kể cả của người khác. Cổng là bắt buộc: `make terminate` một mình chỉ in cách dùng và thoát với mã 2.<br><sub>*`make terminate 21021 22021`: stops **any** process that listens on that port, also somebody else's. The port is required: `make terminate` alone prints a usage line and exits with code 2.*</sub>
 
 Hãy dùng cách đầu cho sim của bạn. Cách hai là công cụ mạnh, dành cho khi cổng bị kẹt.
 
@@ -197,13 +197,13 @@ Từ `sim` là cách viết ngắn của `run SIM=mujoco` (kèm `sim-status`, `s
 
 ```bash
 make install            # a long build the first time; no verdict line (only `run` has one)
-make run SIM=mujoco     # last lines: RUNNING aiworker mujoco: API http://127.0.0.1:8211, scene http://127.0.0.1:9011, ... stop: make terminate-mujoco
+make run SIM=mujoco     # last lines: RUNNING aiworker mujoco: API http://127.0.0.1:21021, scene http://127.0.0.1:22021, ... stop: make terminate-mujoco
 make terminate-mujoco   # prints that it stopped the API and the scene server
 ```
 
-Thêm một cách tự kiểm: sau `RUNNING`, mở `http://localhost:8211/skills` (cổng API). Tôi **chưa** thử. Phán quyết đã làm đúng việc này với `/skills` rồi.
+Thêm một cách tự kiểm: sau `RUNNING`, mở `http://localhost:21021/skills` (cổng API). Tôi **chưa** thử. Phán quyết đã làm đúng việc này với `/skills` rồi.
 
-<sub>*One more self-check: after `RUNNING`, open `http://localhost:8211/skills` (the API port). I did **not** try it. The verdict already did exactly this with `/skills`.*</sub>
+<sub>*One more self-check: after `RUNNING`, open `http://localhost:21021/skills` (the API port). I did **not** try it. The verdict already did exactly this with `/skills`.*</sub>
 
 **Nếu không thấy / If you do not see it** (ba lỗi hay gặp, lấy từ chữ báo lỗi trong Makefile và `robot_body`; **chưa** gây lỗi thật để thử):
 
@@ -211,7 +211,7 @@ Thêm một cách tự kiểm: sau `RUNNING`, mở `http://localhost:8211/skills
 
 1. `mk/robot.mk not found in ROBOT_BODY_DIR=...`: Makefile không tìm thấy `robot_body`. Đặt `ROBOT_BODY_DIR=<thư mục chứa gói robot_body>`, hoặc để `robot_body` cạnh repo này.<br><sub>*`mk/robot.mk not found in ROBOT_BODY_DIR=...`: the Makefile cannot find `robot_body`. Set `ROBOT_BODY_DIR=<folder that holds the package robot_body>`, or put `robot_body` next to this repo.*</sub>
 2. `Docker does not answer, so whether aiworker_humble runs is not known`: docker không chạy, hoặc user của bạn không nằm trong nhóm `docker` (README yêu cầu điều này). Sửa docker trước, rồi chạy lại.<br><sub>*`Docker does not answer, so whether aiworker_humble runs is not known`: docker is not running, or your user is not in the `docker` group (the README requires it). Fix docker first, then run again.*</sub>
-3. `port 8211 is held by another process: aiworker mujoco not started (that process is left alone)`: một chương trình lạ đang giữ cổng. Trên terminal, `make run` hỏi bạn có dừng nó không. Không có terminal thì nó chỉ in gợi ý `make terminate <cổng>`; `YES=1` dừng luôn không hỏi.<br><sub>*`port 8211 is held by another process: aiworker mujoco not started (that process is left alone)`: a foreign program holds the port. On a terminal, `make run` asks whether to stop it. Without a terminal it only prints the hint `make terminate <port>`; `YES=1` stops it without asking.*</sub>
+3. `port 21021 is held by another process: aiworker mujoco not started (that process is left alone)`: một chương trình lạ đang giữ cổng. Trên terminal, `make run` hỏi bạn có dừng nó không. Không có terminal thì nó chỉ in gợi ý `make terminate <cổng>`; `YES=1` dừng luôn không hỏi.<br><sub>*`port 21021 is held by another process: aiworker mujoco not started (that process is left alone)`: a foreign program holds the port. On a terminal, `make run` asks whether to stop it. Without a terminal it only prints the hint `make terminate <port>`; `YES=1` stops it without asking.*</sub>
 
 🔗 **Mã nguồn / Code:** [`ROBOT_BODY_DIR` and the errors of the Makefile](../../Makefile#L9-L33) ·
 [the port-busy rules](../../docs/commands.md#L38-L40) ·
@@ -245,14 +245,14 @@ Thêm một cách tự kiểm: sau `RUNNING`, mở `http://localhost:8211/skills
 
 1. Bạn gõ `make run` (không `SIM`). Dòng cuối là gì, và docker có bị gọi không?<br><sub>*You type `make run` (no `SIM`). What is the last line, and is docker called?*</sub>
 2. Bạn thấy `RUNNING` nhưng sau đó thử `make terminate-mujoco` và muốn bật lại. Hộp có mất không? Lệnh nào bật lại?<br><sub>*You saw `RUNNING`, then ran `make terminate-mujoco` and want to start again. Is the box lost? Which command starts again?*</sub>
-3. `make run SIM=mujoco` in ra `FAILED ... port 8211 is held by another process`. Bạn nên làm gì trước khi dùng `YES=1`?<br><sub>*`make run SIM=mujoco` prints `FAILED ... port 8211 is held by another process`. What should you do before using `YES=1`?*</sub>
+3. `make run SIM=mujoco` in ra `FAILED ... port 21021 is held by another process`. Bạn nên làm gì trước khi dùng `YES=1`?<br><sub>*`make run SIM=mujoco` prints `FAILED ... port 21021 is held by another process`. What should you do before using `YES=1`?*</sub>
 
 <details>
 <summary>Đáp án / Answers</summary>
 
 1. `FAILED aiworker real: ... real robot: no launcher wired yet ...`, mã thoát 2. Docker **không** được gọi: lỗi xảy ra khi make đọc Makefile (kết quả thật ở bước 4).<br><sub>*`FAILED aiworker real: ... real robot: no launcher wired yet ...`, exit code 2. Docker is **not** called: the error happens while make reads the Makefile (real result in step 4).*</sub>
 2. Hộp **không mất**: `terminate-mujoco` chỉ dừng hai máy chủ, hộp vẫn còn. Chạy lại `make run SIM=mujoco`; lần này nhanh hơn vì hộp và venv đã có (bước 3 và 5, theo tài liệu, **chưa chạy**).<br><sub>*The box is **not lost**: `terminate-mujoco` only stops the two servers, the box stays. Run `make run SIM=mujoco` again; this time it is faster because the box and venvs exist (steps 3 and 5, per the docs, **not run**).*</sub>
-3. Xem ai đang giữ cổng: `make run` đã liệt kê tiến trình đó (pid, người dùng, lệnh). Nếu chắc là của bạn thì dùng `YES=1` hoặc `make terminate 8211`; nếu của người khác thì để yên và đổi `PORT=`.<br><sub>*Look at who holds the port: `make run` already lists that process (pid, user, command). If you are sure it is yours, use `YES=1` or `make terminate 8211`; if it is somebody else's, leave it alone and change `PORT=`.*</sub>
+3. Xem ai đang giữ cổng: `make run` đã liệt kê tiến trình đó (pid, người dùng, lệnh). Nếu chắc là của bạn thì dùng `YES=1` hoặc `make terminate 21021`; nếu của người khác thì để yên và đổi `PORT=`.<br><sub>*Look at who holds the port: `make run` already lists that process (pid, user, command). If you are sure it is yours, use `YES=1` or `make terminate 21021`; if it is somebody else's, leave it alone and change `PORT=`.*</sub>
 
 </details>
 

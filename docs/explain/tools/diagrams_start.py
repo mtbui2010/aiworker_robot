@@ -14,7 +14,7 @@ TOKENS = {"--node": "#f2f4f7", "--mute": "#555555", "--fg": "#222222", "--accent
 # (columns, nodes {key: (col, row, title, subtitle, kind)}, edges [(from, to, label)])
 FIGURES = {
     "00_big_picture": (
-        ["CALLER", "API 8211", "SKILLS", "SCENE 9011", "ENGINE"],
+        ["CALLER", "API 21021", "SKILLS", "SCENE 22021", "ENGINE"],
         {"d": (0, 0, "Dashboard", "robotapp", ""),
          "a": (1, 0, "robot_agent", "the brain, in API", ""),
          "k": (2, 0, "17 skills", "aiworker_robot", "new"),
@@ -22,8 +22,8 @@ FIGURES = {
          "m": (4, 0, "MuJoCo", "in a container", ""),
          "c": (1, 1, "3 AI cards", "vlm, stt, detector", ""),
          "b": (2, 1, "robot_body", "limits, doors", ""),
-         "i": (4, 1, "Isaac", "API 8212", ""),
-         "r": (4, 2, "Real robot", "API 8210", "stop")},
+         "i": (4, 1, "Isaac", "API 21022", ""),
+         "r": (4, 2, "Real robot", "API 21020", "stop")},
         [("d", "a", "HTTP"), ("a", "k", "calls"), ("k", "s", "HTTP"), ("s", "m", ""),
          ("a", "c", ""), ("k", "b", ""), ("s", "i", ""), ("s", "r", "")]),
 }

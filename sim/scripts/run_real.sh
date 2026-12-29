@@ -3,13 +3,13 @@
 # or, with REAL_RUNNER=host, directly on this host (the robot PC: ROS 2 from $ROS_SETUP or /opt/ros/$ROS_DISTRO, python3 or $PYTHON;
 # pid files and logs under $RUN_OUT, default sim/out of the checkout). make chooses the runner: sim/scripts/real_runner.sh.
 #
-#   PORT=8210 SERVICE_PORT=9010 ROS_DISTRO=jazzy bash sim/scripts/run_real.sh start
+#   PORT=21020 SERVICE_PORT=22020 ROS_DISTRO=jazzy bash sim/scripts/run_real.sh start
 #   bash sim/scripts/run_real.sh stop | status | logs
 #
 # AIWORKER_MOTION picks where the motion service (aiworker_robot/real/, its safety layer) runs:
-#   inproc (default) INSIDE the API process: one server, no port SERVICE_PORT; status reads GET /motion/safety of the API;
-#   http             a server of its own as below. Without AIWORKER_MOTION, a host where no python has both the API's and the
-#                    service's modules uses http and says so; with AIWORKER_MOTION=inproc it stops instead.
+#   http (default)   a server of its own as below;
+#   inproc           INSIDE the API process: one server, no port SERVICE_PORT; status reads GET /motion/safety of the API.
+#                    It stops when no python has both the API's and the service's modules.
 # start in http mode runs TWO servers, both on loopback unless API_HOST is given (it opens the API only, never the service):
 #   python -m aiworker_robot.real --host 127.0.0.1 --port $SERVICE_PORT --profile $AIWORKER_PROFILE
 #     the real motion service (aiworker_robot/real/, ROS 2 to the robot): the HTTP protocol of the scene server plus the safety
@@ -25,8 +25,8 @@
 # their order as a pair its mk/sh/real_pair.sh.
 # Pid files and logs: $OUT/real_service_<port>.* and $OUT/real_api_<port>.*, never the files of a simulator.
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # the sim/ folder of the checkout that runs
-PORT=${PORT:?PORT is not set: the API port comes from the Makefile (robot_body ports: real 8210)}
-SERVICE_PORT=${SERVICE_PORT:-9010}                     # the real motion service (loopback only)
+PORT=${PORT:?PORT is not set: the API port comes from the Makefile (robot_body ports: real 21020)}
+SERVICE_PORT=${SERVICE_PORT:-22020}                     # the real motion service (loopback only)
 PROFILE=${AIWORKER_PROFILE:-ffw_sg2}                   # the robot's facts: profile/ffw_sg2.yaml
 VENV_ROOT=${VENV_ROOT:-/venv}                          # the venvs live in the container's own filesystem
 API_PY=$VENV_ROOT/aiworker_venv/bin/python             # both servers: aiworker_venv (made by make install)

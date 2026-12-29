@@ -9,7 +9,7 @@
           "method": "POST",
           "stream_hz": 5,
           "timeout": 10,
-          "url": "http://127.0.0.1:9011/camera/head_cam"
+          "url": "http://127.0.0.1:22021/camera/head_cam"
         },
         "name": "head_cam",
         "type": "http"
@@ -21,7 +21,7 @@
           "method": "POST",
           "stream_hz": 5,
           "timeout": 10,
-          "url": "http://127.0.0.1:9011/camera/wrist_l_cam"
+          "url": "http://127.0.0.1:22021/camera/wrist_l_cam"
         },
         "name": "wrist_l_cam",
         "type": "http"
@@ -33,7 +33,7 @@
           "method": "POST",
           "stream_hz": 5,
           "timeout": 10,
-          "url": "http://127.0.0.1:9011/camera/wrist_r_cam"
+          "url": "http://127.0.0.1:22021/camera/wrist_r_cam"
         },
         "name": "wrist_r_cam",
         "type": "http"
@@ -45,7 +45,7 @@
           "method": "POST",
           "stream_hz": 5,
           "timeout": 10,
-          "url": "http://127.0.0.1:9011/camera/overview"
+          "url": "http://127.0.0.1:22021/camera/overview"
         },
         "name": "overview",
         "type": "http"

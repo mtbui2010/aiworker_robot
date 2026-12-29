@@ -3,17 +3,17 @@
 ## The live service: `make run SIM=issac`
 
 The same two servers, ports and HTTP interface as `SIM=mujoco`: the robot service (`sim/scripts/scene_server.py` with
-`BACKEND=issac`, in `issac_venv`, port `SCENE_PORT`: 9011 humble / 9012 jazzy) and the robot_agent API the dashboard
-talks to (port `PORT`, 8212). Over-limit is rejected, cancel and the latched emergency stop work, success is judged
+`BACKEND=issac`, in `issac_venv`, port `SCENE_PORT`: 22022, one port for both releases) and the robot_agent API the dashboard
+talks to (port `PORT`, 21022). Over-limit is rejected, cancel and the latched emergency stop work, success is judged
 from the measured state. The stage is DERIVED from the compiled MuJoCo scene (`SCENE`, default `workbench_pick_place`;
 backend `issac` of `robot.yaml`, driver `aiworker_robot/isaac_driver.py`; robot_body `docs/isaac_service.md`): the start
 fails, naming the differences, when the stage differs from the model.
 
 ```bash
 make run SIM=issac ROS_DISTRO=jazzy                  # ends with RUNNING aiworker issac: ... or FAILED ...
-make status SIM=issac | make logs SIM=issac | make terminate-issac      # or: make terminate 8212 9012
+make status SIM=issac | make logs SIM=issac | make terminate-issac      # or: make terminate 21022 22022
 # from a worktree, with other code folders and free ports (all must lie in the folder the container mounts):
-make run SIM=issac ROS_DISTRO=jazzy AUTO_INSTALL=0 PORT=8171 SCENE_PORT=8172 ROS_ID=72 ROBOT_BODY_DIR=<..> ROBOT_AGENT_DIR=<..>
+make run SIM=issac ROS_DISTRO=jazzy AUTO_INSTALL=0 PORT=8141 SCENE_PORT=8142 ROS_ID=72 ROBOT_BODY_DIR=<..> ROBOT_AGENT_DIR=<..>
 python3 tests/live_smoke.py --url http://127.0.0.1:<SCENE_PORT> --agent http://127.0.0.1:<PORT>     # MOVES the sim robot
 ```
 
@@ -64,7 +64,7 @@ make check SIM=issac ROS_DISTRO=jazzy [SCENE=bin_sorting]            # installs 
 make check SIM=issac ISSAC_URDF=/workdir/aiworker_robot/sim/<model>.urdf                     # a URDF instead of the scene (no scene, no name check)
 make check SIM=issac ... AUTO_INSTALL=0                              # only checks (robot_body's setup_issac.sh check); installs nothing
 make install SIM=issac ROS_DISTRO=jazzy                            # the install alone: container (if missing), then issac_venv; make build-issac is the same
-make status SIM=issac | make logs SIM=issac | make terminate-issac   (stops the headless view by its pid file; it has no listening port, so `make terminate 8212` does nothing)
+make status SIM=issac | make logs SIM=issac | make terminate-issac   (stops the headless view by its pid file; it has no listening port, so `make terminate 21022` does nothing)
 ```
 
 **`make check SIM=issac` installs by itself** (like `SIM=mujoco`), step `ensure-issac` (robot_body `mk/sh/container.sh ensure-issac`): the container

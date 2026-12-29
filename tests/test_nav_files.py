@@ -162,7 +162,7 @@ class Script(unittest.TestCase):
         self.assertIn('ZENOH_|RMW_ZENOH', self.text)
 
     def test_it_refuses_the_real_robots_service_ports_and_other_hosts(self):
-        self.assertRegex(self.text, r'8210\|9010')
+        self.assertRegex(self.text, r'21020\|22020')
         self.assertIn('is not a loopback address', self.text)
         for word in ('192.168.6', '7447'):
             self.assertNotIn(word, self.code, word)

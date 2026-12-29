@@ -14,7 +14,7 @@
 # no Zenoh) or the run stops; (2) it checks the Nav2 packages and that the sim publishes /scan, /odom and /tf and that nobody else drives
 # /cmd_vel; (3) `ros2 launch sim/config/nav/navigation_launch.py` (map_server, AMCL, planner, MPPI controller, behaviors, bt_navigator; ROBOTIS's
 # values with the speed caps of the base service; use_sim_time false); (4) the bridge. Both are stopped by `stop`.
-# Settings: SCENE_PORT or BASE_URL (the sim's motion service: never 9010, never 8210), NAV_MAP (the saved map .yaml, default sim/maps/mapping_room.yaml),
+# Settings: SCENE_PORT or BASE_URL (the sim's motion service: never 22020, never 21020), NAV_MAP (the saved map .yaml, default sim/maps/mapping_room.yaml),
 #   INITIAL_POSE ("x y yaw", AMCL's start pose; default 0 0 0 = where the sim robot starts), ROBOT_BODY_DIR, AIWORKER_REPO (container paths),
 #   VENV_ROOT (/venv), RUN_OUT / SIM_OUT (pid files, logs, the bridge's counts), ROS_DISTRO (jazzy).
 SIM=${SIM_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}      # the sim/ folder of the checkout that runs
@@ -68,7 +68,7 @@ check_base_url() {
         http://127.0.0.1:*|http://localhost:*) ;;
         *) die "BASE_URL $BASE_URL is not a loopback address: only the sim on this machine is driven" ;;
     esac
-    case "${BASE_URL##*:}" in 8210|9010|8210/*|9010/*) die "port ${BASE_URL##*:} is the real robot's service: this is for the sim only" ;; esac
+    case "${BASE_URL##*:}" in 21020|22020|21020/*|22020/*) die "port ${BASE_URL##*:} is the real robot's service: this is for the sim only" ;; esac
     return 0
 }
 

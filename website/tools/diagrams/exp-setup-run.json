@@ -4,11 +4,11 @@
     "real": [0, 0, "make run", "no SIM=", "stop"],
     "mj": [0, 1, "make run", "SIM=mujoco", "new"],
     "is": [0, 2, "make run", "SIM=issac", ""],
-    "a1": [1, 0, "API 8210", "robot_agent", ""],
-    "a2": [1, 1, "API 8211", "robot_agent", ""],
-    "a3": [1, 2, "API 8212", "robot_agent", ""],
-    "s1": [2, 0, "Motion service", "9010, DISARMED", ""],
-    "s2": [2, 1.5, "Scene server", "9011 humble\n9012 jazzy", ""],
+    "a1": [1, 0, "API 21020", "robot_agent", ""],
+    "a2": [1, 1, "API 21021", "robot_agent", ""],
+    "a3": [1, 2, "API 21022", "robot_agent", ""],
+    "s1": [2, 0, "Motion service", "22020, DISARMED", ""],
+    "s2": [2, 1.5, "Scene server", "22021 mujoco\n22022 issac", ""],
     "hw": [3, 0, "Real SG2", "Zenoh, domain 30", "stop"]
   },
   "edges": [

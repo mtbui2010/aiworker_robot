@@ -29,12 +29,12 @@ make install SIM=mujoco                           container first -> mujoco_venv
 make install [SIM=...] USE_CURRENT=1 [FORCE=1]    NO container: into the python active now (also PYTHON=<path>)
 make run SIM=mujoco                               scene server (mujoco_venv, SCENE_PORT) + API (aiworker_venv, PORT) in the container
 make check SIM=issac                                ensure-issac first (container, aiworker_venv, issac_venv: installed only when missing or import isaaclab fails; AUTO_INSTALL=0 only checks), then the view
-make run                                          the REAL robot (docs/real_robot.md): motion service 9010 + API 8210 in aiworker_jazzy; installs nothing
+make run                                          the REAL robot (docs/real_robot.md): motion service 22020 + API 21020 in aiworker_jazzy; installs nothing
 ```
 
 `make check-deps [SIM=...]` checks the venvs without installing. A container made with another configuration is
 refused: `make install [ROS_DISTRO=jazzy] RECREATE=1` makes it again (venv volumes are kept).
-Ports and ROS domains are unchanged: API 8210 real / 8211 mujoco / 8212 issac; scene port 9011 humble / 9012 jazzy;
+Ports and ROS domains are unchanged: API 21020 real / 21021 mujoco / 21022 issac; scene port 22021 mujoco / 22022 issac;
 domain 51 / 52.
 
 ## A second copy with names of your own

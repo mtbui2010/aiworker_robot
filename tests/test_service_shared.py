@@ -88,7 +88,7 @@ class OneLauncher(unittest.TestCase):
         self.assertEqual(serve.scene_address(serve.parse_args([]).scene_port, env), 'http://elsewhere:9999')
         self.assertEqual(serve.scene_address(9123, env), 'http://127.0.0.1:9123')
         self.assertEqual(env['AIWORKER_SCENE_URL'], 'http://127.0.0.1:9123')  # the skills read the same one
-        self.assertEqual(serve.scene_address(None, {}), 'http://127.0.0.1:9011')
+        self.assertEqual(serve.scene_address(None, {}), 'http://127.0.0.1:22021')
 
     def test_the_http_cameras_name_their_agent_and_follow_the_address(self):
         from aiworker_robot import site

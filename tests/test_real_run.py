@@ -45,10 +45,10 @@ class RealRunHooks(unittest.TestCase):
     def test_run_stops_what_is_ours_then_starts_and_the_ports_are_the_contract_ones(self):
         out = make("run").stdout
         self.assertLess(out.index("run_real.sh stop"), out.index("run_real.sh start"))
-        self.assertIn("PORT=8210", out)  # the real robot's API port (robot_body ports)
-        self.assertIn("SERVICE_PORT=9010", out)  # the real motion service, loopback in the container
-        self.assertNotIn("9011", out)
-        self.assertNotIn("9012", out)
+        self.assertIn("PORT=21020", out)  # the real robot's API port (robot_body ports)
+        self.assertIn("SERVICE_PORT=22020", out)  # the real motion service, loopback in the container
+        self.assertNotIn("22021", out)
+        self.assertNotIn("22021", out)
 
     def test_the_robot_environment_is_zenoh_domain_30_and_the_robot_router(self):
         out = make("run").stdout
@@ -99,11 +99,11 @@ class RealRunHooks(unittest.TestCase):
             lines = spec.read_text().splitlines()
         self.assertIn("robot=aiworker", lines)
         self.assertIn("mode=real", lines)
-        self.assertIn("api=http://127.0.0.1:8210", lines)
-        self.assertIn("check=http http://127.0.0.1:8210/skills", lines)
-        self.assertIn("also=scene http://127.0.0.1:9010", lines)
-        self.assertIn("check=http http://127.0.0.1:9010/health", lines)
-        self.assertTrue(any(line.startswith("stop=") and "8210" in line for line in lines), lines)  # how to stop it
+        self.assertIn("api=http://127.0.0.1:21020", lines)
+        self.assertIn("check=http http://127.0.0.1:21020/skills", lines)
+        self.assertIn("also=scene http://127.0.0.1:22020", lines)
+        self.assertIn("check=http http://127.0.0.1:22020/health", lines)
+        self.assertTrue(any(line.startswith("stop=") and "21020" in line for line in lines), lines)  # how to stop it
         self.assertTrue(any(line.startswith("log=") for line in lines), lines)
 
 

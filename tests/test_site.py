@@ -69,7 +69,7 @@ class SiteTest(unittest.TestCase):
         self.assertEqual(site.read_connections(self.config_dir), site.camera_connections(9123))
 
     def test_default_port_is_the_humble_scene_port(self):
-        self.assertIn(':9011/', site.camera_connections(kind='http')[0]['config']['url'])
+        self.assertIn(':22021/', site.camera_connections(kind='http')[0]['config']['url'])
 
 
 if __name__ == '__main__':

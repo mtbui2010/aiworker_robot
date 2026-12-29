@@ -48,7 +48,7 @@ In the [robot as a body](https://mtbui2010.github.io/robot_agent/start/body/), t
     | Fact | Value |
     |---|---|
     | What it is | the dashboard, a separate repo; nothing here calls it |
-    | How to connect | add the robot `http://localhost:8211` (`docs/api.md`) |
+    | How to connect | add the robot `http://localhost:21021` (`docs/api.md`) |
     | What it shows | the skills, the camera streams, the shortcut buttons |
     | Not checked here | the robotapp side |
 
@@ -70,7 +70,7 @@ In the [robot as a body](https://mtbui2010.github.io/robot_agent/start/body/), t
 
     ### The scene server
 
-    It steps the physics and answers HTTP on `SCENE_PORT` (9011 humble, 9012 jazzy).
+    It steps the physics and answers HTTP on `SCENE_PORT` (22021 mujoco, 22022 issac).
 
     | Robot | What runs as the scene server |
     |---|---|

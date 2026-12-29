@@ -146,7 +146,7 @@ class RunVerdictTest(unittest.TestCase):
 
     def test_the_real_robot_without_a_launcher_fails_with_the_reason(self):
         # changed 2026-12-08 (owner): the real robot has a launcher (mk/real.mk); with the fake docker nothing starts, so nothing answers
-        ports = free_port(), free_port()  # never the real 8210 / 9010
+        ports = free_port(), free_port()  # never the real 21020 / 22020
         code, output, last = self.run_make('ok', 'run', 'PORT=%d' % ports[0], 'REAL_SERVICE_PORT=%d' % ports[1], 'RUN_VERDICT_TIMEOUT=1')
         self.assertNotEqual(code, 0, output)
         self.assertTrue(last.startswith('FAILED aiworker real: '), output)

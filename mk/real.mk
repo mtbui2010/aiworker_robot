@@ -1,11 +1,11 @@
 # The REAL robot (make run|status|logs without SIM): the ROBOTIS AI Worker FFW-SG2, ROS 2 Jazzy, middleware rmw_zenoh_cpp.
 # Included by the Makefile before robot_body's mk/robot.mk, which turns the three hooks below into the recipes of run|status|logs.
 # What runs, inside the container aiworker_jazzy (host network, so the robot's router 192.168.6.2:7447 is reachable):
-#   the robot_agent API      python -m aiworker_robot.serve  on PORT (8210), with the motion service INSIDE it (DISARMED)
-#   By default (AIWORKER_MOTION=http): the motion service  python -m aiworker_robot.real  on 127.0.0.1:REAL_SERVICE_PORT (9010),
+#   the robot_agent API      python -m aiworker_robot.serve  on PORT (21020), with the motion service INSIDE it (DISARMED)
+#   By default (AIWORKER_MOTION=http): the motion service  python -m aiworker_robot.real  on 127.0.0.1:REAL_SERVICE_PORT (22020),
 #   started DISARMED, and the API with AIWORKER_SCENE_URL pointing at it (sim/scripts/run_real.sh)
 # `make run` installs and builds nothing and sends no command: the container must already run (make container-up), the robot
-# must be up (docs/real_robot.md). Everything is by our pid files (sim/scripts/run_real.sh); `make terminate 8210 9010` also works.
+# must be up (docs/real_robot.md). Everything is by our pid files (sim/scripts/run_real.sh); `make terminate 21020 22020` also works.
 
 # the AI Worker is a Jazzy robot: a run|status|logs goal without SIM stops on any other release
 ifeq ($(strip $(SIM)),)
@@ -17,7 +17,7 @@ ifeq ($(strip $(SIM)),)
 endif
 
 # the values of the real robot: the command line wins, then the release file (jazzy.env, with its source), then the documented default
-REAL_SERVICE_PORT ?= 9010
+REAL_SERVICE_PORT ?= 22020
 # what the robot's image lacks, and its wheels (robot_body mk/wheels.mk): in the workdir, which our container sees
 REAL_DEPS ?= $(CURDIR)/sim/requirements/real_box.txt
 REAL_WHEELS ?= $(abspath $(CURDIR)/..)/aiworker_data/wheels

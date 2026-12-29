@@ -159,7 +159,7 @@ class MakeIssacApiHostTest(unittest.TestCase):
             mujoco = self.verdict_lines('mujoco', *words)
             self.assertTrue(any(line.startswith('report=') for line in mujoco), mujoco)
             # the two modes differ only in their default port
-            self.assertEqual([x.replace(':8212', ':8211') for x in issac], mujoco, words)
+            self.assertEqual([x.replace(':21022', ':21021') for x in issac], mujoco, words)
 
 
 class RunSceneSavedHostTest(unittest.TestCase):

@@ -3,7 +3,9 @@
 # The scene itself is started INSIDE the container by sim/scripts/run_scene.sh (start|stop|status|logs).
 
 # environment handed to the scene script inside the container
-SCENE_PORT ?= $(ROSENV_SCENE_PORT)
+# the service port follows the MODE (registry): SIM, else the mode a goal names (terminate-issac), else mujoco
+SCENE_MODE = $(or $(strip $(SIM)),$(if $(filter %-issac,$(MAKECMDGOALS)),issac,mujoco))
+SCENE_PORT ?= $(call PORTS_SHOW,scene,--mode $(SCENE_MODE))
 SCENE_ENV = -e SCENE=$(SCENE) -e ROBOT=$(ROBOT) -e PORT=$(PORT) -e SCENE_PORT=$(SCENE_PORT) -e ROS_DISTRO=$(ROS_DISTRO) -e ROS_DOMAIN_ID=$(SIM_ROS_ID)$(SCENE_ROS)$(if $(SCENE_MOTION), -e MOTION=$(SCENE_MOTION))$(if $(GIVEN_API_HOST), -e API_HOST=$(GIVEN_API_HOST))$(if $(SAVED_API_HOST), -e API_SAVED_HOST=$(SAVED_API_HOST))$(if $(CONTAINER_API_FILE), -e ROBOT_API_FILE=$(CONTAINER_API_FILE))
 SCENE_MOTION = $(MOTION)
 # ROS=0|1 (rule R14, docs/real_robot.md): handed to the sim, which publishes ROS by default (the SG2 service and the BG2 scene server); only when given

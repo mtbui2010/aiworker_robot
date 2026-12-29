@@ -107,7 +107,7 @@ def post_json(base_url, path, body=None, timeout=TIMEOUT_S):
         return json.loads(err.read() or b'{}') | {'http_status': err.code}
 
 
-REAL_SERVICE_PORTS = (8210, 9010)  # the real robot's API and motion service (mk/real.mk): this client never drives them
+REAL_SERVICE_PORTS = (21020, 22020)  # the real robot's API and motion service (mk/real.mk): this client never drives them
 
 
 def refuse_real(base_url):

@@ -2,8 +2,8 @@
   "cols": ["HOST", "CONTAINER", "CONTAINER", "BROWSER"],
   "nodes": {
     "make": [0, 0.5, "make run", "SIM=mujoco", ""],
-    "scene": [1, 0, "Scene service", "MuJoCo, 9011", "new"],
-    "api": [2, 0, "Agent API", "port 8211", ""],
+    "scene": [1, 0, "Scene service", "MuJoCo, 22021", "new"],
+    "api": [2, 0, "Agent API", "port 21021", ""],
     "ros": [2, 1, "ROS 2 topics", "domain 41", ""],
     "dash": [3, 0, "Dashboard", "buttons, camera", ""]
   },

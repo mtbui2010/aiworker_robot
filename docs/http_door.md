@@ -38,7 +38,7 @@ stub scene (no mujoco). Replies are JSON unless noted; every error is `{"error":
 1. `HttpDoor(core_or_backend, scene_info)` in robot_body: routes above, same bytes. The scene server becomes a small main that
    builds the backend and the door. The parity test runs unchanged against the door (the stub backend replaces the stub scene).
 2. The door listens on `127.0.0.1` by default (robot_body rule for robot-commanding services); the container sets `API_HOST` as today.
-3. Ports come from the registry (slot 1: scene 9011 humble / 9012 jazzy, see profile `ports.slot`); no new port numbers.
+3. Ports come from the registry (slot 1: scene 22021 mujoco / 22022 issac, see profile `ports.slot`); no new port numbers.
 4. `/joint_states` and the move routes over HTTP exist only with `MOTION=1` (docs/motion_sim.md); without it these paths are 404 as before.
 
 ## Open points

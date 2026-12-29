@@ -315,7 +315,7 @@ class MakeRun(unittest.TestCase):
         start = out.index('run_scene.sh start')
         self.assertLess(out.index('gpu_free.sh'), start)
         self.assertIn('/workdir/%s/sim/scripts/run_scene.sh' % ROOT.name, out)
-        for text in ('BACKEND=issac', 'PORT=8212', 'SCENE_PORT=9012', 'MOTION=1', 'SCENE=workbench_pick_place',
+        for text in ('BACKEND=issac', 'PORT=21022', 'SCENE_PORT=22021', 'MOTION=1', 'SCENE=workbench_pick_place',
                      'RUN_OUT=%s ' % run_out(ROOT), 'OMNI_KIT_ACCEPT_EULA'):
             self.assertIn(text, out)
 

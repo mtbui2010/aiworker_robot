@@ -13,7 +13,7 @@ Do [setup](setup.md) first. You need the sibling folders, `make install` and a r
 | Word | Meaning |
 |---|---|
 | Dashboard | the web page `robotapp`; it sends commands to the robot's API |
-| API | the `robot_agent` server of one robot (8211 sim, 8210 real) |
+| API | the `robot_agent` server of one robot (21021 sim, 21020 real) |
 | Location | a named set of connections and settings, kept by the API |
 | AI card | where a model server lives, and which model it serves |
 | Skill | one thing the robot can do, typed as `name::parameters` |
@@ -73,9 +73,9 @@ A dashboard on **another PC** also needs the API on the network: `make api-set H
     | Step | Do | You should see |
     |---|---|---|
     | 1 | Left column **Connections**, button **＋** (**Add a robot**) | a small form |
-    | 2 | Name: `sg2-sim`; address: `http://localhost:8211`; save | the name in the robot drop-down |
+    | 2 | Name: `sg2-sim`; address: `http://localhost:21021`; save | the name in the robot drop-down |
     | 3 | Select it | connections turn up, camera tiles show the sim |
-    | 4 | For the real robot add `sg2-real` with port `8210` | - |
+    | 4 | For the real robot add `sg2-real` with port `21020` | - |
 
     The robot list is stored in your browser only.
 
@@ -330,7 +330,7 @@ A dashboard on **another PC** also needs the API on the network: `make api-set H
 
     ```bash
     make terminate-mujoco && make run SIM=mujoco
-    curl -s -X POST http://localhost:8211/skill/elbow_state -H 'Content-Type: application/json' -d '{"inputs": "right"}'
+    curl -s -X POST http://localhost:21021/skill/elbow_state -H 'Content-Type: application/json' -d '{"inputs": "right"}'
     ```
 
     At start the API adds skills that are in the table but not yet in `configs/common/skills.json`. A running API can also use `POST /skills/reload`.
