@@ -64,6 +64,12 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   started (or `export` it in `env.local.mk`), not an argument of the skill. Every run writes `cut` in `end.txt`.
 - It is the last check before the arm: with 0.15 and `point=0.07` the commanded speed can reach about 2.1 rad/s.
 
+## Faster grasp and handover: `rel_speed=1.3` (`vla_bin_mix`, 2026-12-29, untested on the robot)
+
+- Default 1 (off), at most 1.5. The chunks of the relative policy are played faster: same path, fewer ticks.
+- Why: near the grasp and the handover the arm moved 0.08 to 0.09 rad/s, the demonstrations 0.13 to 0.15, and the policy itself
+  asked for that pace. Not with `rtc=True`. The grasp or the handover may get worse: compare on the robot.
+
 ## Denser commands: `rate=50` (2026-12-29, untested on the robot)
 
     vla_bin_mix::inputs="bin the green bottle", lead=0.15, rate=50    (also vla_bin; default 0 = off, 30 to 100)
