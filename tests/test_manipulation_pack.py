@@ -11,8 +11,13 @@ from aiworker_robot.configs.skills_config import SKILL_CONFIGS
 from aiworker_robot.skills.pick import grasp_succeed
 
 PKG_DIR = Path(__file__).resolve().parents[1] / 'aiworker_robot'
-SKILLS = {'scene_info', 'look', 'arm_joints', 'arm_pose', 'movej', 'movel', 'movet', 'grip', 'lift', 'dlift',
-          'moveh', 'init_arm', 'move_to', 'find', 'pick', 'place', 'grasp_succeed'}
+# the skills a planner may use: registered AND declared in the manifest
+SKILLS = {'scene_info', 'look', 'arm_joints', 'arm_pose', 'movej', 'movel', 'movet', 'grip', 'grip_state', 'lift',
+          'dlift', 'lift_state', 'moveh', 'head_state', 'init_arm', 'move_to', 'find', 'pick', 'place',
+          'grasp_succeed'}
+# run by a person only (dashboard, typed plan): registered, in no manifest
+OPERATOR_SKILLS = {'move_base', 'navigate_to', 'robot_arm', 'robot_disarm', 'robot_safety', 'robot_stop',
+                   'vla_bin', 'vla_bin_mix', 'vla_review'}
 try:
     import robot_agent  # noqa: F401
     HAVE_ROBOT_AGENT = True
@@ -22,7 +27,7 @@ except ImportError:  # system python has no robot_agent: those tests skip
 
 class SkillTable(unittest.TestCase):
     def test_every_skill_is_registered_and_callable(self):
-        self.assertEqual(set(SKILL_CONFIGS), SKILLS)
+        self.assertEqual(set(SKILL_CONFIGS), SKILLS | OPERATOR_SKILLS)
         for name, (module, func) in SKILL_CONFIGS.items():
             self.assertTrue(callable(getattr(importlib.import_module(module), func)), name)
 

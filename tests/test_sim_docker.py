@@ -47,11 +47,14 @@ class NoCollisionWithKcareSim(unittest.TestCase):
         reserved = read_env(ROS / "reserved.txt")
         bad_domains = set(reserved["RESERVED_DOMAINS"].split(","))
         bad_ports = set(reserved["RESERVED_PORTS"].split(","))
-        domains, ports = [], []
+        domains, ports, scene_ports = [], [], set()
         for distro in RELEASES:
             env = read_env(ROS / f"{distro}.env")
             domains += [env["RUN_DOMAIN_ID"], env["MATRIX_DOMAIN_ID"]]
-            ports += [env["SCENE_PORT"], env["MATRIX_PORT"]]   # SCENE_PORT: the scene server behind the API
+            ports.append(env["MATRIX_PORT"])
+            scene_ports.add(env["SCENE_PORT"])   # the scene server behind the API: chosen by sim mode, not release
+        self.assertEqual(len(scene_ports), 1, "the releases share the mujoco scene port")
+        ports += scene_ports
         self.assertEqual(len(domains), len(set(domains)), "a ROS domain id is used twice")
         self.assertEqual(len(ports), len(set(ports)), "a port is used twice")
         self.assertFalse(set(domains) & bad_domains, f"domain taken by kcare_sim: {set(domains) & bad_domains}")
