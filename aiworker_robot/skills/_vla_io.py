@@ -164,10 +164,12 @@ class RclpyPublisher:
         qos = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)  # the controllers subscribe reliable
         self._publishers = {side: self._node.create_publisher(JointTrajectory, topic, qos) for side, topic in topics.items()}
 
+    point_time_s = POINT_TIME_S  # vla_bin's point=
+
     def publish(self, side, joints, positions):
         from builtin_interfaces.msg import Duration  # noqa: PLC0415
         from trajectory_msgs.msg import JointTrajectoryPoint  # noqa: PLC0415
-        message = fill_trajectory(self._message(), JointTrajectoryPoint(), Duration, joints, positions, POINT_TIME_S)
+        message = fill_trajectory(self._message(), JointTrajectoryPoint(), Duration, joints, positions, self.point_time_s)
         self._publishers[side].publish(message)
 
     def close(self):
@@ -223,12 +225,14 @@ def agent_feed(node, topics, make_feed=None):
 class AgentPublisher:
     """The arm commands through the guarded `pub` connections of the site (guard `vla_arm`)."""
 
+    point_time_s = POINT_TIME_S  # vla_bin's point=
+
     def __init__(self, agents):
         self.agents = dict(agents)
 
     def publish(self, side, joints, positions):
         reply = self.agents[side].send({'joint_names': list(joints), 'positions': [float(v) for v in positions],
-                                        'time_s': POINT_TIME_S})
+                                        'time_s': self.point_time_s})
         if isinstance(reply, dict) and reply.get('isdone') is False:  # the e-stop gate or the guard sent nothing
             raise RuntimeError('the robot does not take commands now: %s' % reply.get('msg'))
 

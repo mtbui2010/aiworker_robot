@@ -15,7 +15,8 @@ import os
 LOG = logging.getLogger('aiworker_robot.guards')
 VLA_GUARD = 'vla_arm'
 TRAJECTORY_GUARD = 'joint_trajectory'
-GOAL_S = 0.1  # the time of one vla_bin goal (its messages); a shorter one is raised to it
+GOAL_S = 0.1  # the usual time of one vla_bin goal; a goal is cut to what the speed limit covers in it
+MIN_GOAL_S = 0.07  # the shortest goal time let through (vla_bin's point=), the cut stays: up to 1.4 x the speed limit
 
 # robot_body (the gate, the command parsing, the profile-driven guard) and robot_agent (allow / refuse) are imported where
 # used: this module is imported at pack import, also where one of them is missing or old.
@@ -66,8 +67,8 @@ def vla_arm_guard(config):
                 raise Refused('jump', 'target of %s is %.2f rad from the arm (max %.2f)' % (joint, gap, CONFIG['max_jump']))
             value = min(max(value, here[joint] - step), here[joint] + step)
             sent.append(min(max(value, JOINT_LIMITS[joint][0]), JOINT_LIMITS[joint][1]))
-        if data.get('time_s') is not None and float(data['time_s']) < GOAL_S:  # a short time would be a fast move
-            return dict(data, positions=sent, time_s=GOAL_S)
+        if data.get('time_s') is not None and float(data['time_s']) < MIN_GOAL_S:  # a short time would be a fast move
+            return dict(data, positions=sent, time_s=MIN_GOAL_S)
         return dict(data, positions=sent)
 
     return guard_of(check, _allow, _refuse)

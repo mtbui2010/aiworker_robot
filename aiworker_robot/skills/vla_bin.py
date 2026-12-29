@@ -29,6 +29,7 @@ from ._motion_client import cancel_requested
 from ._vla_chunk import MAX_BLEND_S, ChunkFilter
 from ._vla_done import DoneTracker, GraspCheck
 from ._vla_hold import RightHold
+from ._vla_io import POINT_TIME_S
 
 PROMPT = 'bin the green bottle'  # the default: the task of sg2_bin_v5_green (the 12-18 data); the model must be trained on it
 OLD_PROMPT = 'bin the bottle'  # the task of sg2_bin_v3 / v4 (aliases sg2-bin, sg2-bin-v4): still accepted when typed
@@ -483,8 +484,16 @@ def _rate(value):
     return float(rate)
 
 
+def _point(value):
+    """Seconds the arm gets to reach each command (its time_from_start); 0 = the teleop's 0.1. Shorter: the arm follows sooner."""
+    point = 0 if value is None else number(value, 'point')
+    if point != 0 and not 0.07 <= point <= 0.1:
+        raise SkillError('point must be 0 (off) or from 0.07 to 0.1 seconds, got %r' % (value,))
+    return float(point)
+
+
 def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train=False, hold_right=False,
-                chunk_smooth=False, seam_blend=None, rtc=False, rtc_horizon=None, lead=None, rate=None):
+                chunk_smooth=False, seam_blend=None, rtc=False, rtc_horizon=None, lead=None, rate=None, point=None):
     """The checked arguments of one run, as the keyword arguments of drive() (shared with vla_bin_mix)."""
     if _truth(to_train, 'to_train') and not _truth(execute, 'execute'):
         raise SkillError('to_train=True records the commands sent: it needs execute=True')
@@ -493,12 +502,12 @@ def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth
             'still': _still(still), 'steps': _steps(steps), 'smooth': _smooth(smooth), 'release': _release(release),
             'any_start': _truth(any_start, 'any_start'), 'hold_right': _truth(hold_right, 'hold_right'),
             'chunk_smooth': _truth(chunk_smooth, 'chunk_smooth'), 'seam_blend': _seam(seam_blend),
-            'rtc_horizon': _rtc_horizon(rtc, rtc_horizon), 'lead': _lead(lead), 'rate': _rate(rate)}
+            'rtc_horizon': _rtc_horizon(rtc, rtc_horizon), 'lead': _lead(lead), 'rate': _rate(rate), 'point': _point(point)}
 
 
 def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss, seconds, still, steps, smooth, release,
           any_start, to_train=False, attach=None, end_note=None, wrap_io=None, policy=None, hold_right=False, chunk_smooth=False,
-          seam_blend=0.0, rtc_horizon=None, lead=0.0, rate=0.0):
+          seam_blend=0.0, rtc_horizon=None, lead=0.0, rate=0.0, point=0.0):
     """One run of the served policy with every safety check; `name` is the skill in the messages.
 
     load() returns (client, model) before anything moves. For vla_bin_mix: attach(run_log) gets the log of the run (None without
@@ -513,6 +522,9 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
     if rtc_horizon:
         require_rtc(client, model)
     io = robot_io() if node is None else robot_io(node)
+    publisher = getattr(io, 'publisher', None)
+    if publisher is not None:  # set on every run: the io is kept from one run to the next
+        publisher.point_time_s = point or POINT_TIME_S
     if wrap_io:
         io = wrap_io(io)
     off_start = []
@@ -545,6 +557,7 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
     filters += '; rtc horizon %d' % rtc_horizon if rtc_horizon else ''
     filters += '; lead %g' % lead if lead else ''
     filters += '; rate %g' % rate if rate else ''
+    filters += '; point %g' % point if point else ''
     executor = vlaserve_client().ChunkExecutor(asked, run.observe, act, fps=CONFIG['fps'], execute_steps=steps, **guided)
 
     def source():
@@ -568,6 +581,8 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
         settings['lead'] = lead
     if rate:
         settings['rate'] = rate
+    if point:
+        settings['point'] = point
     ended, result, saved = 'unknown', None, None
     try:
         try:
@@ -656,7 +671,7 @@ def _result(name, run, stats, ended, execute, stop_early, require_done, seconds,
 @skill
 def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None, miss=False,
             steps=None, smooth=None, release=None, any_start=False, to_train=False, hold_right=False, chunk_smooth=False,
-            seam_blend=None, rtc=False, rtc_horizon=None, lead=None, rate=None):
+            seam_blend=None, rtc=False, rtc_horizon=None, lead=None, rate=None, point=None):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
@@ -694,9 +709,10 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     lead=R (rad, 0 to 0.4, default 0 = off; try 0.25): the speed limit steps each arm command from the one sent before, at most R
     ahead of the measured joint, so the arms reach the speed limit instead of about a fifth of it. FASTER than without, and a
     blocked arm is pushed harder; the jump stop is unchanged. Untested on the real robot.
+    point=S (0.07 to 0.1, default 0 = 0.1; try 0.07): seconds the arm gets to reach each command; shorter is faster.
     rate=HZ (30 to 100, default 0 = off; try 50) sends evenly spaced steps between two actions instead of one jump, a whole
     number per action (50 gives 45 per second), against shaking; adds about 0.05 s of lag. Untested on the real robot. """
     prompt = check_prompt(inputs)
     options = run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train, hold_right,
-                          chunk_smooth, seam_blend, rtc, rtc_horizon, lead, rate)
+                          chunk_smooth, seam_blend, rtc, rtc_horizon, lead, rate, point)
     return drive('vla_bin', load_policy, prompt, node, log, **options)

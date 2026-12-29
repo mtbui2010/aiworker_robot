@@ -52,6 +52,12 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 - With it each arm command steps from the one sent before, at most `lead` ahead of the arm. The speed limit and jump stop stay.
 - The arms move clearly faster, and a blocked arm is pushed harder (servo error up to `lead`). Hold the E-STOP.
 
+## Time to reach each command: `point=0.07` (2026-12-29, untested on the robot)
+
+- Default 0 = the teleop's 0.1 s; 0.07 to 0.1. A shorter time makes the arm follow each command sooner.
+- The guard `vla_arm` now lets 0.07 s through and still cuts a command to 0.1 rad from the arm, so with `point=0.07` the
+  commanded speed can reach about 1.4 rad/s (1.0 before). The 0.60 rad jump stop and the E-stop are unchanged.
+
 ## Denser commands: `rate=50` (2026-12-29, untested on the robot)
 
     vla_bin_mix::inputs="bin the green bottle", lead=0.15, rate=50    (also vla_bin; default 0 = off, 30 to 100)
