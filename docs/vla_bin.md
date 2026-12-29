@@ -19,9 +19,9 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
        vla_bin::inputs="bin the bottle", seconds=20      cap of the run (default 70 s, at most 120 s)
        vla_bin::inputs="bin the bottle", still=3         seconds of stillness that end a run early (default 2, at most 30)
        vla_bin::inputs="bin the bottle", log=/another/folder   write steps.csv and the frames of the run (default: no log)
-       vla_bin::inputs="bin the bottle", smooth=0.3      damp the step-to-step noise of the arm targets (moving average, weight of the new target;
-                                                         above 0, at most 1; DEFAULT 0.5, 1 = off; grippers untouched); SmolVLA jittered 0.085 against 0.010 in
-                                                         the demos; 0.035 with 0.5 and 0.019 with 0.3 on recorded targets; untested on the real robot
+       vla_bin::inputs="bin the bottle", smooth=0.7      damp the step-to-step noise of the arm targets (moving average, share of the previous target kept;
+                                                         0 to below 1, larger = smoother; DEFAULT 0.5, 0 = off; grippers untouched); SmolVLA jittered 0.085 against 0.010 in
+                                                         the demos; 0.035 with 0.5 and 0.019 with 0.7 on recorded targets; untested on the real robot
        vla_bin::inputs="bin the bottle", any_start=True  run from a pose that is not a training start pose (default: refused); the policy has not
                                                          seen such a start; speed limit, jump stop and Arm still apply
        vla_bin::inputs="bin the bottle", release=1       seconds from the right gripper dropping the bottle (it closed after the left one let go, then opened)
@@ -52,6 +52,7 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   does not: the frames stay in the local stage folder).
 - Needs the robot_teleop checkout next to this repo (or `AIWORKER_ROBOT_TELEOP_DIR`), with `EpisodeWriter.finish(done=False)`.
   Without it, with a silent camera or a folder that cannot be written, the run is refused before the robot moves.
+- `smooth` in runs recorded before 2026-12-29 meant the share of the NEW target (0.3 then = 0.7 now).
 - meta.json adds `source=policy`, `models`, `steps`, `smooth`, `end_reason`, `actions_sent`, `review=pending`. `label` is `success`
   when the skill answered success, else `failure`. `leader_offsets` are 0: the commands are follower values, and the converter adds
   no offset (`action_leader_*` is the demos' filtered stream, also follower values). Each command is stored again just before the next

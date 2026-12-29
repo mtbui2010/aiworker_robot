@@ -65,15 +65,15 @@ class Defaults(unittest.TestCase):
         self.assertEqual(vla_bin._smooth(None), 0.5)
         self.assertEqual(vla_bin._release(None), 1.0)
 
-    def test_one_turns_smooth_off_and_zero_turns_release_off(self):
-        self.assertIsNone(vla_bin._smooth(1))
+    def test_zero_turns_smooth_off_and_release_off(self):
+        self.assertIsNone(vla_bin._smooth(0))
         self.assertIsNone(vla_bin._release(0))
 
     def test_a_value_out_of_range_is_refused(self):
         for bad in (-1, 31, 'abc'):
             with self.subTest(bad=bad), self.assertRaises(vla_bin.SkillError):
                 vla_bin._release(bad)
-        for bad in (0, 1.5):
+        for bad in (1, 1.5):
             with self.subTest(bad=bad), self.assertRaises(vla_bin.SkillError):
                 vla_bin._smooth(bad)
 

@@ -43,7 +43,7 @@ CONFIG = {
     'seconds': 70.0,  # cap of one run: the 40 training episodes last 29-61 s (median 39)
     'max_seconds': 120.0,
     'still_seconds': 2.0,  # the arms stand still this long after the gripper cycle: the run is done (see _vla_done)
-    'smooth': 0.5,  # weight of the newest arm target in the moving average of the targets sent (1 = off); 2026-12-21: SmolVLA jitter 0.085 -> 0.035
+    'smooth': 0.5,  # weight of the PREVIOUS target in the moving average of the targets sent (0 = off); 2026-12-21: jitter 0.085 -> 0.035
     'release_seconds': 1.0,  # the run ends this long after the right gripper dropped the bottle (0 = off), also while the arms still move
     'arm_speed_limit': 1.0,  # rad/s; p99 of the data is 0.55, so this is about twice the demonstrations
     'gripper_speed_limit': 3.0,  # rad/s; p99 of the data is 2.3
@@ -277,7 +277,7 @@ class _Run:
     def __init__(self, io, execute, log=None, done=None, stop=None, grasp=None, smooth=None, hold=None):
         self.io, self.execute, self.log = io, execute, log
         self.hold = hold  # the RightHold of hold_right=True
-        self.smooth, self._last = smooth, None  # smooth: weight of the new arm target (None = off); _last: the target sent before
+        self.smooth, self._last = smooth, None  # smooth: weight of the previous target (None = off); _last: that target
         self.done, self.stop, self.done_reason = done, stop, ''  # `done` judges the actions sent; `stop` ends the loop
         self.grasp, self.missed = grasp, ''  # the missed-grasp check, only with miss=True
         self.recorder = None  # the EpisodeRecorder of a to_train run
@@ -304,7 +304,7 @@ class _Run:
             return action
         arm = [index for index in range(len(action)) if index not in GRIPPERS]
         out = action.copy()
-        out[arm] = self.smooth * action[arm] + (1.0 - self.smooth) * self._last[arm]  # the policy's step-to-step noise is damped here
+        out[arm] = (1.0 - self.smooth) * action[arm] + self.smooth * self._last[arm]  # the policy's step-to-step noise is damped here
         self._last = out
         return out
 
@@ -368,12 +368,12 @@ def _steps(value):
 
 
 def _smooth(value):
-    """The weight of the newest arm target in the moving average of the targets sent: the default CONFIG['smooth'], or above 0 and at most 1
-    (1 = off, the targets pass untouched); returns None for off."""
+    """How much of the previously sent arm target is kept: the default CONFIG['smooth'], or 0 (off, the targets pass untouched) up to
+    below 1 (larger = smoother, more lag); returns None for off."""
     weight = CONFIG['smooth'] if value is None else number(value, 'smooth')
-    if not 0 < weight <= 1:
-        raise SkillError('smooth must be above 0 and at most 1, got %r' % (value,))
-    return None if weight == 1 else float(weight)
+    if not 0 <= weight < 1:
+        raise SkillError('smooth must be 0 (off) or above, and below 1, got %r' % (value,))
+    return None if weight == 0 else float(weight)
 
 
 def _release(value):
@@ -529,9 +529,9 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     next to the repo; log=/some/folder writes there; default: off (unless the agent has VLA_BIN_LOG_DIR).
     steps=N runs only the first N actions of every chunk (1 to 100) so the policy looks at the cameras again sooner; default: the
     whole chunk the server says to run.
-    smooth=A (above 0, at most 1; default 0.5, 1 = off) damps the step-to-step noise of the arm targets with a moving average: each target
-    sent is A times the new one plus (1 - A) times the one sent before; the grippers are not smoothed. A smaller A is smoother and lags more;
-    on recorded SmolVLA runs the jitter was 0.085 without it, 0.035 with 0.5, 0.019 with 0.3 (demos 0.010).
+    smooth=A (0 up to below 1; default 0.5, 0 = off) damps the step-to-step noise of the arm targets with a moving average: each target
+    sent is (1 - A) times the new one plus A times the one sent before; the grippers are not smoothed. A larger A is smoother and lags more;
+    on recorded SmolVLA runs the jitter was 0.085 without it, 0.035 with 0.5, 0.019 with 0.7 (demos 0.010).
     release=S (seconds, 0 to 30; default 1, 0 = off): the run ends S seconds after the right gripper dropped the bottle (it closed for
     half a second after the left one let go, then opened), also while the arms still move; stop=False turns every early end off.
     model='default' (the card's default model) or a name added to the AI card `vla` on the dashboard; an unknown name, or a

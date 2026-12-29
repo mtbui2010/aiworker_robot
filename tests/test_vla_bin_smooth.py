@@ -1,4 +1,4 @@
-"""vla_bin `smooth`: a moving average of the arm targets damps the policy's step-to-step noise; the grippers are not smoothed (default: off)."""
+"""vla_bin `smooth`: a moving average of the arm targets damps the policy's step-to-step noise; the grippers are not smoothed (0: off, larger: smoother)."""
 import offline_guard  # noqa: F401, I001  (first: the suite must not reach a running sim)
 import unittest
 
@@ -14,15 +14,15 @@ def jitter(targets):
 
 
 class SmoothOption(unittest.TestCase):
-    def test_default_is_one_half_and_one_means_off(self):  # the default was off until 2026-12-21 (a later change: SmolVLA runs jitter)
+    def test_default_is_one_half_and_zero_means_off(self):  # the default was off until 2026-12-21 (a later change: SmolVLA runs jitter)
         self.assertEqual(vla_bin._smooth(None), 0.5)
-        self.assertIsNone(vla_bin._smooth(1))
+        self.assertIsNone(vla_bin._smooth(0))
 
     def test_a_valid_weight_is_returned_as_a_float(self):
         self.assertEqual(vla_bin._smooth('0.3'), 0.3)
 
-    def test_zero_a_negative_above_one_and_text_are_refused(self):
-        for bad in (0, -0.1, 1.5, 'abc'):
+    def test_one_and_above_a_negative_and_text_are_refused(self):
+        for bad in (1, -0.1, 1.5, 'abc'):
             with self.subTest(bad=bad), self.assertRaises(vla_bin.SkillError):
                 vla_bin._smooth(bad)
 
@@ -50,13 +50,13 @@ class SmoothedTargets(unittest.TestCase):
 
     def test_smoothing_damps_the_jitter_of_the_arm_targets(self):
         actions = self.noisy()
-        self.assertLess(jitter(self.sent_through(0.3, actions)), 0.5 * jitter(self.sent_through(None, actions)))
+        self.assertLess(jitter(self.sent_through(0.7, actions)), 0.5 * jitter(self.sent_through(None, actions)))
 
     def test_the_first_target_is_not_changed_and_the_grippers_are_never_smoothed(self):
         actions = self.noisy()
         for index in vla_bin.GRIPPERS:
             actions[5][index] += 0.5  # a close command in the middle of the run
-        step = vla_bin._Run(FakeIO(), False, smooth=0.3)  # the average itself, before the speed limit of the robot cuts a big move
+        step = vla_bin._Run(FakeIO(), False, smooth=0.7)  # the average itself, before the speed limit of the robot cuts a big move
         out = [step._smoothed(action) for action in actions]
         np.testing.assert_allclose(out[0], actions[0], atol=1e-9)
         for index in vla_bin.GRIPPERS:
@@ -65,7 +65,7 @@ class SmoothedTargets(unittest.TestCase):
         self.assertFalse(np.allclose(out[5][arm], actions[5][arm]))  # the arm part is averaged
 
     def test_a_run_with_smooth_still_sends_and_ends_normally(self):
-        result, _, io = run(seconds=1.0, smooth=0.3, require_done=False)
+        result, _, io = run(seconds=1.0, smooth=0.7, require_done=False)
         self.assertTrue(result['ok'] if isinstance(result, dict) and 'ok' in result else result)
         self.assertGreater(len(io.sent), 0)
 
