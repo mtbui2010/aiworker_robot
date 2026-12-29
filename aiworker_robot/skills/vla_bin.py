@@ -39,6 +39,11 @@ ARM_JOINTS = 7
 NAMES = ['arm_l_joint%d' % i for i in range(1, 8)] + ['gripper_l_joint1'] + \
         ['arm_r_joint%d' % i for i in range(1, 8)] + ['gripper_r_joint1']  # the order of the dataset's state and action
 GRIPPERS = (7, 15)  # indices of the two grippers in NAMES
+# lag_ok: a target past max_jump is still followed while it got there gradually, the arm moves towards it and it is not far beyond
+LAG_STEP = 0.2  # rad: a target that changed more than this in one tick is a jump
+LAG_TICKS = 15  # ticks (1 s) over which the arm must have moved
+LAG_MOVED = 0.1  # rad it must have moved towards the target in that time (the stops seen had 0.25)
+LAG_FAR = 1.2  # rad from the arm: stopped whatever the arm does
 RTC_HORIZON = 10  # actions of the old chunk the new one is guided by (LeRobot's default), 0.67 s at 15 Hz
 
 CONFIG = {
@@ -320,10 +325,12 @@ def _check_policy(info, model=None):
 class _Run:
     """The two callbacks of ChunkExecutor, with the safety checks between the policy and the robot."""
 
-    def __init__(self, io, execute, log=None, done=None, stop=None, grasp=None, smooth=None, hold=None, lead=0.0, rate=0.0):
+    def __init__(self, io, execute, log=None, done=None, stop=None, grasp=None, smooth=None, hold=None, lead=0.0, rate=0.0, lag_ok=False):
         self.io, self.execute, self.log = io, execute, log
         self.points = max(1, round(rate / CONFIG['fps'])) if rate else 1  # commands sent per tick
         self.lead, self._command = lead, None  # see limit_action; _command: the last one sent
+        self.lag_ok, self.waited = lag_ok, 0  # see _within_reach; waited: ticks the jump stop let pass
+        self._states, self._target = [], None  # the last measured states and the last target asked
         self.hold = hold  # the RightHold of hold_right=True
         self.smooth, self._last = smooth, None  # smooth: weight of the previous target (None = off); _last: that target
         self.done, self.stop, self.done_reason = done, stop, ''  # `done` judges the actions sent; `stop` ends the loop
@@ -357,6 +364,26 @@ class _Run:
         out[arm] = (1.0 - self.smooth) * action[arm] + self.smooth * self._last[arm]  # the policy's step-to-step noise is damped here
         self._last = out
         return out
+
+    def _within_reach(self, action, current):
+        """The target for the checks: with `lag_ok`, a joint the arm is only trailing is brought back to max_jump from it.
+
+        The command sent is the same (it is cut far below max_jump); only the stop does not fire. A target that jumped, an arm
+        that does not move towards it (blocked, or not following) and a target LAG_FAR away are left as they are, so they stop."""
+        action = np.asarray(action, dtype=float)
+        previous, self._target = self._target, action.copy()
+        self._states = (self._states + [np.asarray(current, dtype=float).copy()])[-LAG_TICKS - 1:]
+        if not self.lag_ok or previous is None or len(self._states) <= LAG_TICKS:
+            return action
+        gap = action - current
+        moved = (current - self._states[0]) * np.sign(gap)
+        lagging = (np.abs(gap) > CONFIG['max_jump']) & (np.abs(gap) <= LAG_FAR) & (np.abs(action - previous) <= LAG_STEP) \
+            & (moved >= LAG_MOVED)
+        lagging[list(GRIPPERS)] = False
+        if not lagging.any():
+            return action
+        self.waited += 1
+        return np.where(lagging, current + np.sign(gap) * (CONFIG['max_jump'] - 1e-3), action)
 
     def _note_blocked(self, error, target, current):
         """Keep and print what the jump stop refused (the first one of a run): which joint, both values, which chunk."""
@@ -395,7 +422,7 @@ class _Run:
             action = self.hold.apply(action, current)
         self.max_gap = max(self.max_gap, float(np.max(np.abs(np.asarray(action) - current))))
         try:
-            safe = limit_action(action, current, CONFIG['fps'], self._command, self.lead)
+            safe = limit_action(self._within_reach(action, current), current, CONFIG['fps'], self._command, self.lead)
         except JumpTooBig as exc:
             self._note_blocked(exc, action, current)
             if self.log:
@@ -494,7 +521,7 @@ def _point(value):
 
 
 def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train=False, hold_right=False,
-                chunk_smooth=False, seam_blend=None, rtc=False, rtc_horizon=None, lead=None, rate=None, point=None):
+                chunk_smooth=False, seam_blend=None, rtc=False, rtc_horizon=None, lead=None, rate=None, point=None, lag_ok=False):
     """The checked arguments of one run, as the keyword arguments of drive() (shared with vla_bin_mix)."""
     if _truth(to_train, 'to_train') and not _truth(execute, 'execute'):
         raise SkillError('to_train=True records the commands sent: it needs execute=True')
@@ -503,12 +530,12 @@ def run_options(execute, seconds, stop, require_done, still, miss, steps, smooth
             'still': _still(still), 'steps': _steps(steps), 'smooth': _smooth(smooth), 'release': _release(release),
             'any_start': _truth(any_start, 'any_start'), 'hold_right': _truth(hold_right, 'hold_right'),
             'chunk_smooth': _truth(chunk_smooth, 'chunk_smooth'), 'seam_blend': _seam(seam_blend),
-            'rtc_horizon': _rtc_horizon(rtc, rtc_horizon), 'lead': _lead(lead), 'rate': _rate(rate), 'point': _point(point)}
+            'rtc_horizon': _rtc_horizon(rtc, rtc_horizon), 'lead': _lead(lead), 'rate': _rate(rate), 'point': _point(point), 'lag_ok': _truth(lag_ok, 'lag_ok')}
 
 
 def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss, seconds, still, steps, smooth, release,
           any_start, to_train=False, attach=None, end_note=None, wrap_io=None, policy=None, hold_right=False, chunk_smooth=False,
-          seam_blend=0.0, rtc_horizon=None, lead=0.0, rate=0.0, point=0.0):
+          seam_blend=0.0, rtc_horizon=None, lead=0.0, rate=0.0, point=0.0, lag_ok=False):
     """One run of the served policy with every safety check; `name` is the skill in the messages.
 
     load() returns (client, model) before anything moves. For vla_bin_mix: attach(run_log) gets the log of the run (None without
@@ -546,7 +573,7 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
     cancel = threading.Event()
     run = _Run(io, execute, run_log_, DoneTracker(CONFIG['fps'], still_seconds=still, release_seconds=release) if stop_early else None, cancel,
                GraspCheck(CONFIG['fps']) if miss else None, smooth,
-               RightHold(CONFIG['fps'], CONFIG['arm_speed_limit'], CONFIG['max_jump']) if hold_right else None, lead, rate)
+               RightHold(CONFIG['fps'], CONFIG['arm_speed_limit'], CONFIG['max_jump']) if hold_right else None, lead, rate, lag_ok)
     started = time.monotonic()
     asked, act, chunks = client, run.act, None
     if chunk_smooth or seam_blend:  # off: the executor gets the client and the callback untouched
@@ -559,6 +586,7 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
     filters += '; lead %g' % lead if lead else ''
     filters += '; rate %g' % rate if rate else ''
     filters += '; point %g' % point if point else ''
+    filters += '; lag_ok' if lag_ok else ''
     filters += '; cut %g' % goal_cut()  # the guard's setting, to tell runs apart
     executor = vlaserve_client().ChunkExecutor(asked, run.observe, act, fps=CONFIG['fps'], execute_steps=steps, **guided)
 
@@ -673,7 +701,7 @@ def _result(name, run, stats, ended, execute, stop_early, require_done, seconds,
 @skill
 def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None, miss=False,
             steps=None, smooth=None, release=None, any_start=False, to_train=False, hold_right=False, chunk_smooth=False,
-            seam_blend=None, rtc=False, rtc_horizon=None, lead=None, rate=None, point=None):
+            seam_blend=None, rtc=False, rtc_horizon=None, lead=None, rate=None, point=None, lag_ok=False):
     """Run the served policy on both arms for up to `seconds`: bins the bottle. execute=False reads and asks but sends nothing.
 
     `inputs` is the prompt: robot_agent passes the text after `vla_bin::` as inputs, bare or as inputs="...".
@@ -712,9 +740,9 @@ def vla_bin(node=None, inputs=PROMPT, execute=True, seconds=None, stop=True, req
     ahead of the measured joint, so the arms reach the speed limit instead of about a fifth of it. FASTER than without, and a
     blocked arm is pushed harder; the jump stop is unchanged. Untested on the real robot.
     point=S (0.07 to 0.1, default 0 = 0.1; try 0.07): seconds the arm gets to reach each command; shorter is faster.
-    rate=HZ (30 to 100, default 0 = off; try 50) sends evenly spaced steps between two actions instead of one jump, a whole
+    lag_ok=True (default off): the jump stop does not end a run when the arm only trails a smoothly moving target and still moves\n    towards it; a jumped target, an arm that does not move, or 1.2 rad still stop it.\n    rate=HZ (30 to 100, default 0 = off; try 50) sends evenly spaced steps between two actions instead of one jump, a whole
     number per action (50 gives 45 per second), against shaking; adds about 0.05 s of lag. Untested on the real robot. """
     prompt = check_prompt(inputs)
     options = run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train, hold_right,
-                          chunk_smooth, seam_blend, rtc, rtc_horizon, lead, rate, point)
+                          chunk_smooth, seam_blend, rtc, rtc_horizon, lead, rate, point, lag_ok)
     return drive('vla_bin', load_policy, prompt, node, log, **options)

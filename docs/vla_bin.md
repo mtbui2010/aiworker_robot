@@ -96,6 +96,13 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
   0.01 rad, but the first 10 actions were farther from the demo (0.067-0.070 against 0.034-0.049 rad).
 - An `action_decode.json` model (`sg2-smolvla-phase-self`) computes twice per chunk (about 260 ms against 125 ms).
 
+## Stops in the middle of a run: `lag_ok=True` (2026-12-29, untested on the robot)
+
+- Seen: the right wrist roll (`arm_r_joint7`) trails its target by 0.23 to 0.61 rad in every carry; three runs passed 0.60 and
+  stopped. The target never changed more than 0.11 rad in a tick: not a jump, the arm follows at about half the asked speed.
+- With `lag_ok` the stop does not fire while the target got there gradually, the joint moved at least 0.1 rad towards it in the
+  last second and it is within 1.2 rad. The command to the arm is the same as before (speed limit, lead, the guard's cut).
+
 ## A command the jump stop refused
 
 `end.txt` (with `log`) and the agent's output name it: joint, target, measured, chunk number, phase, model; a recorded episode

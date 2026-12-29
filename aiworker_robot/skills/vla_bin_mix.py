@@ -137,7 +137,7 @@ class _WatchedIO:
 def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, stop=True, require_done=True, still=None, log=None,
                 miss=False, steps=None, smooth=None, release=None, any_start=False, absolute_model=ABSOLUTE_MODEL,
                 relative_model=RELATIVE_MODEL, relative=RELATIVE, to_train=False, hold_right=False, chunk_smooth=False, seam_blend=None,
-                rtc=False, rtc_horizon=None, lead=None, rate=None, point=None, rel_speed=None):
+                rtc=False, rtc_horizon=None, lead=None, rate=None, point=None, rel_speed=None, lag_ok=False):
     """Bin the green bottle with two served policies, one with absolute and one with relative joint actions, switched by phase.
 
     Everything but the three arguments below is as in `vla_bin` (same checks, limits, stops, log and end of run).
@@ -157,7 +157,7 @@ def vla_bin_mix(node=None, inputs=vla_bin.PROMPT, execute=True, seconds=None, st
     speed = _rel_speed(rel_speed)
     absolute, relative_name = str(absolute_model).strip(), str(relative_model).strip()
     options = vla_bin.run_options(execute, seconds, stop, require_done, still, miss, steps, smooth, release, any_start, to_train, hold_right,
-                                  chunk_smooth, seam_blend, rtc, rtc_horizon, lead, rate, point)
+                                  chunk_smooth, seam_blend, rtc, rtc_horizon, lead, rate, point, lag_ok)
     if speed != 1 and options['rtc_horizon']:  # the RTC prefix would be at the faster pace, the model plans at its own
         raise SkillError('rel_speed cannot be used with rtc=True')
     if speed != 1 and steps is not None:  # the chunks are made longer for the whole-chunk refill point
