@@ -37,8 +37,8 @@ One **tick** is one action period: 1/15 s, about 66 ms. See [Control loops](cont
 
 ## The safety limits
 
-```python linenums="116" title="aiworker_robot/skills/vla_bin.py, lines 116-135 (limit_action)"
---8<-- "aiworker_robot/skills/vla_bin.py:116:135"
+```python linenums="117" title="aiworker_robot/skills/vla_bin.py, lines 117-136 (limit_action)"
+--8<-- "aiworker_robot/skills/vla_bin.py:117:136"
 ```
 
 | Limit | Value | Effect |
@@ -50,8 +50,8 @@ One **tick** is one action period: 1/15 s, about 66 ms. See [Control loops](cont
 
 The start pose is also checked: the arms must be close to a pose the training data started from.
 
-```python linenums="93" title="aiworker_robot/skills/vla_bin.py, lines 93-113 (start_pose_problems)"
---8<-- "aiworker_robot/skills/vla_bin.py:93:113"
+```python linenums="94" title="aiworker_robot/skills/vla_bin.py, lines 94-114 (start_pose_problems)"
+--8<-- "aiworker_robot/skills/vla_bin.py:94:114"
 ```
 
 ## Slowness
@@ -99,8 +99,8 @@ These are **small trials: 4 episodes per setting, judged by eye**. Treat them as
 
 With `rate=50` the whole number of points per tick is 3, so about 45 commands per second.
 
-```python linenums="368" title="aiworker_robot/skills/vla_bin.py, lines 368-384 (_send)"
---8<-- "aiworker_robot/skills/vla_bin.py:368:384"
+```python linenums="369" title="aiworker_robot/skills/vla_bin.py, lines 369-385 (_send)"
+--8<-- "aiworker_robot/skills/vla_bin.py:369:385"
 ```
 
 ### A bug worth knowing
@@ -158,8 +158,8 @@ A run can end for many reasons. The message and `end.txt` (with `log=`) say whic
 
 The robot stops into a **hold**: both arms are commanded to their measured positions.
 
-```python linenums="340" title="aiworker_robot/skills/_vla_io.py, lines 340-348 (hold)"
---8<-- "aiworker_robot/skills/_vla_io.py:340:348"
+```python linenums="344" title="aiworker_robot/skills/_vla_io.py, lines 344-352 (hold)"
+--8<-- "aiworker_robot/skills/_vla_io.py:344:352"
 ```
 
 In 335 logged real-run folders (2026-12-16 to 12-28), 28 ended in a jump stop and 25 because the robot was not taking commands.

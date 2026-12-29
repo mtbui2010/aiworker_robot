@@ -174,12 +174,12 @@ The policy path therefore checks for it first and sends nothing.
 
     <!-- no-diagram: a short check -->
 
-    **In one line:** `send` (`_vla_io`:328) refuses the whole command if one value is broken.
+    **In one line:** `send` (`_vla_io`:332) refuses the whole command if one value is broken.
 
 === "Real code"
 
-    ```python linenums="328" title="aiworker_robot/skills/_vla_io.py, lines 328-338 (checks before a command leaves)"
-    --8<-- "aiworker_robot/skills/_vla_io.py:328:338"
+    ```python linenums="332" title="aiworker_robot/skills/_vla_io.py, lines 332-342 (checks before a command leaves)"
+    --8<-- "aiworker_robot/skills/_vla_io.py:332:342"
     ```
 
 ## Jump stop
@@ -206,12 +206,12 @@ A jump stop has two usual causes:
 
     <!-- no-diagram: the table above -->
 
-    **In one line:** the check is the first thing `limit_action` does (`vla_bin`:123).
+    **In one line:** the check is the first thing `limit_action` does (`vla_bin`:124).
 
 === "Real code"
 
-    ```python linenums="123" title="aiworker_robot/skills/vla_bin.py, lines 123-127 (the jump stop)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:123:127"
+    ```python linenums="124" title="aiworker_robot/skills/vla_bin.py, lines 124-128 (the jump stop)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:124:128"
     ```
 
 ## Start pose check
@@ -225,12 +225,12 @@ So a real run is refused when an arm joint is more than 0.15 rad outside those s
 
     <!-- no-diagram: one function -->
 
-    **In one line:** `start_pose_problems` (`vla_bin`:93) returns the joints that are outside; empty means fine.
+    **In one line:** `start_pose_problems` (`vla_bin`:94) returns the joints that are outside; empty means fine.
 
 === "Real code"
 
-    ```python linenums="93" title="aiworker_robot/skills/vla_bin.py, lines 93-113 (near a training start?)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:93:113"
+    ```python linenums="94" title="aiworker_robot/skills/vla_bin.py, lines 94-114 (near a training start?)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:94:114"
     ```
 
 ## Watchdog, and every end holds
@@ -247,16 +247,16 @@ A policy run asks the service at most every 0.25 s whether it is still armed and
 
     <!-- no-diagram: two short functions -->
 
-    **In one line:** `check_service` (`_vla_io`:315) raises when the robot must not move; `hold` (`_vla_io`:340) freezes the arms.
+    **In one line:** `check_service` (`_vla_io`:319) raises when the robot must not move; `hold` (`_vla_io`:344) freezes the arms.
 
 === "Real code"
 
-    ```python linenums="315" title="aiworker_robot/skills/_vla_io.py, lines 315-326 (ask the service)"
-    --8<-- "aiworker_robot/skills/_vla_io.py:315:326"
+    ```python linenums="319" title="aiworker_robot/skills/_vla_io.py, lines 319-330 (ask the service)"
+    --8<-- "aiworker_robot/skills/_vla_io.py:319:330"
     ```
 
-    ```python linenums="340" title="aiworker_robot/skills/_vla_io.py, lines 340-348 (command the arms to stay)"
-    --8<-- "aiworker_robot/skills/_vla_io.py:340:348"
+    ```python linenums="344" title="aiworker_robot/skills/_vla_io.py, lines 344-352 (command the arms to stay)"
+    --8<-- "aiworker_robot/skills/_vla_io.py:344:352"
     ```
 
 ## What is not protected

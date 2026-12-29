@@ -219,8 +219,8 @@ These are starting points, not proof. Only trials on your robot decide.
 Whatever model makes the chunk, the robot code must still limit each step.
 Here a target is cut to a speed limit, and a target that is too far stops the run.
 
-```python linenums="116" title="aiworker_robot/skills/vla_bin.py, lines 116-135 (limit_action)"
---8<-- "aiworker_robot/skills/vla_bin.py:116:135"
+```python linenums="117" title="aiworker_robot/skills/vla_bin.py, lines 117-136 (limit_action)"
+--8<-- "aiworker_robot/skills/vla_bin.py:117:136"
 ```
 
 See [Safety](safety.md) and [Running it on the real robot](on-robot.md).

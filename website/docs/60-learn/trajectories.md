@@ -51,7 +51,7 @@ There are two ways in this repository to send points.
 | | Motion service (buttons, skills) | Policy run (`vla_bin`) |
 |---|---|---|
 | How often | one goal per move | one point per arm, 15 times a second or more |
-| `time_from_start` | computed from distance and speed cap | fixed, 0.1 s |
+| `time_from_start` | computed from distance and speed cap | 0.1 s; 0.07 to 0.1 with `point=` |
 | Waits for the arm? | yes, and judges the result | no |
 | Speed cap of the service | applies | **does not apply** |
 
@@ -72,12 +72,12 @@ so the skill streams points straight to the controller topics.
 
     <!-- no-diagram: the table above is the picture -->
 
-    **In one line:** `send` (`_vla_io`:328) sends one point per arm and does not wait.
+    **In one line:** `send` (`_vla_io`:332) sends one point per arm and does not wait.
 
 === "Real code"
 
-    ```python linenums="328" title="aiworker_robot/skills/_vla_io.py, lines 328-338 (one tick: one point per arm)"
-    --8<-- "aiworker_robot/skills/_vla_io.py:328:338"
+    ```python linenums="332" title="aiworker_robot/skills/_vla_io.py, lines 332-342 (one tick: one point per arm)"
+    --8<-- "aiworker_robot/skills/_vla_io.py:332:342"
     ```
 
 ## Lag: the arm is always late
@@ -143,7 +143,7 @@ This happened on 2026-12-29 (observation, not a controlled study):
 
     <!-- no-diagram: the diagram above shows both cases -->
 
-    **In one line:** `limit_action` (`vla_bin`:116) does the jump stop, then the step, then the optional `lead`.
+    **In one line:** `limit_action` (`vla_bin`:117) does the jump stop, then the step, then the optional `lead`.
 
     | Part | What it does |
     |---|---|
@@ -157,8 +157,8 @@ This happened on 2026-12-29 (observation, not a controlled study):
 
 === "Real code"
 
-    ```python linenums="116" title="aiworker_robot/skills/vla_bin.py, lines 116-135 (speed limit, jump stop, lead)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:116:135"
+    ```python linenums="117" title="aiworker_robot/skills/vla_bin.py, lines 117-136 (speed limit, jump stop, lead)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:117:136"
     ```
 
 !!! warning "Faster also means pushing harder"
@@ -196,12 +196,12 @@ without it to 0.035 at 0.5 and 0.019 at 0.7; the demonstrations had 0.010 (`docs
 
     <!-- no-diagram: the formula above is the picture -->
 
-    **In one line:** `_smoothed` (`vla_bin`:344) keeps the last sent target and mixes it with the new one.
+    **In one line:** `_smoothed` (`vla_bin`:345) keeps the last sent target and mixes it with the new one.
 
 === "Real code"
 
-    ```python linenums="344" title="aiworker_robot/skills/vla_bin.py, lines 344-357 (moving average of the arm targets)"
-    --8<-- "aiworker_robot/skills/vla_bin.py:344:357"
+    ```python linenums="345" title="aiworker_robot/skills/vla_bin.py, lines 345-358 (moving average of the arm targets)"
+    --8<-- "aiworker_robot/skills/vla_bin.py:345:358"
     ```
 
 The chunk filter is a **Savitzky-Golay** filter. It fits a parabola to each action and its neighbours.

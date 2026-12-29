@@ -173,8 +173,8 @@ The client is `ChunkExecutor` of the repository `vlaserve` (not part of this rep
 
 This repo's skill receives each action of the chunk and checks it before sending:
 
-```python linenums="386" title="aiworker_robot/skills/vla_bin.py, lines 386-406 (act)"
---8<-- "aiworker_robot/skills/vla_bin.py:386:406"
+```python linenums="387" title="aiworker_robot/skills/vla_bin.py, lines 387-407 (act)"
+--8<-- "aiworker_robot/skills/vla_bin.py:387:407"
 ```
 
 ## Where it learned before it met us

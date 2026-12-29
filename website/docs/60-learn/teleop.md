@@ -142,7 +142,7 @@ The robot therefore receives the kind of command it received in the demonstratio
     | Choice | Value | Why |
     |---|---|---|
     | topics | the leader's command topics | the controllers already listen there |
-    | point time | 0.1 s (`POINT_TIME_S`) | the same as the recording teleop |
+    | point time | 0.1 s (`POINT_TIME_S`); `point=` can shorten it to 0.07 | the same as the recording teleop |
 
 === "Real code"
 

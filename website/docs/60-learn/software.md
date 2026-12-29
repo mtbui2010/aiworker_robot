@@ -85,8 +85,8 @@ This is the most useful picture on the page. This repository has two ways to mov
 
 Road 2 does **not** pass the motion service's speed cap. The code says so itself:
 
-```python linenums="256" title="aiworker_robot/skills/_vla_io.py, lines 256-262 (what the direct road checks)"
---8<-- "aiworker_robot/skills/_vla_io.py:256:262"
+```python linenums="260" title="aiworker_robot/skills/_vla_io.py, lines 260-266 (what the direct road checks)"
+--8<-- "aiworker_robot/skills/_vla_io.py:260:266"
 ```
 
 See [Safety](safety.md) for what stops each road.
@@ -136,8 +136,8 @@ one for the head and one for the lift. A trajectory sent to it looks like this i
 A learned policy needs a new target many times a second. Starting an action and waiting for its result is too slow.
 So the code publishes a trajectory with **one point** on the topic the controller already listens to.
 
-```python linenums="164" title="aiworker_robot/skills/_vla_io.py, lines 164-171 (publisher and one command)"
---8<-- "aiworker_robot/skills/_vla_io.py:164:171"
+```python linenums="164" title="aiworker_robot/skills/_vla_io.py, lines 164-173 (publisher and one command)"
+--8<-- "aiworker_robot/skills/_vla_io.py:164:173"
 ```
 
 Reading the cameras is the mirror image: subscribe, and keep only the newest frame.
