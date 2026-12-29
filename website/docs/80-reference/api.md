@@ -57,6 +57,7 @@ Units are degrees and metres. A skill never raises; it returns `isdone` and `msg
 |---|---|
 | Motion | on by default for `make run SIM=mujoco` (see [Quick start](../10-quick-start/quick-start.md)) |
 | Stop | `POST /estop` (emergency stop, stays latched until cleared) and `POST /cancel` (`docs/api.md`) |
+| Real robot | the motion service is a process of its own: a dead or hung API does **not** stop or disarm it (no heartbeat). `make terminate 21020 22020` stops both |
 | Collisions | **no collision check** |
 | Ready pose | `init_arm` and `movej ready` can push over what is on the workbench; the `pick_ready` pose is clear of the benches |
 | "Holding" | judged from the gripper joint only: there is no force sensor |

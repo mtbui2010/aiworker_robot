@@ -1,3 +1,7 @@
+---
+verified_at:
+  repo: 9602372
+---
 # MuJoCo simulation
 
 **Level: Use.** For anyone who wants to drive a simulated robot. Set up the package first.
@@ -29,7 +33,7 @@ Install first: [Set up the AI Worker package](../30-software/setup.md) (reposito
 | MuJoCo | a free physics simulator; it also renders the camera pictures |
 | MJCF | MuJoCo's XML file for a robot or a scene |
 | Scene | one MJCF file with the robot, furniture and objects |
-| Service | the program that owns the simulated world and answers HTTP (port 22021 or 22021) |
+| Service | the program that owns the simulated world and answers HTTP (port 22021; Isaac: 22022) |
 | Agent API | the server the dashboard talks to (port 21021) |
 | Arm | the permission to move; the service starts **disarmed** |
 
@@ -138,6 +142,7 @@ Install first: [Set up the AI Worker package](../30-software/setup.md) (reposito
     |---|---|
     | `SCENE=name` | SG2: `sim/scenes/sg2/name.xml`; default `workbench_pick_place` |
     | `ROS=0` | no ROS topics; cameras are polled over HTTP |
+    | `ROS_DOMAIN_ID=<n>` | the container's ROS domain, typed on the `make` line. The shell's value is ignored and 30 is refused. The sim's topics stay on 41 |
     | `SIM_RATE=1` | sim clock at wall-clock pace |
     | `ODOM_NOISE=0.02` | drifting odometry (inside the container script) |
     | `ROBOT=ffw_bg2` | the BG2 (same ports, never both) |
@@ -156,16 +161,16 @@ Install first: [Set up the AI Worker package](../30-software/setup.md) (reposito
         | Container ROS domain | 51 | 52 |
         | Sim ROS nodes | 41 (localhost only) | 41 (localhost only) |
 
-        The real robot uses API 21020, service 22020 and domain 30. The sim removes all Zenoh settings and refuses domain 30. See [Containers](containers.md).
+        The real robot uses API 21020, service 22020 and domain 30 (`ROS_DOMAIN_ID`, typed or from the shell). The sim removes all Zenoh settings and refuses domain 30. See [Containers](containers.md).
 
 === "Real code"
 
-    ```make linenums="55" title="mk/mujoco.mk, lines 55-59 (sim-sg2 without Docker)"
-    --8<-- "mk/mujoco.mk:55:59"
+    ```make linenums="57" title="mk/mujoco.mk, lines 57-61 (sim-sg2 without Docker)"
+    --8<-- "mk/mujoco.mk:57:61"
     ```
 
-    ```make linenums="79" title="mk/mujoco.mk, lines 79-82 (motion is on for make run)"
-    --8<-- "mk/mujoco.mk:79:82"
+    ```make linenums="81" title="mk/mujoco.mk, lines 81-84 (motion is on for make run)"
+    --8<-- "mk/mujoco.mk:81:84"
     ```
 
 ## 4. Cameras and ROS topics
@@ -487,6 +492,7 @@ Install first: [Set up the AI Worker package](../30-software/setup.md) (reposito
 | `FAILED ...` after `run` | a server did not answer in 30 s | `run/last-run-mujoco.log`, `make logs SIM=mujoco` |
 | port busy question | another process holds 21021 or 22021 | stop it yourself, or `make terminate <port>` (stops **anyone's** process on it) |
 | `ROS: off (rclpy missing)` | host Python without ROS | use the container, or keep HTTP only |
+| `ROS domain 30 is the real robot's` | `ROS_DOMAIN_ID=30` typed for a sim | leave it out, or use another number |
 | `ROS: off (not isolated: ...)` | domain 30 or Zenoh variables set | unset them |
 | command refused | not armed, or e-stop latched | `/arm`; `/estop/clear` (the latch survives a restart) |
 | EGL error when rendering | no GPU driver in this shell | `MUJOCO_GL=osmesa`, or run in the container |

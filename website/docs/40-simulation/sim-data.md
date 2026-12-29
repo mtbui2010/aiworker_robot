@@ -1,3 +1,7 @@
+---
+verified_at:
+  repo: 9602372
+---
 # Simulated demonstrations
 
 **Level: Use.** For people who train a policy. Read [the results](../50-train/simulation.md) before spending hours here.
