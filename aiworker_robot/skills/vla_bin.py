@@ -365,13 +365,16 @@ class _Run:
                         'measured': round(float(np.asarray(current)[error.joint]), 4), 'chunk': number_, 'phase': phase, 'model': model}
         print('vla_bin: blocked command: ' + blocked_text(self.blocked), flush=True)
 
-    def _send(self, safe):
-        """Send the command of one tick; with `points` above 1, evenly spaced steps from the last command up to it."""
+    def _send(self, safe, began):
+        """Send the command of one tick; with `points` above 1, evenly spaced steps from the last command up to it.
+
+        The steps are timed from `began` (the start of the tick), so reading and sending do not stretch the tick."""
         previous = self._command
         points = 1 if previous is None else self.points
         for index in range(1, points + 1):
             if index > 1:
-                time.sleep(1.0 / (CONFIG['fps'] * points))  # the last point leaves before the next tick
+                due = began + (index - 1) / (CONFIG['fps'] * points)  # the last point leaves before the next tick
+                time.sleep(max(0.0, due - time.monotonic()))
                 if cancel_requested():
                     raise Cancelled('the agent was stopped')
             point = safe if index == points else (previous + (safe - previous) * (index / points)).astype(np.float32)
@@ -383,6 +386,7 @@ class _Run:
     def act(self, action):
         if cancel_requested():
             raise Cancelled('the agent was stopped')
+        began = time.monotonic()
         action = self._smoothed(action)
         current = self.io.read_state()
         if self.hold:
@@ -399,7 +403,7 @@ class _Run:
             self.would_stop = self.would_stop or str(exc)
             return
         if self.execute:
-            self._send(safe)
+            self._send(safe, began)
         if self.log:
             self.log.acted(action, current, safe if self.execute else None)
         self.sent += 1
