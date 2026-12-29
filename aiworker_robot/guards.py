@@ -10,6 +10,8 @@ service is disarmed, e-stopped, stale or without its link, and neither is a way 
                     a value the profile does not state means that check is off (a warning says so)
 """
 import logging
+import math
+import os
 import os
 
 LOG = logging.getLogger('aiworker_robot.guards')
@@ -17,6 +19,27 @@ VLA_GUARD = 'vla_arm'
 TRAJECTORY_GUARD = 'joint_trajectory'
 GOAL_S = 0.1  # the usual time of one vla_bin goal; a goal is cut to what the speed limit covers in it
 MIN_GOAL_S = 0.07  # the shortest goal time let through (vla_bin's point=), the cut stays: up to 1.4 x the speed limit
+
+CUT_VARIABLE = 'AIWORKER_VLA_CUT'  # set where the robot is started, so no command or agent can widen the cut
+MAX_CUT = 0.15  # rad
+
+
+def goal_cut():
+    """How far (rad) from the arm one vla_bin goal may ask: CUT_VARIABLE, from the default up to MAX_CUT."""
+    from .skills.vla_bin import CONFIG  # noqa: PLC0415
+    default = CONFIG['arm_speed_limit'] * GOAL_S
+    text = os.environ.get(CUT_VARIABLE, '').strip()
+    if not text:
+        return default
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value):
+        LOG.warning('%s=%r is not a number: the cut stays %g rad', CUT_VARIABLE, text, default)
+        return default
+    return min(max(value, default), MAX_CUT)
+
 
 # robot_body (the gate, the command parsing, the profile-driven guard) and robot_agent (allow / refuse) are imported where
 # used: this module is imported at pack import, also where one of them is missing or old.
@@ -56,7 +79,7 @@ def vla_arm_guard(config):
         client = _client(agent)
         gate.check(client)
         here = client.state()['joints']
-        step = CONFIG['arm_speed_limit'] * GOAL_S  # the farthest one goal may ask for
+        step = goal_cut()  # the farthest one goal may ask for
         sent = []
         for joint, value in targets.items():
             if joint.startswith('gripper'):  # as vla_bin: a gripper has no jump limit

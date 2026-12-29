@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 from robot_body.skill.client import ServiceError
 
+from ..guards import goal_cut
 from ._common import SkillError, answer, card_model, fail, number, skill
 from ._motion_client import cancel_requested
 from ._vla_chunk import MAX_BLEND_S, ChunkFilter
@@ -558,6 +559,7 @@ def drive(name, load, prompt, node, log, execute, stop_early, require_done, miss
     filters += '; lead %g' % lead if lead else ''
     filters += '; rate %g' % rate if rate else ''
     filters += '; point %g' % point if point else ''
+    filters += '; cut %g' % goal_cut()  # the guard's setting, to tell runs apart
     executor = vlaserve_client().ChunkExecutor(asked, run.observe, act, fps=CONFIG['fps'], execute_steps=steps, **guided)
 
     def source():

@@ -58,6 +58,12 @@ vlaserve is NOT in this repo's requirements (`tests/test_requirements.py` forbid
 - The guard `vla_arm` now lets 0.07 s through and still cuts a command to 0.1 rad from the arm, so with `point=0.07` the
   commanded speed can reach about 1.4 rad/s (1.0 before). The 0.60 rad jump stop and the E-stop are unchanged.
 
+## Wider cut: `AIWORKER_VLA_CUT=0.15 make run` (2026-12-29, untested on the robot)
+
+- How far from the arm the guard `vla_arm` lets one command be. Default 0.1 rad, at most 0.15; set where the robot is
+  started (or `export` it in `env.local.mk`), not an argument of the skill. Every run writes `cut` in `end.txt`.
+- It is the last check before the arm: with 0.15 and `point=0.07` the commanded speed can reach about 2.1 rad/s.
+
 ## Denser commands: `rate=50` (2026-12-29, untested on the robot)
 
     vla_bin_mix::inputs="bin the green bottle", lead=0.15, rate=50    (also vla_bin; default 0 = off, 30 to 100)
